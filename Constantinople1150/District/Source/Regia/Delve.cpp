@@ -71,6 +71,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon,const FCryptRoom* Next)
     G.Clock=G.Fraction=G.Range=G.FightSeconds=0;
     G.Events.Reset();G.Shots.Reset();
     V=FDelveView{};
+    RouteOpen=false;
     Withdraw=0;
     if(Run)
     {
@@ -252,6 +253,23 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
 {
     using namespace DelveKits;
     V.Pad=G.UsingPad=Frame.Pad;V.PT=G.Portuguese;
+    if(V.Expedition&&!Tune.Open&&V.Phase!=EDelvePhase::Won&&V.Phase!=EDelvePhase::Fallen)
+    {
+        if(Frame.Mode)
+        {
+            WaitLight|=Frame.Hold;WaitHeavy|=Frame.HeavyHeld;WaitGuard|=Frame.Block;
+            Suspend();RouteOpen=!RouteOpen;V.Help=false;V.Hover=NAME_None;
+            return;
+        }
+        if(RouteOpen)
+        {
+            // Keep the fixed clock, threats, projectiles and satchel frozen.
+            // Holding a button over the map must not queue a strike on close.
+            WaitLight|=Frame.Hold;WaitHeavy|=Frame.HeavyHeld;WaitGuard|=Frame.Block;
+            if(!Frame.Adjust&&!Frame.Help)return;
+            CloseOverlay();
+        }
+    }
     if((Frame.Adjust||Frame.Help)&&Withdraw>0){Withdraw=Message=0;V.Notice.Reset();}
     if(Frame.Adjust)
     {
@@ -303,8 +321,8 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
 
 bool FDelve::CloseOverlay()
 {
-    if(!V.Help&&!Tune.Open)return false;
-    V.Help=Tune.Open=false;
+    if(!V.Help&&!Tune.Open&&!RouteOpen)return false;
+    RouteOpen=V.Help=Tune.Open=false;
     Suspend();
     return true;
 }

@@ -56,7 +56,8 @@ class SourcebookTest(unittest.TestCase):
         selected = set(sb.optional_inputs(self.source, [chest], True))
         for path in (sb.REGIA / "CryptStore.cpp", sb.REGIA / "CryptWalk.cpp", sb.REGIA / "DelveHUD.cpp",
                      sb.REGIA / "CryptThreats.cpp", sb.TOOLS / "CryptExpedition.cmd",
-                     sb.UI.parent / "Docs/ManganaExpeditions.md"):
+                     sb.REGIA / "CryptMap.cpp", sb.REGIA / "CryptRoute.cpp", sb.TOOLS / "home_check.py",
+                     sb.UI.parent / "Docs/ManganaExpeditions.md", sb.UI.parent / "Docs/CryptExpedition.md"):
             self.assertIn(path, selected)
         city = set(sb.optional_inputs(self.source, [dict(self.map, area="city")], True))
         self.assertNotIn(sb.REGIA / "CryptWalk.cpp", city)

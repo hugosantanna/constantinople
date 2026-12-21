@@ -5,12 +5,13 @@
     "pt": "O baú no sótão",
     "purpose": "Locate the resident’s equipment and an optional way to reach the vault.",
     "open": "Start First Hill with -Expedition in a fresh review profile.",
-    "check": "Read the chest control, the Y shortcut and the equipped weapon together. Walk away to dismiss the chest prompt.",
+    "check": "Read the chest control, the Y shortcut and the equipped weapon together. Approach the chest to use E or gamepad A. Leave the loft to follow the street guide.",
     "sources": [
       "CryptResident.cpp",
       "DelveDoor.cpp",
       "DistrictMode.cpp",
-      "CryptWalk.cpp"
+      "CryptWalk.cpp",
+      "CryptRoute.cpp"
     ],
     "shot": "TestExpedition",
     "frame": 2
@@ -80,6 +81,23 @@
     "frame": 133
   },
   {
+    "id": "expedition-map",
+    "title": "Inside the first chamber",
+    "pt": "Na primeira sala",
+    "purpose": "Read the room and see what lies beyond the sealed doors.",
+    "open": "At the briefing, open the map with Tab or D-pad down.",
+    "check": "Find the player, enemy, solid cover and both routes. Check that doors stay sealed before the fight. The map pauses the room.",
+    "sources": [
+      "CryptMap.cpp",
+      "DelveStage.cpp",
+      "CryptLayout.cpp",
+      "CryptLoot.cpp",
+      "CryptThreats.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 140
+  },
+  {
     "id": "expedition-display",
     "title": "Expedition display settings",
     "pt": "Ajustes visuais da expedição",
@@ -141,6 +159,23 @@
       "Delve.cpp",
       "CryptLoot.cpp",
       "CryptHall.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "expedition-routes",
+    "title": "Choose the next fight",
+    "pt": "Escolha a próxima luta",
+    "purpose": "Compare projected health, enemies and rewards without spending or collecting anything.",
+    "open": "Clear a room, then press Tab or D-pad down before walking to an exit.",
+    "check": "The map shows the three open exits. Compare the coffer and bell forecasts with the satchel. Close the map and take the coffer to check its promise.",
+    "sources": [
+      "CryptMap.cpp",
+      "DelveStage.cpp",
+      "CryptLayout.cpp",
+      "CryptLoot.cpp",
+      "CryptThreats.cpp"
     ],
     "shot": null,
     "frame": null

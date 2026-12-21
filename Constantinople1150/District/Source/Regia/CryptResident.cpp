@@ -1,5 +1,7 @@
 #include "CryptResident.h"
 #include "CryptStore.h"
+#include "CryptRoute.h"
+#include "RegiaProps.h"
 #include "DistrictMode.h"
 #include "YardMenuArt.h"
 #include "Components/CapsuleComponent.h"
@@ -12,6 +14,11 @@ namespace RegiaResidentSite
     static FVector Feet(const AVisitor& V)
     {
         return V.GetActorLocation()-FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    }
+    static bool ByChest(const AVisitor& V)
+    {
+        const auto Delta=CryptRoute::Chest()-Feet(V);
+        return FMath::Abs(Delta.Z)<42.&&Delta.Size2D()<143.;
     }
 }
 
@@ -98,11 +105,14 @@ bool FCryptResident::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,f
         // Walking all the way back from the south wing also completes the
         // shortcut. Y from the loft should head back out on the next trip.
         if(M.bGroveReturn&&!M.BelowHill()&&!M.bFlying&&AtHome(V))M.bGroveReturn=false;
-        if((!Press(EKeys::I)&&!Press(EKeys::Gamepad_DPad_Up))||!AtHome(V)||
+        const bool Use=(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&
+            RegiaResidentSite::ByChest(V)&&!M.ByBed(V);
+        if((!Use&&!Press(EKeys::I)&&!Press(EKeys::Gamepad_DPad_Up))||!AtHome(V)||
+            (M.Market.IsValid()&&M.Market->Holding())||
             M.bOptions||M.bMap||M.bHelp||M.bFlying||M.bPhotograph||M.BelowHill()||M.Study.bOpen||
             M.GalataIndex>=0||M.Reading>=0||M.Trade.Active()||M.ArrivalFade>0||M.Conversation)return false;
         Chest.Show(Run->Read());
-        Chest.Pad=Press(EKeys::Gamepad_DPad_Up);
+        Chest.Pad=Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_FaceButton_Bottom);
         PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
             .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         PC.SetShowMouseCursor(!Chest.Pad);
@@ -150,9 +160,13 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     FPaint P(Hud,Canvas,K,0,0);
     P.UseGuideType();P.FineLines=true;
     const auto T=[&](const TCHAR* EN,const TCHAR* BR){return PT?BR:EN;};
-    const auto Delta=RegiaResidentSite::VaultStep-RegiaResidentSite::Feet(V);
-    const int32 Metres=FMath::Max(1,FMath::RoundToInt(Delta.Size2D()*.01));
-    const bool Prompt=Ready||Home;
+    const auto Feet=RegiaResidentSite::Feet(V);
+    const auto Step=CryptRoute::Guide(Feet,PT);
+    if(!Home&&!Ready&&!Step.Nearby)return;
+    const auto Delta=Step.Target-Feet;
+    const int32 Metres=FMath::Max(1,Step.Metres);
+    const bool ByChest=Home&&RegiaResidentSite::ByChest(V);
+    const bool Prompt=Ready||ByChest||!Step.Nearby;
     P.Plate(X,Y,610,89,Prompt?Gold:Brass,Fade(Ink,.94f),12);
     if(Prompt)
     {
@@ -162,7 +176,7 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     }
     else
     {
-        // The bearing is a straight line to the landing, not a path through walls.
+        // Point along the surveyed walk, including both flights of stairs.
         const auto Ray=FRotator(0,V.GetControlRotation().Yaw,0).UnrotateVector(Delta).GetSafeNormal2D();
         const float DX=Ray.Y,DY=-Ray.X;
         const float CX=X+45,CY=Y+44;
@@ -172,12 +186,11 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     }
     P.Label(Home?T(TEXT("Home chest"),TEXT("Baú de casa")):T(TEXT("The Bell Vault"),TEXT("A cripta do sino")),
         X+88,Y+27,25,Ivory,300);
-    const FString Use=Home?T(TEXT("I / D-pad up"),TEXT("I / Direcional cima")):
+    const FString Use=ByChest?TEXT("E / A"):Home?T(TEXT("I / D-pad up"),TEXT("I / Direcional cima")):
         Ready?TEXT("E / A"):FString::Printf(TEXT("%d m"),Metres);
     if(Run)P.End(Use,X+583,Y+27,22,Gold,198);
-    FString Hint=Home?T(TEXT("Y    Travel to the crypt steps"),TEXT("Y    Viajar até a escada da cripta")):
-        Ready?T(TEXT("Descend with your equipped weapon"),TEXT("Descer com a arma equipada")):
-        T(TEXT("Walk to the door under St George’s south wing"),TEXT("Vá até a porta sob a ala sul de São Jorge"));
+    FString Hint=Home?T(TEXT("Walk to the crypt   ·   Y   Shortcut"),TEXT("Vá à cripta   ·   Y   Atalho")):
+        Ready?T(TEXT("Descend with your equipped weapon"),TEXT("Descer com a arma equipada")):Step.Hint;
     if(Home&&Run)
     {
         const auto& H=Run->Read();

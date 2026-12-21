@@ -471,6 +471,7 @@ struct FMenu final : FPaint
             Entry(PAUSE_TX("Sound","Som"),TEXT("M"),TEXT("—"));
             Entry(PAUSE_TX("Language","Idioma"),TEXT("P"),TEXT("—"));
             Entry(PAUSE_TX("Pause","Pausa"),TEXT("Esc"),TEXT("Menu"));
+            Entry(PAUSE_TX("Floor map","Mapa do andar"),TEXT("Tab"),TEXT(""),1);
             Entry(PAUSE_TX("Abandon loot","Deixar saque"),TEXT("B  × 2"),TEXT("Menu"));
             return;
         }

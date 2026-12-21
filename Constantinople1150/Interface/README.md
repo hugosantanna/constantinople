@@ -19,7 +19,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 
 First Hill residents start at Vines Lane. Open **Journeys → From Vines Lane to the Bell Vault** for the [combat prototype](../Docs/BellVault.md). Use `python -B atlas.py plan --map first-hill --journey first-hill-vault` to list the frames. The review combines separate captures of the house route, passage, solo fight and crowd.
 
-Open **Journeys → A descent from Vines Lane** for [saved expeditions](../Docs/ManganaExpeditions.md). Equip a longsword upstairs, collect your first finds and take the stairs back home. The second run reopens the improved chest and checks what survives a defeat. Both runs use isolated test profiles.
+Open **Journeys → A descent from Vines Lane** for [saved expeditions](../Docs/CryptExpedition.md). Equip a longsword upstairs, collect your first finds and take the stairs back home. The second run reopens the improved chest and checks what survives a defeat. Both runs use isolated test profiles.
 
 For the archived campaign, **Full city** covers the voyage, bakery case and Upper Lykos campaign. **First Hill** covers the shared arrival and local case through the verdict, reward and return to the street. Its street plan, landmarks, journal shortcuts, pause warnings and end of the case have separate checks. The Mangana crypt walk is distinct from the campaign in the Upper Lykos Valley.
 

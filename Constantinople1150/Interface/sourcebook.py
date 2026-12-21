@@ -196,9 +196,13 @@ def optional_inputs(root, rows, scoped):
         yield TOOLS / "vault_balance.py"
     if not scoped or expedition:
         for unit in ("CryptResident", "CryptChest", "CryptWalk", "CryptRun", "CryptStore", "CryptLoot",
-                     "CryptLayout", "CryptThreats", "CryptCheck", "DelveExpedition"):
+                     "CryptLayout", "CryptThreats", "CryptMap", "CryptRoute", "CryptBalance", "CryptCheck",
+                     "DelveExpedition"):
             yield REGIA / (unit + ".cpp")
         yield UI.parent / "Docs/ManganaExpeditions.md"
+        yield UI.parent / "Docs/CryptExpedition.md"
+        yield TOOLS / "CheckVault.ps1"
+        yield TOOLS / "home_check.py"
         yield TOOLS / "CryptExpedition.cmd"
         yield TOOLS / "BellVault.cmd"
     if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):

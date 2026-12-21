@@ -1,4 +1,6 @@
 #include "CryptResident.h"
+#include "CryptRoute.h"
+#include "Components/CapsuleComponent.h"
 #include "CryptStore.h"
 #include "Delve.h"
 #include "DelveDoor.h"
@@ -16,12 +18,15 @@ struct FCryptResident::FReplay
     FCryptProfile Before;
     FKey Release;
     int32 Cleared=0,Wait=0,ChoiceAt=0,Result=0,Home=0;
-    bool Done=false;
+    int32 StreetFrames=0;
+    double Travel=0;
+    FVector Last=FVector::ZeroVector;
+    bool Done=false,Sprint=false,Gap=false,Foot=false;
 };
 
 void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
 {
-    const int32 F=M.FilmFrame;
+    int32 F=M.FilmFrame;
     const bool Loading=M.FilmShot=="TestExpeditionLoad";
     if(F==-110)M.SetLight(FParse::Param(FCommandLine::Get(),TEXT("YardNight")));
     if(F<0)return;
@@ -30,7 +35,7 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     auto& Log=M.FilmNotes;
     const auto Check=[&](bool OK,const TCHAR* Action)
     {
-        Log+=FString::Printf(TEXT("%s %d crypt %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,Action);
+        Log+=FString::Printf(TEXT("%s %d crypt %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),M.FilmFrame,Action);
     };
     if(!Run){if(!F)Check(false,TEXT("save readable"));return;}
     if(F==M.FilmLength-1)
@@ -62,9 +67,47 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     if(F==29)Check(Chest.Open&&Profile.Equipped==1&&Chest.Selected==1,TEXT("longsword selected"));
     if(F==36)Tap(Loading?EKeys::Gamepad_FaceButton_Right:EKeys::Escape);
     if(F==44)Check(!Chest.Open&&!PC.bShowMouseCursor&&!M.PauseMenu->Open,TEXT("loft input restored"));
-    if(F==51)Tap(EKeys::Y);
-    if(F==66)Check(M.bGroveReturn&&!FDelveDoor::Here(M,V),TEXT("south wing"));
-    if(F==68||F==118){Send(EKeys::LeftShift,F==68);Send(EKeys::W,F==68);}
+    // The longer take follows exactly the same bearing shown by the HUD.
+    // Turn the camera and press movement keys. City collisions, pedestrians
+    // and physical stairs remain active, with no waypoint teleports.
+    if(F==0)T.Foot=FParse::Param(FCommandLine::Get(),TEXT("ExpeditionWalk"));
+    if(T.Foot)
+    {
+        if(F>=51&&!T.StreetFrames)
+        {
+            const FVector Feet=V.GetActorLocation()-FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+            const auto Step=CryptRoute::Guide(Feet,M.bPortuguese);
+            const auto Aim=Step.Target-Feet;
+            const double Stride=F==51?0.:FVector::Dist2D(Feet,T.Last);
+            T.Travel+=Stride;
+            T.Last=Feet;
+            if(!T.Gap&&(!Step.Nearby||Stride>40.||M.bGroveReturn))
+            {
+                T.Gap=true;Check(false,TEXT("stay on the walking route"));
+            }
+            if(F%90==51)Log+=FString::Printf(TEXT("crypt street %d left=%d at=%s target=%s\n"),
+                F,Step.Metres,*Feet.ToString(),*Step.Target.ToString());
+            if(!FDelveDoor::Here(M,V))
+            {
+                PC.SetControlRotation(FRotator(Aim.Z<-22.?-19.:-6.,Aim.Rotation().Yaw,0.));
+                if(F==51)Send(EKeys::W,true);
+                const bool Sprint=Aim.Size2D()>98.&&Step.Metres>6;
+                if(Sprint!=T.Sprint){T.Sprint=Sprint;Send(EKeys::LeftShift,Sprint);}
+                return;
+            }
+            Check(!T.Gap&&T.Travel>26500.&&T.Travel<32000.,TEXT("loft to crypt without shortcut"));
+            Log+=FString::Printf(TEXT("crypt travelled %d cm=%.1f\n"),F,T.Travel);
+            T.StreetFrames=F-119;
+            Send(EKeys::W,false);Send(EKeys::LeftShift,false);
+        }
+        F-=T.StreetFrames;
+    }
+    else
+    {
+        if(F==51)Tap(EKeys::Y);
+        if(F==66)Check(M.bGroveReturn&&!FDelveDoor::Here(M,V),TEXT("south wing"));
+        if(F==68||F==118){Send(EKeys::LeftShift,F==68);Send(EKeys::W,F==68);}
+    }
     if(F==125)Check(FDelveDoor::Here(M,V)&&!M.Yard,TEXT("landing on foot"));
     if(F==127)Tap(Loading?EKeys::Gamepad_FaceButton_Bottom:EKeys::E);
     if(F<133)return;
@@ -75,9 +118,10 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
         !Game->SaveEnabled&&Game->ProfileFile.IsEmpty()&&Run->Away()&&
         (Loading?D->RankPower>1.f&&D->RankRecovery<1.f:D->RankPower==1.f),TEXT("briefing and fitted weapon"));
     if(F==135)Tap(EKeys::Right);
-    if(F==138)Tap(EKeys::Tab);
+    if(F==138)Tap(Loading?EKeys::Gamepad_DPad_Down:EKeys::Tab);
+    if(F==140)Check(D&&D->RouteOpen&&D->V.Phase==EDelvePhase::Ready,TEXT("map before descent"));
     if(F==141)Tap(EKeys::F2);
-    if(F==144)Check(D&&D->Tune.Open&&D->Tune.Expedition,TEXT("expedition display options"));
+    if(F==144)Check(D&&!D->RouteOpen&&D->Tune.Open&&D->Tune.Expedition,TEXT("expedition display options"));
     if(F==146)Tap(EKeys::Escape);
     if(F==151)Check(D&&!D->Tune.Open&&!M.PauseMenu->Open&&D->V.Mode==EDelveMode::Passage&&
         Game->Fighters[0].Weapon()=="longsword",TEXT("no practice kit changes"));
@@ -126,18 +170,27 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
             {
                 ++T.Cleared;
                 Log+=FString::Printf(TEXT("crypt room %d floor=%d slot=%d count=%d layout=%d theme=%d boss=%d treasure=%d kills=%d hp=%.1f iron=%d silver=%d amber=%d bells=%d\n"),
-                    F,S.Room.Depth,S.Room.Index,S.Room.Count,S.Room.Layout,S.Room.Theme,int32(S.Room.Boss),
+                    M.FilmFrame,S.Room.Depth,S.Room.Index,S.Room.Count,S.Room.Layout,S.Room.Theme,int32(S.Room.Boss),
                     int32(S.Room.Treasure),S.Kills,Game->Fighters[0].HP,S.Pack.Carried.Iron,S.Pack.Carried.Silver,
                     S.Pack.Carried.Amber,S.Pack.Carried.Trophies);
                 Check(!S.Found.Empty()&&S.Pack.Deepest==S.Room.Depth&&S.Pack.LastSlot==S.Room.Index&&
                     Profile.Chest==T.Before.Chest&&S.Room.Treasure==(!Loading&&S.Room.Depth==1&&S.Room.Index==1),
                     TEXT("room loot at risk"));
             }
+            if(T.Cleared==1&&T.Wait>=11&&T.Wait<=22)
+            {
+                Game->Playback=false;
+                if(T.Wait==11)Tap(Loading?EKeys::Gamepad_DPad_Down:EKeys::Tab);
+                if(T.Wait==15)Check(D->RouteOpen&&Profile.Chest==T.Before.Chest,TEXT("preview doors safely"));
+                if(T.Wait==19)Tap(Loading?EKeys::Gamepad_FaceButton_Right:EKeys::Escape);
+                if(T.Wait==22)Check(!D->RouteOpen&&!M.PauseMenu->Open,TEXT("resume at doors"));
+                return;
+            }
             if(T.Wait<26)Frame={};
             if(Frame.Go)
             {
                 Check(S.Near==Choice,TEXT("reach chosen station"));
-                Log+=FString::Printf(TEXT("crypt choice %d station=%d\n"),F,Choice);
+                Log+=FString::Printf(TEXT("crypt choice %d station=%d\n"),M.FilmFrame,Choice);
                 T.Wait=0;T.ChoiceAt=F;
                 Game->Playback=false;
                 Tap(Loading?EKeys::Gamepad_FaceButton_Top:EKeys::F);
@@ -166,7 +219,15 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
             Loading?TEXT("chest protected after death"):TEXT("forge paid once"));
     }
     if(At==89)Tap(EKeys::I);
-    if(At==98)
+    if(At==102||At==124){Send(EKeys::W,At==102);Send(EKeys::A,At==102);}
+    if(At==132)
+    {
+        Check(!M.ByBed(V)&&AtHome(V)&&!Chest.Open,TEXT("beside the chest"));
+        Tap(Loading?EKeys::Gamepad_FaceButton_Bottom:EKeys::E);
+    }
+    if(At==139)Check(Chest.Open&&Chest.Pad==Loading,TEXT("use physical chest"));
+    if(At==144)Tap(Loading?EKeys::Gamepad_FaceButton_Right:EKeys::Escape);
+    if(At==152)
     {
         T.Done=!Chest.Open&&!M.Yard&&AtHome(V)&&!M.PauseMenu->Open;
         Check(T.Done,TEXT("ready to leave again"));

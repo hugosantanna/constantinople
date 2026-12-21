@@ -30,10 +30,10 @@ void FDelvePanel::CryptSummary(float X,float Y,float Span)
         Paragraph(T(TEXT("Defeat every foe, then take the stairs to store your finds at home."),
             TEXT("Vença os inimigos e suba a escada para guardar os achados no baú de casa.")),
             X+25,Y+164,Span-50,21,Ivory,2);
-        Label(T(TEXT("If you die or quit, you lose all your finds."),
-            TEXT("Se morrer ou desistir, você perde os achados.")),X+25,Y+226,20,Down,Span-50);
-        Label(T(TEXT("Your gear and home chest stay safe."),
-            TEXT("Seu equipamento e o baú de casa ficam a salvo.")),X+25,Y+251,19,Mist,Span-50);
+        Label(T(TEXT("Die or quit and you lose only your satchel."),
+            TEXT("Se morrer ou sair, perde só o que está na bolsa.")),X+25,Y+226,20,Down,Span-50);
+        Label(Pad?T(TEXT("D-pad down   ·   Map and next rooms"),TEXT("Direcional baixo   ·   Mapa e próximas salas")):
+            T(TEXT("Tab   ·   Map and next rooms"),TEXT("Tab   ·   Mapa e próximas salas")),X+25,Y+251,19,Gold,Span-50);
         return;
     }
     const auto Stat=[&](int32 I,const TCHAR* Key,const FString& Value)
@@ -65,7 +65,9 @@ void FDelvePanel::CryptStatus()
     {
         FMark(*this,B-39,Row-Step,25).Flask("red");
         End(FString::FromInt(V.Flasks),B,Row-Step,20,V.Flasks?Ivory:Down,23);
-        Label(T(TEXT("Satchel at risk"),TEXT("Bolsa em risco")),A,Row,18,Gold,300);
+        Label(T(TEXT("Satchel at risk"),TEXT("Bolsa em risco")),A,Row,18,Gold,148);
+        End(Pad?T(TEXT("D-pad down · Map"),TEXT("Dir. baixo · Mapa")):T(TEXT("Tab · Map"),TEXT("Tab · Mapa")),
+            B,Row,18,Ivory,B-A-154);
         Label(CryptLoot::Summary(V.Pack.Carried,PT),A,Row+Step,19,Ivory,B-A);
         return;
     }

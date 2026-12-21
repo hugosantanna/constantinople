@@ -43,11 +43,20 @@ bool FDelve::VerifyExpedition(FString& Report)
         Select.Weapon=Select.Mode=1;
         D.Play(Select,1.f/30);
         Expect(H.Weapon()==CryptLoot::Weapon(Kit)&&State.Mode==EDelveMode::Passage,Name+TEXT(" no practice kits"));
+        Expect(D.RouteOpen&&State.Phase==EDelvePhase::Ready,Name+TEXT(" map before combat"));
+        D.Play(Select,1.f/30);
+        Expect(!D.RouteOpen&&!D.Tune.Open&&!State.Help,Name+TEXT(" close floor map"));
         D.Tune.Change(0,1,1,false);
         Expect(D.Tune.Power==100,Name+TEXT(" damage tuning locked"));
         FDelveInput Go;
         Go.Go=true;
         D.Play(Go,1.f/30);
+        const float BeforeMap=State.Clock;
+        const auto Contents=State.Pack.Carried;
+        D.Play(Select,1.f/30);
+        for(int32 I=0;I<90;++I)D.Play(Go,1.f/30);
+        Expect(D.RouteOpen&&State.Clock==BeforeMap&&State.Pack.Carried==Contents&&
+            State.Phase==EDelvePhase::Fight&&D.CloseOverlay()&&!D.CloseOverlay(),Name+TEXT(" map pauses fight"));
         int32 Rooms=0,Frames=0;
         bool FailedWrite=false;
         const bool Risk=Kit==1;

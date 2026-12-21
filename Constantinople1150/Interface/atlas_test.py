@@ -72,7 +72,8 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("vault-echo" in books[label], hill)
             self.assertEqual("vault-current" in books[label], hill)
             self.assertEqual("first-hill-expedition" in {j["id"] for j in system["journeys"]}, hill)
-            for screen in ("expedition-chest", "expedition-offer", "expedition-reload", "expedition-protected"):
+            for screen in ("expedition-chest", "expedition-map", "expedition-offer", "expedition-routes",
+                           "expedition-reload", "expedition-protected"):
                 self.assertEqual(screen in books[label], hill)
             for screen in ("vault-return-cut", "vault-finish", "vault-guard", "vault-parry", "vault-evade", "vault-shatter"):
                 self.assertEqual(screen in books[label], hill)

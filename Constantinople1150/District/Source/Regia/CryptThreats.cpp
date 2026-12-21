@@ -75,9 +75,14 @@ void FDelve::PopulateCrypt(const FCryptRoom& Room)
             E.Info.Radius=Iron?45.f:37.f;
             if(Iron)S.Armor=48.f;
         }
-        S.HP=FMath::RoundToFloat((230.f+29.f*Rank)*(Kind=="sentinel"?.72f:1.f));
+        // At 50–70 damage per second the first guardian previously fell
+        // before its second attack. Leave room to read and counter both
+        // phases. The Sentinel can brace before half health. The unarmoured
+        // Ferryman needs a longer exchange to get his second hook away.
+        const float Vitality=Kind=="sentinel"?.84f:Kind=="ferryman"?1.08f:1.f;
+        S.HP=FMath::RoundToFloat((454.f+53.f*Rank)*Vitality);
         S.Poise=128.f+6.f*Rank;
-        S.Damage*=.51f+.046f*Rank;
+        S.Damage*=.56f+.042f*Rank;
         E.Body.HP=S.HP;
         return;
     }
@@ -99,7 +104,7 @@ void FDelve::PopulateCrypt(const FCryptRoom& Room)
             Spawn(Kind,X[I]+Shift,Side*Y[I],1.06f+.38f*I);
         auto& F=Foes.Last().Body;
         auto& S=F.Stats;
-        S.HP=FMath::RoundToFloat(S.HP*(.76f+.052f*Rank));
+        S.HP=FMath::RoundToFloat(S.HP*(.87f+.054f*Rank));
         S.Damage*=.65f+.060f*Rank;
         S.Poise*=.83f+.033f*Rank;
         F.HP=S.HP;
@@ -162,9 +167,9 @@ bool CryptThreats::Verify(FString& Report)
                 const auto& Old=Previous[J];
                 if(F.Creature=="archer")++Bows;
                 if(First(Room))Valid&=F.Creature=="sentinel"&&F.HP<=100;
-                if(Room.Boss)Valid&=YardHunt::Find(F.Creature)->Name(false)==EN;
+                if(Room.Boss)Valid&=YardHunt::Find(F.Creature)->Name(false)==EN&&F.HP>=420.f;
                 Valid&=E.Info.Id==J+1&&E.Info.Boss==Room.Boss&&E.Recovery>=1.f&&
-                    F.HP==F.Stats.HP&&F.HP>0&&F.HP<=500&&F.Stats.Damage>0&&F.Stats.Damage<40&&
+                    F.HP==F.Stats.HP&&F.HP>0&&F.HP<=(Room.Boss?950.f:155.f)&&F.Stats.Damage>0&&F.Stats.Damage<40&&
                     F.Creature==Old.Body.Creature&&F.HP==Old.Body.HP&&F.Feet==Old.Body.Feet&&
                     FMath::Abs(P.X)+E.Info.Radius<1170&&FMath::Abs(P.Y)+E.Info.Radius<920&&
                     FVector::Dist2D(F.Feet,H.Feet)>450;

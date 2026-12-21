@@ -31,6 +31,7 @@ param(
     [switch]$VaultForce,
     [switch]$VaultBind,
     [switch]$VaultCloseView,
+    [switch]$ExpeditionWalk,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -50,6 +51,11 @@ if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
 $expedition=$Shot -in 'TestExpedition','TestExpeditionLoad'
+if($ExpeditionWalk){
+    if(!$expedition){throw 'Use ExpeditionWalk with TestExpedition or TestExpeditionLoad.'}
+    if($Frames -eq 1){$Frames=3600}
+    if($Frames -ne 3600){throw 'Allow 3600 frames to walk the streets on foot.'}
+}
 if($expedition){
     if(!$FirstHill -or $Clean -or $Mix){throw 'Expedition walks require First Hill with the HUD visible and no mix.'}
     if($Frames -eq 1){$Frames=2160}
@@ -193,6 +199,7 @@ if($VaultRecover){$flags+='-VaultRecover'}
 if($VaultForce){$flags+='-VaultForce'}
 if($VaultBind){$flags+='-VaultBind'}
 if($VaultCloseView){$flags+='-VaultCloseView'}
+if($ExpeditionWalk){$flags+='-ExpeditionWalk'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -258,6 +265,7 @@ $run=[ordered]@{
         vault_force=[bool]$VaultForce
         vault_bind=[bool]$VaultBind
         vault_close_view=[bool]$VaultCloseView
+        expedition_walk=[bool]$ExpeditionWalk
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -350,7 +358,9 @@ if($Shot -eq 'Check'){
     if($expedition){
         $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
         $expected=@('resident upstairs','landing on foot','briefing and fitted weapon','first encounter',
-            'room loot at risk','loft after expedition','ready to leave again')
+            'room loot at risk','loft after expedition','ready to leave again',
+            'map before descent','preview doors safely','resume at doors','use physical chest')
+        if($ExpeditionWalk){$expected+='loft to crypt without shortcut'}else{$expected+='south wing'}
         if($Shot -eq 'TestExpeditionLoad'){
             $expected+=@('saved rank and trophies','lost satchel','chest protected after death')
         }else{

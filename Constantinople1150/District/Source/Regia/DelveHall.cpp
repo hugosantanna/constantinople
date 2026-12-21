@@ -31,7 +31,7 @@ static_assert(UE_ARRAY_COUNT(Swatches)==Count);
 
 // The pavement and the light well carry the floor's colour. The exit,
 // coffer and bell retain their own colours on every floor.
-enum EGallery : int32 { Votive,Cistern,Porphyry,Ruin };
+enum EGallery : int32 { Watchers,Veins,Hearth,Leathers };
 struct FPalette
 {
     uint32 Field,Vein,StoneTint;
@@ -50,8 +50,8 @@ struct FPalette
 const FPalette Palettes[]={
     {0x496373,0xb9ad88,0xfff7f0,{.64f,.76f,1.f},{.68f,.70f,.98f},{1.f,.56f,.21f}},
     {0x385e60,0x91b7a5,0xd4f3f0,{.43f,.86f,.93f},{.39f,.63f,1.f},{.48f,.84f,.88f}},
-    {0x724452,0xc7a073,0xffe3dc,{.85f,.69f,.88f},{.63f,.56f,1.f},{1.f,.42f,.17f}},
-    {0x695546,0xcf9964,0xf5e0c8,{.92f,.73f,.54f},{.49f,.57f,.88f},{1.f,.34f,.09f}}
+    {0x695546,0xcf9964,0xf5e0c8,{.92f,.73f,.54f},{.49f,.57f,.88f},{1.f,.34f,.09f}},
+    {0x724452,0xc7a073,0xffe3dc,{.85f,.69f,.88f},{.63f,.56f,1.f},{1.f,.42f,.17f}}
 };
 
 struct FPanel
@@ -199,6 +199,11 @@ struct FStonework
     void CofferMark(const FPanel& F);
     void CofferDoor(const FPanel& F);
     void Chapel(const FPanel& F,int32 Bay);
+    void Landmark(const FPanel& F,int32 Place);
+    void Watch(const FPanel& F,int32 Place);
+    void Assay(const FPanel& F,int32 Place);
+    void Smithy(const FPanel& F,int32 Place);
+    void Tannery(const FPanel& F,int32 Place);
 };
 
 void FStonework::Paving(double A,double B,double C,double D,int32 Rows)
@@ -691,9 +696,16 @@ void FStonework::Sconce(const FPanel& F)
 }
 
 #include "CryptHall.inl"
+#include "CryptLandmarks.inl"
 
 void FStonework::Galleries()
 {
+    // Exchange the two end exhibits, then stagger their matching side
+    // bays between the entrance and the crossing. Keep all three exits.
+    auto Place=[&](double Side)
+    {
+        return (Side<0.?0:1)^(Chamber?int32(Chamber->Seed&1u):0);
+    };
     // Side aisles are open in plan so the high camera can see the lids.
     for(double Side:{-1.,1.})
     {
@@ -704,9 +716,11 @@ void FStonework::Galleries()
         for(int32 I=-2;I<=2;++I)
         {
             const FPanel Bay=Wall.Move(I*460.,0.);
-            const double H=Chamber&&Chamber->Theme==Ruin?Dice(113.,202.):I?298.:346.;
+            const bool Display=Chamber&&I==(Place(Side)==int32((Chamber->Seed>>1)&1u)?0:int32(Side));
+            const double H=Chamber&&!Display&&Chamber->Theme==Hearth?Dice(113.,202.):I?298.:346.;
             Box(Bay.Move(0.,H*.5-28.,-38.),Brick,0xb5afa8,459.,H+56.,76.);
-            if(Chamber)Chapel(Bay,I);
+            if(Display)Landmark(Bay,2+Place(Side));
+            else if(Chamber)Chapel(Bay,I);
             else Burial(Bay,I!=(Side>0.?1:-2),I==0?3:I%2?0:1);
             if(I==2)continue;
             const FPanel Pier=Bay.Move(230.,0.);
@@ -726,7 +740,7 @@ void FStonework::Galleries()
     {
         const FPanel Bay=Wall.Move(811.*Side,0.,31.);
         Box(Bay.Move(0.,137.,-14.),Brick,0x978f87,480.,345.,29.);
-        if(Chamber)Chapel(Bay,0);
+        if(Chamber)Landmark(Bay.Move(-Side*48.,0.),Place(Side));
         else Burial(Bay,Side<0.,2);
         for(double U:{174.,476.})
         {

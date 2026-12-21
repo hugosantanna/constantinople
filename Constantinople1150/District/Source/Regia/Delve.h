@@ -102,6 +102,7 @@ private:
     FYard& G;
     FDelveView V;
     TSharedPtr<FCryptRun> Run;
+    bool RouteOpen=false;
     float Withdraw=0;
     float RankPower=1.f,RankGuard=1.f,RankRecovery=1.f;
     void PopulateCrypt(const FCryptRoom& Room);

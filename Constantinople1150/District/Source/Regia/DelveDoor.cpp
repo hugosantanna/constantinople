@@ -43,7 +43,6 @@ void FDelveDoor::Guide(const ADistrictMode& M,const AVisitor& V,AHUD& Owner,UCan
     const FVector Delta=LandingOffset(Foot);
     if(M.CryptHome)
     {
-        if(!Home&&Delta.Size2D()>19000.)return;
         M.CryptHome->Guide(Owner,Canvas,V,M.bPortuguese,FCryptResident::AtHome(V),Here(M,V));
         return;
     }

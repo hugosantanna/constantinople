@@ -25,8 +25,12 @@
         "action": "Enter the vault. Read what you stand to lose and how to keep your finds."
       },
       {
+        "screen": "expedition-map",
+        "action": "Press Tab. Locate the Sentinel on the paused map and check that the exits are sealed."
+      },
+      {
         "screen": "expedition-display",
-        "action": "Try Right and Tab, then open F2. Check which settings are available during an expedition."
+        "action": "Open F2 from the map and check which display settings are available."
       },
       {
         "screen": "expedition-pause",
@@ -39,6 +43,10 @@
       {
         "screen": "expedition-offer",
         "action": "Defeat the Sentinel. Compare the room reward with the satchel and the three ways onward."
+      },
+      {
+        "screen": "expedition-routes",
+        "action": "Open the map again. Review the two fights, forecast rewards and healing before choosing."
       },
       {
         "screen": "expedition-coffer",

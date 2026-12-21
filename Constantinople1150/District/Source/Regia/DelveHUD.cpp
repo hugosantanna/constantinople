@@ -865,7 +865,7 @@ struct FDelvePanel final : FPaint
         Row(1,T(TEXT("Move"),TEXT("Mover")),T(TEXT("WASD / click ground"),TEXT("WASD / clique no chão")),T(TEXT("Left stick"),TEXT("Analógico esq.")));
         Row(2,T(TEXT("Aim"),TEXT("Mirar")),TEXT("Mouse"),T(TEXT("Right stick"),TEXT("Analógico dir.")));
         Row(3,T(TEXT("Strike · hold to repeat"),TEXT("Atacar · segure para repetir")),T(TEXT("Left mouse"),TEXT("Botão esq.")),TEXT("RT"));
-        Row(4,T(TEXT("Plant feet"),TEXT("Firmar os pés")),TEXT("Shift"),TEXT("—"));
+        Row(4,T(TEXT("Plant feet"),TEXT("Firmar os pés")),TEXT("Shift"),V.Expedition?TEXT("LB"):TEXT("—"));
         Row(5,Ranged()?T(TEXT("Hold to aim · release to fire"),TEXT("Segure para mirar e solte")):
             T(TEXT("Heavy strike / weapon skill"),TEXT("Golpe forte / técnica")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
         Row(6,T(TEXT("Guard · parry on green"),TEXT("Guarda · apare no verde")),TEXT("Q"),TEXT("LT"));
@@ -875,8 +875,8 @@ struct FDelvePanel final : FPaint
         if(V.Expedition)
         {
             const TCHAR* Go=TEXT("F  /  Enter");
-            Row(10,T(TEXT("Begin / return after a run"),TEXT("Começar / voltar ao fim")),Go,TEXT("Y"));
-            Row(11,T(TEXT("Stairs · store your finds"),TEXT("Escada · guardar os achados")),Go,TEXT("Y"));
+            Row(10,T(TEXT("Map · preview both routes"),TEXT("Mapa · comparar rotas")),TEXT("Tab"),T(TEXT("D-pad down"),TEXT("Direcional baixo")));
+            Row(11,T(TEXT("Begin / use stairs / return"),TEXT("Começar / usar escada / voltar")),Go,TEXT("Y"));
             Row(12,T(TEXT("Coffer · harder fight, extra loot"),TEXT("Cofre · luta difícil, mais tesouro")),Go,TEXT("Y"));
             Row(13,T(TEXT("Bell · fight on with healing"),TEXT("Sino · curar e continuar")),Go,TEXT("Y"));
         }
