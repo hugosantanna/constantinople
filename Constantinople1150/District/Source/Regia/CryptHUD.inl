@@ -1,0 +1,194 @@
+// Expedition pages of DelveHUD. Painting and hit testing read one fixed-step
+// view. Only the game can award a room, bank the satchel or change the route.
+FString FDelvePanel::Location()const
+{
+    return FString::Printf(TEXT("%s %d  ·  %s %d/%d"),T(TEXT("Floor"),TEXT("Andar")),V.Room.Depth,
+        T(TEXT("Room"),TEXT("Sala")),V.Room.Index+1,V.Room.Count);
+}
+
+void FDelvePanel::CryptSummary(float X,float Y,float Span)
+{
+    const bool Ready=V.Phase==EDelvePhase::Ready,Won=V.Phase==EDelvePhase::Won;
+    const FTint Accent=Ready?Gold:Won?Up:Down;
+    Plate(X,Y,Span,278,Brass,Back,15,1.6f);
+    Bell(*this,X+49,Y+53,65);
+    Label(Ready?T(TEXT("EXPEDITION"),TEXT("EXPEDIÇÃO")):
+        Won?T(TEXT("RETURN"),TEXT("RETORNO")):T(TEXT("DEFEAT"),TEXT("DERROTA")),
+        X+92,Y+30,18,Accent,128);
+    End(Location(),X+Span-25,Y+30,18,Mist,Span-253);
+    const FString Heading=Ready?CryptThreats::Title(V.Room,PT):Won?
+        FString(T(TEXT("Stored at home"),TEXT("No baú de casa"))):
+        FString(T(TEXT("You fell"),TEXT("Você caiu")));
+    Label(Heading,X+90,Y+67,36,Ivory,Span-111);
+    FlowerRule(X+23,Y+102,Span-46);
+    Label(Ready?T(TEXT("Satchel"),TEXT("Bolsa")):Won?T(TEXT("Stored"),TEXT("Guardado")):
+        T(TEXT("Lost"),TEXT("Perdido")),X+25,Y+132,20,Accent,80);
+    End(V.Pack.Carried.Empty()?FString(T(TEXT("Nothing"),TEXT("Nada"))):CryptLoot::Summary(V.Pack.Carried,PT),
+        X+Span-25,Y+132,21,Ivory,Span-138);
+    if(Ready)
+    {
+        Paragraph(T(TEXT("Defeat every foe, then take the stairs to store your finds at home."),
+            TEXT("Vença os inimigos e suba a escada para guardar os achados no baú de casa.")),
+            X+25,Y+164,Span-50,21,Ivory,2);
+        Label(T(TEXT("If you die or quit, you lose all your finds."),
+            TEXT("Se morrer ou desistir, você perde os achados.")),X+25,Y+226,20,Down,Span-50);
+        Label(T(TEXT("Your gear and home chest stay safe."),
+            TEXT("Seu equipamento e o baú de casa ficam a salvo.")),X+25,Y+251,19,Mist,Span-50);
+        return;
+    }
+    const auto Stat=[&](int32 I,const TCHAR* Key,const FString& Value)
+    {
+        const float Cell=(Span-38)/3,At=X+19+Cell*(I+.5f);
+        Mid(Key,At,Y+170,17,Mist,Cell-8);
+        Mid(Value,At,Y+197,25,Ivory,Cell-8);
+    };
+    Stat(0,T(TEXT("Time"),TEXT("Tempo")),Time());
+    Stat(1,T(TEXT("Kills"),TEXT("Abates")),FString::FromInt(V.Kills));
+    Stat(2,T(TEXT("Damage"),TEXT("Dano")),Amount(V.Damage));
+    Rule(X+23,Y+221,Span-46);
+    Mid(Won?T(TEXT("Improve your weapons at the chest upstairs."),
+        TEXT("Melhore as armas no baú no andar de cima.")):
+        T(TEXT("Your gear and home chest are safe."),TEXT("Seu equipamento e o baú de casa estão a salvo.")),
+        X+Span*.5f,Y+248,20,Mist,Span-42);
+}
+
+void FDelvePanel::CryptStatus()
+{
+    // Keep the centre free for the boss bar and the urgent attack warning.
+    // These heights match the compact and detailed lanes in DelveMarks.
+    const float X=W-354,Y=V.Compact?17.f:18.f,Height=V.Compact?73.f:90.f;
+    const float A=X+13,B=W-31,Row=Y+Height*.5f,Step=V.Compact?22.f:27.f;
+    const bool Choosing=V.Phase==EDelvePhase::Offer;
+    Plate(X,Y,336,Height,Choosing?Brass:Edge,Back,11);
+    Label(Location(),A,Row-Step,V.Compact?18:20,Ivory,205);
+    if(Choosing)
+    {
+        FMark(*this,B-39,Row-Step,25).Flask("red");
+        End(FString::FromInt(V.Flasks),B,Row-Step,20,V.Flasks?Ivory:Down,23);
+        Label(T(TEXT("Satchel at risk"),TEXT("Bolsa em risco")),A,Row,18,Gold,300);
+        Label(CryptLoot::Summary(V.Pack.Carried,PT),A,Row+Step,19,Ivory,B-A);
+        return;
+    }
+    const TCHAR* Kind=V.Room.Treasure?T(TEXT("Treasure"),TEXT("Tesouro")):
+        V.Room.Boss?T(TEXT("Boss"),TEXT("Chefe")):T(TEXT("Expedition"),TEXT("Expedição"));
+    End(Kind,B,Row-Step,17,V.Room.Treasure?Light:Gold,97);
+    Label(T(TEXT("Satchel"),TEXT("Bolsa")),A,Row,17,Mist,52);
+    End(V.Pack.Carried.Empty()?FString(T(TEXT("Empty"),TEXT("Vazia"))):CryptLoot::Summary(V.Pack.Carried,PT),
+        B,Row,18,Gold,B-A-60);
+    Label(TEXT("Combo"),A,Row+Step,17,Mist,55);
+    End(FString::FromInt(V.Combo),A+92,Row+Step,19,Light,34);
+    const float Life=Ratio(V.ComboTime,2.4f);
+    Bar(A+101,Row+Step-2,59,4,Life,Life<.3f?Down:Honey);
+    Label(T(TEXT("Damage"),TEXT("Dano")),A+175,Row+Step,17,Mist,62);
+    End(Amount(V.Damage),B,Row+Step,19,Ivory,67);
+}
+
+// Repeat the three silhouettes over their actual room positions and in
+// the matching destination cards. The bell is shared with practice.
+static void StationSign(FPaint& P,int32 Station,float X,float Y,float Size)
+{
+    if(Station==2){Bell(P,X,Y,Size);return;}
+    FMark M(P,X,Y,Size);
+    if(Station==1)
+    {
+        for(int32 I=0;I<3;++I)
+        {
+            const float U=13+I*23,V=24+I*20;
+            M.Q(U,V,U+26,V,U+26,V+14,U,V+14,Azure,Slate);
+            M.L(U-2,V,U+27,V,Ivory,4);
+        }
+        return;
+    }
+    const FTint Plum=PanelTint(0xb58acc,Azure);
+    M.Q(13,45,87,45,87,79,13,79,Plum,Brass);
+    M.Q(13,45,24,22,76,22,87,45,Gold,Plum);
+    M.L(13,46,87,46,Ink,6);
+    for(int32 I:{26,74})M.L(I,24,I,77,Gold,5);
+    M.Jewel(50,50,12,Light);
+    M.Jewel(50,50,5,Ink);
+}
+
+void FDelvePanel::CryptOffer()
+{
+    const float Centre=W*.5f,At=V.Compact?(Narrow?96.f:17.f):(Narrow?119.f:18.f);
+    const float Height=V.Compact?48.f:78.f;
+    Plate(Centre-207,At,414,Height,Brass,Back,11);
+    Mid(V.Room.Boss?T(TEXT("Floor cleared  ·  +1 flask if you descend"),
+            TEXT("Andar concluído  ·  +1 frasco ao descer")):
+            T(TEXT("Room cleared"),TEXT("Sala concluída")),
+        Centre,At+Height*.27f,V.Compact?19:23,Gold,387);
+    Mid(FString::Printf(TEXT("%s  ·  %s"),T(TEXT("Found"),TEXT("Achados")),*CryptLoot::Summary(V.Found,PT)),
+        Centre,At+Height*.73f,V.Compact?18:21,Ivory,387);
+
+    float TopEdge=FMath::Max(At+Height+10,V.Compact?97.f:119.f);
+    const auto Notice=[&](const FString& Text,FTint Tone)
+    {
+        Plate(Centre-337,TopEdge,674,38,Tone,Back,7);
+        Mid(Text,Centre,TopEdge+19,20,Tone,650);
+        TopEdge+=44;
+    };
+    if(V.SaveFailed)
+        Notice(T(TEXT("Could not save. Your finds are still at risk. Retry at the stairs."),
+            TEXT("Falha ao salvar. Os achados ainda estão em risco. Tente de novo na escada.")),Down);
+    if(!V.Notice.IsEmpty())Notice(V.Notice,Light);
+
+    float LastX=-20;
+    for(const int32 Id:{1,3,2})
+    {
+        const bool Stairs=Id==1,Coffer=Id==3,Near=V.Near==Id;
+        const auto Card=L.Route(Id);
+        const float X=Card.X,Y=Card.Y,Span=Card.Wide;
+        const FVector Goal=V.Centre+CryptLayout::Station(Id);
+        const FVector Point=Surface.Project(Goal+FVector(0,0,222),true);
+        if(Point.Z>0.)
+        {
+            // The exits can be past the far edge at close zoom. Keep all
+            // three in physical order, leaving space for the next badge.
+            const float U=float(Point.X)/Scale,D=float(Point.Y)/Scale;
+            const float A=FMath::Clamp(U,LastX+54,W-34-(Stairs?108:Coffer?54:0));
+            const float B=FMath::Clamp(D,TopEdge+34,Y-34);
+            const FTint Outline=Near?Light:Stairs?Azure:Gold;
+            Disk(A,B,22,Back,Ink);
+            Arc(A,B,22,0,360,Outline,Near?2.8f:1.2f);
+            StationSign(*this,Id,A,B,38);
+            const FPoint Delta(U-A,D-B);
+            const FPoint Dir=Delta.SizeSquared()>16.?Delta.GetSafeNormal():FPoint(0,1);
+            const FPoint Base=FPoint(A,B)+Dir*23.,Wing=FPoint(-Dir.Y,Dir.X)*5.;
+            Tri(Base+Wing,Base+Dir*8.,Base-Wing,Outline);
+            LastX=A;
+        }
+        Plate(X,Y,Span,Card.Tall,Near?Gold:Edge,Back,Card.Corner,Near?2.4f:1.f);
+        const float TitleY=Y+(Narrow?28:20);
+        StationSign(*this,Id,X+28,TitleY,38);
+        Label(Stairs?T(TEXT("Stairs"),TEXT("Escada")):Coffer?T(TEXT("Coffer"),TEXT("Cofre")):
+            T(TEXT("Bell"),TEXT("Sino")),X+54,TitleY,24,Near?Light:Ivory,Span-124);
+        if(!Near)
+        {
+            const int32 Metres=FMath::CeilToInt(float(FVector::Dist2D(Goal,Hero.Feet)*.01));
+            End(FString::Printf(TEXT("%d m"),Metres),X+Span-15,TitleY,18,Mist,49);
+        }
+        else Diamond(X+Span-24,TitleY,6,Gold,1.4f);
+        const TCHAR* Destination=V.Room.Boss?T(TEXT("Next floor"),TEXT("Próximo andar")):
+            T(TEXT("Next room"),TEXT("Próxima sala"));
+        const TCHAR* Action=Stairs?T(TEXT("End the expedition"),TEXT("Encerrar a expedição")):
+            Coffer?T(TEXT("Tougher foes  ·  Extra loot"),TEXT("Luta difícil  ·  Mais tesouro")):Destination;
+        const TCHAR* Effect=Stairs?T(TEXT("Save all finds at home"),TEXT("Guarde tudo no baú")):
+            Coffer?T(TEXT("No healing"),TEXT("Sem cura")):Hero.HP>=Hero.Stats.HP?
+            T(TEXT("Already at full health"),TEXT("Vida cheia")):
+            T(TEXT("Heal up to 15%"),TEXT("Cura até 15% da vida"));
+        Mid(Action,Card.CX(),Y+(Narrow?61:47),19,Ivory,Span-24);
+        Mid(Effect,Card.CX(),Y+(Narrow?87:68),18,Coffer?Down:Up,Span-24);
+        if(Near)
+        {
+            const TCHAR* Use=Stairs?(V.SaveFailed?T(TEXT("Retry"),TEXT("Tentar de novo")):
+                T(TEXT("Go home"),TEXT("Voltar para casa"))):
+                Coffer?Destination:T(TEXT("Ring the bell"),TEXT("Tocar o sino"));
+            const auto& Go=L.Buttons[FLayout::Go];
+            const bool On=Hot(FLayout::Go);
+            Cut(Go.X,Go.Y,Go.Wide,Go.Tall,On?Ivory:Light,On?Gold:Honey,Go.Corner);
+            Mid(FString::Printf(TEXT("%s   ·   %s"),Pad?TEXT("Y"):TEXT("F"),Use),
+                Go.CX(),Go.CY(),20,Ink,Go.Wide-20);
+        }
+        else Mid(T(TEXT("Move closer"),TEXT("Aproxime-se")),Card.CX(),Y+Card.Tall-25,18,Mist,Span-20);
+    }
+}

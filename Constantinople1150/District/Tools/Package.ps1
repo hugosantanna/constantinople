@@ -108,7 +108,8 @@ try {
         $marker=[ordered]@{schema=1;git_commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256;resident_door=$true}
         $marker.riding=$imported.riding -is [bool] -and $imported.riding
         $marker.close_view=$true
-        Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1" -Destination $dst
+        $marker.expedition=$true
+        Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1","$PSScriptRoot/CryptExpedition.cmd" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File

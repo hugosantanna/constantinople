@@ -1,6 +1,6 @@
 # The first descent at Mangana
 
-**Design proposal · 20 December 2026 · Unreal First Hill.** The resident and [Bell Vault practice](BellVault.md) form the first playable slice. The home economy, persistent loot and generated floors are still proposals. The [earlier playtest record](ManganaPlaytest.md) preserves the duel baseline. Start with [Hugo’s brief](FirstHillCampaign.md) for the city and the division of work.
+**Original design proposal · 20 December 2026 · Unreal First Hill.** For current controls and implemented rules see [Crypt Expedition](CryptExpedition.md). The generated rooms and persistent chest have their own development entry point. [Bell Vault practice](BellVault.md) still offers the fixed chamber. The [earlier playtest record](ManganaPlaytest.md) preserves the duel baseline. Start with [Hugo’s brief](FirstHillCampaign.md) for the city and the division of work.
 
 The player starts upstairs in a house on Vines Lane in Mangana. A bakery occupies the street floor. The player’s friends gather downstairs. The city can fill an evening on its own. A deeper door in the public crypt offers a different experience. Someone who never opens it should be able to walk the streets and burial chambers at any hour without a monster, a quest prompt or a scripted arrival.
 

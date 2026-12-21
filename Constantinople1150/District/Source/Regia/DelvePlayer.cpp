@@ -93,7 +93,7 @@ bool FDelve::CanLink(const FDelveFoe& E,float Left) const
     const float Reach=H.Stats.Reach+(H.Weapon()=="spear"?102.f:19.f);
     return Left>Wait+Wind+2*FixedStep&&
         FVector::Dist2D(H.Feet,E.Body.Feet)<=Reach+E.Info.Radius&&
-        DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3);
+        DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3,V.Room.Layout);
 }
 
 float FDelve::EvadeCost() const
@@ -161,7 +161,7 @@ bool FDelve::Request(FName Kind)
         const bool Long=Kind=="storm"||Kind=="mend";
         Action(H,"cast",Fast?.31f:Long?.62f:.435f,Fast?.138f:Long?.365f:.228f,V.Aim);
         H.Action.Spell=Kind;
-        H.Action.Target=DelveGround::Constrain(V.Centre,H.Feet+(FocusPoint-H.Feet).GetClampedToMaxSize(930),5);
+        H.Action.Target=DelveGround::Constrain(V.Centre,H.Feet+(FocusPoint-H.Feet).GetClampedToMaxSize(930),5,V.Room.Layout);
     }
     else if(Kind=="light"||Heavy)
     {
@@ -241,7 +241,7 @@ void FDelve::Player(float Dt)
         const float Gap=FVector::Dist2D(H.Feet,V.Destination);
         const float Tip=H.Weapon()=="spear"&&Queue=="heavy"?94.f:0.f;
         Chasing=Gap>(Shot?FMath::Min(940.f,S.Reach):S.Reach*.85f+Target->Info.Radius*.5f+Tip)
-            ||!DelveGround::Clear(V.Centre,H.Feet,V.Destination,Shot?10.f:2.f);
+            ||!DelveGround::Clear(V.Centre,H.Feet,V.Destination,Shot?10.f:2.f,V.Room.Layout);
     }
     if(!Queue.IsNone()&&!Chasing)
     {
@@ -325,7 +325,7 @@ void FDelve::Player(float Dt)
     {
         const double Distance=FVector::Dist2D(H.Feet,V.Destination);
         if(Distance<4)Ground=V.Moving=false;
-        else Direction=DelveGround::Steer(V.Centre,H.Feet,V.Destination,HeroSize);
+        else Direction=DelveGround::Steer(V.Centre,H.Feet,V.Destination,HeroSize,V.Room.Layout);
     }
     const float Speed=H.Guarding?.57f:A.Kind=="reload"?.78f:A.Kind=="drink"?.51f:
         A.Kind=="stagger"?.07f:A.Kind=="hit"?.44f:A.Kind=="cast"?.64f:

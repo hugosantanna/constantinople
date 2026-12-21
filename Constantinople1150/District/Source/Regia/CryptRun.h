@@ -1,0 +1,28 @@
+#pragma once
+#include "CryptLoot.h"
+
+// A single writer shared by the loft and the current vault. The vault keeps
+// the live satchel. Nothing in a practice FYard has access to this object.
+struct FCryptRun
+{
+    using FWrite=TFunction<bool(FCryptProfile&)>;
+    FCryptRun(const FCryptProfile& Profile,FWrite Save)
+        : Home(Profile),Write(MoveTemp(Save)) {}
+
+    const FCryptProfile& Read()const{return Home;}
+    bool Depart();
+    bool Secure(const FCryptSatchel& Pack);
+    bool Change(int32 Weapon,bool Improve);
+    bool Away()const{return Ticket.Serial!=0;}
+    bool Secured()const{return Away()&&Home.LastDeposit==Ticket.Serial;}
+    void Return(){Ticket={};}
+    const FCryptSatchel& Start()const{return Ticket;}
+    uint32 Seed()const{return static_cast<uint32>(Ticket.Serial);}
+    static bool Verify(FString& Report);
+
+private:
+    FCryptProfile Home;
+    FCryptSatchel Ticket;
+    FWrite Write;
+    bool Commit(FCryptProfile& Change);
+};

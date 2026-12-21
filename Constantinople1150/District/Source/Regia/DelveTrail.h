@@ -17,6 +17,6 @@ struct FDelveTrail
     bool Heavy=false;
     float Start=-1.f,Life=.108f;
 
-    void Sample(const FYardFighter& H,float Clock,FVector Centre,FVector Root,FVector Tip);
+    void Sample(const FYardFighter& H,float Clock,FVector Centre,FVector Root,FVector Tip,int32 Layout=0);
     static bool Verify(FString& Report);
 };

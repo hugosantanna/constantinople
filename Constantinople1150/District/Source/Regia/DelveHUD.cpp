@@ -1,5 +1,8 @@
 #include "DelveHUD.h"
 #include "DelveView.h"
+#include "CryptLayout.h"
+#include "CryptLoot.h"
+#include "CryptThreats.h"
 #include "YardHunt.h"
 #include "YardMenuArt.h"
 
@@ -41,6 +44,12 @@ struct FLayout
         const float X=ActionX+9+(Narrow?0:188*(I%2)),Y=ActionY+5+36*(Narrow?I:I/2);
         return {X,Y,Narrow?221.f:180.f,34};
     }
+    FRegion Route(int32 Station)const
+    {
+        const float Span=FMath::Min(410.f,(W-60)/3),Tall=Narrow?154.f:124.f;
+        const int32 Lane=Station==1?-1:Station==2?1:0;
+        return {(W-Span)*.5f+Lane*(Span+12),H-18-Tall,Span,Tall,12};
+    }
     FLayout(const FDelveView& V,int32 Width,int32 Height):
         Narrow(Width<Height*1.28f),
         K(FMath::Min(Width/(Narrow?756.f:1160.f),Height/(Narrow?1000.f:760.f))),
@@ -54,7 +63,17 @@ struct FLayout
             Buttons[Help]={HelpX+HelpW-227,HelpY+22,206,44};
             return;
         }
-        if(V.Phase==EDelvePhase::Offer)return;
+        if(V.Phase==EDelvePhase::Offer)
+        {
+            // Only the station within reach owns a button. Elsewhere a
+            // ground click must still walk the player up to the object.
+            if(V.Expedition&&V.Near>=1&&V.Near<=3)
+            {
+                const auto Card=Route(V.Near);
+                Buttons[Go]={Card.X+10,Card.Y+Card.Tall-42,Card.Wide-20,34};
+            }
+            return;
+        }
         if(V.Phase==EDelvePhase::Fight)
         {
             if(V.Compact)
@@ -69,11 +88,18 @@ struct FLayout
             Buttons[Help]={ActionX+7,H-50,110,30};
             return;
         }
+        Buttons[Go]={PageX+22,LoadoutY+236,PageW-44,58,9};
+        if(V.Expedition)
+        {
+            const float Half=(PageW-52)*.5f;
+            Buttons[Help]={PageX+22,LoadoutY+304,Half,40};
+            Buttons[Language]={PageX+30+Half,LoadoutY+304,Half,40};
+            return;
+        }
         const float Right=PageX+PageW-22;
         Buttons[Mode]={Right-130,SummaryY+10,130,38};
         Buttons[Previous]={Right-198,LoadoutY+9,95,38};
         Buttons[Next]={Right-95,LoadoutY+9,95,38};
-        Buttons[Go]={PageX+22,LoadoutY+236,PageW-44,58,9};
         const float Span=(PageW-60)/3;
         for(int32 I=0;I<3;++I)Buttons[Help+I]={PageX+22+I*(Span+8),LoadoutY+304,Span,40};
     }
@@ -161,6 +187,10 @@ struct FDelvePanel final : FPaint
         Mid(Text,B.CX(),B.CY(),Size,Chip(I),B.Wide-12);
     }
     const TCHAR* T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
+    FString Location()const;
+    void CryptSummary(float X,float Y,float Span);
+    void CryptStatus();
+    void CryptOffer();
     const TCHAR* Mode()const
     {
         if(V.Mode==EDelveMode::Solo)return T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino"));
@@ -301,12 +331,14 @@ struct FDelvePanel final : FPaint
         const float X=W*.5f,Y=Narrow?119:18;
         const FYardFighter* Boss=nullptr;
         for(const auto& Enemy:V.Enemies)if(Enemy.Boss&&Enemy.Body){Boss=Enemy.Body;break;}
+        const auto Title=[&](){return V.Expedition?CryptThreats::Title(V.Room,PT):
+            FString(T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino")));};
         if(Boss&&V.Phase==EDelvePhase::Fight&&V.Compact)
         {
             const float PanelY=Narrow?96:17;
             Plate(X-157,PanelY,314,48,Brass,Fade(Ink,.82f),10);
             Bell(*this,X-137,PanelY+19,25);
-            Label(T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino")),X-112,PanelY+17,22,Ivory,188);
+            Label(Title(),X-112,PanelY+17,22,Ivory,188);
             End(Amount(Boss->HP),X+141,PanelY+18,20,Gold,62);
             Bar(X-142,PanelY+34,284,7,Ratio(Boss->HP,Boss->Stats.HP),Pigment(0xdf5141));
             for(int32 I=-1;I<=1;++I)Line(X+71*I,PanelY+33,X+71*I,PanelY+42,Fade(Ink,.75f),2);
@@ -315,8 +347,8 @@ struct FDelvePanel final : FPaint
         {
             Plate(X-210,Y,420,78,Brass,Back,14);
             Bell(*this,X-177,Y+30,42);
-            Label(T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino")),X-144,Y+28,32,Ivory,250);
-            End(Amount(Boss->HP),X+188,Y+29,22,Gold,72);
+            Label(Title(),X-144,Y+28,V.Expedition?30:32,Ivory,V.Expedition?268:250);
+            End(Amount(Boss->HP),X+188,Y+29,22,Gold,V.Expedition?54:72);
             Bar(X-188,Y+55,376,10,Ratio(Boss->HP,Boss->Stats.HP),Pigment(0xdf5141));
             for(int32 I=-1;I<=1;++I)Line(X+94*I,Y+54,X+94*I,Y+66,Fade(Ink,.75f),2);
         }
@@ -324,6 +356,25 @@ struct FDelvePanel final : FPaint
         {
             Plate(X-184,Y,368,63,Brass,Back,12);
             Mid(T(TEXT("Stairs or bell?"),TEXT("Escada ou sino?")),X,Y+31,32,Ivory,322);
+        }
+        else if(V.Expedition)
+        {
+            const float At=V.Compact?(Narrow?96.f:17.f):Y;
+            const float Height=V.Compact?48.f:78.f;
+            Plate(X-196,At,392,Height,V.Room.Treasure?Gold:Edge,Back,11);
+            Bell(*this,X-168,At+Height*.5f,V.Compact?31:43);
+            if(V.Compact)
+            {
+                Label(Title(),X-139,At+24,22,Ivory,213);
+                Line(X+83,At+9,X+83,At+39,Edge);
+            }
+            else
+            {
+                Label(Title(),X-139,At+24,30,Ivory,320);
+                Label(T(TEXT("Defeat every foe"),TEXT("Vença todos os inimigos")),X-139,At+57,19,Mist,213);
+            }
+            Mid(FString::Printf(TEXT("%s  %d"),T(TEXT("Foes"),TEXT("Inimigos")),V.Alive),
+                X+139,At+(V.Compact?24:57),19,Gold,96);
         }
         else if(!V.Compact)
         {
@@ -342,6 +393,11 @@ struct FDelvePanel final : FPaint
             Cut(X-305,At,610,38,Fade(Ink,.82f),Fade(Ink,.72f));
             Mid(Echo?T(TEXT("Second toll  ·  Inside the blue ring or outside the red"),
                 TEXT("Segundo toque  ·  Dentro do azul ou fora do vermelho")):V.Notice,X,At+19,21,Light,578);
+            if(V.Expedition&&Echo&&!V.Notice.IsEmpty())
+            {
+                Cut(X-305,At+44,610,38,Fade(Ink,.89f),Fade(Ink,.85f));
+                Mid(V.Notice,X,At+63,21,Gold,578);
+            }
         }
     }
 
@@ -622,10 +678,19 @@ struct FDelvePanel final : FPaint
     void Loadout(float X,float Y,float Span)
     {
         Plate(X,Y,Span,354,Brass,Back,15,1.6f);
-        Label(V.Phase==EDelvePhase::Ready?T(TEXT("WEAPON"),TEXT("ARMA")):T(TEXT("NEXT WEAPON"),TEXT("PRÓXIMA ARMA")),
-              X+25,Y+28,18,Mist,194);
-        Arrow(true);
-        Arrow(false);
+        if(V.Expedition)
+        {
+            Label(T(TEXT("EQUIPPED"),TEXT("EQUIPAMENTO")),X+25,Y+28,18,Mist,174);
+            End(FString::Printf(TEXT("%s  %d"),T(TEXT("Flasks"),TEXT("Frascos")),V.Flasks),
+                X+Span-26,Y+28,19,Gold,150);
+        }
+        else
+        {
+            Label(V.Phase==EDelvePhase::Ready?T(TEXT("WEAPON"),TEXT("ARMA")):T(TEXT("NEXT WEAPON"),TEXT("PRÓXIMA ARMA")),
+                  X+25,Y+28,18,Mist,194);
+            Arrow(true);
+            Arrow(false);
+        }
         if(Weapon)
         {
             FMark(*this,X+60,Y+81,76).Item(Weapon->Id);
@@ -633,8 +698,20 @@ struct FDelvePanel final : FPaint
             Label(Technique(),X+116,Y+101,17.5f,Mist,Span-137);
         }
         Rule(X+18,Y+124,Span-36);
-        const float Cell=(Span-46)/3;
-        for(int32 I=0;I<3;++I)Spell(I,X+23+I*Cell,Y+131,Cell,true);
+        if(V.Expedition&&V.Phase!=EDelvePhase::Ready)
+        {
+            const float Half=Span*.5f;
+            Line(X+Half,Y+144,X+Half,Y+210,Edge);
+            Mid(T(TEXT("Best hit"),TEXT("Maior golpe")),X+.5f*Half,Y+158,19,Mist,Half-24);
+            Mid(Amount(V.BestHit),X+.5f*Half,Y+194,27,Ivory,Half-24);
+            Mid(T(TEXT("Best combo"),TEXT("Melhor combo")),X+1.5f*Half,Y+158,19,Mist,Half-24);
+            Mid(FString::FromInt(V.BestCombo),X+1.5f*Half,Y+194,27,Ivory,Half-24);
+        }
+        else
+        {
+            const float Cell=(Span-46)/3;
+            for(int32 I=0;I<3;++I)Spell(I,X+23+I*Cell,Y+131,Cell,true);
+        }
         const auto& Start=L.Buttons[FLayout::Go];
         const bool On=Hot(FLayout::Go);
         Cut(Start.X,Start.Y,Start.Wide,Start.Tall,On?Ivory:Light,On?Gold:Honey,Start.Corner);
@@ -644,14 +721,14 @@ struct FDelvePanel final : FPaint
             Diamond(Start.X+Start.Wide-17,Start.CY(),4,Ink,1.7f);
         }
         const TCHAR* Begin=V.Phase==EDelvePhase::Ready?T(TEXT("Begin"),TEXT("Começar")):
-            T(TEXT("Try again"),TEXT("Tentar de novo"));
+            V.Expedition?T(TEXT("Return home"),TEXT("Voltar para casa")):T(TEXT("Try again"),TEXT("Tentar de novo"));
         Mid(Pad?TEXT("Y"):TEXT("F  /  Enter"),Start.X+Start.Wide*.25f,Start.CY(),22,Ink,Start.Wide*.32f);
         const float Split=Start.X+Start.Wide*.45f;
         Line(Split,Start.Y+11,Split,Start.Y+47,Fade(Ink,.45f));
         Mid(Begin,Start.X+Start.Wide*.71f,Start.CY(),24,Ink,Start.Wide*.4f);
         Button(FLayout::Help,HelpKey());
         Button(FLayout::Language,PT?TEXT("P  English"):TEXT("P  Português"));
-        Button(FLayout::City,Pad?T(TEXT("City via menu"),TEXT("Cidade no menu")):T(TEXT("B  City"),TEXT("B  Cidade")));
+        if(!V.Expedition)Button(FLayout::City,Pad?T(TEXT("City via menu"),TEXT("Cidade no menu")):T(TEXT("B  City"),TEXT("B  Cidade")));
     }
     const TCHAR* WoundName(const FDelveWound& Injury)const
     {
@@ -743,10 +820,11 @@ struct FDelvePanel final : FPaint
     {
         // Wide screens keep a single folio on the left. Stack the two leaves
         // above and below the preview on a narrow screen, clear of the hero.
-        Summary(L.PageX,L.SummaryY,L.PageW);
+        if(V.Expedition)CryptSummary(L.PageX,L.SummaryY,L.PageW);
+        else Summary(L.PageX,L.SummaryY,L.PageW);
         Loadout(L.PageX,L.LoadoutY,L.PageW);
         if(V.Phase==EDelvePhase::Fallen&&!V.Wounds.IsEmpty()){LastBlows();return;}
-        if(Narrow)return;
+        if(Narrow||(V.Expedition&&V.Phase!=EDelvePhase::Ready))return;
         const float A=W-362,B=H-292;
         Plate(A,B,330,254,Edge,Back,12);
         const auto Hint=[&](int32 Row,const TCHAR* Action,const TCHAR* Key)
@@ -794,16 +872,32 @@ struct FDelvePanel final : FPaint
         Row(7,T(TEXT("Roll or recover"),TEXT("Rolar ou reagir")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
         Row(8,T(TEXT("Cast a spell"),TEXT("Lançar feitiço")),TEXT("1   2   3"),TEXT(""));
         Row(9,T(TEXT("Healing draught"),TEXT("Poção de cura")),TEXT("R"),TEXT("X"));
-        Row(10,T(TEXT("Weapon before a fight"),TEXT("Arma antes da luta")),T(TEXT("Left / Right arrows"),TEXT("Setas esq. / dir.")),TEXT("LB  /  RB"));
-        Row(11,T(TEXT("Mode before a fight"),TEXT("Modo antes da luta")),TEXT("Tab"),T(TEXT("D-pad down"),TEXT("Direcional baixo")));
-        Row(12,T(TEXT("Begin / try again"),TEXT("Começar / tentar de novo")),TEXT("F  /  Enter"),TEXT("Y"));
-        Row(13,T(TEXT("Use stairs / ring bell"),TEXT("Subir escada / tocar sino")),TEXT("F"),TEXT("Y"));
+        if(V.Expedition)
+        {
+            const TCHAR* Go=TEXT("F  /  Enter");
+            Row(10,T(TEXT("Begin / return after a run"),TEXT("Começar / voltar ao fim")),Go,TEXT("Y"));
+            Row(11,T(TEXT("Stairs · store your finds"),TEXT("Escada · guardar os achados")),Go,TEXT("Y"));
+            Row(12,T(TEXT("Coffer · harder fight, extra loot"),TEXT("Cofre · luta difícil, mais tesouro")),Go,TEXT("Y"));
+            Row(13,T(TEXT("Bell · fight on with healing"),TEXT("Sino · curar e continuar")),Go,TEXT("Y"));
+        }
+        else
+        {
+            Row(10,T(TEXT("Weapon before a fight"),TEXT("Arma antes da luta")),T(TEXT("Left / Right arrows"),TEXT("Setas esq. / dir.")),TEXT("LB  /  RB"));
+            Row(11,T(TEXT("Mode before a fight"),TEXT("Modo antes da luta")),TEXT("Tab"),T(TEXT("D-pad down"),TEXT("Direcional baixo")));
+            Row(12,T(TEXT("Begin / try again"),TEXT("Começar / tentar de novo")),TEXT("F  /  Enter"),TEXT("Y"));
+            Row(13,T(TEXT("Use stairs / ring bell"),TEXT("Subir escada / tocar sino")),TEXT("F"),TEXT("Y"));
+        }
         Row(14,T(TEXT("Camera / zoom"),TEXT("Câmera / zoom")),T(TEXT("C / wheel"),TEXT("C / roda do mouse")),TEXT("R3  /  —"));
         Row(15,T(TEXT("Language"),TEXT("Idioma")),TEXT("P"),TEXT("—"));
         Row(16,T(TEXT("Sound"),TEXT("Som")),TEXT("M"),TEXT("—"));
         Row(17,T(TEXT("Tuning"),TEXT("Ajustes")),TEXT("F2"),TEXT("L3"));
         Row(18,T(TEXT("Pause"),TEXT("Pausar")),TEXT("Esc"),TEXT("Menu"));
-        Row(19,T(TEXT("Return to the city"),TEXT("Voltar à cidade")),TEXT("B"),T(TEXT("Pause menu"),TEXT("Menu de pausa")));
+        const bool Abandon=V.Expedition&&(V.Phase==EDelvePhase::Fight||V.Phase==EDelvePhase::Offer);
+        const TCHAR* Leave=Abandon?T(TEXT("Leave · lose all finds"),TEXT("Sair · perder os achados")):
+            V.Expedition?T(TEXT("Return home"),TEXT("Voltar para casa")):
+                T(TEXT("Return to the city"),TEXT("Voltar à cidade"));
+        Row(19,Leave,Abandon?T(TEXT("B twice"),TEXT("B duas vezes")):TEXT("B"),
+            T(TEXT("Pause menu"),TEXT("Menu de pausa")));
     }
     void Paint()
     {
@@ -811,15 +905,22 @@ struct FDelvePanel final : FPaint
         else if(V.Phase==EDelvePhase::Fight||V.Phase==EDelvePhase::Offer)
         {
             Vitals();
-            Score();
-            Encounter();
-            if(V.Phase==EDelvePhase::Offer)Offer();
-            else{Armament();Actions();}
+            if(V.Expedition)CryptStatus();
+            else Score();
+            if(V.Expedition&&V.Phase==EDelvePhase::Offer)CryptOffer();
+            else
+            {
+                Encounter();
+                if(V.Phase==EDelvePhase::Offer)Offer();
+                else{Armament();Actions();}
+            }
         }
         else Briefing();
         Flush();
     }
 };
+
+#include "CryptHUD.inl"
 
 void Draw(AHUD& Hud,UCanvas& C,const FDelveView& V)
 {

@@ -31,10 +31,11 @@ struct FLanes
         // The result panel flanks the fight. Leave the last blows in
         // their lanes under the panel as the top bars disappear.
         Ceiling((State.Phase==EDelvePhase::Won||State.Phase==EDelvePhase::Fallen?28.f:
-            State.Compact&&!State.Boss&&State.Phase==EDelvePhase::Fight&&State.Notice.IsEmpty()?28.f:
+            State.Compact&&!State.Expedition&&!State.Boss&&State.Phase==EDelvePhase::Fight&&State.Notice.IsEmpty()?28.f:
             State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
-            (State.Notice.IsEmpty()&&!State.Enemies.ContainsByPredicate(
-                [](const FDelveEnemy& E){return E.Threat=="echo";})?0.f:44.f)),
+            (State.Notice.IsEmpty()?0.f:44.f)+
+            ((State.Expedition||State.Notice.IsEmpty())&&State.Enemies.ContainsByPredicate(
+                [](const FDelveEnemy& E){return E.Threat=="echo";})?44.f:0.f)),
         Floor(H-(State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
     {
         if(State.Clock<History.Clock||State.Pulses.IsEmpty())History.Lanes.Reset();
@@ -191,7 +192,7 @@ struct FWorldMarks final : FPaint,FLanes
         if(!View.Game)return;
         const auto& G=*View.Game;
         const FVector Feet=G.Fighters[0].Feet;
-        if(!FDelve::Incoming(View.Centre,From,Direction,Range,Radius,Feet))return;
+        if(!FDelve::Incoming(View.Centre,From,Direction,Range,Radius,Feet,View.Room.Layout))return;
         const FVector P=Surface.Project(World,true);
         const double X=P.X/Scale,Y=P.Y/Scale;
         if(P.Z>0&&X>=0&&X<W&&Y>=FMath::Max(0.f,Ceiling-(Flying?0.f:38.f))&&

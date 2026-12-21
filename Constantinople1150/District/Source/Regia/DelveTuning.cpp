@@ -54,13 +54,16 @@ void FDelveTuning::Change(int32 Row,int32 Direction,int32 Selected,bool Restore)
 {
     if(Restore)
     {
-        const bool Visible=Open;
+        const bool Visible=Open,Locked=Expedition;
         *this=FDelveTuning{};
-        Open=Visible;
+        Open=Visible;Expedition=Locked;
+        if(Locked)Focus=FirstDisplay;
         return;
     }
-    if(Selected>=0&&Selected<Count)Focus=Selected;
-    Focus=(Focus+FMath::Clamp(Row,-1,1)+Count)%Count;
+    const int32 Start=Expedition?FirstDisplay:0;
+    if(Selected>=0&&Selected<Start)return;
+    if(Selected>=Start&&Selected<Count)Focus=Selected;
+    Focus=Start+(FMath::Max(Start,Focus)-Start+FMath::Clamp(Row,-1,1)+Count-Start)%(Count-Start);
     const auto& Knob=RegiaDelveTuning::Options[Focus];
     int32& Value=this->*Knob.Field;
     Value=FMath::Clamp(Value+FMath::Clamp(Direction,-1,1)*Knob.Step,Knob.Min,Knob.Max);
@@ -69,6 +72,7 @@ void FDelveTuning::Change(int32 Row,int32 Direction,int32 Selected,bool Restore)
 FDelveTuning::FCell FDelveTuning::Pick(int32 Width,int32 Height,float X,float Y)
 {
     Hover=Width>0&&Height>0?RegiaDelveTuning::FLayout(Width,Height).At(X,Y):FCell{};
+    if(Expedition&&Hover.Row<FirstDisplay)Hover={};
     return Hover;
 }
 
@@ -99,6 +103,11 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
         if(Active)P.Cut(X+20,At-20,714,40,Fade(Brass,.31f),Fade(Brass,.23f),7);
         if(Active)P.Diamond(X+36,At,4,Light);
         P.Label(T(Knob.EN,Knob.PT),X+54,At,22,Active?Ivory:Mist,282);
+        if(Expedition&&I<FirstDisplay)
+        {
+            P.End(T(TEXT("Practice only"),TEXT("Só no treino")),X+714,At,19,Mist,280);
+            continue;
+        }
         for(int32 D:{-1,1})
         {
             const float Mid=X+(D<0?373:703);

@@ -1,6 +1,8 @@
 #pragma once
 #include "DelveView.h"
 #include "DelveTuning.h"
+#include "CryptThreats.h"
+#include "CryptRun.h"
 
 // One frame of player intent. Native input, film and headless walks share
 // the same movement, aim, latency and action queue. All positions are world cm.
@@ -71,7 +73,7 @@ struct FCritterReaction;
 struct FDelve
 {
     explicit FDelve(FYard& Yard);
-    void Begin(EDelveMode Mode,FName Weapon,bool CloseView=false);
+    void Begin(EDelveMode Mode,FName Weapon,bool CloseView=false,TSharedPtr<FCryptRun> Expedition=nullptr);
     void Tick(APlayerController& PC,float Dt,float Aspect);
     void Play(const FDelveInput& Frame,float Dt,float Aspect=16.f/9.f);
     void Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,FString& Report);
@@ -90,14 +92,23 @@ struct FDelve
     static constexpr float RecoveryStart=.15f;
     static constexpr float ArcherRange=1630.f,ArrowSize=10.f;
     // Does the line of flight intersect the resident before reaching cover?
-    static bool Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet);
+    static bool Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet,int32 Layout=0);
     static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
         float Radius,float Reach,float HalfAngle);
-    static bool InField(FVector Centre,const FDelveEnemy& Field,FVector Feet);
+    static bool InField(FVector Centre,const FDelveEnemy& Field,FVector Feet,int32 Layout=0);
 
 private:
     FYard& G;
     FDelveView V;
+    TSharedPtr<FCryptRun> Run;
+    float Withdraw=0;
+    float RankPower=1.f,RankGuard=1.f,RankRecovery=1.f;
+    void PopulateCrypt(const FCryptRoom& Room);
+    void ChooseDoor();
+    void NewRoom(bool Treasure);
+    bool CheckWithdrawal();
+    static bool VerifyExpedition(FString& Report);
+    friend bool CryptThreats::Verify(FString&);
     FDelveTuning Tune;
     TArray<FDelveFoe> Foes;
     TSharedPtr<FDelveStage> Stage;
@@ -121,7 +132,7 @@ private:
     FVector LookAhead=FVector::ZeroVector;
     FVector2D LastPixel=FVector2D(-1,-1);
 
-    void Reset(EDelveMode Mode,FName Weapon);
+    void Reset(EDelveMode Mode,FName Weapon,const FCryptRoom* Next=nullptr);
     void Spawn(FName Kind,double X,double Y,float Grace,bool Boss=false);
     void Start();
     void End(EDelvePhase Result);
@@ -136,7 +147,8 @@ private:
     void Audio(float Dt);
     void Input(APlayerController& PC,FDelveInput& Frame);
     void Listen(FDelveInput Frame);
-    FDelveInput Pilot(bool ReturnHome) const;
+    FDelveInput Pilot(bool ReturnHome,int32 Station=0) const;
+    friend struct FCryptResident;
     void Cancel(bool KeepLanding=false);
     FDelveFoe* Find(int32 Id);
     int32 Pick(bool* DirectShot=nullptr) const;

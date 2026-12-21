@@ -3,6 +3,7 @@
 #include "Yard.h"
 #include "Delve.h"
 #include "DelveDoor.h"
+#include "CryptResident.h"
 #include "HingedDoors.h"
 #include "Vintage.h"
 #include "YardJournal.h"
@@ -205,7 +206,7 @@ void ADistrictMode::BeginPlay()
             Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
         {
-            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome"))||
+            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome"))||FParse::Param(Args,TEXT("Expedition"))||
                 FParse::Param(Args,TEXT("RideHome"))||FParse::Param(Args,TEXT("RideTrial")));
             bHillTour=!bManganaHome&&(Landmark||FParse::Param(Args,TEXT("NoYardSave")));
         }
@@ -218,7 +219,7 @@ void ADistrictMode::BeginPlay()
             return;
         }
         FilmShot=FName(*Take);
-        if(FilmShot=="TestVaultDoor"&&bFirstHill)bManganaHome=true;
+        if((FilmShot=="TestVaultDoor"||FCryptResident::Film(FilmShot))&&bFirstHill)bManganaHome=true;
         FParse::Value(FCommandLine::Get(),TEXT("YardFrames="),FilmLength);
         if(FilmShot=="TestCampaign")FilmStep=120;
         FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
@@ -239,6 +240,23 @@ void ADistrictMode::BeginPlay()
         {
             RequestEngineExit(TEXT("Expected an alphanumeric group name"));
             return;
+        }
+        if(FCryptResident::Film(FilmShot))
+        {
+            const TCHAR* Cmd=FCommandLine::Get();
+            FString Profile;
+            const bool HasProfile=FParse::Value(Cmd,TEXT("UserDir="),Profile);
+            FPaths::NormalizeDirectoryName(Profile);
+            FString Saved=FPaths::ProjectSavedDir();
+            FPaths::NormalizeDirectoryName(Saved);
+            if(!bFirstHill||!FApp::IsUnattended()||bOpenYard||!FParse::Param(Cmd,TEXT("RenderOffscreen"))||
+               !FParse::Param(Cmd,TEXT("NoYardSave"))||Group.IsEmpty()||!HasProfile||
+               FPaths::GetCleanFilename(Profile)!=Take||FPaths::GetCleanFilename(FPaths::GetPath(Profile))!=Group||
+               !FPaths::IsSamePath(Profile/TEXT("Saved"),Saved))
+            {
+                RequestEngineExit(TEXT("Expedition checks need a separate First Hill review profile"));
+                return;
+            }
         }
         if(FilmShot=="TestWarnings")
         {
@@ -680,7 +698,7 @@ void ADistrictMode::Tick(float Dt)
             }
         }
     }
-    const bool DoorTake=bFilm&&FilmShot=="TestVaultDoor";
+    const bool DoorTake=bFilm&&(FilmShot=="TestVaultDoor"||FCryptResident::Film(FilmShot));
     const bool PauseTake=bFilm&&(FilmShot=="TestPause"||FilmShot=="TestWarnings"||DoorTake);
     if(bInitial)
     {
@@ -710,6 +728,8 @@ void ADistrictMode::Tick(float Dt)
         const bool AtCistern=RoomVisit&&!bFilm&&!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("Basilica"));
         if(bManganaHome)
         {
+            if(!bInspect&&(bFilm?FCryptResident::Film(FilmShot):FParse::Param(FCommandLine::Get(),TEXT("Expedition"))))
+                CryptHome=MakeShared<FCryptResident>();
             if(!StartAtHome(V,PC))
             {
                 if(bInspect){Finish(false,TEXT("Mangana home start blocked"));return;}
@@ -724,7 +744,7 @@ void ADistrictMode::Tick(float Dt)
                 {
                     const TCHAR* Args=FCommandLine::Get();
                     const bool Arena=FParse::Param(Args,TEXT("RideTrial"));
-                    const bool Pier=!Arena&&(FParse::Param(Args,TEXT("RideHome"))||
+                    const bool Pier=!CryptHome&&!Arena&&(FParse::Param(Args,TEXT("RideHome"))||
                         (!FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("HauntedLane"))&&
                          !FParse::Param(Args,TEXT("CheckDoors"))));
                     Ride=MakeShared<FRide>();
@@ -790,6 +810,7 @@ void ADistrictMode::Tick(float Dt)
             if(RecordYard(V,PC,Dt))return;
             if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
         }
+        if(CryptHome&&!PauseMenu->Open&&CryptHome->Handle(*this,*V,*PC,Dt))return;
         if(PauseMenu->Handle(*this,*V,*PC))return;
     }
     Time+=Dt;
@@ -899,6 +920,7 @@ void ADistrictMode::Tick(float Dt)
             const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
             const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
+            if(Descend&&CryptHome&&!CryptHome->Depart())return;
             Yard=MakeShared<FYard>();
             if(OpenVault)Yard->Vault=MakeShared<FDelve>(*Yard);
             Yard->Start(this,V,PC);
@@ -910,7 +932,7 @@ void ADistrictMode::Tick(float Dt)
                 Yard->UsingPad=Descend&&PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
                 Yard->TestOnly=DoorTake;
                 Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon),
-                    FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView")));
+                    FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView")),Descend&&CryptHome?CryptHome->Run:nullptr);
                 UE_LOG(LogTemp,Display,TEXT("REGIA Bell Vault open mode=%d weapon=%s"),
                     int32(Yard->Vault->Read().Mode),*Yard->Fighters[0].Weapon().ToString());
             }
@@ -945,6 +967,7 @@ void ADistrictMode::Tick(float Dt)
                     SessionOutfit=Yard->RememberVisit();
                 if(Yard->ProfileReadOnly)Notify(RegiaGuide::ENotice::GearTemporary);
                 Yard.Reset();bSkipMouse=true;bCursorVisible=false;
+                if(Temporary&&CryptHome)CryptHome->Return(*this,*V,*PC);
             }
             return;
         }
@@ -1479,6 +1502,11 @@ void ADistrictHUD::DrawHUD()
     if(Mode&&Mode->PauseMenu&&Mode->PauseMenu->Open&&Canvas&&GEngine)
     {
         Mode->PauseMenu->View.Draw(*this,*Canvas);
+        return;
+    }
+    if(Mode&&Mode->CryptHome&&Mode->CryptHome->Chest.Open&&Canvas&&GEngine)
+    {
+        Mode->CryptHome->Draw(*this,*Canvas,Mode->bPortuguese);
         return;
     }
     if(Mode&&Mode->Conversation&&Canvas&&GEngine)

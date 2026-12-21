@@ -9,7 +9,7 @@
 
 // A live walker for captures and balance checks. It can only submit ordinary
 // input. No damage, health, animation, movement, spawn or camera overrides.
-FDelveInput FDelve::Pilot(bool ReturnHome) const
+FDelveInput FDelve::Pilot(bool ReturnHome,int32 Station) const
 {
     FDelveInput I;
     const auto& H=G.Fighters[0];
@@ -17,10 +17,11 @@ FDelveInput FDelve::Pilot(bool ReturnHome) const
     const auto& A=H.Action;
     if(V.Phase==EDelvePhase::Offer)
     {
-        const FVector Exit=V.Centre+FVector(945,ReturnHome?-320:320,0);
+        const int32 Choice=V.Expedition&&Station!=0?Station:ReturnHome?1:2;
+        const FVector Exit=V.Centre+CryptLayout::Station(Choice);
         I.Pointer=true;I.Cursor=Exit;
         if(FVector::Dist2D(H.Feet,Exit)>72)I.Press="light";
-        else if(V.Near==(ReturnHome?1:2))I.Go=true;
+        else if(V.Near==Choice)I.Go=true;
         return I;
     }
     if(V.Phase!=EDelvePhase::Fight)return I;
@@ -31,7 +32,7 @@ FDelveInput FDelve::Pilot(bool ReturnHome) const
         if(!E.Body||E.Body->HP<=0)continue;
         const auto& F=*E.Body;
         const float Gap=FVector::Dist2D(H.Feet,F.Feet);
-        const float Rank=Gap+(DelveGround::Clear(V.Centre,H.Feet,F.Feet,10)?0:390)-
+        const float Rank=Gap+(DelveGround::Clear(V.Centre,H.Feet,F.Feet,10,V.Room.Layout)?0:390)-
             (E.Id==V.Focus?58.f:0.f)-(E.Primed?245.f:0.f);
         if(Rank<Best){Best=Rank;Selected=&E;}
     }
@@ -50,7 +51,7 @@ FDelveInput FDelve::Pilot(bool ReturnHome) const
             // Once clear, hold the safe side until the second toll. Driving
             // back toward the Keeper too early crosses the ring a second time.
             if(E.Warning<.24f)continue;
-            if(!InField(V.Centre,E,H.Feet))
+            if(!InField(V.Centre,E,H.Feet,V.Room.Layout))
             {
                 if(Shot||Gap>H.Stats.Reach+22)return I;
                 continue;

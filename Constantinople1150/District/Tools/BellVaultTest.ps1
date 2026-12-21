@@ -75,6 +75,23 @@ try {
             Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'missing or invalid riding marker'
         }
     }
+    foreach($flag in $null,$false,'true'){
+        if($null -ne $flag){$feature.expedition=$flag}
+        Write-VaultFixture
+        $bad=& $play -Expedition -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'missing or invalid expedition marker'
+    }
+    $feature.expedition=$true
+    Write-VaultFixture
+    foreach($option in @(@{Mode='Solo'},@{Weapon='spear'},@{FromPier=$true},@{RideTrial=$true})){
+        $bad=& $play @option -Expedition -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'practice kit or riding in an expedition'
+    }
+    $one=& $play -Expedition -Profiles $profiles -DryRun -Language EN
+    $two=& $play -Expedition -Profiles $profiles -DryRun -Language PT
+    Assert-VaultFixture ($one.UserDir -ceq $two.UserDir -and $one.UserDir -ceq (Join-Path $profiles 'Resident') -and
+        $one.UserDir -cne $resident.UserDir -and $one.Arguments.StartsWith('-ManganaHome -Expedition -NoYardSave -DistrictWalk -EN ') -and
+        $two.Arguments.Contains('-DistrictWalk -PT') -and !$two.Arguments.Contains('-VaultWeapon')) 'stable resident profile'
     $feature.riding=$true
     Write-VaultFixture
     foreach($start in @(@{FromHome=$true;FromPier=$true},@{FromPier=$true;RideTrial=$true},@{RideTrial=$true;FromHome=$true})){
