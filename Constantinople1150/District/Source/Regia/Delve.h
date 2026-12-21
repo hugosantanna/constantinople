@@ -85,6 +85,7 @@ struct FDelve
     void Draw(AHUD& Hud,UCanvas& Canvas) const;
     void Release();
     static bool Verify(FString& Report);
+    static bool BalanceCrypt(FString& Report);
     const FDelveView& Read() const {return V;}
     static EDelveMode Option(const FString& Text);
     static constexpr float HeroSize=34.f;
