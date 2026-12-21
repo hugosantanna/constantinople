@@ -510,7 +510,8 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     V->bResetCamera=true;V->Yaw=Rotation.Yaw;
     bGroveReturn=false;
     RelicView=0.f;
-    Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=AreaTime=0.f;
+    Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=0.f;
+    Titles.Hide();
     V->Feet=Location-FVector(0.,0.,90.);
     Last=Location;
     Distance=0.f;
@@ -756,7 +757,8 @@ void ADistrictMode::Tick(float Dt)
         V->bShoulder=!bEyeProof;
         V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
-        Intro=Test==TEXT("AreaRun")?0.f:8.f;
+        Intro=Test==TEXT("AreaRun")||Test==TEXT("DistrictTitles")?0.f:8.f;
+        LoadDiscoveries();
         if(!bInspect&&!bFilm)ApplyPreferences(V);
         const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||
             PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
@@ -1091,7 +1093,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
         Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     Record+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
-    Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
+    Record+=FString::Printf(TEXT("areaTitles=%d\n"),SeenLandmarks.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
     if(bFirstHill)

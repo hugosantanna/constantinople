@@ -243,14 +243,17 @@
   },
   {
     "id": "trade-discovery",
-    "title": "Entering a new neighbourhood",
-    "pt": "Chegada a um novo bairro",
-    "purpose": "Name a new area once the traveler has stopped long enough to recognise it.",
-    "open": "Walk into a new area and linger away from signs. The AreaRun route records this at Gardens.",
-    "check": "The large title fades, leaving the name on the corner map. A return to the same area skips the introduction.",
+    "title": "District entries and landmark discoveries",
+    "pt": "Entrada nos bairros e descoberta de marcos",
+    "purpose": "Announce every district crossing and introduce each landmark once per visitor profile.",
+    "open": "Walk from the Mese through the Milion to the Augustaion and back. Repeat after closing the game with the same profile.",
+    "check": "Both district names return. Each landmark title fades in and out once. Its chime plays only on discovery. The name stays on the corner map. Check AreaRun at Gardens and the two passes of DistrictTitles.",
     "sources": [
       "Guide.cpp",
-      "DistrictMode.cpp"
+      "DistrictMode.cpp",
+      "Preferences.cpp",
+      "VisitorTitles.h",
+      "VisitorPlaces.h"
     ],
     "shot": null,
     "frame": null

@@ -253,15 +253,16 @@
     "id": "city-first-hill-plan",
     "title": "First Hill route map",
     "pt": "Mapa da Primeira Colina",
-    "purpose": "Choose a numbered walk stop or a First Hill landmark.",
+    "purpose": "Follow the current district and choose a travel stop.",
     "open": "Start First Hill before accepting the first quest and press M.",
-    "check": "Read the day in Latin letters with smaller Greek in parentheses and the work schedule below the title. The quest card clears north and the upper market label. The well seal and the Y, G and C landmarks stay visible.",
+    "check": "The district heading and shaded area follow the player. Hovering over a different stop leaves them unchanged. The week, schedule, quest, north arrow, well and Y, G and C destinations remain legible.",
     "sources": [
       "Guide.cpp",
       "StoryGuide.cpp",
       "StoryHUD.cpp",
       "HillMap.inl",
-      "InterfaceSteps.cpp"
+      "InterfaceSteps.cpp",
+      "VisitorDistricts.h"
     ],
     "shot": null,
     "frame": null
@@ -318,15 +319,16 @@
     "id": "city-hill-minimap",
     "title": "First Hill neighbourhood",
     "pt": "Bairro da Primeira Colina",
-    "purpose": "Check local north and the well bearing after changing destinations.",
+    "purpose": "Read the current district and nearby landmark on the local chart.",
     "open": "In First Hill open M and press 3 before accepting the quest.",
-    "check": "The well marker points west on the north-up crop and clears the player arrow and north plaque.",
+    "check": "The title above the chart matches the district shown on M. The local place below it stays legible after the introduction fades. The well marker clears the player and north arrows.",
     "sources": [
       "Guide.cpp",
       "HillMap.inl",
       "StoryGuide.cpp",
       "StoryHUD.cpp",
-      "InterfaceSteps.cpp"
+      "InterfaceSteps.cpp",
+      "VisitorDistricts.h"
     ],
     "shot": null,
     "frame": null

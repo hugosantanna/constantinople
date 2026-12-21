@@ -55,7 +55,9 @@ def run(path,cue):
     assert record['passed']=='1' and int(record['stops'])==8
     assert int(record['areaTitles'])==2
     times=[float(record[f'area.{i}']) for i in (len(SITES)+7,len(SITES)+5)]
-    assert 2.4<times[0]<3.4 and times[1]-times[0]>=32.,times
+    assert 2.<times[0]<2.9 and 11.<times[1]-times[0]<17.,times
+    assert float(record['landmark.ManganaLanding'])==times[0]
+    assert float(record['landmark.UpperGardens'])==times[1]
     if int(record['mixed'])==0:
         assert int(record['placeChimes'])==0
         print('Silent check, titles at',times)
