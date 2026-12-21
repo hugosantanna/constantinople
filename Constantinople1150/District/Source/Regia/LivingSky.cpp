@@ -151,7 +151,11 @@ void ADistrictMode::StartSky()
     if(bFilm)return; // The chapter's frame-locked lighting has its own clock.
     // Historical comparison routes retain their fixed lighting. Test the
     // grove under the same sun and moon as the playable district.
-    const bool DynamicReview=Test==TEXT("SkyCycle")||Test==TEXT("SkyEclipse")||Test==TEXT("SkyFilm")||IsGroveReview();
+    double FilmAt=0.;
+    const bool LiveFilm=bInspect&&(Test==TEXT("WalkFilm")||Test==TEXT("StreetFilm")||Test==TEXT("QuayFilm"))&&
+        FParse::Value(FCommandLine::Get(),TEXT("SkySeconds="),FilmAt)&&FilmAt>=0.&&FilmAt<RegiaSky::Period;
+    const bool DynamicReview=LiveFilm||Test==TEXT("SkyCycle")||Test==TEXT("SkyEclipse")||
+        Test==TEXT("SkyFilm")||Test==TEXT("SkyReel")||IsGroveReview();
     if(bInspect?!DynamicReview:FParse::Param(FCommandLine::Get(),TEXT("FixedSky")))return;
     int32 Preset;
     if(!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("LightStudy="),Preset))return;
@@ -160,7 +164,7 @@ void ADistrictMode::StartSky()
         UE_LOG(LogTemp,Warning,TEXT("REGIA sky rig incomplete, retaining the original lighting"));
         return;
     }
-    double Initial=RegiaSky::Morning;
+    double Initial=LiveFilm?FilmAt:RegiaSky::Morning;
     if(!bInspect)
     {
         double Saved=0.;

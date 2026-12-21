@@ -30,6 +30,14 @@ These examples use the default night preset. The values are calculated at the li
 * **Grade B, sightline.** [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) in mixed-calendar mode, target 301, observer 28.977° E, 41.008° N and 40 metres above sea level, returns a centre altitude of 21.888° and azimuth 116.355° at that instant, without refraction. In the district frame subtract 123.5° for yaw. The [orbit model](../District/Source/Regia/SkyOrbit.h) fits this one sightline using the geocentric Moon and Sun at the same instant and approximate lunar parallax. It keeps the original morning Sun for the walk.
 * **Grade D, game calendar and appearance.** [NASA gives a mean synodic month of 29.53059 days](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html). The game uses 29½ days and repeats its eclipse every six lunar cycles, with two opposite crossings over 354 days. The daily 20-minute clock, compressed orbit, fixed season, light curve, weather, disc size and copper tones are design choices. Actual visibility on a particular medieval street depends on cloud, haze and the skyline. The schedule makes no claim that observers saw an eclipse every six months.
 
+## Filming the visitor sky
+
+For a fixed-step, offscreen exterior, use `Tools/PackagedTest.ps1 -Route SkyReel -Fps 30 -Mute -Direct -Width 1920 -Height 1080 -RouteFolder <private-folder> -Label <scratch-profile>` in a prepared District checkout. Add `-LunarDay 2` for the eclipse. Use a fresh scratch folder and save the package receipt with the take.
+
+A SkyReel path has a `stops` array with one pose per output frame. Each row gives a unique filename ending with the zero-based four-digit frame number, ground X, Y and Z in church metres, pitch and yaw in degrees, the sky clock in seconds, true for a camera pose, a night flag, horizontal field of view and a late-night flag. The eye is 1.699 m above the supplied Z. Keep the sky clock in ascending order within one 1,200-second day. Night starts at 720 and late night at 1,020. The first pose gets a settling interval before recording. The take advances the simulation once per frame, checks the lights and saves each actual orbit to `sky.csv`. Use the normal SkyFilm route for a full orbit crossing dawn.
+
+For a shot of the live walker, cooper or landing, add `-SkySeconds` to a WalkFilm, StreetFilm or QuayFilm inspection. Set a starting time compatible with the stop's daylight flag for the whole take, including its lead. The sky advances at normal speed while the world runs. Leave this option off to reproduce the older fixed lighting checks. A light-desk preset cannot be combined with a live sky take.
+
 ## Verification
 
 From the Constantinople1150 directory, `python -B District/Tools/lunar_check.py` compiles the same calendar and orbit headers used in play. It checks 424,800 one-second positions across both eclipses, all eight phase transitions per month, calendar rollovers and direct light. It needs a C++17 compiler.

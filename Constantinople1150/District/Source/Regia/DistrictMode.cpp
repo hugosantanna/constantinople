@@ -68,6 +68,10 @@ namespace ManganaSite
 
 namespace RegiaSky
 {
+    static bool MovingView(const FString& Route)
+    {
+        return Route==TEXT("SkyFilm")||Route==TEXT("SkyReel");
+    }
     static bool Stills(const FString& Route)
     {
         return Route==TEXT("SkyCycle")||Route==TEXT("SkyEclipse");
@@ -92,7 +96,7 @@ static bool HarbourTake(const FString& Route)
 }
 static bool ArchitecturalView(const FString& Route)
 {
-    return RegiaSky::Stills(Route)||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
+    return RegiaSky::Stills(Route)||RegiaSky::MovingView(Route)||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("UpperPalaceViews")||
@@ -838,7 +842,7 @@ void ADistrictMode::Tick(float Dt)
             }
         }
         if((Test==TEXT("HouseHours")||Test==TEXT("ShoreHours"))&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
-        if((RegiaSky::Stills(Test)||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
+        if((RegiaSky::Stills(Test)||RegiaSky::MovingView(Test))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("VintageCycle")&&(!Vintage||!Vintage->CheckCycle()))
         {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
@@ -869,6 +873,8 @@ void ADistrictMode::Tick(float Dt)
     HourNotice=FMath::Max(0.f,HourNotice-Dt);
     if(!bInspect&&!bFilm&&!Conversation&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
        !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
+        AdvanceHour(Dt);
+    else if(bInspect&&Celestial.bActive&&(Test==TEXT("WalkFilm")||HarbourTake(Test)))
         AdvanceHour(Dt);
     if(Hinges&&!bInBackground)Hinges->Tick(*this,*V,Dt);
     if(Vintage&&!bInBackground)Vintage->Tick(*this,*V,Dt);
@@ -1113,13 +1119,15 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
-    if(RegiaSky::Stills(Test)||Test==TEXT("SkyFilm"))
+    if(RegiaSky::Stills(Test)||RegiaSky::MovingView(Test))
     {
-        if(Test==TEXT("SkyFilm"))Record+=FString::Printf(TEXT("framesPerSecond=%d\nframes=%d\n"),
+        if(RegiaSky::MovingView(Test))Record+=FString::Printf(TEXT("framesPerSecond=%d\nframes=%d\n"),
             FMath::RoundToInt32(1./FApp::GetFixedDeltaTime()),ProofFrame);
         Record+=FString::Printf(TEXT("skyChecks=%d\nskyShots=%d\n"),Celestial.Checks,Celestial.Shots);
         FFileHelper::SaveStringToFile(Celestial.Log,*(CaptureDir/TEXT("sky.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
+    if(Celestial.bActive&&(Test==TEXT("WalkFilm")||HarbourTake(Test)))
+        Record+=FString::Printf(TEXT("filmSky=%.4f\nfilmLunarDay=%d\n"),Celestial.Frame.Seconds,Celestial.Week.LunarDay);
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
     if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||HarbourTake(Test))Record+=TEXT("framesPerSecond=30\n");
@@ -1233,6 +1241,38 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     }
     if(ArchitecturalView(Test))
     {
+        // A film path supplies one eye pose and one sky time per frame.
+        // The first pose absorbs streaming. Every subsequent simulation
+        // tick records exactly one frame, with the same live people and sky.
+        if(Test==TEXT("SkyReel"))
+        {
+            if(!FApp::UseFixedTimeStep()||GUsingNullRHI||Route.Num()>3600||
+               FMath::Abs(FApp::GetFixedDeltaTime()-1./30.)>.00001||
+               !FMath::IsFinite(W.Pause)||W.Pause<0.f||W.Pause>=RegiaSky::Period||
+               (Leg>0&&W.Pause<Route[Leg-1].Pause))
+            {Finish(false,TEXT("Expected 30 Hz, ordered sky times and a single calendar day"));return;}
+            if(!bApproach)
+            {
+                V->SetActorEnableCollision(false);
+                V->GetCharacterMovement()->DisableMovement();
+                Go(V,PC,W.Point+FVector(0.,0.,89.9),W.Rotation);
+                SeekSky(W.Pause);
+                bApproach=true;
+            }
+            if((Wait+=Dt)<5.4f)return;
+            if(Leg>0)
+            {
+                V->SetActorLocationAndRotation(W.Point+FVector(0.,0.,89.9),FRotator(0.,W.Rotation.Yaw,0.),false);
+                PC->SetControlRotation(W.Rotation);
+                V->Yaw=W.Rotation.Yaw;
+                SeekSky(W.Pause,false);
+            }
+            if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
+            FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
+            ++ProofFrame;
+            ++Leg;
+            return;
+        }
         if(!bApproach)
         {
             V->SetActorEnableCollision(false);

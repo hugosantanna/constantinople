@@ -136,9 +136,11 @@ bool ADistrictMode::CaptureSky(const FWaypoint& Point)
     auto& Sky=Celestial;
     const FString Digits=Point.Label.Right(4);
     if(!Digits.IsNumeric()||!Sky.bActive||!Sky.Ready())return false;
-    if(Test==TEXT("SkyFilm"))
+    if(Test==TEXT("SkyFilm")||Test==TEXT("SkyReel"))
     {
         if(FCString::Atoi(*Digits)!=Sky.Shots)return false;
+        if(Test==TEXT("SkyReel")&&(bNight!=Point.Dusk||bLateNight!=Point.Late||
+           FMath::Abs(Sky.Frame.Seconds-Point.Pause)>.001))return false;
     }
     else
     {
