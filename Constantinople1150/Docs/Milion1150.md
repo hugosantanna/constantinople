@@ -2,9 +2,19 @@
 
 **Regia · Architectural interpretation for about 1150 · 21 December 2026**
 
-Approaching from the shops, the four openings frame the way into the Augustaion. Look up past the lamp. Four curved triangular vaults carry a smaller dome lined with blue and gold mosaic. The marble paving leads back out to the side streets. Walk back from the Augustaion to see the imperial pair above the east arch.
+As you approach from the shops, the western arch frames the way into the Augustaion. Look up past the lamp. Four curved triangular vaults carry a smaller dome lined with blue and gold mosaic. Stone paving leads back out to the side streets. Walk back from the Augustaion to see the imperial pair above the east arch.
 
 The street and First Hill share the same monument. The [district model](../District/Tools/world.py) builds it during the Forecourt stage through [forum.py](../District/Tools/forum.py), [arcades.py](../District/Tools/arcades.py) and [milion_arch.py](../District/Tools/milion_arch.py). The separate city study retains its schematic model.
+
+## How old would it look in 1150?
+
+**The Milion predates Justinian’s Hagia Sophia.** An early fifth-century inventory, the *Notitia urbis Constantinopolitanae*, names the Golden Milestone in Region IV. [John Matthews, *Two Romes*, chapter 4](https://doi.org/10.1093/acprof:oso/9780199739400.003.0004), identifies the golden four-way arch in its citywide tally with this milestone. His note 77 records Albrecht Berger’s alternative identification with another arch farther along the Mese. The inventory establishes the marker more securely than it establishes the building’s form.
+
+[Justinian’s Hagia Sophia](https://projects.mcah.columbia.edu/medieval-architecture/pdf/medarch_constantinople.pdf#page=7) dates to 532–537. Its predecessors were dedicated in 360 and 415. The Milion’s founding date relative to the first church remains open. A Constantinian origin is plausible, although [Treccani’s review of the texts](https://www.treccani.it/enciclopedia/costantinopoli_%28Enciclopedia-Costantiniana%29/) finds no explicit attribution. The junction itself belonged to the older Roman street layout.
+
+The [annotated Suda](https://www.cs.uky.edu/~raphael/sol/sol-entries/mu/1065) describes changes to the vault decoration centuries before 1150. Thirty-one years after our setting, [Niketas Choniates, *Annals*, trans. H. Magoulias, p. 132](https://www.cristoraul.org/BYZANTIUM/1118-1207-City-of-Byzantium-Annals-of%20Niketas-Choniates.pdf#page=168), recounts soldiers taking up positions atop the monumental arch during the fighting in 1181. This supports a substantial structure near our date. How much earlier fabric it retained remains unknown.
+
+**How to read the model.** Follow a tall fluted shaft up to its white capital. Two tiers of acanthus leaves turn out beneath the corner scrolls. The full entablature projects 28 cm over that shaft before returning to a recessed span above the keystone. A useful comparison is Rome’s [Arch of Constantine](https://www.rct.uk/collection/910780/arch-of-constantine-rome), dedicated in [315](https://colosseo.it/en/restauri/the-maintenance-of-the-arch-of-constantine/). Its warm yellow shafts, white Corinthian capitals and projecting stone courses inform this late antique civic design. The analogy supplies neither an elevation nor a builder for the Milion. On the northern approach a missing plate exposes two fixings. This and the repaired stonework below suggest long use. Both are conjectural.
 
 ## What the sources support
 
@@ -35,11 +45,17 @@ The excavation near the Ottoman waterworks identified masonry generally associat
 
 The [Mese](../District/Tools/street.py) approaches on a heading of −16.15° in district axes. The line to the [gate](../District/Tools/precinct.py) at (−98.089, 115.125) heads −1.676°. The intervening arch runs at −6°. At the columns 6.635 m from the centre the incoming line crosses 1.188 m from the western opening’s centre and the outgoing line crosses 0.502 m from the eastern opening’s centre. Both fit within the 3.329 m clear half-width. The axis change is visible in the sightline down the street.
 
+## Dedicated civic finishes
+
+The following details are artistic choices for this crossroads. The inner faces of the piers expose broad courses of stone with chipped edges, recessed joints and occasional bronze dovetail repairs. Runoff marks follow the joints, salt gathers at the foot and traffic abrades the staggered paving slabs. Twenty carved flutes catch light on each warm amber shaft. Pale marble capitals, a patinated bronze fascia and a low bronze marker keep the road legible. The imperial group retains its form with a separate cast bronze finish.
+
+Forecourt registers nine [texture recipes](../District/Tools/milion_finishes.py) through the existing district material cache. Resume from `Mese` to rebuild the finishes. Each recipe generates base colour, a tangent-space normal and a packed occlusion, roughness and metallic map. Marble, pier stone and road flags use 1024 px square maps. Fluted stone, bronze, casting and gilding use 512 px. The two vault glass finishes use 256 px. The separate hanging lamp remains a shared prop.
+
 ## Repeatable checks
 
-Use `python -B -X utf8 Tools/milion_check.py --prepared .` from a baked District folder with the Forecourt stage and review routes. Without `--prepared` the check works from source and omits the material register and generated route comparisons. It constructs geometry in memory and leaves the scene files untouched.
+Use `python -B -X utf8 Tools/milion_check.py --prepared .` from a baked District folder with the review routes. Without `--prepared` the check works from source and omits the generated route comparisons. It constructs geometry and tests all nine material recipes in memory and leaves the scene files untouched.
 
-The source check measured 130,036 art triangles and 2,980 proxy triangles before the district joins. Both meshes passed the winding and finite-value checks. All 18 art materials were already registered at Forecourt. Upward probes saw an underside at all 969 art and 4,173 collision samples. The central platform remains 16.2 m square at collision grade. The crown reaches 16.017 m above the project datum, compared with 17.853 m before.
+Before the district joins, the source check measured 169,816 triangles in `Milion`, 6,856 in the reusable `MilionOrder` and 2,980 in the unchanged `Milion_Body` collision proxy. All three meshes passed the winding and finite-value checks. The two art meshes use only dedicated finishes. Eight instances of `MilionOrder` replace the former `MarkerRose` and `MarkerWhite` columns here. Other sites retain their original columns. Upward probes saw an underside at all 969 art and 4,173 collision samples. The central platform remains 16.2 m square at collision grade. The crown reaches 16.017 m above the project datum, compared with 17.853 m before.
 
 | Walk | Previous nearest collision | Revised nearest collision |
 | --- | ---: | ---: |
@@ -51,4 +67,4 @@ The table measures horizontal distance from the scripted centreline to this monu
 
 For visual review use the Mese at (−154.7, 123.7, −0.45) with pitch 11°, yaw −16.1° and horizontal field 61°. Look up from (−130.5, 115.98, −0.38) at 69°, 6°, 91°. View the group from (−107.2, 126.7, 3.9) at 20.2°, −153.5°, 51°. Widen to 88° and lower the pitch to 3.6° for the full profile.
 
-All geometry is original, built parametrically from the project’s existing material library. Linked texts and diagrams are references. No third-party drawings, meshes or textures were imported for this revision.
+The geometry and nine texture families are original procedural work. Linked texts and diagrams are references. No third-party drawings, meshes or textures were imported for this revision.

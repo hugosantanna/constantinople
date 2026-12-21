@@ -19,6 +19,8 @@ import stonework as sw
 from arcades import market_marker
 from milion_arch import CENTRE, YAW
 from street import ANGLE, MILION
+from finishes import maps
+from milion_finishes import RECIPES
 
 
 def read_piece(data):
@@ -85,6 +87,17 @@ def check_routes(stops, obstacles):
         print(name, 'minimum distance to Milion collision', round(clearance, 3), 'm')
 
 
+def memory_material(module, key, label, size):
+    # Exercise the same production recipes while keeping the bake cache and
+    # PNG files untouched. Verify direct tangent normals and packed masks.
+    color, normals, masks, repeat = module.make(key, size)
+    for image in (color, normals, masks):
+        assert image.dtype == np.uint8 and image.shape == (size, size, 3)
+    assert normals[:, :, 2].min() >= 127 and np.ptp(masks[:, :, 1]) > 12
+    assert np.ptp(color[:, :, 0]) > 22
+    maps(label, 1., 1., repeat)
+
+
 def check(prepared):
     assert CENTRE[:2] == MILION[:2]
     assert not (sw.chunks or sw.mesh_records), 'Run this test in its own interpreter'
@@ -92,14 +105,17 @@ def check(prepared):
         stage = json.loads((prepared / 'Checks/Stages/Forecourt.json').read_bytes())
         sw.surfaces.update(stage['surfaces'])
     payload = {}
-    with patch.object(sw, 'writebytes', lambda path, data: payload.update({path.stem: data})):
+    with (patch.object(sw, 'writebytes', lambda path, data: payload.update({path.stem: data})),
+          patch('district_surfaces.material', memory_material)):
         market_marker()
-    assert set(payload) == {'Milion', 'Milion_Body'}
+    assert set(payload) == {'Milion', 'Milion_Body', 'MilionOrder'}
     assert sw.mesh_records['Milion_Body']['proxy'] and not sw.mesh_records['Milion']['collision']
-    assert sum(row[0] in ('MarkerRose', 'MarkerWhite') for row in sw.chunks) == 8
+    assert sum(row[0] == 'MilionOrder' for row in sw.chunks) == 8
     assert [row[0] for row in sw.chunks[-3:]] == ['SpindleLamp', 'Milion', 'Milion_Body']
-    if prepared:
-        assert set(sw.mesh_records['Milion']['materials']) <= sw.surfaces.keys()
+    materials = set(sw.mesh_records['Milion']['materials']) | set(sw.mesh_records['MilionOrder']['materials'])
+    assert materials == RECIPES.keys()
+    assert all(sw.surfaces[name]['colorMap'] == name + '_C' for name in materials)
+    print('Dedicated surfaces', len(materials), 'faces in one spring column', len(read_piece(payload['MilionOrder'])))
     art, body = (read_piece(payload[key]) for key in ('Milion', 'Milion_Body'))
     print('Faces', len(art), 'art and', len(body), 'collision')
     print('Overhead hits', check_cover(art, 35), 'art and', check_cover(body, 73), 'collision')

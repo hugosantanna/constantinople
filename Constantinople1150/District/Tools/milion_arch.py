@@ -7,13 +7,16 @@ toward the Augustaion. Nothing in this module changes the Mese survey.
 from itertools import product
 from math import asin, atan, cos, hypot, pi, sin, sqrt, tan, tau
 
-from mason import Frame, Piece, lamp
+from mason import Frame, Piece, lamp, triangulate, unit
+from milion_finishes import register
 
 
 CENTRE = (-128., 116., -.381)
 YAW = -6.
 R = 3.75                    # radius at the masonry of all four arches
 WALL = 6.015                # half-width of the square before the orders
+OUTER_AXIS = 5.298          # shaft centre and break in each entablature
+SETBACK = .28               # recess between the projecting orders
 SPRING = 5.895
 CROWN = SPRING + R
 CORNICE = 10.62
@@ -23,85 +26,124 @@ SIDES = (-1, 1)
 
 
 def pavement(p, q):
-    # Hold the former platform limits and standing surface. The narrow
-    # inlays use the slight bedding depth of the surrounding flags.
+    # Stagger the joints and lighten the used route. The irregular inset
+    # edge and mortar bed meet the old public lane at the same grade.
     q.slab('Collision', 0, 0, 0, 16.2, 16.2, .388)
-    p.slab('Limestone', 0, 0, -.024, 16.21, 16.21, .181, .017, c=.74)
-    for i, j in product(range(10), repeat=2):
-        x, y = (i - 4.5) * 1.52, (j - 4.5) * 1.52
-        p.slab('Proconnesian', x, y, -.013, 1.514, 1.514, .066, .007,
-               c=p.rng.uniform(.795, .94), offset=True, chip=.76)
+    p.slab('MilionRoad', 0, 0, -.034, 16.21, 16.21, .172, .017, c=.55)
+    edge = 7.84
+    for j in range(12):
+        y = (j - 5.5) * (edge / 6)
+        x = -edge
+        while x < edge - .001:
+            width = p.rng.uniform(1.176, 1.99)
+            if x == -edge and j % 2:
+                width *= .59
+            if x + width > edge - .54:
+                width = edge - x
+            mid = x + width / 2
+            wear = max(0., 1 - min(abs(y + .119 * mid), abs(mid)) / 3.09)
+            tone = p.rng.uniform(.73, .872) + .115 * wear
+            p.slab('MilionRoad', mid, y, -.011 - p.rng.random() * .006, width - .014,
+                   edge / 6 - .014, .098, p.rng.uniform(.011, .02),
+                   c=tone, offset=True, chip=1.32)
+            x += width
     for side in range(4):
         a = p.sub(a=side * 90)
-        for y, d, stone in ((7.65, .094, 'Black'), (7.81, .213, 'Giallo'),
-                            (7.96, .074, 'Verde'), (8.046, .089, 'MarbleCut')):
-            # Butt the corners in a pinwheel without overlapping top faces.
-            a.slab(stone, d / 2, y, -.011, 2 * y - .003, d, .052, .004, c=.84, offset=True)
-        for dx in (-1.93, 1.93):
-            a.slab('Verde', dx, 4.838, -.008, .138, 5.523, .033, .003, c=.89)
-            a.slab('Giallo', dx * .935, 4.838, -.007, .083, 5.523, .033, .003, c=.85)
-    # Flat setting-out mark at the heart of the crossing. Keep the centre
-    # clear for pedestrians, pack animals and the modern interpretation stand.
-    for r, inner, mat in ((2.089, 1.992, 'Black'), (1.992, 1.868, 'Giallo'),
-                          (1.868, 1.521, 'Verde'), (1.521, 1.402, 'MarbleCut')):
-        p.lathe(mat, 0, 0, -.006, [(-.011, r), (0, r), (0, inner)], 80, .897, caps=False)
-    p.drum('Porphyry', 0, 0, -.036, 1.402, .03, n=80, c=.887)
-    for i in range(16):
-        a = p.sub(a=22.5 * i)
-        tip = 1.36 if not i % 4 else 1.18 if not i % 2 else .985
-        a.floorpoly('Giallo' if not i % 2 else 'Chalk',
-                    [(.25, 0), (.703, -.118), (tip, 0), (.703, .118)], -.001, .037, .83)
-        a.floorpoly('Proconnesian', [(1.576, 0), (1.7, -.126),
-                    (1.822, 0), (1.7, .126)], -.003, .037, .88)
-    p.drum('UmberBronze', 0, 0, -.034, .338, .034, 36)
-    p.drum('FadedFireGold', 0, 0, -.031, .261, .033, 36)
+        for i in range(10):
+            a.slab('MilionMarble', .129 + (i - 4.5) * 1.594, 7.973, -.012,
+                   1.586, .253, .116, .011, c=.774, chip=1.183, offset=True)
+    # A shallow bronze datum and a single broad stone border pick out the
+    # route origin. Its rim is flush with the standing surface.
+    for outer, inner, mat in ((1.267, 1.186, 'MilionBronze'),
+                              (1.186, .772, 'MilionMarble'), (.772, .694, 'MilionBronze')):
+        p.lathe(mat, 0, 0, -.003, [(-.032, outer), (0, outer), (0, inner)], 80, .86, caps=False)
+    p.drum('MilionRoad', 0, 0, -.044, .694, .041, n=72, c=.793)
+    for a in range(4):
+        b = p.sub(a=90 * a)
+        b.slab('MilionBronze', 0, .91, .001, .078, .541, .036, .006, c=.911)
+    p.drum('MilionBronze', 0, 0, -.039, .28, .04, 40, b=.011)
+    p.drum('MilionGilding', 0, 0, -.021, .111, .024, 36, b=.009)
 
 
 def pier(p, q):
     mid, width = (R + WALL) / 2, WALL - R
     # One corner core, clad on its outside and both pedestrian returns.
     # Do not build the same block twice from adjacent elevations.
-    p.box('Limestone', mid, mid, -.06, width, width, SPRING + .067, .013, c=.795)
-    p.box('Chalk', mid, mid, SPRING, width, width, CORNICE - SPRING,
+    p.box('MilionMarble', mid, mid, -.06, width, width, SPRING + .067, .013, c=.795)
+    p.box('MilionMarble', mid, mid, SPRING, width, width, CORNICE - SPRING,
           .009, c=.885, offset=True)
     for z, projection, height, mat in (
-            (-.064, .139, .278, 'Limestone'), (.207, .113, .133, 'MarbleCut'),
-            (.331, .076, .183, 'Verde'), (.505, .11, .09, 'Giallo'),
-            (5.18, .081, .37, 'Proconnesian'), (5.532, .129, .09, 'Verde'),
-            (5.613, .173, .098, 'MarbleCut'), (5.697, .217, .198, 'Chalk')):
+            (-.064, .139, .278, 'MilionRoad'), (.207, .113, .133, 'MilionMarble'),
+            (.331, .076, .183, 'MilionBronze'), (.505, .11, .09, 'MilionFlutes'),
+            (5.18, .081, .37, 'MilionMarble'), (5.532, .129, .09, 'MilionBronze'),
+            (5.613, .173, .098, 'MilionMarble'), (5.697, .217, .198, 'MilionMarble')):
         p.box(mat, mid, mid, z, width + 2 * projection, width + 2 * projection,
               height, min(.022, .12 * height), c=.893, offset=True, chip=.68)
     q.box('Collision', mid, mid, -.18, width + .251, width + .251, CORNICE + .18)
 
 
-def inlaid_return(p, side):
-    # Framed cuts of real stone inside the opening. Slight variation in the
-    # book leaves and thin string courses remains visible at hand height.
-    u = side * (R + WALL) / 2
-    for dx in SIDES:
-        p.box('Pavonazzetto', u + dx * .531, R - .007, .591, 1.057, .078, 4.595,
-              .012, c=.898, offset=(.17 * side + .14 * dx, .27), chip=.49)
-        p.box('Verde', u + dx * .941, R - .049, .696, .063, .031, 4.342, .005)
-    for z in (.778, 4.956, 1.396, 4.338):
-        p.box('Verde', u, R - .048, z, 1.837, .034, .059, .004)
-    # A lozenge and a porphyry roundel framed by three contrasting fillets.
-    for r, y, mat in ((.877, .045, 'Verde'), (.767, .058, 'Giallo'), (.707, .073, 'Chalk')):
-        p.profile(mat, [(u + r, 2.9), (u, 2.9 + r * 1.568), (u - r, 2.9),
-                        (u, 2.9 - r * 1.568)], R - y, .038, .895)
-    for r, y, mat in ((.496, .098, 'Black'), (.439, .107, 'Giallo'), (.401, .116, 'Porphyry')):
-        p.rod(mat, (u, R - .072, 2.90), (u, R - y, 2.90), r, n=36, c=.89)
-    for z in (.964, 4.524):
-        for v in range(-2, 3):
-            x = u + v * .352
-            p.profile('RedMarble' if v % 2 else 'Black', [(x, z), (x + .135, z + .133),
-                      (x, z + .266), (x - .135, z + .133)], R - .052, .03, .8)
+def course(p, x, z, w, h, shift, depth, shade):
+    """One dressed stone facing +Y. The grain and runoff span the pier.
+    Small missing sections of the arris are real cuts in the silhouette.
+    """
+    x0, x1 = x - w * .5, x + w * .5
+    corners = ((x0, z), (x1, z), (x1, z + h), (x0, z + h))
+    back, edge, face = [], [], []
+    for i, (u, v) in enumerate(corners):
+        dx, dz = (c - b for b, c in zip((u, v), corners[(i + 1) % 4]))
+        length = hypot(dx, dz)
+        nx, nz = -dz / length, dx / length
+        t = p.rng.uniform(.211, .81)
+        bite = p.rng.uniform(.013, .064)
+        # The recess continues behind the bevel. The stone in the next
+        # course retains its own edge even where the mortar is exposed.
+        margin = .041 / length
+        for a, chip in ((margin, .003), (t - .071, .002), (t, bite),
+                        (t + .037, bite * .48), (t + .08, .003), (1 - margin, .002)):
+            xx, zz = u + dx * a, v + dz * a
+            b = .012 + p.rng.uniform(0, .008)
+            back.append((xx + nx * chip, -.018, zz + nz * chip))
+            edge.append((xx + nx * chip, depth - b - .59 * chip, zz + nz * chip))
+            face.append((xx + nx * (b + chip), depth, zz + nz * (b + chip)))
+    def dress(points, tone):
+        uv = [(u / 2.29 + shift, (5.181 - v) / 4.59) for u, _, v in points]
+        p.face('MilionPier', points, tone, uv=uv)
+    for tri in triangulate(tuple((u, v) for u, _, v in face)):
+        dress([face[index] for index in tri[::-1]], shade)
+    for i in range(len(face)):
+        dress([face[i - 1], face[i], edge[i], edge[i - 1]], shade * .966)
+        # Use the natural side grain for the perpendicular cut.
+        p.face('MilionMarble', [edge[i - 1], edge[i], back[i], back[i - 1]], shade * .72)
+
+
+def return_wall(p, side, axis):
+    # Some later repairs use two smaller pieces in an otherwise unbroken
+    # bed. A few plain dovetail cramps replace the repeated jewel panels.
+    a = p.sub(side * (R + WALL) / 2, R, 0, 180)
+    width = WALL - R - .019
+    shift = p.rng.uniform(0, 1)
+    levels = (.592, 1.072, 1.977, 3.165, 4.054, 4.721, 5.181)
+    for i, (lower, upper) in enumerate(zip(levels, levels[1:])):
+        split = (i + axis + side) % 4 == 0
+        point = p.rng.uniform(-.312, .313)
+        bounds = (-width / 2, point, width / 2) if split else (-width / 2, width / 2)
+        for x0, x1 in zip(bounds, bounds[1:]):
+            tint = p.rng.uniform(.818, .979) - (.09 if i == 0 else 0.)
+            course(a, .5 * (x0 + x1), lower + .006, x1 - x0 - .011, upper - lower - .012,
+                   shift, p.rng.uniform(.073, .089), tint)
+        if split and i in (1, 3):
+            b = a.sub(point, .086, (upper + lower) * .5)
+            b.profile('MilionBronze', [(-.202, -.059), (0, -.025), (.202, -.059),
+                      (.202, .059), (0, .025), (-.202, .059)], 0, .023, .861)
+            for s in SIDES:
+                b.rod('MilionBronze', (s * .151, .006, 0), (s * .151, .023, 0), .019, n=9)
 
 
 def spandrel_leaf(p, side, axis):
     # A small carved spray follows the rising arch rather than mounting
     # a second vertical order of circular plaques. Each leaf has two
     # facets meeting at a projecting vein. The east face has rubbed gilding.
-    mat = 'FadedFireGold' if axis == 3 else 'Pavonazzetto'
+    mat = 'MilionGilding' if axis == 3 else 'MilionMarble'
     def stem(t):
         return side * (4.417 - 1.58 * t), WALL + .019, 8.426 + 2.37 * t - .492 * t * t
     for i in range(8):
@@ -129,86 +171,196 @@ def spandrel_leaf(p, side, axis):
                     old = vein, edge
 
 
+def fluted_shaft(a, phase):
+    """Twenty hollow flutes rise and fade into plain collars at both ends.
+
+    Generate the profiles and tangent normals together. The changing curve
+    catches light even on a pole whose screen width spans only a few pixels.
+    """
+    steps, flutes = 6, 20
+    prev = None
+    for z, r, cut in ((1.213, .41, 0.), (1.384, .41, 0.), (1.46, .411, .69),
+                      (1.557, .411, 1.), (2.361, .411, 1.), (4.45, .4, 1.),
+                      (6.757, .377, 1.), (9.036, .352, 1.), (9.138, .351, .69),
+                      (9.216, .35, 0.), (9.342, .349, 0.)):
+        strip = []
+        for i in range(steps * flutes + 1):
+            t = i / steps
+            phi = t * tau / flutes
+            s, c = sin(phi), cos(phi)
+            radius = r - .027 * cut * sin(pi * t) ** 2
+            dr = -.0135 * cut * flutes * sin(tau * t) / radius
+            n = unit((c + s * dr, s - c * dr, .008))
+            strip.append(((c * radius, s * radius, z), n, (t / flutes + phase, -z / 3.82)))
+        if prev:
+            for j in range(len(strip) - 1):
+                pts, ns, uv = zip(prev[j], prev[j + 1], strip[j + 1], strip[j])
+                a.face('MilionFlutes', pts, .937, normal=ns, uv=uv)
+        prev = strip
+
+
+def spring_order():
+    # This shorter order belongs only to the Milion. Keep the original
+    # height of the arch spring and the collision radius of the shaft.
+    a = Frame(Piece('MilionOrder'))
+    a.box('MilionMarble', 0, 0, 0, 1.044, 1.044, .171, .026, c=.831, chip=.87)
+    a.lathe('MilionMarble', 0, 0, 0, [(.161, .43), (.213, .493), (.295, .47),
+            (.343, .39), (.396, .367), (.426, .403), (.469, .407), (.52, .333)], 36, c=.888)
+    a.lathe('MilionMarble', 0, 0, 0, [(.504, .329), (1.118, .331),
+            (2.061, .322), (3.732, .301), (4.539, .292)], 44, c=.958)
+    for z, r in ((.564, .329), (4.476, .292)):
+        a.drum('MilionBronze', 0, 0, z - .05, r + .019, .104, 36, b=.011)
+        a.ring('MilionFlutes', 0, 0, z, r + .022, .011, 36, sides=6)
+    a.lathe('MilionMarble', 0, 0, 0, [(4.525, .327), (4.577, .374), (4.611, .383),
+            (4.653, .344), (4.757, .336), (4.842, .366), (4.937, .424),
+            (4.969, .453), (5.084, .427)], 32, c=.904)
+    # Fine carved rolls reveal the impost at grazing angles.
+    for j in range(4):
+        b = a.sub(a=90 * j)
+        for side in SIDES:
+            b.rod('MilionMarble', (side * .313, .178, 5.02), (side * .313, .396, 5.02),
+                  .147, n=20, c=.893)
+            prev = None
+            for t in range(20):
+                r, angle = .127 - .0057 * t, t * .466
+                point = (side * (.313 + r * sin(angle)), .397, 5.02 + r * cos(angle))
+                if prev:
+                    b.rod('MilionMarble', prev, point, .015, n=6, c=.886)
+                prev = point
+    for z, d, w in ((5.049, .113, .932), (5.158, .071, 1.012), (5.221, .124, 1.064)):
+        a.box('MilionMarble', 0, 0, z, w, w, d, .013, c=.905, chip=.782)
+    a.mesh.save(False)
+
+
+def corinthian(a):
+    """A late Roman reading of the giant order. Two tiers of acanthus
+    overlap the bell. The outer lobes turn down beneath the corner scrolls.
+    More of the carving is visible from the ground than from roof height.
+    """
+    m = 'MilionMarble'
+    a.lathe(m, 0, 0, 0, [(9.312, .375), (9.405, .418), (9.49, .381),
+            (9.783, .409), (10.152, .478), (10.24, .525), (10.31, .516)], 32, c=.846)
+    for i in range(16):
+        b = a.sub(a=22.5 * i)
+        tall = i % 2 == 1
+        h = .619 if tall else .362
+        reach = .212 if tall else .161
+        foot = 9.482 if tall else 9.423
+        prev = None
+        for u, v, width, rise in ((0., 0., .062, .014), (.16, .143, .09, .048),
+                                  (.25, .277, .134, .124), (.378, .387, .085, .069),
+                                  (.502, .465, .061, .04), (.604, .593, .117, .129),
+                                  (.694, .657, .088, .08), (.858, .747, .057, .04),
+                                  (.956, .85, .083, .006), (1., .979, .079, -.008),
+                                  (.931, 1.067, .046, -.012), (.867, 1.096, .009, -.007)):
+            r, z = .375 + v * reach, foot + u * h
+            # Return the pointed side lobes into the bell. The vein turns
+            # down under its own tip at the end of the profile.
+            turn = max(0., (v - .57) / .54)
+            edge = r - .016 + .017 * turn
+            deep = .356 + v * .08
+            edge_z = z + rise * h * 1.54
+            strip = [(-width * .65, deep, edge_z - .047), (-width, edge, edge_z),
+                     (0, r + .02, z - .015 * turn), (width, edge, edge_z),
+                     (width * .65, deep, edge_z - .047)]
+            if prev:
+                # Mirror the diagonal at the main vein on both halves.
+                for j in range(2):
+                    b.face(m, [prev[j+1], prev[j], strip[j], strip[j+1]], .732 + .189 * j)
+                    b.face(m, [prev[3-j], strip[3-j], strip[4-j], prev[4-j]], .699 + .18 * j)
+            prev = strip
+    for i in range(4):
+        b = a.sub(a=90 * i)
+        for s in SIDES:
+            x, z = s * .406, 10.161
+            b.rod(m, (x, .219, z), (x, .534, z), .122, n=16, c=.842)
+            # Carve a tapered spiral into each outward face. A folded
+            # ribbon keeps a continuous outline with just one highlight.
+            prev = None
+            for k in range(19):
+                angle = -.92 + k * .47
+                r = .106 - .005 * k
+                half = min(.017, .52 * r)
+                strip = [(x + s * (r + d) * sin(angle), y, z + (r + d) * cos(angle))
+                         for d, y in ((-half, .533), (0., .558), (half, .533))]
+                if prev:
+                    for j in range(2):
+                        loop = [prev[j], strip[j], strip[j+1], prev[j+1]]
+                        b.face(m, loop if s < 0 else loop[::-1], .911)
+                prev = strip
+    for z, width, height in ((10.27, 1.165, .15), (10.414, 1.245, .206)):
+        a.box(m, 0, 0, z, width, width, height, .017, c=.915, chip=.47)
+
+
 def order(p, q, side, axis):
     # A short column carries the projecting spring of the archivolt.
     # A second, giant order carries the cornice, with its own stone seat.
-    inner, outer = side * 4.022, side * 5.298
+    inner, outer = side * 4.022, side * OUTER_AXIS
     x, y = side * 4.649, 6.635
-    # Weathered ashlar visible through the standing orders. Four recessed
-    # joints divide the plinth without interrupting the interior inlay.
+    # Face blocks run from a worn plinth up to the projecting impost.
     mid = side * (R + WALL) / 2
     for i, h in enumerate((.59, 1.386, 2.182, 2.978, 3.774, 4.57)):
-        p.box('Proconnesian', mid, WALL + .006, h, WALL - R - .012, .06,
+        p.box('MilionMarble', mid, WALL + .006, h, WALL - R - .012, .06,
               .787 if i < 5 else .608, .011, c=p.rng.uniform(.791, .929), chip=.74, offset=True)
-    for z, w, d, h, m in ((-.049, 2.634, 1.291, .268, 'Limestone'),
-                          (.207, 2.565, 1.281, .218, 'Proconnesian'),
-                          (.413, 2.594, 1.31, .067, 'Verde'),
-                          (.472, 2.639, 1.303, .078, 'MarbleCut')):
+    for z, w, d, h, m in ((-.049, 2.634, 1.291, .268, 'MilionRoad'),
+                          (.207, 2.565, 1.281, .218, 'MilionMarble'),
+                          (.413, 2.594, 1.31, .067, 'MilionBronze'),
+                          (.472, 2.639, 1.303, .078, 'MilionMarble')):
         p.box(m, x, y, z, w, d, h, .014, c=.877, chip=.84, offset=True)
-    p.instance('MarkerRose' if not axis % 2 else 'MarkerWhite', inner, y, .55)
+    p.instance('MilionOrder', inner, y, .55)
     q.box('Collision', x, y, -.081, 2.64, 1.37, .841)
     q.drum('Collision', inner, y, .54, .351, 5.37, 14)
     q.drum('Collision', outer, y, .54, .422, 10.08, 14)
     a = p.sub(outer, y)
-    a.box('MarbleCut', 0, 0, .55, 1.251, 1.251, .217, .021, c=.906, chip=.65)
-    a.lathe('Proconnesian', 0, 0, 0, [(.761, .532), (.819, .604), (.904, .597),
+    a.box('MilionMarble', 0, 0, .55, 1.251, 1.251, .217, .021, c=.906, chip=.65)
+    a.lathe('MilionMarble', 0, 0, 0, [(.761, .532), (.819, .604), (.904, .597),
             (.98, .462), (1.091, .473), (1.135, .517), (1.178, .516),
             (1.225, .409)], 32, c=.922)
-    a.lathe('Verde', 0, 0, 0, [(1.213, .41), (2.36, .411), (4.45, .4),
-            (6.75, .377), (9.342, .349)], 40, c=.966, phase=.3 * side + .14 * axis)
+    fluted_shaft(a, .123 * axis + .225 * side)
     for z, radius in ((1.261, .41), (9.26, .352)):
-        a.drum('UmberBronze', 0, 0, z - .054, radius + .018, .115, 32, b=.011)
-        a.ring('FadedFireGold', 0, 0, z, radius + .015, .015, 32, 5)
-    a.lathe('MarbleCut', 0, 0, 0, [(9.312, .375), (9.405, .418), (9.49, .381),
-            (9.783, .423), (10.18, .547), (10.24, .566), (10.31, .518)], 32, c=.917)
-    # Upright folded leaves on the bell. A single ridge catches side light.
-    for i in range(16):
-        b = a.sub(a=22.5 * i)
-        rows = [(.403, 9.43, .049), (.493, 9.69, .096),
-                (.577, 9.951 + .135 * (i % 2), .088), (.598, 10.084 + .122 * (i % 2), .008)]
-        for (r, z, w), (r1, z1, w1) in zip(rows, rows[1:]):
-            b.face('Chalk', [(-w, r, z), (-w1, r1, z1), (0, r1 + .037, z1),
-                             (0, r + .037, z)], .895)
-            b.face('Chalk', [(0, r + .037, z), (0, r1 + .037, z1), (w1, r1, z1),
-                             (w, r, z)], .923)
-    for z, width, height in ((10.27, 1.165, .15), (10.414, 1.245, .206)):
-        a.box('MarbleCut', 0, 0, z, width, width, height, .017, c=.915, chip=.47)
+        a.drum('MilionBronze', 0, 0, z - .054, radius + .018, .115, 32, b=.011)
+        a.ring('MilionGilding', 0, 0, z, radius + .015, .015, 32, 5)
+    corinthian(a)
 
 
 def barrel(p, q):
     # Barrel vault facing +Y. The outside wall, reveal and lined inner edge
     # all follow the same spring line. Deep ribs frame the vault in raking light.
     y, depth = (R + WALL) / 2, WALL - R
-    p.spandrel('Chalk', 0, y, SPRING, R, depth, CORNICE, SECTORS, c=.905)
+    p.spandrel('MilionMarble', 0, y, SPRING, R, depth, CORNICE, SECTORS, c=.905)
     q.spandrel('Collision', 0, y, SPRING, R - .118, depth, CORNICE, 16)
-    p.arch('GoldVault', 0, y, SPRING, R - .043, depth, .08, .84, SECTORS)
-    for v, d, r, mat in ((R + .13, .258, .126, 'Pavonazzetto'),
-                         (R + .285, .081, .089, 'Verde'), (R + .351, .057, .069, 'Giallo'),
-                         (WALL - .431, .058, .069, 'Giallo'),
-                         (WALL - .345, .112, .089, 'Verde')):
+    p.arch('MilionAmber', 0, y, SPRING, R - .043, depth, .08, .84, SECTORS)
+    for v, d, r, mat in ((R + .13, .258, .126, 'MilionMarble'),
+                         (R + .285, .081, .089, 'MilionBronze'), (R + .351, .057, .069, 'MilionFlutes'),
+                         (WALL - .431, .058, .069, 'MilionFlutes'),
+                         (WALL - .345, .112, .089, 'MilionBronze')):
         p.arch(mat, 0, v, SPRING, R - r, d, r + .018, .91, SECTORS)
     # A narrow run of framed coffers follows the curvature of the intrados.
     for i in range(19):
         start = i * 180 / 19
-        for delta, d, r, mat in ((.241, 1.374, .058, 'Verde'),
-                                 (.644, 1.251, .069, 'Giallo'),
-                                 (1.034, 1.159, .079, 'GoldVault')):
+        for delta, d, r, mat in ((.241, 1.374, .058, 'MilionBronze'),
+                                 (.644, 1.251, .069, 'MilionFlutes'),
+                                 (1.034, 1.159, .079, 'MilionAmber')):
             p.arch(mat, 0, y - .029, SPRING, R - r, d, .041, .896, 4,
                    start + delta, 180 / 19 - 2 * delta)
     # Split the deep, projecting outer order out from the wall. The keystone
     # and the springers bear on marble, with a dark line between the orders.
-    p.arch('Limestone', 0, 6.463, SPRING, R - .085, 1.11, .828, .755, SECTORS)
-    p.arch('Pavonazzetto', 0, 6.473, SPRING, R - .167, 1.193, .129, .921, SECTORS)
-    p.arch('Verde', 0, 6.514, SPRING, R - .046, 1.153, .079, .89, SECTORS)
-    p.voussoirs('Proconnesian', 0, 6.742, SPRING, R + .031, .735, .51, 29,
-                'Giallo', 14, .915, gap=.017)
-    p.arch('UmberBronze', 0, 6.549, SPRING, R + .528, 1.181, .129, .88, SECTORS)
-    p.arch('FadedFireGold', 0, 7.127, SPRING, R + .566, .087, .054, .94, SECTORS)
-    p.arch('MarbleCut', 0, 6.517, SPRING, R + .651, 1.275, .165, .91, SECTORS)
-    p.arch('Chalk', 0, 6.533, SPRING, R + .8, 1.323, .104, .86, SECTORS)
+    p.arch('MilionRoad', 0, 6.463, SPRING, R - .085, 1.11, .828, .755, SECTORS)
+    p.arch('MilionMarble', 0, 6.473, SPRING, R - .167, 1.193, .129, .921, SECTORS)
+    p.arch('MilionBronze', 0, 6.514, SPRING, R - .046, 1.153, .079, .89, SECTORS)
+    p.voussoirs('MilionMarble', 0, 6.742, SPRING, R + .031, .735, .51, 29,
+                'MilionFlutes', 14, .915, gap=.017)
+    p.arch('MilionBronze', 0, 6.549, SPRING, R + .528, 1.181, .129, .88, SECTORS)
+    p.arch('MilionGilding', 0, 7.127, SPRING, R + .566, .087, .054, .94, SECTORS)
+    p.arch('MilionMarble', 0, 6.517, SPRING, R + .651, 1.275, .165, .91, SECTORS)
+    p.arch('MilionMarble', 0, 6.533, SPRING, R + .8, 1.323, .104, .86, SECTORS)
+    # Projecting keystone meets the recessed central span of the cornice.
+    p.profile('MilionMarble', [(-.197, 9.733), (.197, 9.733), (.322, 10.628),
+              (-.322, 10.628)], 7.079, .32, .917)
+    p.box('MilionMarble', 0, 7.084, 10.518, .723, .373, .098, .012, c=.931)
     for s in SIDES:
-        p.box('MarbleCut', 4.083 * s, 6.556, SPRING - .005, 1.142, 1.262, .173, .019, c=.899)
-        p.box('Giallo', 4.091 * s, 6.553, SPRING + .142, 1.121, 1.225, .065, .009, c=.89)
+        p.box('MilionMarble', 4.083 * s, 6.556, SPRING - .005, 1.142, 1.262, .173, .019, c=.899)
+        p.box('MilionFlutes', 4.091 * s, 6.553, SPRING + .142, 1.121, 1.225, .065, .009, c=.89)
 
 
 def pendentive(p):
@@ -245,7 +397,7 @@ def pendentive(p):
                     if sign < 0:
                         quad.reverse()
                     vertices, normals = zip(*quad)
-                    mat = 'BlueSmalt' if j == 1 else 'GoldVault'
+                    mat = 'MilionGlass' if j == 1 else 'MilionAmber'
                     p.face(mat, vertices, .874, normal=normals)
             prev = strip
 
@@ -254,15 +406,15 @@ def crossing(p, q):
     # Inward-facing shell. A real hollow crossing replaces the flat lid
     # under the roof. Shade and material follow the geometry up to the crown.
     drum = 10.755
-    for z, top, r, mat in ((CROWN, CROWN + .115, R, 'Pavonazzetto'),
-                            (CROWN + .115, CROWN + .216, R - .072, 'Giallo'),
-                            (CROWN + .216, drum - .257, R, 'BlueSmalt'),
-                            (drum - .257, drum - .173, R - .056, 'FadedFireGold'),
-                            (drum - .173, drum, R - .099, 'GoldVault')):
+    for z, top, r, mat in ((CROWN, CROWN + .115, R, 'MilionMarble'),
+                            (CROWN + .115, CROWN + .216, R - .072, 'MilionFlutes'),
+                            (CROWN + .216, drum - .257, R, 'MilionGlass'),
+                            (drum - .257, drum - .173, R - .056, 'MilionGilding'),
+                            (drum - .173, drum, R - .099, 'MilionAmber')):
         p.lathe(mat, 0, 0, 0, [(top, R + .04), (top, r), (z, r), (z, R + .04)],
                 2 * SECTORS, caps=False)
     # Cover the annulus at the spring and keep the band returns visible.
-    p.lathe('GoldVault', 0, 0, 0, [(drum, R), (drum, R - .102)], 2 * SECTORS, caps=False)
+    p.lathe('MilionAmber', 0, 0, 0, [(drum, R), (drum, R - .102)], 2 * SECTORS, caps=False)
     rise = 2.856
     profile = [(rise * cos(t * pi / 40), R * sin(t * pi / 40)) for t in range(21)]
     # For the ground and camera survey, a ray looking up from inside must
@@ -285,73 +437,115 @@ def crossing(p, q):
             end, right = seam(j + 1)
             a.face('Collision', [start, left, right, end])
     for i in range(16):
-        p.lathe('GoldVault', 0, 0, drum, profile, 5, c=.94 if i % 2 else .835,
+        p.lathe('MilionAmber', 0, 0, drum, profile, 5, c=.94 if i % 2 else .835,
                 caps=False, a=22.5 * i, span=18.75, phase=.087 * i)
-        p.lathe('BlueSmalt', 0, 0, drum, profile, 1, c=.949,
+        p.lathe('MilionGlass', 0, 0, drum, profile, 1, c=.949,
                 caps=False, a=22.5 * i + 18.75, span=3.75)
     for r in (1.046, 2.997):
         z = drum + rise * sqrt(1 - (r / R) ** 2)
-        p.ring('Giallo', 0, 0, z - .024, r, .064, n=64, sides=6)
+        p.ring('MilionFlutes', 0, 0, z - .024, r, .064, n=64, sides=6)
     # Close the narrow vertical annulus on the exterior of the drum.
-    p.lathe('Limestone', 0, 0, 0, [(CORNICE, 4.005), (ROOF + .13, 4.005)], 2 * SECTORS,
+    p.lathe('MilionRoad', 0, 0, 0, [(CORNICE, 4.005), (ROOF + .13, 4.005)], 2 * SECTORS,
             c=.787, caps=False)
+
+
+def fascia(a, side):
+    """Fitted metal facing between the ledges. A missing plate on the
+    north approach shows the stone underneath and the two older fixings.
+    """
+    def plate(x, y, width, missing=False):
+        if not missing:
+            a.box('MilionBronze', x, y, 10.892, width - .019, .038, .216,
+                  .006, c=.912, offset=True)
+        for s in SIDES:
+            pin = x + s * (.5 * width - .079)
+            a.rod('MilionBronze', (pin, y, 10.996), (pin, y + .036, 10.996), .032, n=8)
+
+    y = 7.081 - SETBACK
+    width = (OUTER_AXIS - .679) * 2 / 5
+    for i in range(-2, 3):
+        plate(i * width, y, width, side == 2 and i == 1)
+    length = y - OUTER_AXIS - .692
+    for s in SIDES:
+        plate(s * (y - length / 2), y, length)
+        plate(s * OUTER_AXIS, 7.081, 1.337)
+        for k in SIDES:
+            a.box('MilionBronze', s * OUTER_AXIS + k * .674, y + SETBACK * .5,
+                  10.892, .036, SETBACK - .02, .216, .004, c=.832)
 
 
 def entablature(p, q):
     # Use a through square annulus. A solid box would hide the inner dome.
-    for z, h, edge, mat in ((CORNICE, .142, 7.263, 'MarbleCut'),
-                            (10.762, .086, 7.176, 'Giallo'),
-                            (10.848, .323, 7.084, 'Verde'),
-                            (11.171, .123, 7.154, 'Proconnesian'),
-                            (11.294, .21, 7.041, 'Limestone'),
-                            (11.504, .155, 7.195, 'Pavonazzetto'),
-                            (11.659, .184, 7.30, 'MarbleCut')):
+    for z, h, edge, mat in ((CORNICE, .142, 7.263, 'MilionMarble'),
+                            (10.762, .086, 7.176, 'MilionFlutes'),
+                            (10.848, .323, 7.084, 'MilionMarble'),
+                            (11.171, .123, 7.154, 'MilionMarble'),
+                            (11.294, .21, 7.041, 'MilionRoad'),
+                            (11.504, .155, 7.195, 'MilionMarble'),
+                            (11.659, .184, 7.30, 'MilionMarble')):
         inside = 5.461
+        width = 1.315 + (edge - 7.041) * 1.133
+        edge -= SETBACK
         for side in range(4):
             # Square butt joints rather than coincident blocks at corners.
             a = p.sub(a=90 * side)
             a.box(mat, (edge - inside) / 2, (inside + edge) / 2, z,
                   edge + inside, edge - inside, h, .011, c=.917, offset=True)
+            # Each course breaks forward over the same shaft axis. Join
+            # the return at the arris of the recessed run, with a fine
+            # bevelled seam instead of coincident horizontal surfaces.
+            for s in SIDES:
+                d = SETBACK + .009
+                a.box(mat, s * OUTER_AXIS, edge + SETBACK - d / 2, z, width,
+                      d, h, .011, c=.894, offset=True)
     def sector(k):
         angle = k * pi / 48
-        return (4.002 * sin(angle), 4.002 * cos(angle)), (7.278 * k / 12, 7.278)
+        edge = 7.278 - SETBACK
+        return (4.002 * sin(angle), 4.002 * cos(angle)), (edge * k / 12, edge)
 
     for side in range(4):
         a = p.sub(a=90 * side)
         q.sub(a=90 * side).box('Collision', 0, 5.121, ROOF - .13, 14.48, 4.24, .13)
-        for i in range(-18, 19):
-            a.box('Chalk', i * .38, 7.08, 11.287, .231, .304, .222,
+        # Keep each end tooth on its own stone, including at the corner.
+        teeth = [(i * .38, 7.08 - SETBACK) for i in range(-11, 12)]
+        for s in SIDES:
+            teeth.extend((s * (OUTER_AXIS + i * .363), 7.08) for i in (-1.5, -.5, .5, 1.5))
+            teeth.extend((s * x, 7.08 - SETBACK) for x in (6.159, 6.512))
+        for x, y in teeth:
+            a.box('MilionMarble', x, y, 11.287, .231, .304, .222,
                   .015, c=.882, chip=.72, offset=True)
-        # Moulded leaf and lozenge string on the recessed frieze.
-        for i in range(-13, 14):
-            x = i * .514
-            a.profile('FadedFireGold', [(x - .21, 11.009), (x, 10.886),
-                      (x + .21, 11.009), (x, 11.132)], 7.081, .038, .855)
-            a.profile('Porphyry', [(x - .121, 11.009), (x, 10.938),
-                      (x + .121, 11.009), (x, 11.08)], 7.101, .031, .898)
+        a.box('MilionMarble', 6.824, 6.824, 11.287, .251, .251, .222, .013, c=.873)
+        fascia(a, side)
         # Close the square corners around the round drum, including the
         # soffit behind the cornice. Both rings cover a quarter per side.
         for j in range(-12, 12):
             inner0, outer0 = sector(j)
             inner1, outer1 = sector(j + 1)
             loop = [inner0, inner1, outer1, outer0]
-            a.face('Lead', [(*v, ROOF) for v in loop], .818)
-            a.face('MarbleCut', [(*v, CORNICE - .007) for v in loop[::-1]], .793)
-        a.box('Lead', 0, 7.252, 11.831, 14.542, .082, .079, .009, c=.848)
+            a.face('MilionBronze', [(*v, ROOF) for v in loop], .818)
+            a.face('MilionMarble', [(*v, CORNICE - .007) for v in loop[::-1]], .793)
+        # Stand the folded cap 17 mm above the roof sheets and butt the
+        # four ends together. A flush lap flickers when viewed from above.
+        middle = 7.252 - SETBACK
+        a.box('MilionBronze', .041, middle, 11.831, 2 * middle, .082, .096,
+              .009, c=.848)
+        for s in SIDES:
+            a.box('MilionBronze', s * OUTER_AXIS, 7.293 - SETBACK / 2, 11.831,
+                  1.597, SETBACK + .011, .096, .009, c=.848)
 
 
 def gilded_cap(p, q):
     # The weathering in the chased metal maps is strongest on the ribs.
     # A low dome and a small bud leave the imperial group as the only cross.
-    for mat, r, z, h in (('ImperialCopper', 4.443, ROOF, .114),
-                          ('FadedFireGold', 4.511, 12.024, .076),
-                          ('UmberBronze', 4.382, 12.1, .163)):
+    for mat, r, z, h in (('MilionBronze', 4.443, ROOF, .114),
+                          ('MilionGilding', 4.511, 12.024, .076),
+                          ('MilionBronze', 4.382, 12.1, .163)):
         p.lathe(mat, 0, 0, 0, [(z, 3.994), (z, r), (z + h, r), (z + h, 3.994)],
                 96, caps=False)
     ring, rise, z = 4.327, 3.487, 12.253
     profile = [(z + rise * sin(t * pi / 40), ring * cos(t * pi / 40)) for t in range(21)]
     for i in range(24):
-        p.lathe('FadedFireGold', 0, 0, 0, profile, 4, c=p.rng.uniform(.818, .946),
+        p.lathe('MilionGilding', 0, 0, 0, profile, 4, c=p.rng.uniform(.818, .946),
                 caps=False, a=15 * i, span=15., phase=i * .177)
         # Standing seams with continuous quarter-round sections.
         a = p.sub(a=15 * i)
@@ -362,14 +556,14 @@ def gilded_cap(p, q):
                      for u in (0, pi / 4, pi / 2, 3 * pi / 4, pi)]
             if last:
                 for k in range(4):
-                    a.face('ImperialCopper', [last[k], strip[k], strip[k + 1], last[k + 1]], .919)
+                    a.face('MilionBronze', [last[k], strip[k], strip[k + 1], last[k + 1]], .919)
             last = strip
     # A lightweight collision surface for roof access.
     q.lathe('Collision', 0, 0, 0, [(ROOF, ring), *profile[::2]], 32, caps=False)
     for i in (5, 11, 16):
         v, r = profile[i]
-        p.ring('ImperialCopper', 0, 0, v, r, .021, 96, sides=5)
-    p.lathe('FadedFireGold', 0, 0, z + rise, [(-.044, .435), (.038, .42),
+        p.ring('MilionBronze', 0, 0, v, r, .021, 96, sides=5)
+    p.lathe('MilionGilding', 0, 0, z + rise, [(-.044, .435), (.038, .42),
             (.11, .193), (.286, .208), (.5, .107), (.658, 0.)], 24)
 
 
@@ -398,20 +592,20 @@ def effigy(p, side):
     # An original raised bronze group in profile against the sky. Helena
     # wears a hanging veil. Constantine's shorter mantle shows both boots.
     veil = side < 0
-    bronze, gold = 'ImperialCopper', 'FadedFireGold'
+    bronze, gold = 'MilionCasting', 'MilionGilding'
     x = .864 * side
     a = p.sub(x)
     hem = .079 if veil else .283
     for s in SIDES:
         dx = s * .145
-        a.rod('UmberBronze', (dx, .096, .078), (dx, .01, .607), .091, n=12, end=1.23)
+        a.rod('MilionBronze', (dx, .096, .078), (dx, .01, .607), .091, n=12, end=1.23)
         drapery(a, bronze, [(-.011, dx + .011 * s, .122, .098, .202, 0),
                 (.043, dx + .012 * s, .134, .106, .207, 0),
                 (.103, dx + .01 * s, .129, .099, .193, 0),
                 (.182, dx, .062, .09, .093, 0)], count=14)
     # A mantle hanging behind the right shoulder links the high-relief
     # figure to its plinth. The other arm stays free to hold the cross.
-    drapery(a, 'UmberBronze', [(.022, side * .087, -.198, .364, .145, .061),
+    drapery(a, 'MilionBronze', [(.022, side * .087, -.198, .364, .145, .061),
             (.184, side * .06, -.224, .376, .147, .096),
             (.736, side * .052, -.188, .351, .14, .081),
             (1.389, side * .029, -.155, .334, .131, .064),
@@ -465,13 +659,13 @@ def effigy(p, side):
             (.13, 0, .015, .133, .131, 0), (.227, 0, .018, .141, .12, 0),
             (.292, 0, .004, .137, .139, 0), (.357, 0, .003, .073, .087, 0)], count=20)
     for s in SIDES:
-        h.rod('UmberBronze', (s * .014, .139, .198), (s * .098, .105, .19), .012, n=7)
+        h.rod('MilionBronze', (s * .014, .139, .198), (s * .098, .105, .19), .012, n=7)
         h.rod(gold, (s * .141, .027, .307), (s * .147, .045, .128), .012, n=7)
         h.round(gold, s * .146, .044, .103, .022, .045, 8)
     h.rod(bronze, (0, .13, .205), (0, .161, .124), .015, n=7, end=1.437)
-    h.rod('UmberBronze', (-.047, .141, .078), (.047, .141, .078), .008, n=6)
+    h.rod('MilionBronze', (-.047, .141, .078), (.047, .141, .078), .008, n=6)
     if veil:
-        drapery(h, 'UmberBronze', [(-.31, 0, -.167, .309, .123, .067),
+        drapery(h, 'MilionBronze', [(-.31, 0, -.167, .309, .123, .067),
                 (-.056, 0, -.107, .172, .14, .061), (.229, 0, -.065, .152, .129, .021),
                 (.324, 0, -.021, .091, .081, 0)], 11, 28)
     h.lathe(gold, 0, 0, 0, [(.238, .157), (.262, .176), (.294, .169),
@@ -483,27 +677,29 @@ def effigy(p, side):
 
 def founders(p, q):
     # The east-facing order is seen from the gate of the Augustaion.
-    p.box('MarbleCut', 0, 6.457, ROOF - .024, 3.73, 1.316, .174, .029, c=.883, chip=.672)
-    p.box('Porphyry', 0, 6.457, ROOF + .132, 3.475, 1.198, .179, .023, c=.862)
-    p.box('FadedFireGold', 0, 6.453, ROOF + .302, 3.59, 1.234, .067, .013, c=.822)
+    p.box('MilionMarble', 0, 6.457, ROOF - .024, 3.73, 1.316, .174, .029, c=.883, chip=.672)
+    p.box('MilionBronze', 0, 6.457, ROOF + .132, 3.475, 1.198, .179, .023, c=.862)
+    p.box('MilionGilding', 0, 6.453, ROOF + .302, 3.59, 1.234, .067, .013, c=.822)
     a = p.sub(0, 6.463, ROOF + .362)
     q.box('Collision', 0, 6.457, ROOF, 3.647, 1.278, .364)
     q.box('Collision', 0, 6.541, ROOF + .354, .181, .113, 2.91)
     for s in SIDES:
         effigy(a, s)
         q.drum('Collision', s * .864, 6.463, ROOF + .356, .387, 2.356, 12)
-    a.drum('UmberBronze', 0, .08, 0, .252, .164, 20, top=.184)
-    a.profile('FadedFireGold', [(-.144, .143), (.144, .143), (.065, 1.458),
+    a.drum('MilionBronze', 0, .08, 0, .252, .164, 20, top=.184)
+    a.profile('MilionGilding', [(-.144, .143), (.144, .143), (.065, 1.458),
               (.071, 2.067), (.642, 1.984), (.642, 2.286), (.072, 2.202),
               (.142, 2.865), (-.142, 2.865), (-.072, 2.202), (-.642, 2.286),
               (-.642, 1.984), (-.071, 2.067), (-.065, 1.458)], .078, .104)
     for x, z, r in ((0, 2.137, .128), (.642, 2.137, .068), (-.642, 2.137, .068),
                     (0, 2.851, .076)):
-        a.rod('Gilt', (x, .005, z), (x, .155, z), r, n=16)
-        a.rod('Porphyry', (x, .148, z), (x, .175, z), .66 * r, n=16)
+        a.rod('MilionGilding', (x, .005, z), (x, .155, z), r, n=16)
+        a.rod('MilionBronze', (x, .148, z), (x, .175, z), .66 * r, n=16)
 
 
 def build():
+    register()
+    spring_order()
     site = Frame(None, *CENTRE, YAW)
     p = site.sub(mesh=Piece('Milion'))
     q = site.sub(mesh=Piece('Milion_Body', 'Proxy'))
@@ -513,7 +709,7 @@ def build():
         pier(a, b)
         for side in SIDES:
             order(a, b, side, i)
-            inlaid_return(a, side)
+            return_wall(a, side, i)
             spandrel_leaf(a, side, i)
         barrel(a, b)
         pendentive(a)
@@ -523,8 +719,8 @@ def build():
     founders(p.sub(a=270), q.sub(a=270))
     # Keep the lamp, light and route clearances at the established locus.
     p.instance('SpindleLamp', 0, 0, 4.681, 0., 3.2, limit=76.)
-    p.rod('Iron', (0, 0, 5.809), (0, 0, 13.627), .021, n=9)
-    p.lathe('FadedFireGold', 0, 0, 13.596, [(-.206, .076), (-.144, .059),
+    p.rod('MilionBronze', (0, 0, 5.809), (0, 0, 13.627), .021, n=9)
+    p.lathe('MilionGilding', 0, 0, 13.596, [(-.206, .076), (-.144, .059),
             (-.08, .181), (-.031, .284), (.016, .313)], n=24)
     lamp(p.pt(0, 0, 5.63), 'Oil', 123., 731, 2440)
     p.mesh.save()
