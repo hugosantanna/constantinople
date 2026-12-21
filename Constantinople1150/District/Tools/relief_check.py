@@ -12,6 +12,7 @@ import numpy as np
 import stonework as sw
 from campaign import DEST, SOURCE
 from campaign_mesh import load
+from justinian_rider import CAST, STUDY
 from mesh_record import matches_piece
 
 
@@ -104,11 +105,16 @@ def precinct(world,source):
             ('GroveCryptEntryCarving','Crypt',1,'FH_Cypress'),
             ('CourtLeafChalke','Chalke',2,'FH_ChasedChalke'),
             ('CourtLeafGardenHall','Peacock',2,'FH_ChasedPeacock'),
-            ('ImperialBronze','Augustaion',1,'FH_ChasedLaurel')):
+            (CAST,'Augustaion',1,'FH_ChasedLaurel')):
         key='FH_Fitting'+label
         assert issues.pop((host,key))==count
-        assert at(source,host)==at(world,host)==at(world,key) and sum(at(world,key).values())==count
-        assert world['meshes'][host]==source['meshes'][host]
+        origin=STUDY if host==CAST else host
+        assert at(source,origin)==at(world,host)==at(world,key) and sum(at(world,key).values())==count
+        if host==CAST:
+            from justinian_check import verify
+            verify(world,source,SOURCE,DEST)
+        else:
+            assert world['meshes'][host]==source['meshes'][host]
         m=world['meshes'][key]
         v,f=inspect(key,m)
         assert material in m['materials'] and host in world['surfaceOverrides']
@@ -127,7 +133,7 @@ def precinct(world,source):
     assert not issues
     assert world['surfaceOverrides']['GroveCryptEntryCarving']['GroveWrack']=='FH_GraveWood'
     assert all(world['surfaceOverrides'][key]['Proconnesian']=='FH_Tread'
-               for key in ('Augustaion','ImperialBronze'))
+               for key in ('Augustaion',CAST))
     for k in ('FH_GuardianNorth','FH_GuardianSouth'):
         inspect(k,world['meshes'][k])
         assert len(at(world,k))==1

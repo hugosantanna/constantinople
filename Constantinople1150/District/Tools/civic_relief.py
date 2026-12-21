@@ -9,6 +9,7 @@ from mason import Frame
 import stonework as sw
 from metal_stock import PREFIX
 from western_doors import band
+from justinian_rider import CAST
 
 
 def medallion(f,x,y,z,r,metal):
@@ -157,7 +158,7 @@ def fittings(world):
     placements=[]
     count={}
     for host,label in [('GroveCryptEntryCarving','Crypt'),('CourtLeafChalke','Chalke'),
-                       ('CourtLeafGardenHall','Peacock'),('ImperialBronze','Augustaion')]:
+                       ('CourtLeafGardenHall','Peacock'),(CAST,'Augustaion')]:
         key='FH_Fitting'+label
         source=world['meshes'][host]
         target=[a for a in world['actors'] if a[0]==host]
@@ -185,7 +186,7 @@ def finishes(world):
     # study available everywhere else. No whole-project material mutation.
     changes={
         'Augustaion':{'Proconnesian':'FH_Tread'},
-        'ImperialBronze':{'Proconnesian':'FH_Tread','Bronze':PREFIX+'Plate','Gilt':PREFIX+'Vermeil'},
+        CAST:{'Proconnesian':'FH_Tread','Bronze':PREFIX+'Plate','Gilt':PREFIX+'Vermeil'},
         'GroveCryptEntryCarving':{'GroveWrack':'FH_GraveWood','GroveTarnish':PREFIX+'Gunmetal',
                                   'GroveVerdigris':PREFIX+'Salt'},
         'CourtLeafChalke':{'BronzeEdge':PREFIX+'Fillet','Gilt':PREFIX+'Vermeil'},
