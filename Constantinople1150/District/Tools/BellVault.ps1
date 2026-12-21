@@ -126,8 +126,9 @@ try {
             $locale='Saved'
         }
     }
+    $flags+=@('-NoYardSave','-DistrictWalk')
     if($locale -ne 'Saved'){$flags+="-$locale"}
-    $flags+=@('-NoYardSave','-DistrictWalk',('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
     if($Folio){$flags+='-RegiaFolio'}
     elseif($Iron){$flags+='-RegiaIron'}

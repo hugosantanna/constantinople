@@ -48,6 +48,9 @@ struct FDesk
             if(Study.Values[R::Move]>=5)
             {
                 const auto& Spell=Game.Spells.FindChecked(Study.Base.Spells[int32(Study.Values[R::Move])-5]);
+                if(Spell.Heal>0.f)
+                    return PT?FString::Printf(TEXT("Custa %.0f de mana. O ensaio começa com vida cheia. A cura exige vida perdida."),Spell.Cost):
+                        FString::Printf(TEXT("Costs %.0f mana. The study starts at full health. Healing needs missing health."),Spell.Cost);
                 return PT?FString::Printf(TEXT("Conjure em 0,10 s. Custa %.0f de mana. O feitiço exige um alvo válido e mana suficiente."),Spell.Cost):
                     FString::Printf(TEXT("Cast at 0.10 s. Cost %.0f mana. The spell needs an available target and enough mana."),Spell.Cost);
             }

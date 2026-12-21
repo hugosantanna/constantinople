@@ -8,6 +8,7 @@
 #include "YardJournal.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "InputCoreTypes.h"
 
 namespace RegiaPause
@@ -110,6 +111,7 @@ void FRegiaPause::Close(ADistrictMode& Mode,AVisitor& Visitor,APlayerController&
 {
     Commit(Mode);
     if(PausedWorld&&PC.IsPaused()&&!PC.SetPause(false))return;
+    if(View.Opening&&PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
     PausedWorld=Open=Dragging=false;
     AwaitRelease=true;
     RegiaPause::Cursor(PC,PreviousCursor);
@@ -214,8 +216,9 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     const int32 Wheel=int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown));
     const bool Click=Press(EKeys::LeftMouseButton);
     float X=0,Y=0,Part=-1.f;
-    bool HasMouse=PC.GetMousePosition(X,Y);
-    if(Mode.bFilm&&Mode.FilmShot=="TestOpening"&&WalkButton!=INDEX_NONE)
+    const bool Replaying=Mode.bFilm&&Mode.FilmShot=="TestOpening";
+    bool HasMouse=!Replaying&&PC.GetMousePosition(X,Y);
+    if(Replaying&&WalkButton!=INDEX_NONE)
     {
         int32 SX=0,SY=0;
         PC.GetViewportSize(SX,SY);

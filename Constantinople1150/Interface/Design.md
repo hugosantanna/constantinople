@@ -4,7 +4,27 @@ Regia uses the street itself to explain what a person can do. A name appears on 
 
 Use [Implementation](Implementation.md) for rendering, input and save ownership. The dimensions below come from the Unreal source. They describe **logical canvas units** before scale and centring. They are independent of the resolution at which the world renders.
 
-## Shape, colour and lettering
+## Iron development direction
+
+Use [Iron](Variants/iron/style.json) for current dungeon playtests. Inspect the [OpenGame studies and design decisions](References.md#iron-study) before starting a new screen. **Regia** is the original city interface. **Folio** retains the illustrated alternative. Iron opts into a native set of layouts, a separate map treatment and different focus drawing. The baseline measurements below remain useful for comparisons.
+
+| Decision | Iron rule |
+| --- | --- |
+| Read or act | Put bone text `#E9E3D6` on charcoal `#0B0B0E` or `#1E1E22`. Use `#C4C0B7` for supporting text. A crimson field or lower edge identifies focus. Give persistent states an icon, a word or an underline. Disabled actions show their actual blocker. |
+| Enter and pause | The loft supplies the title background. Keep the live resident beside the action column. Settings and help can use the centre of the screen. Escape offers Cancel first on exit. The mouse, keyboard and pad use the same controls. |
+| Inspect | Keep the fighter visible between the item grid and fixed comparison. Use the same mesh recipes for the icons, fighter and turntable. Preserve item colours. Show a pending sale in its own action with its actual payout. A shortcut beside a price has a distinct keycap. |
+| Stow and upgrade | At home, separate the equipped kit, selection and rank. Compare the selected weapon’s current and next rank. Report stored material, cost and remaining balance. A bell proves a victory and stays in the chest. Show an unbanked satchel as at risk. |
+| Fight | Keep the player, enemy and windup visible. Health and mana border the lower action group. The stamina line runs across that group. The weapon marks world attacks. Spells and the flask are live controls. Show the source and amount of the last blow on defeat. |
+| Navigate | Preserve the level’s actual projection. Put the next step, place and reason for going together. Show the objective’s real tracked, locked or completed state. Keep the person visible and leave the centre of the scene open for movement. |
+| Review a model | Use the live stage and sample code. Read the actor, weapon, motion and frame in the [model review](../Docs/ModelReview.md). Keep enough margin around the tip, off hand and head at contact and during the windup. |
+
+### Test each change
+
+Pair English with Brazilian Portuguese at 1600 × 900, 960 × 1080, 1024 × 768 and ultrawide. Include the larger text setting on screens that support it. Inspect a short and a long label, focus above and below, one state change and the return path. Check the smallest legal target, its cut corners and a click just outside it after a resize. Inspect both the visible keycap and the actual binding when changing input devices. Keep combat cues legible during bright attacks and in the dark. Share only the variant ID, source revision, map, take, frame and actionable observations in Git. Keep captures and profiles private.
+
+## Original city baseline
+
+### Shape, colour and lettering
 
 | Element | Treatment and meaning |
 | --- | --- |

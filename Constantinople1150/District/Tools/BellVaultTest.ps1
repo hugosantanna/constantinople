@@ -89,6 +89,17 @@ try {
         $bad=& $play @option -Expedition -Profiles $profiles -DryRun -Language EN
         Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'practice kit or riding in an expedition'
     }
+    $title=& $play -Expedition -Iron -Opening -Profiles $profiles -DryRun -Language PT
+    Assert-VaultFixture ($title.Arguments.StartsWith('-ManganaHome -Expedition -RegiaOpening -NoYardSave -DistrictWalk -PT ') -and
+        $title.Arguments.EndsWith('-RegiaIron')) 'resident start and explicit language'
+    $existing=Join-Path $root 'Existing'
+    $prefs=Join-Path $existing 'Resident/Saved/FirstHill'
+    New-Item -ItemType Directory -Path $prefs|Out-Null
+    [IO.File]::WriteAllText((Join-Path $prefs 'Settings.json'),'{}')
+    $resume=& $play -Expedition -Iron -Opening -Profiles $existing -DryRun
+    Assert-VaultFixture ($resume.Language -ceq 'Saved' -and $resume.Arguments -notmatch ' -(EN|PT) ') 'keep title language'
+    $explicit=& $play -Expedition -Iron -Opening -Language EN -Profiles $existing -DryRun
+    Assert-VaultFixture ($explicit.Arguments.Contains('-DistrictWalk -EN ')) 'override title language'
     $one=& $play -Expedition -Profiles $profiles -DryRun -Language EN
     $two=& $play -Expedition -Profiles $profiles -DryRun -Language PT
     Assert-VaultFixture ($one.UserDir -ceq $two.UserDir -and $one.UserDir -ceq (Join-Path $profiles 'Resident') -and

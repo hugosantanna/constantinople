@@ -16,6 +16,20 @@ Use this directory to design, implement and compare the interface of [Constantin
 | Hand a task to another agent | Use **Copy handoff** on a screen or send a [scoped source book](#give-an-agent-the-implementation). Claude can start at [CLAUDE.md](CLAUDE.md). |
 | Understand the evidence | Read [Rehearsals](Rehearsals/README.md), [the agent workflow](../Docs/AgentWorkflow.md) and [the chapter checks](../Docs/BellBelow.md#testing-in-unreal). |
 
+## Start an Iron playtest
+
+Read the [Iron design rules](Design.md#iron-development-direction) and [reference studies](References.md#iron-study). Launch from a new development package. Keep the profile paths separate from existing playtests.
+
+| Goal | From the relevant package root |
+| --- | --- |
+| Begin at home on First Hill | `CryptExpedition.cmd -Iron -Opening -Profiles ".\Checks\ResidentIron"` |
+| Inspect a fighter and change equipment | `Play-Development.cmd -Mode Training -Iron -Profiles ".\Checks\YardIron"` |
+| Open a model at impact | `Play-Development.cmd -Mode Models -Iron -Pose "warden/axe/heavy #118" -Profiles ".\Checks\StudyIron"` |
+| Open the 44-object turntable | `Play-Development.cmd -Mode Gallery -Iron -Profiles ".\Checks\StudyIron"` |
+| Open the archived full city campaign | From the Hagia Sophia package run `Play-Development.cmd ".\Checks\CampaignIron" --iron`. Use **1** for arrival or **2** for the street. |
+
+For an Iron atlas pass choose `--variant iron`. The first screen of the Iron launcher has its own [native rehearsal](Implementation.md#resident-start). Omit the style argument on a standard playtest to see Regia. Use `-Folio` in the First Hill launcher or `--folio` after the full city profile path for the illustrated variant.
+
 ## Choose the world the player sees
 
 First Hill residents start at Vines Lane. Open **Journeys → From Vines Lane to the Bell Vault** for the [combat prototype](../Docs/BellVault.md). Use `python -B atlas.py plan --map first-hill --journey first-hill-vault` to list the frames. The review combines separate captures of the house route, passage, solo fight and crowd.

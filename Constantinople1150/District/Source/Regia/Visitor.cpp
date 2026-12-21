@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "HillInterior.h"
+#include "PauseMenu.h"
 #include "Yard.h"
 #include "Riding.h"
 #include "Passers.h"
@@ -291,6 +292,10 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
             bBody=true;
         }
     }
+    // Frame the resident beyond the title column without moving the
+    // camera through a wall or changing the player's aim or field of view.
+    if(Mode->PauseMenu&&Mode->PauseMenu->Open&&Mode->PauseMenu->View.Opening&&Far&&!Near)
+        Out.OffCenterProjectionOffset.X=-.64;
     // The torch and the bread can keep the arms visible in eye view.
     // Cull the loose pieces on the same frame that the lens comes close.
     Crowd->ShowTraveller(bBody||Crowd->TorchInHand(),Far&&!Near&&T.Grip<=.01f);

@@ -121,7 +121,20 @@ struct FPanel final : FPaint
             const bool Priority=Bright&&(!Folio::Iron()||T.Op!="fight"||Menu.Tab=="train");
             const auto C=Folio::Button(*this,X,Y,Width,H,Hover||Marked,!Disabled,Priority||(Active&&!Marked),Pale);
             if(Marked)Rect(X+1,Y+H-3,Width-2,3,Folio::Wax);
-            Mid(S,X+.5f*Width,Y+.5f*H,Bright?22.f:H>43?20.f:19.f,C,Width-(Bright||Active?20.f:12.f));
+            const float TextSize=Bright?22.f:H>43?20.f:19.f;
+            FString Words,Key;
+            if(Folio::Iron()&&S.Split(TEXT("\t"),&Words,&Key))
+            {
+                // The price belongs to the verb. Its shortcut gets a
+                // separate keycap inside the same visible button.
+                const float Cap=FMath::Min(Width*.32f,FMath::Max(25.f,Measure(Key,16)+12));
+                const float Room=FMath::Max(1.f,Width-Cap-22);
+                const float Length=FMath::Min(Measure(Words,TextSize),Room);
+                const float Start=X+(Width-Length-Cap-8)*.5f;
+                Mid(Words,Start+.5f*Length,Y+.5f*H,TextSize,C,Room);
+                Keycap(Key,Start+Length+8+Cap*.5f,Y+.5f*H,Cap,Disabled?Smoke:Ivory);
+            }
+            else Mid(S,X+.5f*Width,Y+.5f*H,TextSize,C,Width-(Bright||Active?20.f:12.f));
             return;
         }
         const FTint Border=Disabled?Fade(Smoke,.3f):Hover?Light:Active||Bright?Honey:Edge;
@@ -351,7 +364,7 @@ struct FPanel final : FPaint
 
     FString Prompt(const FString& Caption,const TCHAR* Key=TEXT("E"),const TCHAR* Pad=TEXT("X"))const
     {
-        return Caption+TEXT("    ")+(Menu.Controller?Pad:Key);
+        return Caption+(Folio::Iron()?TEXT("\t"):TEXT("    "))+(Menu.Controller?Pad:Key);
     }
     bool Context()
     {

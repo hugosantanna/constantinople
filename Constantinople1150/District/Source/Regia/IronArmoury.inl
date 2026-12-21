@@ -140,7 +140,7 @@
         const float EndX=R+Inside;
         Label(Status,R,137,17,Worn?Up:Gold,Inside*.40f);
         End(Name(Game.Slots,D.Slot)+TEXT("  ·  ")+Number(D.Weight,2)+TEXT(" kg"),EndX,137,18,Mist,Inside*.59f);
-        const float Size=FMath::Min(152.f,.42f*Inside);
+        const float Size=FMath::Min(140.f,.42f*Inside);
         const float C=R+Size*.5f;
         Disk(C,225,.59f*Size,Fade(Smoke,.12f),Fade(Smoke,0),32);
         FMark(*this,C,225,Size).Item(D.Id,D.Slot,D.Type);
@@ -150,7 +150,12 @@
             Seal?YARD("Seal","Selo"):YARD("Armour","Armadura");
         Label(Unit,A,187,18,Mist,Room);
         if(Seal)
-            Folio::TextBlock(*this,D.Name(Portuguese),A,203,Room,54,25,Ivory);
+        {
+            const auto Effect=D.Id=="sun"?YARD("Health","Vida"):D.Id=="wave"?YARD("Stamina","Vigor"):
+                D.Id=="owl"?TEXT("Mana"):D.Id=="fare"?YARD("Parry","Aparar"):
+                D.Id=="balance"?YARD("Guard","Guarda"):YARD("Recovery","Recuperação");
+            Label(Effect,A,224,27,Ivory,Room);
+        }
         else
         {
             const auto Value=Weapon?Number(D.Damage):Shield?Number(100*D.Block)+TEXT("%"):Number(D.Armor);
@@ -159,7 +164,7 @@
         const FString Detail=Weapon?(D.Hands==2?YARD("Two hands","Duas mãos"):YARD("One hand","Uma mão")):
             Seal?YARD("One at a time","Um por vez"):*Element(D.Type);
         Label(Detail,A,266,19,Smoke,Room);
-        Label(D.Name(Portuguese),R,316,30,Ivory,Inside);
+        Label(D.Name(Portuguese),R,312,30,Ivory,Inside);
         FString Desc=D.Description(Portuguese);
         if(D.PlainArmour())
         {

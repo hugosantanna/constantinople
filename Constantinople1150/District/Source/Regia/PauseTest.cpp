@@ -355,8 +355,10 @@ void FRegiaPause::RehearseOpening(ADistrictMode& Mode,AVisitor& Visitor,APlayerC
     };
     const auto Click=[&](int32 At,int32 Button)
     {
-        if(F==At)WalkButton=Button;
-        if(F==At+1)WalkButton=INDEX_NONE;
+        // PlayerInput may deliver the edge on the next paused tick.
+        // Hold the pointer over the same target throughout the gesture.
+        if(F==At-1)WalkButton=Button;
+        if(F==At+3)WalkButton=INDEX_NONE;
         Press(At,EKeys::LeftMouseButton);
     };
     const bool Page=Open&&View.Opening&&PausedWorld&&PC.IsPaused()&&View.HasChest;
@@ -386,7 +388,7 @@ void FRegiaPause::RehearseOpening(ADistrictMode& Mode,AVisitor& Visitor,APlayerC
     Press(121,EKeys::Gamepad_DPad_Right);
     Check(126,Mode.CryptHome->Chest.Pad&&Mode.CryptHome->Chest.Selected==4&&Chest.Equipped==0,TEXT("next column without spending"));
     Press(128,EKeys::A);
-    Check(133,!Mode.CryptHome->Chest.Pad&&Mode.CryptHome->Chest.Selected==0,TEXT("previous column"));
+    Check(133,Mode.CryptHome->Chest.Open&&!Mode.CryptHome->Chest.Pad&&Mode.CryptHome->Chest.Selected==0,TEXT("previous column"));
     Press(137,EKeys::Escape);Press(143,EKeys::Escape);
     Check(149,Open&&!View.Opening&&View.Page==0&&View.HasChest&&PC.IsPaused(),TEXT("normal pause after launch"));
     Press(154,EKeys::Gamepad_FaceButton_Right);
