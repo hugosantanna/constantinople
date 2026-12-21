@@ -1,5 +1,6 @@
 #include "Yard.h"
 #include "Delve.h"
+#include "CryptResident.h"
 #include "DistrictMode.h"
 #include "YardAudio.h"
 #include "YardArms.h"
@@ -187,7 +188,13 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     ReturnRequested=false;Cursor=false;
     SetSite(Site);
     Arms=MakeShared<FYardArms>();
-    Audio=MakeShared<FYardAudio>();
+    // The district device records the walk, winch and street ambience.
+    // For a dual recording, keep every vault voice on its own 32 kHz track.
+    const bool SplitMix=Mode->bFilm&&Vault&&FCryptResident::Film(Mode->FilmShot)&&
+        FParse::Param(FCommandLine::Get(),TEXT("ExpeditionAudio"))&&
+        FParse::Param(FCommandLine::Get(),TEXT("ReviewMix"));
+    Audio=MakeShared<FYardAudio>(SplitMix);
+    if(SplitMix)Mode->FilmNotes+=TEXT("tracks=room+yard\n");
     if(!GUsingNullRHI)Visuals=MakeShared<FYardEffects>();
     Eye=FVector::ZeroVector;
     OpenMenu("gear");

@@ -70,6 +70,20 @@ The first visit uses keyboard actions. On reload the pilot submits simulated con
 
 After all five **packaged** takes, run `python -B -X utf8 Tools/daphne_receipt.py --west PalaceWest --south PalaceSouth --retreat PalaceRetreat --json`. Add **--yard-root** with the same folder as **-YardRoot** if you redirected review output. The checker verifies the executable, both saved slots, selected route, first encounter, protected chest after a defeat and the separate retreat.
 
+### Record the walk and combat together
+
+For a rendered take, use both audio switches. For example, run this from **District** with a new group name.
+
+~~~powershell
+.\Tools\Yard.ps1 -FirstHill -Group PalaceFilm -Shot TestExpedition -Frames 2160 -Step 1 -DaphneSeed 1151 -DaphneRisk -ExpeditionAudio -Mix
+~~~
+
+Add **-Windows** for a packaged game. Use **-Samples** instead of **-Step 1** for a smaller set of images. Both options keep the full audio timeline.
+
+* **Room.wav** contains the city, footsteps and winch. It includes the engine warm-up. In **run.json**, read **evidence.room_track.rate** and trim **evidence.room_track.lead_samples** stereo sample frames from the start for a first alignment. Check the latch and footsteps against the picture after trimming.
+* **Yard.wav** contains the combat and loot cues from frame zero at 32 kHz. **Yard.tsv** lists their frame numbers. Mix this track once. The fight stays off the city recording when both switches are present.
+* **-ExpeditionAudio** by itself still works with **-LogicOnly**. Only the rendered dual recording needs the audio device. Neither switch records microphone input.
+
 ## Boundaries for contributors
 
 * [DaphneTrail](../District/Source/Regia/DaphneTrail.cpp) uses the city’s existing passage coordinates. After any masonry change run `python -B Tools/daphne_trail.py --scene Checks/Campaign/Scene` from District and repeat the walks.

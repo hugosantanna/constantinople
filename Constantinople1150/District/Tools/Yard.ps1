@@ -77,7 +77,8 @@ if($ExpeditionWalk){
     if($Frames -ne 3600){throw 'Allow 3600 frames to walk the streets on foot.'}
 }
 if($expedition){
-    if(!$FirstHill -or $Clean -or $Mix){throw 'Expedition walks require First Hill with the HUD visible and no mix.'}
+    if(!$FirstHill -or $Clean){throw 'Expedition walks require First Hill with the HUD visible.'}
+    if($Mix -and (!$ExpeditionAudio -or $LogicOnly)){throw 'For a city track use -Mix with -ExpeditionAudio on a rendered expedition.'}
     if($Frames -eq 1){$Frames=2160}
     if($Frames -lt 600 -or $Frames -gt 3600){throw 'Use 600 to 3600 frames for an expedition.'}
     if(!$LogicOnly -and !$Samples -and !$PSBoundParameters.ContainsKey('Step')){$Step=30}
@@ -471,6 +472,10 @@ if($Shot -eq 'Check'){
             }
             $run.evidence.crypt_sound=$counts
             $run.evidence.crypt_wave_sha256=(Get-FileHash -LiteralPath $wave.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if($Mix){
+                $failure='expedition room track'
+                $run.evidence.room_track=Get-YardRoomTrack "$dest/Room.wav" $proof $Frames
+            }
         }
         foreach($action in $expected){
             if(!($proof -match ('^PASS \d+ crypt '+[regex]::Escape($action)+'$'))){throw "Missing expedition action $action"}
