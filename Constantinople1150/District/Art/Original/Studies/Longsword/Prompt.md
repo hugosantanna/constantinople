@@ -2,6 +2,8 @@
 
 An original fictional weapon study for Regia. The five views were generated on 21 December 2026 with OpenAI’s built-in image generator. They use only text and the generated references listed below. No museum photographs, private scans, external designs or game renders were used as inputs. The proportions, finish and floral decoration are artistic choices (grade D). The study makes no claim that this type of sword was carried in Constantinople in 1150.
 
+Open the [editable Blender master](Rosette.blend) to compare the concept proportions with the extended grip for Regia. See the [model and export notes](../../../../Tools/Longsword/README.md) for scale, camera views and checks.
+
 ## Reading the views
 
 Open [Review.html](Review.html) alongside the five PNGs. Select an image to enlarge it or choose a detail below the photographs. Click or tap to zoom, then drag to pan. The arrow keys change views, plus and minus change magnification, 0 fits the image and Escape returns to the group. The four detail buttons magnify the existing photographs.
