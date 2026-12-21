@@ -1,9 +1,12 @@
-"""Place the measured stars on two area-preserving hemisphere charts.
+"""Sky index for analytical stars. No painted points or texture-sized halos.
 
-Leave a narrow border around both limbs and plot sources twice across
-their join. The shader samples at most one chart in any direction.
+The top half indexes equal-area cells on the two hemispheres. Each cell
+points into the records in the bottom half. A bright double or a cluster
+keeps every member. Overlap makes both cell boundaries and the equator
+invisible as the sky turns. Each encoded direction has 16 bits per axis.
 """
-from math import sqrt
+from collections import defaultdict
+from math import floor, sqrt
 
 import numpy as np
 from sky_atlas import HEMISPHERE, RADIUS
@@ -11,39 +14,42 @@ from sky_atlas import HEMISPHERE, RADIUS
 
 def positions(stars):
     for x,y,z,mag,bv in stars:
-        # Compress the brightness range so naked-eye figures survive the
-        # moving camera and city lights. The bright cores are slightly wider.
-        brightness = min(1., .84*10**(-.193*mag))
-        heat = min(1.,max(0., (bv+.28)/1.96))
-        chroma = np.interp(heat,[0.,.42,1.],[.639,1.,1.]), \
-                 np.interp(heat,[0.,.42,1.],[.779,.959,.606]), \
-                 np.interp(heat,[0.,.42,1.],[1.,.887,.358])
-        rgb = np.array(chroma)*brightness
-        width = .00114+.00081*brightness
+        # A guard band wider than the largest projected point spread keeps
+        # the same world-space light available to pixels in adjacent cells.
         for side in (1,-1):
-            # Invert q.xy = dir.xy / sqrt(1 + abs(dir.z)). At the equator
-            # continue far enough past the circle to include the whole star.
-            if side*z < -.014:
+            if side*z < -.025:
                 continue
-            centre = HEMISPHERE*(.5 if side==1 else 1.5)
-            step = RADIUS/sqrt(1.+side*z)
-            yield (x,y,z), centre+x*step, HEMISPHERE*.5+y*step, centre, width, rgb
+            centre=HEMISPHERE*(.5 if side==1 else 1.5)
+            step=RADIUS/sqrt(1.+side*z)
+            yield (x,y,z),centre+x*step,HEMISPHERE*.5+y*step,centre,mag,bv
 
 
 def chart(stars):
-    field = np.zeros((HEMISPHERE,2*HEMISPHERE,3),dtype='u1')
-    for (x,y,z),u,v,centre,width,rgb in positions(stars):
-        side = 1 if centre<HEMISPHERE else -1
-        i,j = round(u),round(v)
-        r = 12
-        a = (np.arange(i-r,i+r)+.5-centre)[None,:]/RADIUS
-        b = (np.arange(j-r,j+r)+.5-HEMISPHERE*.5)[:,None]/RADIUS
-        w = 1.-a*a-b*b
-        cosine = (a*x+b*y)*np.sqrt(1.+w)+side*w*z
-        d2 = np.maximum(0.,2.-2.*cosine)
-        core = np.exp(-.5*d2/width**2)
-        skirt = .067*np.exp(-.092*d2/width**2)
-        base = field[j-r:j+r,i-r:i+r]
-        total = base + (255.*(core+skirt))[:,:,None]*rgb
-        base[:] = np.rint(np.minimum(255.,total))
-    return field
+    width=2*HEMISPHERE
+    cells=defaultdict(list)
+    pad=.020*RADIUS
+    for xyz,u,v,centre,mag,bv in positions(stars):
+        direction=np.rint((np.array(xyz)+1.)*32767.5).astype(int)
+        # Preserve a range of luminance while keeping dim members visible.
+        flux=round(255.*min(1.,.78*10**(-.241*mag)))
+        tint=round(255.*max(.004,min(1.,(bv+.28)/1.96)))
+        high=(*(direction>>8),flux)
+        low=(*(direction&255),tint)
+        for i in range(floor(u-pad),floor(u+pad)+1):
+            for j in range(floor(v-pad),floor(v+pad)+1):
+                assert 0<=i<width and 0<=j<HEMISPHERE
+                cells[i,j].append((high,low))
+    table=np.zeros((width,width,4),'u1')
+    table[:,:,3]=255
+    x,y=0,HEMISPHERE
+    for (i,j),items in sorted(cells.items()):
+        assert len(items)<=5
+        if x+2*len(items)>width:
+            x,y=0,y+1
+        assert y<width
+        table[j,i,:3]=x,y,len(items)
+        for high,low in items:
+            table[y,x]=high
+            table[y,x+1]=low
+            x+=2
+    return table

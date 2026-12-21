@@ -42,6 +42,28 @@ def tailor(verts):
     y*=1.-b*w
 
 
+def underlap(verts,faces,slots):
+    """Tuck the original neckline and the tops of the woven bands under
+    the new facing. Leave all weights, cuffs, sleeve seams and skin alone.
+    """
+    shirt=[slots.index(key) for key in ('Homespun','WovenBands','Brocade')]
+    ids=np.unique(faces[np.isin(faces[:,3],shirt),:3])
+    corner=verts['corner']
+    x,y,z=corner['pos'][ids].T
+    y-=.024
+    radius=np.maximum(np.hypot(x,y),1.e-6)
+    shoulder,dr=smooth(.180-radius,.071)
+    neck,dz=smooth(z-1.342,.113)
+    depth=.032
+    corner['pos'][ids,2]-=depth*shoulder*neck
+    normal=corner['normal'][ids]
+    normal[:,2]/=1.-depth*shoulder*dz
+    radial=depth*neck*dr*normal[:,2]/radius
+    normal[:,0]-=radial*x
+    normal[:,1]-=radial*y
+    corner['normal'][ids]=normal/np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1.e-9)
+
+
 def facing(level,joint,slots):
     """Turned linen, a madder wool yoke and a chased bronze clasp.
 
@@ -66,7 +88,12 @@ def facing(level,joint,slots):
         q=vv['corner']
         q['pos']=positions.reshape(-1,3)
         q['normal']=normal
-        u,v=np.meshgrid(np.linspace(0.,2.,cols),np.linspace(.0,.22,rows))
+        if material=='WovenBands':
+            # The tablet pattern runs along V. Keep a full motif across
+            # the narrow edge, including its two fine gold borders.
+            v,u=np.meshgrid(np.linspace(.0,15.,cols),np.linspace(0.,1.,rows))
+        else:
+            u,v=np.meshgrid(np.linspace(0.,2.,cols),np.linspace(.0,.22,rows))
         q['uv']=q['detail']=np.stack([u,v],axis=-1).reshape(-1,2)
         q['rgba'][:,:3]=np.rint(np.clip(np.broadcast_to(dye,positions.shape),0.,255.)).reshape(-1,3)
         q['rgba'][:,3]=255
@@ -81,14 +108,17 @@ def facing(level,joint,slots):
         rx,ry,height=np.asarray(profile).T[:,:,None]*.001
         wrinkle=.0013*np.sin(11.*angle+.7)+.0009*np.sin(17.*angle)
         tone=.933+.074*np.sin(5.*angle+1.7)+.054*np.cos(17.*angle)
+        shoulder=np.clip((rx-.065)/.068,0.,1.)
+        lift=(.009+.044*shoulder)*s*s
         strip(material,(rx+wrinkle)*s,.024+(ry+wrinkle)*c,
-              height-.006*c-.0015*s,tone[:,:,None]*np.array(tint))
+              height+lift-.006*c-.0015*s,tone[:,:,None]*np.array(tint))
 
     collar('Homespun',[(100,85,1405),(84,77,1438),(66,65,1459),(60,61,1466),
                        (55,55,1468),(43,41,1464)],[153,117,74])
-    collar('MadderWool',[(129,112,1387),(130,115,1392),(103,97,1428),
-                         (84,78,1449),(70,71,1456),(63,62,1454)],[65,15,8])
-    collar('WovenBands',[(131,116,1392),(126,114,1396),(124,111,1401)],[175,130,64])
+    collar('MadderWool',[(126,106,1382),(132,114,1385),(133,117,1389),
+                         (121,107,1405),(103,97,1428),(84,78,1449),
+                         (70,71,1456),(63,62,1454)],[65,15,8])
+    collar('WovenBands',[(134,118,1389),(130,115,1394),(126,112,1399)],[234,215,187])
 
     # Incline the disc to follow the breast. The raised bosses and rim
     # catch oblique light even when the face is in shade.
@@ -126,7 +156,8 @@ def fit(payload,record):
         n,m=struct.unpack_from('<2i',payload,offset)
         assert [n,m]==record['lods'][level]
         offset+=8
-        vv=np.frombuffer(payload,POINT,n,offset).copy()
+        original=np.frombuffer(payload,POINT,n,offset)
+        vv=original.copy()
         offset+=POINT.itemsize*n
         ff=np.frombuffer(payload,'<i4',m*4,offset).reshape(m,4).copy()
         offset+=16*m
@@ -141,11 +172,14 @@ def fit(payload,record):
         ff[rows[cap],3]=sections
         wrists=np.unique(tri[~cap])
         splits.append([int(cap.sum()),int((~cap).sum())])
-        before=vv[['bones','weights']].copy()
         tailor(vv)
-        assert np.array_equal(vv['bones'],before['bones']) and np.array_equal(vv['weights'],before['weights'])
-        assert np.array_equal(vv['corner']['pos'][wrists],np.frombuffer(payload,POINT,n,
-                              offset-16*m-POINT.itemsize*n)['corner']['pos'][wrists])
+        # The bottom edge of the fallback neck reaches the top of the
+        # chest taper. Keep that original mesh intact down to its seam.
+        fallback=np.unique(tri[cap])
+        vv[fallback]=original[fallback]
+        underlap(vv,ff,slots)
+        assert np.array_equal(vv['bones'],original['bones']) and np.array_equal(vv['weights'],original['weights'])
+        assert np.array_equal(vv['corner']['pos'][wrists],original['corner']['pos'][wrists])
         rgb=vv['corner']['rgba'][wrists,:3]
         vv['corner']['rgba'][wrists,:3]=np.rint(np.minimum(255.,rgb*[1.10,1.15,1.14]))
         vertices=[vv]
@@ -180,6 +214,21 @@ def review():
                 ('ByLamp',-13.,34.,3.7,True)]]
 
 
+def street():
+    # Stand in the open part of the Tribunal, among the Mese shops and
+    # just inside the market. The final portrait has light from the sky
+    # and adjacent stone below the roof line of the Milion.
+    return [sw.stop(name,x,y,z,0.,yaw,pause,True,False)+[fov]
+            for name,x,y,z,yaw,fov,pause in [
+                ('Court',-46.,231.30,-.343,-17.,17.8,8.),
+                ('Stoa',-159.3,123.1,-.48,-25.,18.4,3.1),
+                ('OpenStreet',-206.5,139.8,-.48,6.,17.,2.42),
+                ('Conversation',-216.90,141.90,-.48,-11.,47.,2.7),
+                ('Waist',-43.,233.4,-.343,-16.,34.5,2.36),
+                ('Standing',-47.3,235.2,-.343,-12.,54.,2.72),
+                ('Milion',-145.6,120.4,-.48,-9.,23.,2.55)]]
+
+
 def build(world,source):
     base,=[r for r in world['people'] if r['key']=='Wayfarer']
     blob,record,splits=fit((source/'Wayfarer.person').read_bytes(),base)
@@ -191,5 +240,6 @@ def build(world,source):
     sw.writebytes(sw.DATA/(KEY+'.person'),blob)
     world['trialCostume']=record
     sw.inspection('TravellerStudy',review())
+    sw.inspection('TravellerStreet',street())
     return dict(costume=KEY,hash=record['hash'],bones=record['bones'],levels=record['lods'],
                 headAndHandTriangles=splits)

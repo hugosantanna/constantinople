@@ -61,6 +61,10 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
         Shoulder=Shoulder*Local[I];
     auto* Brand=N.Brand.Get();
     auto* Flame=N.Firelight.Get();
+    // At the player's face the flame can be less than half a metre
+    // away. A finite radial profile keeps the skin below clipping.
+    // Match the ordinary 11.8 cd lamp at 2 and 4 m on the road.
+    const bool Fitted=Player&&TravellerLook.bRequested;
     if(!Brand||!Flame)
     {
         Brand=NewObject<UStaticMeshComponent>(this);
@@ -79,7 +83,13 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
         Flame->SetupAttachment(Brand);
         Flame->SetRelativeLocation(FVector(0.,2.7,42.));
         Flame->SetCastShadows(Player);
-        Flame->SetIntensityUnits(ELightUnits::Candelas);
+        if(Fitted)
+        {
+            Flame->SetUseInverseSquaredFalloff(false);
+            Flame->SetIntensityUnits(ELightUnits::Unitless);
+            Flame->SetLightFalloffExponent(7.091f);
+        }
+        else Flame->SetIntensityUnits(ELightUnits::Candelas);
         Flame->SetTemperature(2120.f);
         Flame->SetUseTemperature(true);
         Flame->SetSourceRadius(6.3f);
@@ -172,7 +182,7 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
     Brand->SetRelativeTransform(FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Pole),Centre));
     const float T=Time+.0031f*N.Location.X+.011f*N.Location.Y;
     const float Bright=1.f+.079f*FMath::Sin(14.21f*T)+.057f*FMath::Sin(5.31f*T)+.031f*FMath::Sin(21.61f*T);
-    Flame->SetIntensity((Player?11.8f:8.6f)*Bright);
+    Flame->SetIntensity((Fitted?4.53f:Player?11.8f:8.6f)*Bright);
     if(Player&&bAudit)
     {
         ++TorchFrames;

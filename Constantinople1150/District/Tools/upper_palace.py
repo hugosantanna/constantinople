@@ -7,10 +7,12 @@ def architecture(world):
     import palace_onopous, palace_terraces, palace_octagon, palace_augusteus
     import palace_daphne, palace_oratories, palace_vaults, palace_deposits
     import palace_depths, palace_apollo_temple, palace_hekate, palace_instruments
+    import palace_marmara
     stages=(palace_court, palace_accounts, palace_stoa, palace_banquet,
             palace_onopous, palace_terraces, palace_octagon, palace_augusteus,
             palace_daphne, palace_oratories, palace_vaults, palace_deposits,
-            palace_depths, palace_apollo_temple, palace_hekate, palace_instruments)
+            palace_depths, palace_apollo_temple, palace_hekate, palace_instruments,
+            palace_marmara)
     before=set(sw.mesh_records)
     start=len(sw.chunks)
     lighting=len(sw.lights)
@@ -40,6 +42,8 @@ def build(world,sound_folder):
     report=architecture(world)
     report['finishes']=surfaces
     report['sound']=palace_lyre.generate(sound_folder)
+    import east_sounds
+    report['eastSounds']=east_sounds.generate(sound_folder)
     report['routes']=palace_routes.write()
     sw.emit(sw.TESTS/'PalaceFlight.json',palace_views.shots())
     sw.emit(sw.OUT/'Campaign'/'UpperPalace.json',report)

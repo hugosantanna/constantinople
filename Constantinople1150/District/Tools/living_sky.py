@@ -27,6 +27,9 @@ float3 sky = max(Atmosphere,0.);
 float day = smoothstep(.045,.38,SunVector.z);
 float scatter = .12+.88*smoothstep(-.05,.62,high);
 sky += day*scatter*(float3(.082,.397,.883)+sky*float3(.26,.67,1.02));
+// Leave the warm morning and sunset unchanged. Lift the high clear sky
+// towards noon so that the upper clouds stand out above the sea haze.
+sky += smoothstep(.40,.82,SunVector.z)*smoothstep(.035,.57,high)*float3(.213,.739,1.53);
 sky *= lerp(.80,1.,smoothstep(-.19,.002,ray.z));
 float3 lastLight = float3(1.,.263,.066) * glow * (.011+.17*solarHalo);
 sky += lastLight*horizon + dark*float3(.00084,.0017,.0053)*(.42+.58*high);
@@ -59,16 +62,38 @@ float lane = .64*(1.-smoothstep(.004,.046,abs(mistBand-.03*clouds.x)))*clouds.x;
 float milk = exp2(-8.*mistBand) * (.65*clouds.y+.35*cloudB)*(1.-lane);
 float3 space = milk*milk*float3(.012,.015,.022);
 float footprint = max(length(ddx(ray)),length(ddy(ray)));
+float3 fieldX = ddx(field);
+float3 fieldY = ddy(field);
 [branch] if (stars>.0001 && high>0.)
 {
-    // Two equal-area charts in the noon frame. Both extend beyond the
-    // equator. A common footprint avoids a coarse mip seam at the join.
+    // Nearest reads retrieve exact stellar coordinates, never an image of
+    // a star. Round light profiles retain their size under camera zoom.
     float2 hemisphere = field.xy*rsqrt(1.+abs(field.z));
-    float2 starUV = float2(field.z>=0. ? .25 : .75,.5)
-                    + hemisphere*StarScale.xy;
-    float starMip = max(0.,log2(max(footprint*StarScale.z,.0001)));
-    float3 fixedStars = Texture2DSampleLevel(BrightStars,BrightStarsSampler,starUV,starMip).rgb;
-    space += 1.42*fixedStars;
+    float2 starUV = float2(field.z>=0. ? .25 : .75,.25)+hemisphere*StarScale.xy;
+    float3 cellData = round(Texture2DSampleLevel(BrightStars,BrightStarsSampler,starUV,0.).rgb*255.);
+    [branch] if (cellData.z>0.)
+    {
+        // Invert the ray differential. This also prevents wide-angle
+        // stretching near screen corners. Evaluate each close pair intact.
+        float3 px = cross(fieldY,field);
+        float3 py = cross(field,fieldX);
+        float dp = dot(fieldX,px);
+        float inverse = rcp(max(1.e-24,dp*dp));
+        [loop] for (int j=0;j<min((int)cellData.z,5);j++)
+        {
+            float2 uvA = (cellData.xy+float2(2.*j+.5,.5))*StarScale.z;
+            float4 a = Texture2DSampleLevel(BrightStars,BrightStarsSampler,uvA,0.);
+            float4 b = Texture2DSampleLevel(BrightStars,BrightStarsSampler,uvA+float2(StarScale.z,0.),0.);
+            float3 delta = field-((a.rgb*256.+b.rgb)*(2./257.)-1.);
+            float2 q = float2(dot(delta,px),dot(delta,py));
+            float d2 = dot(q,q)*inverse;
+            float sigma = .510+.239*sqrt(a.a);
+            float light = exp2(-.72135*d2/(sigma*sigma))+.024*exp2(-.235*d2);
+            float3 tint = lerp(float3(.63,.783,1.),float3(1.,.803,.552),b.a);
+            tint += float3(.176,.157,.162)*(1.-abs(2.*b.a-1.));
+            space += (1.71*a.a)*light*tint;
+        }
+    }
     // Gaussian point spread and a bounded cell radius leave smooth stars
     // in the wide lens and keep bright pinpoints quiet under camera zoom.
     [unroll] for (int k=0;k<2;k++)
@@ -83,6 +108,7 @@ float footprint = max(length(ddx(ray)),length(ddy(ray)));
         float age = frac(dot(hash,float3(19.79,71.09,38.17)));
         float power = age*age*age*age;
         float radius = (k==0?.043:.049)*(.62+power*.92);
+        radius = min(radius,footprint*density*(.61+.20*power));
         float width2 = radius*radius + min(.019,footprint*footprint*density*density*.32);
         float energy = exp2(-dot(delta,delta)/width2)*radius*radius/width2;
         float rarity = frac(dot(hash,float3(16.08,46.31,3.58)));
@@ -167,7 +193,7 @@ def install(api):
     material=api['lookup'](path)
     atlas=api['texture']('VaultSky_M','Masks')
     moon=texture(api,MOON,SIZE,SIZE)
-    stellar=texture(api,STARS,2*HEMISPHERE,HEMISPHERE)
+    stellar=texture(api,STARS,2*HEMISPHERE,2*HEMISPHERE)
     if not material or api['SURFACES'] or api['cache'].get(path)!=signature:
         if material:edit.delete_all_material_expressions(material)
         else:material=api['factory'].create_asset(label,api['matfolder'].rstrip('/'),u.Material,u.MaterialFactoryNew())
@@ -200,8 +226,9 @@ def install(api):
             'CelestialNorth':api['const'](pole),
             'GalacticNorth':api['const'](GALACTIC_POLE),
             'LunarHalfSize':api['const'](.5*SIZE),
-            'StarScale':api['const']([RADIUS/(2*HEMISPHERE),RADIUS/HEMISPHERE,float(RADIUS)]),
-            'BrightStars':expr('TextureObject',0,texture=stellar,sampler_type=masks),
+            'StarScale':api['const']([RADIUS/(2*HEMISPHERE),RADIUS/(2*HEMISPHERE),1./(2*HEMISPHERE)]),
+            'BrightStars':expr('TextureObject',0,texture=stellar,
+                               sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),
             'LunarMap':expr('TextureObjectParameter',0,texture=moon,
                             parameter_name='LunarSurface',sampler_type=masks),
             'Chart':expr('TextureObject',0,texture=atlas,sampler_type=masks)})

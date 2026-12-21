@@ -132,6 +132,7 @@ public:
     TSharedPtr<FHillInterior> RoomVisit;
     TSharedPtr<struct FRegiaDoors> Hinges;
     TSharedPtr<struct FVintner> Vintage;
+    TSharedPtr<struct FEastWater> EastWater;
     TSharedPtr<FHillCampaign> HillCampaign;
     friend struct FHillInterior;
     friend struct FHillCampaign;

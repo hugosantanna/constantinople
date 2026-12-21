@@ -1,7 +1,7 @@
 """Generate original, tileable sky masks and the SkyCycle camera route.
 
 Red holds high cirrus, green the dust lanes, and blue the diffuse stellar
-band. A 4K lunar albedo and a pair of hemisphere charts are baked separately
+band. A 4K lunar albedo and a small stellar lookup are baked separately
 so that increasing lunar resolution does not enlarge the atmosphere tiles.
 """
 from pathlib import Path

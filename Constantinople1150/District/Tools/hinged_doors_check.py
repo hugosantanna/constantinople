@@ -61,7 +61,8 @@ def axis(degrees):
 def audit(world):
     specs = mounts()
     moving = [r for r in world['actors'] if r[-1] in specs]
-    assert len(moving) == 27, [(r[0], r[-1]) for r in moving]
+    rooms = world.get('eastHouseholds', {}).get('types', {}).get('room', 0)
+    assert len(moving) == 27+rooms, [(r[0], r[-1]) for r in moving]
     assert {r[-1] for r in moving} == set(specs)
     homes = [r for r in moving if r[-1] == 'AbbeyLatch']
     assert sorted(Counter(r[0] for r in homes).values()) == [1, 1, 1, 2, 2, 2]
@@ -70,7 +71,7 @@ def audit(world):
     assert len(cells) == 6 and len({r[0] for r in cells}) == 1
     assert len({tuple(r[1:4]) for r in homes+cells}) == 15
     shops = [r for r in moving if r[-1] == 'StreetLatch']
-    assert len(shops) == 8 and len({tuple(r[1:4]) for r in homes+cells+shops}) == 23
+    assert len(shops) == 8+rooms and len({tuple(r[1:4]) for r in homes+cells+shops}) == 23+rooms
     singles, pairs = [], []
     for name, x, y, z, yaw, sx, sy, sz, limit, static, style in moving:
         rec = world['meshes'][name]
@@ -93,7 +94,7 @@ def audit(world):
             singles.append(clear)
         else:
             pairs.append((style, seam, along, clear))
-    assert len(singles) == 23 and len(pairs) == 4
+    assert len(singles) == 23+rooms and len(pairs) == 4
     print('Nine houses, six cells and eight workshops, minimum opening %.3f m' % min(singles))
     for first, second, required in (('GeorgeNorth', 'GeorgeSouth', 3.), ('BakeLeft', 'BakeRight', 1.6)):
         (_, a, u, left), (_, b, v, right) = [r for r in pairs if r[0] in (first, second)]

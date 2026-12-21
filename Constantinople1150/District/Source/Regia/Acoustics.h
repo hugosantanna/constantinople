@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "EastSounds.h"
 #include "Acoustics.generated.h"
 
 class USoundWave;
@@ -42,6 +43,8 @@ public:
     int32 WaterImpacts() const {return SplashCount;}
     int32 Discoveries() const {return DiscoveryCount;}
 private:
+    friend struct FEastSounds;
+    FEastSounds East;
     UPROPERTY() TObjectPtr<ADistrictMode> Mode;
     UPROPERTY() TMap<FName,TObjectPtr<USoundWave>> Sounds;
     UPROPERTY() TObjectPtr<USoundAttenuation> Near;

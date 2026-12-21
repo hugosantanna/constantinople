@@ -6,6 +6,7 @@
 #include "CryptResident.h"
 #include "HingedDoors.h"
 #include "Vintage.h"
+#include "EastWater.h"
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "Riding.h"
@@ -92,6 +93,8 @@ static bool ArchitecturalView(const FString& Route)
     return RegiaSky::Stills(Route)||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
+        Route==TEXT("EastViews")||Route==TEXT("EastNight")||Route==TEXT("EastCourtViews")||
+        Route==TEXT("EastHarbourViews")||Route==TEXT("EastHouseViews")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
         Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
         Route==TEXT("WingViews")||Route==TEXT("WingDusk")||
@@ -402,6 +405,12 @@ void ADistrictMode::BeginPlay()
             Vintage.Reset();
             UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana press absent or incomplete"));
         }
+        EastWater=MakeShared<FEastWater>();
+        if(!EastWater->Init(*this))
+        {
+            EastWater.Reset();
+            UE_LOG(LogTemp,Warning,TEXT("REGIA East Gardens sluice absent or incomplete"));
+        }
     }
     if(bInspect)
     {
@@ -626,6 +635,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     }
     if(Use&&!Carrying&&Hinges&&Hinges->Action(*this,*V))return;
     if(Use&&!Carrying&&Vintage&&Vintage->Action(*this,*V))return;
+    if(Use&&!Carrying&&EastWater&&EastWater->Action(*this,*V))return;
     if(!BelowHill()&&!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
     {
@@ -825,6 +835,7 @@ void ADistrictMode::Tick(float Dt)
         AdvanceHour(Dt);
     if(Hinges&&!bInBackground)Hinges->Tick(*this,*V,Dt);
     if(Vintage&&!bInBackground)Vintage->Tick(*this,*V,Dt);
+    if(EastWater&&!bInBackground)EastWater->Tick(*this,*V,Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
@@ -1564,6 +1575,7 @@ void ADistrictHUD::DrawHUD()
             {
                 FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
                 if(DoorHint.IsEmpty()&&Mode->Vintage)DoorHint=Mode->Vintage->Hint(*Mode,*V);
+                if(DoorHint.IsEmpty()&&Mode->EastWater)DoorHint=Mode->EastWater->Hint(*Mode,*V);
                 if(!DoorHint.IsEmpty())ActionHint(DoorHint);
                 else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
             }

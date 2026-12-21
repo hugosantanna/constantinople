@@ -52,7 +52,10 @@ def occupied(scene):
                 found.append(torch['task'])
         offset+=44+20*n
     assert sorted(found)==sorted(r['task'] for r in bearers),found
+    # The imperial quay and the east quarter also have native closing
+    # blinds and latches. Count this street by location. Pair them globally.
     work=Counter(row[-1] for row in scene['actors'] if not row[-2] and
+        all(lo<=v<=hi for lo,v,hi in zip(BOUNDS[0],row[1:4],BOUNDS[1])) and
         (row[0].startswith(('FH_QuayLeaf','FH_Blind')) or row[-1]=='StreetLatch'))
     assert work==street['parts']==dict(HillShutterL=17,HillShutterR=17,StreetLatch=8,
                                         QuayBlind=8,QuayBar=8),work

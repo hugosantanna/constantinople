@@ -5,8 +5,8 @@ Keep this module and the importer independent of OpenCV, NumPy and Pillow.
 MOON = 'LunarSurface4K_M'
 SIZE = 4096
 STARS = 'BrightSky1150_M'
-HEMISPHERE = 2048
-RADIUS = 1000
+HEMISPHERE = 64
+RADIUS = 29
 
 
 def texture(api,name,width,height):
@@ -19,6 +19,13 @@ def texture(api,name,width,height):
                filter=u.TextureFilter.TF_TRILINEAR,
                mip_gen_settings=u.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE,
                never_stream=False)
+    if name==STARS:
+        # Native bytes are data here. BC blocks, filtering and mipmaps
+        # would corrupt positions or turn points into rectangles on zoom.
+        props.update(compression_settings=u.TextureCompressionSettings.TC_EDITOR_ICON,
+                     srgb=False, filter=u.TextureFilter.TF_NEAREST,
+                     mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+                     never_stream=True)
     changed={k:v for k,v in props.items() if plate.get_editor_property(k)!=v}
     if changed:
         api['setprops'](plate,**changed)
@@ -33,5 +40,6 @@ def texture(api,name,width,height):
         size=measure()
         dims=(int(size.x),int(size.y))
         api['req'](dims==(width,height),f'{name}: unexpected built texture size {dims}')
-        api['info'](f'{name} built {dims[0]} x {dims[1]}, trilinear, no forced residency')
+        mode='exact stellar records' if name==STARS else 'trilinear, no forced residency'
+        api['info'](f'{name} built {dims[0]} x {dims[1]}, {mode}')
     return plate

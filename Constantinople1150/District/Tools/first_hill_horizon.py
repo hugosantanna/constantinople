@@ -229,6 +229,16 @@ def house(key,levels,tone,near,gable):
 
 def trees(key,k):
     p=Frame(sw.Piece(key,cast=False,df=False))
+    if k>=2:
+        # On the far side of the strait a crown covers only a few pixels.
+        # Merge the lower foliage into the bank and break up the outline
+        # with a taller tree behind the neighbouring eaves.
+        for j,(x,y,w,h) in enumerate(((0.,0.,4.56,6.41),(4.71,-2.11,3.89,5.31),
+                                    (-4.56,1.49,2.13 if k==2 else 3.68,9.79 if k==2 else 7.43))):
+            p.lathe('GreenSpray',x,y,0.,[(-4.,.69*w),(.41*h,w),(h,.18*w)],n=5,
+                    c=.584+.127*j,warp=.14,a=47.*j)
+        p.mesh.save(False)
+        return
     p.drum('Stem',0,0,-3.,.38,6.,5,c=.69)
     profile=([(0.,.57),(.8,1.21),(4.3,.914),(7.45,.07)] if k==0 else
              [(0.,1.04),(.9,2.831),(2.51,2.71),(4.688,.54)])
@@ -258,7 +268,7 @@ def neighbourhoods(actors):
         if key not in active:
             trees(key,k)
             active.add(key)
-        sw.place(key,(x,y,z),a,size,limit=2380.)
+        sw.place(key,(x,y,z),a,size,limit=3660. if k>=2 else 2380.)
         report['trees']+=1
 
     def home(x,y,z,a,width,depth,height,levels,tone,gable,near):
@@ -305,6 +315,20 @@ def neighbourhoods(actors):
             i=int(key[8:])
             w=9.611+sin(5*i)*2.
             d=7.181+(i%4)*.627
+            if x>1500.:
+                # The original panorama enlarged these across the Bosporus
+                # by 10–79 percent. At native scale the sparse hamlets sit
+                # much lower against the bank. Cluster trees along the same
+                # contour as the parcel, keeping the open shore free.
+                sx=.73+.21*sx
+                sy=.73+.21*sy
+                sz=.72+.18*sz
+                if z>SEA+4.4:
+                    side=1. if sin(.144*y+.017*x)>0. else -1.
+                    size=.87+.18*sin(.075*x-.129*y)
+                    plant(x+4.1,y+side*9.12,z-.96,a,size,2+i%2)
+                    if i%3==1:
+                        plant(x+7.86,y-side*8.64,z-1.12,31.-a,.81*size,3)
             home(x,y,z,a,(w+.854)*sx,(d+.854)*sy,(3.711+2.644*(i%3))*sz,
                  1+i%3,i,False,False)
             report['opposite']+=1
