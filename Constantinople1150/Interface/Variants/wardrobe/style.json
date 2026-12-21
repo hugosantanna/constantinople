@@ -1,0 +1,27 @@
+{
+  "id": "wardrobe",
+  "title": "Wardrobe",
+  "subtitle": "Bronze Yard · Development",
+  "description": "Choose a fitting on the Warden, compare compatible pieces and see what changes before you act. Try the same build in a duel.",
+  "shape": {
+    "corners": 0,
+    "stroke": 100,
+    "flower": false
+  },
+  "palette": {
+    "Ivory": "f6f0e3",
+    "Gold": "f3c77c",
+    "Honey": "d6ae70",
+    "Brass": "9d8259",
+    "Ink": "0b1115",
+    "Slate": "1b282d",
+    "Mist": "d6d5cb",
+    "Smoke": "b8bebc",
+    "Edge": "647070",
+    "Light": "fff5db",
+    "Up": "a4dfc4",
+    "Down": "ff9b84",
+    "Azure": "a6d5ed",
+    "Rose": "e07b6e"
+  }
+}

@@ -12,6 +12,9 @@ namespace RegiaInterface
     // without maintaining a second ruleset for the same inventory and saves.
     bool FolioActive();
     bool IronActive();
+    // Development study for the Bronze Yard. Other screens use Iron.
+    bool WardrobeActive();
+    const TCHAR* WardrobeStyle();
     const TCHAR* IronStyle();
     bool RequestedStyle(FString& Wire);
     const TCHAR* FolioStyle();

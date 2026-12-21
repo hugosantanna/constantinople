@@ -7,6 +7,13 @@ namespace RegiaInterface
 static bool bAlternative=false;
 static bool bFolio=false;
 static bool bIron=false;
+static bool bWardrobe=false;
+
+const TCHAR* WardrobeStyle()
+{
+    return TEXT("f6f0e3f3c77cd6ae709d82590b11151b282dd6d5cbb8bebc647070fff5dba4dfc4ff9b84a6d5ede07b6e006400");
+}
+bool WardrobeActive(){return bWardrobe;}
 
 const TCHAR* IronStyle()
 {
@@ -23,6 +30,11 @@ bool FolioActive(){return bFolio;}
 bool RequestedStyle(FString& Wire)
 {
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),Wire))return true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaWardrobe")))
+    {
+        Wire=WardrobeStyle();
+        return true;
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIron")))
     {
         Wire=IronStyle();
@@ -68,7 +80,8 @@ bool ApplyStyle(const FString& Text)
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
     // Designers can vary the inks without exchanging the whole layout.
-    bIron=Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
+    bWardrobe=Text.Equals(WardrobeStyle(),ESearchCase::IgnoreCase);
+    bIron=bWardrobe||Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
         FParse::Param(FCommandLine::Get(),TEXT("RegiaIron"));
     Folio::SelectMaterial(bIron);
     bFolio=bIron||Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||

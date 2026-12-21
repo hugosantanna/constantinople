@@ -4,6 +4,7 @@
 #include "YardArms.h"
 #include "YardMenuArt.h"
 #include "Folio.h"
+#include "WardrobeLayout.h"
 
 namespace RegiaYardUI
 {
@@ -220,6 +221,8 @@ struct FPanel final : FPaint
     }
     #include "FolioTall.inl"
     #include "IronArmoury.inl"
+    #include "WardrobePaint.inl"
+    #include "WardrobeTraining.inl"
     void Header()
     {
         if(Folio::Iron()){IronTabs();return;}
@@ -1492,6 +1495,18 @@ struct FPanel final : FPaint
     }
     void Paint()
     {
+        if(Menu.Fitting())
+        {
+            DressingRoom(Wardrobe::FLayout(Surface.SizeX,Surface.SizeY));
+            Flush();
+            return;
+        }
+        if(RegiaInterface::WardrobeActive()&&Menu.Tab=="train")
+        {
+            Practice();
+            Flush();
+            return;
+        }
         Background();
         Header();
         if(Menu.Tab=="talents")Talents();
@@ -1513,6 +1528,15 @@ void FYardMenu::Draw(AHUD& HUD,UCanvas& Surface,FYard& Game)
 {
     if(!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||Surface.SizeX<=0||Surface.SizeY<=0)return;
     if(Tab!=Game.Tab)Switch(Game,Game.Tab);
+    if(Fitting())
+    {
+        const Wardrobe::FLayout Layout(Surface.SizeX,Surface.SizeY);
+        Scale=Layout.Scale;
+        OffsetX=.5f*(Surface.SizeX-Layout.Width*Scale);
+        OffsetY=.5f*(Surface.SizeY-Layout.Height*Scale);
+        RegiaYardUI::FPanel(HUD,Surface,*this,Game,Layout.Width).Paint();
+        return;
+    }
     const bool Tall=RegiaYardUI::Folio::On()&&Surface.SizeX<1.045f*Surface.SizeY;
     Scale=FMath::Min(Surface.SizeY/900.f,Surface.SizeX/(Tall?1160.f:1240.f));
     const float Width=FMath::Min(1800.f,Surface.SizeX/Scale);

@@ -55,28 +55,53 @@ struct FLoadoutProbe
         };
 
         const bool Grid=RegiaInterface::IronActive();
+        const bool Fitting=RegiaInterface::WardrobeActive();
         Key(8,EKeys::B);Key(16,EKeys::One);
-        Merchant(26);Key(48,Grid?EKeys::Right:EKeys::Down);Key(66,EKeys::E);
-        if(Grid){Key(88,EKeys::V);Taps(91,EKeys::Right,3);}
-        else Taps(88,EKeys::Right,4);
-        Key(100,EKeys::Enter);Key(124,EKeys::Escape);
-        Key(135,EKeys::One);Merchant(139);
-        Key(172,EKeys::Left);Key(175,EKeys::Right);Key(178,EKeys::Enter);
-
-        Key(196,EKeys::One);Key(200,EKeys::Left);Taps(203,EKeys::Right,3);
-        Key(212,EKeys::Enter);
-        if(Grid){Taps(216,EKeys::Down,3);Key(231,EKeys::End);}
-        else Taps(216,EKeys::Down,12);
-        Key(268,EKeys::One);Key(272,Grid?EKeys::V:EKeys::Right);Taps(275,EKeys::Up,2);
-        Key(281,EKeys::Enter);Key(286,EKeys::E);Key(304,EKeys::E);
+        if(Fitting)
+        {
+            Key(26,EKeys::Q);Key(48,EKeys::Right);Key(66,EKeys::E);
+            // Double-click Sell at a fixed point. Confirmation has a
+            // different hit area, so this must cancel, even on a small screen.
+            if(F==87&&M)
+            {
+                const auto* H=M->Hits.FindByPredicate([](const FYardMenu::FHit& Hit){return Hit.Target.Op=="sell";});
+                if(H)M->WalkPointer={M->OffsetX+(H->X+H->W*.5f)*M->Scale,M->OffsetY+(H->Y+H->H*.5f)*M->Scale};
+            }
+            Key(88,EKeys::LeftMouseButton);Key(92,EKeys::LeftMouseButton);
+            if(F==90)Notes+=M&&M->Confirm.Op=="sell"&&M->Confirm.Id=="lamellar"?
+                TEXT("PASS pointer sale prompt\n"):TEXT("FAILED pointer sale prompt\n");
+            if(F==95&&M)M->WalkPointer={-1.,-1.};
+            Key(100,EKeys::Delete);Key(124,EKeys::Escape);
+            Key(135,EKeys::One);Key(139,EKeys::Q);Key(172,EKeys::Q);
+            Key(196,EKeys::One);Taps(200,EKeys::Down,3);Taps(235,EKeys::Down,3);
+            Key(268,EKeys::One);Taps(272,EKeys::Down,2);
+        }
+        else
+        {
+            Merchant(26);Key(48,Grid?EKeys::Right:EKeys::Down);Key(66,EKeys::E);
+            if(Grid){Key(88,EKeys::V);Taps(91,EKeys::Right,3);}
+            else Taps(88,EKeys::Right,4);
+            Key(100,EKeys::Enter);Key(124,EKeys::Escape);
+            Key(135,EKeys::One);Merchant(139);
+            Key(172,EKeys::Left);Key(175,EKeys::Right);Key(178,EKeys::Enter);
+            Key(196,EKeys::One);Key(200,EKeys::Left);Taps(203,EKeys::Right,3);
+            Key(212,EKeys::Enter);
+            if(Grid){Taps(216,EKeys::Down,3);Key(231,EKeys::End);}
+            else Taps(216,EKeys::Down,12);
+            Key(268,EKeys::One);Key(272,Grid?EKeys::V:EKeys::Right);Taps(275,EKeys::Up,2);
+            Key(281,EKeys::Enter);
+        }
+        Key(286,EKeys::E);Key(304,EKeys::E);
         Key(308,EKeys::One);
-        if(Grid){Key(312,EKeys::Down);Taps(315,EKeys::Right,2);}
+        if(Fitting)Taps(312,EKeys::Right,6);
+        else if(Grid){Key(312,EKeys::Down);Taps(315,EKeys::Right,2);}
         else Taps(312,EKeys::Down,6);
         Key(331,EKeys::R);
         Key(335,EKeys::D,6);Key(364,EKeys::Escape);Key(368,EKeys::A,6);
         Key(377,Grid?EKeys::Left:EKeys::Up);Key(381,EKeys::E);
-        Key(385,Grid?EKeys::V:EKeys::Right);Key(388,EKeys::Right);
-        Key(392,EKeys::Enter);Key(410,EKeys::E);
+        if(Fitting){Key(385,EKeys::Down);Key(420,EKeys::V);}
+        else {Key(385,Grid?EKeys::V:EKeys::Right);Key(388,EKeys::Right);Key(392,EKeys::Enter);}
+        Key(410,EKeys::E);
         Key(416,EKeys::Four);Key(424,EKeys::E);
 
         Key(460,EKeys::Two);Key(464,EKeys::Up);
@@ -192,7 +217,7 @@ struct FLoadoutProbe
         const bool Warden=P.Gear.FindRef("weapon")=="sword"&&P.Gear.FindRef("shield")=="kite"&&
             P.Gear.FindRef("torso")=="mail"&&P.Gear.FindRef("head")=="helm";
         const bool Bought=P.Coins==52&&P.Owned.Contains("lamellar")&&P.Gear.FindRef("torso")=="mail";
-        const bool Prompt=M->Confirm.Op=="sell"&&M->Confirm.Id=="lamellar"&&M->ConfirmTime>0;
+        const bool Prompt=M->Confirm.Op=="sell"&&M->Confirm.Id=="lamellar"&&(Fitting||M->ConfirmTime>0);
         Check(24,Chosen("gear","sword")&&Warden&&P.Coins==160&&P.Points==2&&!P.Owned.Contains("lamellar"),
             TEXT("fresh Warden with sword and shield"));
         Check(60,Chosen("gear","lamellar")&&M->Market&&Item&&Item->Price==108&&Enabled("action")&&
@@ -200,23 +225,40 @@ struct FLoadoutProbe
             TEXT("merchant preview before purchase"));
         Check(84,Chosen("gear","lamellar")&&!M->Market&&Bought&&Item&&Item->Price*3/5==64&&
             Enabled("sell","lamellar")&&M->Confirm.Op.IsNone(),TEXT("coat owned with sale available"));
+        if(Fitting)Check(96,Bought&&M->Confirm.Op.IsNone(),TEXT("second click in same place cancels sale"));
         Check(120,Chosen("gear","lamellar")&&Prompt&&Bought,TEXT("first sale press keeps coat"));
         Check(132,Chosen("gear","lamellar")&&M->Confirm.Op.IsNone()&&Bought,TEXT("cancel sale without refund"));
         Check(168,Chosen("gear","ridge")&&M->Market&&Bought&&Item&&Item->Price==62&&!Enabled("action")&&
             !P.Owned.Contains("ridge"),TEXT("unaffordable ridge helm"));
-        Check(192,M->Tab=="gear"&&M->Market&&M->Filter=="weapon"&&M->Entries.IsEmpty()&&
-            M->Selected.IsNone()&&M->Focus.Index==1&&M->Focus.Op=="filter"&&Bought,TEXT("empty arms market"));
-        Check(264,Chosen("gear","boots")&&!M->Market&&M->Filter=="armor"&&
-            M->First==M->LastStart()&&M->Entries.Last()=="boots"&&M->Entries.Contains("lamellar"),TEXT("last owned armour page"));
+        if(Fitting)
+        {
+            Check(192,Chosen("gear","sword")&&!M->Market&&M->Socket=="weapon"&&Bought,TEXT("merchant restores last shelf"));
+            Check(228,Chosen("gear","mail")&&M->Socket=="torso"&&M->Entries.Contains("lamellar"),TEXT("coat in chest slot"));
+            Check(264,Chosen("gear","boots")&&!M->Market&&M->Socket=="feet"&&M->First==0,TEXT("boots in feet slot"));
+        }
+        else
+        {
+            Check(192,M->Tab=="gear"&&M->Market&&M->Filter=="weapon"&&M->Entries.IsEmpty()&&
+                M->Selected.IsNone()&&M->Focus.Index==1&&M->Focus.Op=="filter"&&Bought,TEXT("empty arms market"));
+            Check(264,Chosen("gear","boots")&&!M->Market&&M->Filter=="armor"&&
+                M->First==M->LastStart()&&M->Entries.Last()=="boots"&&M->Entries.Contains("lamellar"),TEXT("last owned armour page"));
+        }
         Check(300,Chosen("gear","helm")&&M->Socket=="head"&&M->Restored&&P.Gear.FindRef("head").IsNone()&&
             Model.Gear.FindRef("head").IsNone()&&P.Owned.Contains("helm"),TEXT("iron cap off on both model and profile"));
         Check(360,Chosen("gear","bow")&&M->FocusedPiece()&&Model.Weapon()=="bow"&&Model.Shield().IsNone()&&
             Warden&&G->PreviewYaw>0,TEXT("recurve bow close fitting without committing"));
-        const bool Blocked=Chosen("gear","buckler")&&M->Socket=="shield"&&!Enabled("action")&&
+        const bool Blocked=Chosen("gear","buckler")&&M->Socket=="shield"&&Enabled("action")==Fitting&&
             P.Gear.FindRef("weapon")=="spear"&&P.Gear.FindRef("shield").IsNone()&&Model.Shield().IsNone();
         Check(408,Blocked,TEXT("spear blocks the off hand"));
-        Check(414,Blocked&&Bought&&G->Feedback>0,TEXT("equip shortcut respects blocked hand"));
-        Check(456,Chosen("train","warden")&&Warden&&Bought&&P.Points==2,TEXT("restore Warden without losing purchase"));
+        if(Fitting)
+        {
+            Check(414,Chosen("gear","sword")&&M->ReturnShield=="buckler"&&!M->Entries.Contains("spear")&&
+                P.Gear.FindRef("weapon")=="spear"&&P.Gear.FindRef("shield").IsNone()&&Bought,TEXT("pick a one-handed weapon before shield"));
+        }
+        else Check(414,Blocked&&Bought&&G->Feedback>0,TEXT("equip shortcut respects blocked hand"));
+        const bool Training=Fitting?M->Tab=="train"&&!M->ShowClasses&&M->Selected=="warden"&&Enabled("mode","duel"):
+            Chosen("train","warden");
+        Check(456,Training&&Warden&&Bought&&P.Points==2,TEXT("restore Warden without losing purchase"));
 
         const auto* Heal=G->Spells.Find("mend");
         Check(480,Chosen("spells","mend")&&Heal&&Heal->Heal==36&&M->SpellSlot==0&&Enabled("action")&&
@@ -235,7 +277,7 @@ struct FLoadoutProbe
             TEXT("open study from training"));
         Check(684,Isolated&&!Desk->Playing&&Desk->Selected==FYardReview::Reply&&Desk->Values[FYardReview::Reply]==1,
             TEXT("pause and change response to Block"));
-        Check(720,Chosen("train","warden")&&Warden&&Bought&&Spent,TEXT("return from study with loadout intact"));
+        Check(720,Training&&Warden&&Bought&&Spent,TEXT("return from study with loadout intact"));
     }
 };
 

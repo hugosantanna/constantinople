@@ -10,6 +10,7 @@
 #include "YardModels.h"
 #include "YardMenu.h"
 #include "InterfaceStyle.h"
+#include "WardrobeLayout.h"
 #include "YardShowcase.h"
 #include "YardCollectionDraw.h"
 #include "YardEffects.h"
@@ -383,9 +384,11 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         if(Probe){X=float(Ring.Probe.X);Y=float(Ring.Probe.Y);}
         const bool Move=Mouse&&Ring.Pointer.X>=0.&&FVector2D::DistSquared(Ring.Pointer,FVector2D(X,Y))>1.;
         if(Mouse)Ring.Pointer=FVector2D(X,Y);
+        const bool Dressing=RegiaInterface::WardrobeActive()&&!ChapterCombat;
+        const int32 Default=Ring.Hover==INDEX_NONE?0:Ring.Hover;
         if(Prev||Next)
         {
-            const int32 From=Ring.Choice==INDEX_NONE?(Prev?0:-1):Ring.Choice;
+            const int32 From=Ring.Choice==INDEX_NONE?(Dressing?Default:Prev?0:-1):Ring.Choice;
             Ring.Choice=(From+FolioBout::Count+int32(Next)-int32(Prev))%FolioBout::Count;
             Ring.Hover=INDEX_NONE;
         }
@@ -395,11 +398,17 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             Ring.Choice=INDEX_NONE;
             Ring.Hover=FolioBout::FLayout(Width,Height).Pick(X,Y);
         }
-        // Moving across a row does not change the keyboard's default Enter action.
-        if(Click)Picked=Ring.Hover;
+        // In the study the first row resumes a pause or starts a rematch.
+        // Pointer, d-pad and Enter all agree with the visible ray.
+        auto Action=[&](int32 Row)
+        {
+            if(Dressing&&Page=="result"&&(Row==0||Row==1))return 1-Row;
+            return Row;
+        };
+        if(Click)Picked=Action(Ring.Hover);
         else if(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right))Picked=FolioBout::Return;
         else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
-            Picked=Ring.Choice==INDEX_NONE?FolioBout::Again:Ring.Choice;
+            Picked=Action(Ring.Choice==INDEX_NONE?(Dressing?Default:int32(FolioBout::Again)):Ring.Choice);
     }
     if(!Playback&&!Pending)
     {
@@ -499,9 +508,20 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const float Inset=FMath::Min(75.f,Opening*.105f);
         const float Gap=Opening-2.f*Inset-FMath::Clamp(Inset*.94f,54.f,68.f);
         const float MenuScale=FMath::Clamp(Aspect*900.f/1240.f,.25f,1.f);
-        const float Clearance=FMath::Max(1.f,454.f/(MenuScale*Gap));
+        const bool Fitting=RegiaInterface::WardrobeActive()&&Tab=="gear";
+        const Wardrobe::FLayout Fit(FMath::Max(.1f,Aspect)*900.f,900.f);
+        const float Display=Fit.Stacked?Fit.Divider()-74.f:720.f;
+        const float Clearance=Fitting?720.f/(Fit.Scale*Display):FMath::Max(1.f,454.f/(MenuScale*Gap));
         const float Distance=Height*(16.f/9.f)*Clearance/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
         const FRotator Orbit(-4.,A.Yaw+Azimuth+180.f,0);
+        if(Fitting)
+        {
+            // Translate the orbit, keeping its sight line and all saved
+            // camera settings intact, even when inspecting a moving socket.
+            const float Cm=Height*Clearance*Fit.Scale/900.f;
+            Target+=FRotationMatrix(Orbit).GetUnitAxis(EAxis::Y)*((Fit.Width*.5f-Fit.StageX())*Cm)
+                  +FRotationMatrix(Orbit).GetUnitAxis(EAxis::Z)*((Fit.StageY()-Fit.Height*.5f)*Cm);
+        }
         Eye=Target-Orbit.Vector()*Distance;View=Orbit;
     }
     else if(Playback&&!FilmView.IsNone())

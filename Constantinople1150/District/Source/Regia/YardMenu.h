@@ -56,6 +56,16 @@ private:
     static constexpr int32 Columns=4,Rows=4;
     int32 First=0,PageRows=7,SpellSlot=0;
     bool Grid()const;
+    // A fitting is a trial. Only Change writes to the visitor or purse.
+    bool Fitting()const;
+    static TConstArrayView<FName> Fittings();
+    void FitSlot(FYard& Game,FName Part,FName Prefer=NAME_None);
+    void BrowseFittings(FYard& Game,int32 DX,int32 DY);
+    bool FitAction(FYard& Game,FTarget T);
+    bool CheckFittings(FYard& Game,FString& Report);
+    bool ShowFigures=false,ShowClasses=false;
+    FName ReturnShield,LastPurchase,BeforeShop;
+    float TradePause=0.f;
     int32 LastStart()const;
     bool MatchSocket(const FYard& Game);
     bool Market=false,Keyboard=false,Controller=false,Dragging=false,Restored=false;
