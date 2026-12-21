@@ -18,24 +18,32 @@ void FStonework::InlaidWalk(double Start,double End)
         for(int32 I=0;I<Bays;++I)
         {
             const auto F=Band.Move((I+.5-Bays*.5)*Pitch,0.,-.27);
-            if(Chamber->Theme==Cistern)
+            if(Chamber->Theme==Veins)
             {
                 const auto Wave=F.Move(0.,-13.);
                 Arc(Wave,Marble,Style->Vein,25.,31.,0.,Pi,14);
                 Arc(Wave,Marble,Teal,12.,19.,0.,Pi,10);
             }
-            else if(Chamber->Theme==Ruin)
+            else if(Chamber->Theme==Hearth)
             {
                 for(int32 J=-2;J<=2;++J)
                     if(Damage.FRand()>.24f)
                         Tile(F.Move(J*14.,J%2?7.:-7.),Marble,J%2?Style->Vein:Ash,13.,17.);
             }
+            else if(Chamber->Theme==Leathers)
+            {
+                for(double K:{-1.,1.})
+                {
+                    const auto Hex=F.Move(K*18.,0.);
+                    Arc(Hex,Marble,K<0.?Ash:Style->Vein,0.,17.,0.,Tau,6);
+                    Arc(Hex.Move(0.,0.,.13),Marble,Style->Field,9.,11.,0.,Tau,6);
+                }
+            }
             else
             {
                 const uint32 Hue=I%2?Style->Vein:Ash;
                 Quad(Marble,Hue,Z,F.P(-34.,0.),F.P(0.,20.),F.P(34.,0.),F.P(0.,-20.));
-                Arc(F.Move(0.,0.,.19),Marble,Style->Field,0.,12.,
-                    Chamber->Theme==Porphyry?0.:Pi*.25,Tau,4);
+                Arc(F.Move(0.,0.,.19),Marble,Style->Field,0.,12.,Pi*.25,Tau,4);
             }
         }
     }
@@ -43,7 +51,7 @@ void FStonework::InlaidWalk(double Start,double End)
 
 void FStonework::Roundel()
 {
-    if(Chamber->Theme==Votive&&!Chamber->Boss&&!Chamber->Treasure)
+    if(Chamber->Theme==Watchers&&!Chamber->Boss&&!Chamber->Treasure)
     {
         Garland();
         return;
@@ -55,18 +63,18 @@ void FStonework::Roundel()
     Arc(F.Move(0.,0.,-.84),Marble,Style->Vein,146.,151.,0.,Tau,80);
     for(int32 I=0;I<48;++I)
     {
-        if(Damage.FRand()<(Chamber->Theme==Ruin?.28f:.06f))continue;
+        if(Damage.FRand()<(Chamber->Theme==Hearth?.28f:.06f))continue;
         const double A=Tau*I/48.;
         const uint32 Hue=I%3?(I%2?Teal:Slate):Chamber->Treasure?Ochre:Style->Vein;
         Arc(F.Move(0.,0.,-.65),Marble,Hue,155.,180.,A+.007,Tau/48.-.014,2);
     }
     // Curved wave crests in the cistern. The other courts use cut stone
     // rays, some stripped out of their beds in the ruined court.
-    const int32 Rays=Chamber->Theme==Ruin?16:8;
+    const int32 Rays=Chamber->Theme==Hearth?16:8;
     for(int32 I=0;I<Rays;++I)
     {
         const double A=Tau*I/Rays;
-        if(Chamber->Theme==Cistern)
+        if(Chamber->Theme==Veins)
         {
             auto Crest=[&](double T,double R)
             {
@@ -80,7 +88,7 @@ void FStonework::Roundel()
         }
         else
         {
-            if(Chamber->Theme==Ruin&&Damage.FRand()<.24f)continue;
+            if(Chamber->Theme==Hearth&&Damage.FRand()<.24f)continue;
             const auto Panel=FPanel(F.At-Z*.48,F.Ray(A-Pi*.5),F.Ray(A));
             const double Width=Rays==16?14.:29.;
             const FVector Tip=Panel.P(0.,I%2?114.:141.),Root=Panel.P(0.,43.);
@@ -174,7 +182,7 @@ void FStonework::Chapel(const FPanel& F,int32 Bay)
 {
     // Every bay stays on the gallery side of the last plait. Even along
     // the low diagonal camera the eye can see past the lamp to the paving.
-    if(Chamber->Theme==Ruin)
+    if(Chamber->Theme==Hearth)
     {
         // Missing voussoirs expose the uneven brick core. Keep the loose
         // blocks on the gallery shelf, outside the steering rectangle.
@@ -209,7 +217,7 @@ void FStonework::Chapel(const FPanel& F,int32 Bay)
         }
         return;
     }
-    if(Chamber->Theme==Cistern)
+    if(Chamber->Theme==Veins)
     {
         Portal(F,127.,114.);
         // A barred conduit feeds a raised catch basin. Only the existing
@@ -243,11 +251,12 @@ void FStonework::Chapel(const FPanel& F,int32 Bay)
         }
         Tile(Pool,Marble,0x427681,219.,93.);
         for(double R:{14.,28.})Arc(Pool.Move(0.,-12.,.38),Marble,0x9badb1,R,R+2.4,0.,Tau,20);
-        // Share each ring as the jet turns down into the basin.
+        // Aim the spout down at the lip. The first bend must be wider
+        // than the jet or its inside faces fold back through the throat.
         auto Jet=[&](double T)
         {
-            const FVector Tangent=(F.N*(148.*T)+Z*22.).GetSafeNormal();
-            return FPanel(F.P(0.,111.-74.*T*T,57.+22.*T),F.U,Tangent);
+            const FVector Tangent=(F.N*(28.+92.*T)+Z*22.).GetSafeNormal();
+            return FPanel(F.P(0.,111.-28.*T-46.*T*T,57.+22.*T),F.U,Tangent);
         };
         for(int32 I=0;I<8;++I)
         {
@@ -262,7 +271,7 @@ void FStonework::Chapel(const FPanel& F,int32 Bay)
         }
         return;
     }
-    if(Chamber->Theme==Porphyry)
+    if(Chamber->Theme==Leathers)
     {
         Portal(F,119.,115.);
         // A red marble shrine in a pale colonnade. The inlaid face and
