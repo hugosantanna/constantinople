@@ -46,6 +46,16 @@ From the [Porphyra](EastPorphyra.md), use the sea windows to pick out the harbou
 
 Turn west to find the [workshops on the slope](EastWestHill.md). The wheelwright, weavers and sail makers occupy three rows between the Hippodrome and the palace. Follow a gardener past the sorting bench into the [west vineyard](EastWestWood.md). These workshops and planting beds fill the gap between two existing streets. They are a suggestion for the life of the district.
 
+## How the green terraces meet the working city
+
+Use the grapes, water and green stone as landmarks for someone walking home. The pergolas frame openings through the gardens. Canes wind over the beams and fall down the sides, leaving the lamp and the middle of each walk clear. Low leaves stay visible across the court as the small flowers disappear with distance. The figs and olives have a second, simpler crown for the same reason. Revisit the apricots, vine walk and western orchard from ground level as well as overhead.
+
+Across from the ovens, the striped cloth and a carved ear of wheat mark the bread counter. Watch the wrapped provisions cross the paved road. The wine carrier leads towards the common stair. The two diners by the bottom step give different accounts of where they will sit. Walk upstairs to check. This service street belongs to the palace households. The family bakery in the campaign remains a separate place.
+
+From the harbour looking west, the sea wall, repaired arches, cultivated plots and cypress trees continue beyond the walking limit towards Saints Sergios and Bakchos. The wall follows the dry side of the modelled shoreline. The [sea wall study](EastShore.md) explains the setting. The shape and spacing of the repairs, towers and plots are scenic interpretation, grade D. The water remains open in front of the working harbour.
+
+The species mix, exact trellises and counter are design choices. The eight bread-lane jobs and their [bilingual exchanges](EastTalk.md) are grade E fiction. Keep a distinction between the supported history of the palace and the recognisable, repeated details that give the district its character in play.
+
 ## A district speaks for itself
 
 The [people who work here](EastTalk.md) can point out a route in ordinary conversation. Look for two passengers waiting together under the red awning. Ask the steward why the court refuses to weigh wet wool, find the old floor with a mosaic mason or let the gardener show you which side of the channel to stand on. These are short fictional encounters. The player can walk away at any time.

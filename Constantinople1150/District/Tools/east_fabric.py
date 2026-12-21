@@ -208,3 +208,5 @@ def bed(p,q,x,y,z,w,d,seed,kind='high',a=0.,front=False):
                 v=(j+.5)*d/max(2,round(d/.297))-d*.5
                 f.instance('Bloom'+str(seed%3),side*(w*.5-.267),v,h,
                            rng.uniform(0.,360.),k=rng.uniform(1.61,2.61),limit=52.)
+    from east_elysium import underplant
+    underplant(f,w,d,h,seed,kind)
