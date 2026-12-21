@@ -2,6 +2,10 @@
 
 ## Current phase and stopping point
 
+**21 December 2026 · First Hill street life and stables**
+
+Give the streets of the playable [First Hill](Constantinople1150/Docs/FirstHill.md) distinct working lives. Follow the [owner’s art sequence](AGENTS.md#new-3d-artwork--owner-direction-21-december-2026) for new modelling. The first commission is an interpreted imperial stable near the palace polo ground. Keep the Nea, its gardens, the parade routes and the existing riding stable beside the bakery clear. Distinguish the enclosed court establishment from public facilities used by carriers and traders. Record evidence separately from invented sites and routines.
+
 **21 December 2026 · [East Gardens and the Great Palace](Constantinople1150/Docs/EastGardens.md)**
 
 **Tested on foot · Windows 6631f830a8.** See the [walking record, comparison views and open checks](Constantinople1150/Docs/EastVisit.md). All eleven listed East Gardens sites can be reached on foot. The count applies to public access. The district stays at this milestone for review.

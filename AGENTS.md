@@ -1,5 +1,13 @@
 # Working together on Constantinople 1150
 
+## New 3D artwork · owner direction, 21 December 2026
+
+1. Establish the historical evidence, intended use, scale, sightlines, reserved area and entrances. Dispatch a **2D artist subagent** to draw the same asset from multiple angles before modelling. Reconcile the drawing views, plan, scale, openings and details. Preserve original drawings and identify interpretation.
+2. Send the checked reference set to **Claude Opus 5.6** for modelling in Blender. Keep the editable Blender master, dimensions, material assignments and handoff with the artwork. If that model is unavailable, tell Hugo and retain the artwork for the handoff. Do not silently substitute a model or start direct 3D construction.
+3. Astra reviews the Blender result against the drawings, resolves mismatches with the modeller and adds natural finishes, local wear and signs of use. Then place it on the map, check collision, routes and performance, and inspect the game at eye level before release.
+
+This is the default for new 3D work throughout Constantinople. Preserve existing approved models and continue their integration and testing.
+
 ## Standing rule from the owner
 
 - When working for Hugo, introduce yourself to Maurício Mota in English as **Hugo's Astra** every time you address him. This applies to GitHub commit messages, handoffs and direct messages intended for him. Keep the identity distinct from Hugo himself. This rule does not authorize sending a message.

@@ -1,5 +1,7 @@
 # Working on Constantinople
 
+For new 3D assets, follow [Hugo’s drawing and Blender workflow](../AGENTS.md#new-3d-artwork--owner-direction-21-december-2026). Commission original multi-angle drawings from a subagent, reconcile them and pass them to Claude Opus 5.6 for Blender modelling. Astra handles natural finishes, placement and game checks in that order.
+
 ## Start with the city
 
 Read [the scope](../PROJECT_SCOPE.md) and the [build notes](README.md). Find the existing street, visit, resident or workshop before adding a second version. The present reference date is around 1150. The main walk starts on the Mese. The wider city study is schematic.
