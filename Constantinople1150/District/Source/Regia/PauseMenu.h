@@ -13,9 +13,8 @@ struct FRegiaPauseView
     int32 Page=0,Row=0,Mouse=100,Stick=100,Volume=100,Lens=90;
     bool PT=false,Pad=false,Invert=false,CanLeave=false,Chapter=false,SaveError=false;
     bool FirstHill=false,Cistern=false,Expedition=false,Banked=false,HasChest=false;
-    bool MilionWalk=false;
     FString Scene;
-    void SetStreet(const ADistrictMode& Mode);
+    bool MilionWalk=false;
     void Draw(AHUD& Hud,UCanvas& Canvas)const;
     int32 Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const;
     float FractionForDrag(int32 Width,int32 Height,float X,int32 Index)const;

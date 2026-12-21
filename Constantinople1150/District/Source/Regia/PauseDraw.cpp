@@ -426,9 +426,7 @@ struct FMenu final : FPaint
         const float Y=L.Narrow?(Combat?645:138):164;
         const float Step=L.Narrow?44.f:47.f;
         const float Keys=X+.609f*W,Pad=X+.88f*W;
-        const auto Heading=View.MilionWalk?(Combat?PAUSE_TX("Free flight","Voo livre"):PAUSE_TX("On foot","A pé")):
-            (Combat?PAUSE_TX("Combat","Combate"):PAUSE_TX("Exploration","Exploração"));
-        Label(Heading,X,Y,30,Gold,W*.411f);
+        Label(Combat?PAUSE_TX("Combat","Combate"):PAUSE_TX("Exploration","Exploração"),X,Y,30,Gold,W*.411f);
         Mid(PAUSE_TX("Keys / mouse","Teclas / mouse"),Keys,Y,21,View.Pad?Ash:Gold,W*.295f);
         Mid(PAUSE_TX("Gamepad","Controle"),Pad,Y,21,View.Pad?Gold:Ash,W*.214f);
         Line(X,Y+25,X+W,Y+25,Bronze);
@@ -453,38 +451,6 @@ struct FMenu final : FPaint
             else Mid(ButtonName,Pad,B,22,Color,W*.219f);
             ++Index;
         };
-        // The portable visit has no campaign book or journal. G on the street is
-        // different from G while the map is open. Flight has no pad bindings.
-        if(View.MilionWalk)
-        {
-            if(Combat)
-            {
-                Entry(PAUSE_TX("Fly / return","Voar / voltar"),TEXT("G"),TEXT("—"));
-                Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("—"));
-                Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("—"));
-                Entry(PAUSE_TX("Rise","Subir"),PAUSE_TX("Space","Espaço"),TEXT("—"));
-                Entry(PAUSE_TX("Descend","Descer"),TEXT("Ctrl"),TEXT("—"));
-                Entry(PAUSE_TX("Fly faster","Acelerar"),TEXT("Shift"),TEXT("—"));
-                Entry(PAUSE_TX("Adjust speed","Ajustar velocidade"),PAUSE_TX("Wheel","Roda"),TEXT("—"));
-                Entry(PAUSE_TX("Land here","Pousar aqui"),TEXT("T"),TEXT("—"));
-                Entry(PAUSE_TX("Change time","Mudar a hora"),TEXT("L"),TEXT("—"));
-                Entry(PAUSE_TX("Flight help","Ajuda de voo"),TEXT("H"),TEXT("—"));
-            }
-            else
-            {
-                Entry(PAUSE_TX("Walk","Andar"),TEXT("W A S D"),TEXT("LS"));
-                Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
-                Entry(PAUSE_TX("Run","Correr"),TEXT("Shift"),TEXT("LB"));
-                Entry(PAUSE_TX("Interact","Interagir"),TEXT("E"),TEXT("A"));
-                Entry(PAUSE_TX("Change camera","Mudar câmera"),TEXT("V"),TEXT("R3"));
-                Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
-                Entry(PAUSE_TX("Start free flight","Iniciar voo livre"),TEXT("G"),TEXT("—"));
-                Entry(PAUSE_TX("Language","Idioma"),TEXT("P"),TEXT("—"));
-                Entry(PAUSE_TX("Street help","Ajuda na rua"),TEXT("H"),TEXT("—"));
-                Entry(PAUSE_TX("Pause","Pausa"),TEXT("Esc"),TEXT("Menu"));
-            }
-            return;
-        }
         if(View.Expedition&&Combat)
         {
             Entry(PAUSE_TX("Light attack","Ataque leve"),PAUSE_TX("Left click","Clique esq."),TEXT("RT"));
@@ -599,12 +565,73 @@ struct FMenu final : FPaint
         }
     }
 
+    // Keep the portable tour independent of the campaign controls. Flight
+    // uses the keyboard and mouse, so give the key names the whole column.
+    void VisitorBindings(bool Flying)
+    {
+        const float W=L.Narrow?L.Span:(L.Span-44)*.5f;
+        const float X=L.X+(Flying&&!L.Narrow?W+44:0);
+        const float Y=L.Narrow?(Flying?645:138):164;
+        const float Step=L.Narrow?44.f:47.f;
+        const float Keys=X+(Flying?.79f:.609f)*W,Pad=X+.88f*W;
+        const bool OnPad=View.Pad&&!Flying;
+        Label(Flying?PAUSE_TX("Free flight","Voo livre"):PAUSE_TX("On foot","A pé"),X,Y,30,Gold,W*.42f);
+        Mid(PAUSE_TX("Keys / mouse","Teclas / mouse"),Keys,Y,21,OnPad?Ash:Gold,W*.30f);
+        if(!Flying)Mid(PAUSE_TX("Gamepad","Controle"),Pad,Y,21,OnPad?Gold:Ash,W*.21f);
+        Line(X,Y+25,X+W,Y+25,Bronze);
+        Rect((OnPad?Pad:Keys)-W*.058f,Y+22,W*.116f,4,Gold);
+        int32 Index=0;
+        auto Entry=[&](const TCHAR* Action,const TCHAR* Key,const TCHAR* ButtonName=nullptr)
+        {
+            const float B=Y+49+Step*Index;
+            if(Index%2==0)Rect(X-5,B-.5f*Step,W+10,Step,Fade(Silk,.38f));
+            Label(Action,X+4,B,23,Ivory,W*(Flying?.58f:.424f));
+            Mid(Key,Keys,B,22,OnPad?Mist:Gold,W*(Flying?.39f:.311f));
+            if(ButtonName)Mid(ButtonName,Pad,B,22,OnPad?Gold:Mist,W*.219f);
+            ++Index;
+        };
+        if(Flying)
+        {
+            Entry(PAUSE_TX("Fly / return","Voar / voltar"),TEXT("G"));
+            Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"));
+            Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"));
+            Entry(PAUSE_TX("Rise","Subir"),PAUSE_TX("Space","Espaço"));
+            Entry(PAUSE_TX("Descend","Descer"),TEXT("Ctrl"));
+            Entry(PAUSE_TX("Fly faster","Acelerar"),TEXT("Shift"));
+            Entry(PAUSE_TX("Adjust speed","Ajustar velocidade"),PAUSE_TX("Wheel","Roda"));
+            Entry(PAUSE_TX("Land here","Pousar aqui"),TEXT("T"));
+            Entry(PAUSE_TX("Change time","Mudar a hora"),TEXT("L"));
+            Entry(PAUSE_TX("Flight help","Ajuda de voo"),TEXT("H"));
+        }
+        else
+        {
+            Entry(PAUSE_TX("Walk","Andar"),TEXT("W A S D"),TEXT("LS"));
+            Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
+            Entry(PAUSE_TX("Run","Correr"),TEXT("Shift"),TEXT("LB"));
+            Entry(PAUSE_TX("Interact","Interagir"),TEXT("E"),TEXT("A"));
+            Entry(PAUSE_TX("Change camera","Mudar câmera"),TEXT("V"),TEXT("R3"));
+            Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
+            Entry(PAUSE_TX("Start free flight","Iniciar voo livre"),TEXT("G"),TEXT("—"));
+            Entry(PAUSE_TX("Language","Idioma"),TEXT("P"),TEXT("—"));
+            Entry(PAUSE_TX("Street help","Ajuda na rua"),TEXT("H"),TEXT("—"));
+            Entry(PAUSE_TX("Pause","Pausa"),TEXT("Esc"),TEXT("Menu"));
+        }
+    }
+
     void Guide()
     {
         Mid(PAUSE_TX("Key guide","Guia de comandos"),Centre,83,43,Ivory,L.Span);
         if(!L.Narrow)Line(Centre,144,Centre,666,Edge);
-        Bindings(false);
-        Bindings(true);
+        if(View.MilionWalk)
+        {
+            VisitorBindings(false);
+            VisitorBindings(true);
+        }
+        else
+        {
+            Bindings(false);
+            Bindings(true);
+        }
         Button(0,PAUSE_TX("Back","Voltar"));
     }
 

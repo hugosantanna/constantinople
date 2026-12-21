@@ -1653,7 +1653,8 @@ void ADistrictHUD::DrawHUD()
         FRegiaPauseView Preview;
         Preview.Page=2;
         Preview.PT=Mode->bPortuguese;
-        Preview.SetStreet(*Mode);
+        Preview.FirstHill=Mode->IsFirstHill();
+        Preview.MilionWalk=true;
         Preview.Draw(*this,*Canvas);
         return;
     }

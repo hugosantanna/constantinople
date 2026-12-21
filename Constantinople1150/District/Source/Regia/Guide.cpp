@@ -1,5 +1,7 @@
 #include "DistrictMode.h"
 #include "HillBoundary.h"
+#include "VisitorDistricts.h"
+#include "VisitorPlaces.h"
 #include "HillInterior.h"
 #include "StoryGuide.h"
 #include "StoryHUD.h"
@@ -21,8 +23,6 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "UnrealClient.h"
-#include "VisitorDistricts.h"
-#include "VisitorPlaces.h"
 
 namespace RegiaGuide
 {
