@@ -17,6 +17,8 @@ struct FDaphneVisit
     EStage Stage=EStage::Idle;
     DaphneWinch::FState Winch;
     bool Open=false,Pad=false;
+    FVector2D LastPointer{-1.,-1.};
+    int32 Hover=INDEX_NONE;
 
     EStop Destination()const;
     static bool Free(const ADistrictMode& M);

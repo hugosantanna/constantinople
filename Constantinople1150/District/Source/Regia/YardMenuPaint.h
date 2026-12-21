@@ -100,9 +100,14 @@ struct FPaint
         Hud.GetTextSize(TEXT("Ag"),Width,LineHeight,Font,1);
         LineHeight=FMath::Max(LineHeight,1.f);
     }
-    void Flush()
+    void FlushGeometry()
     {
         if(!Triangles.TriangleList.IsEmpty())Surface.DrawItem(Triangles);
+        Triangles.TriangleList.Reset();
+    }
+    void Flush()
+    {
+        FlushGeometry();
         for(const auto& L:Labels)
         {
 #if REGIA_YARD_FONTS
@@ -110,7 +115,6 @@ struct FPaint
 #endif
             Hud.DrawText(L.S,L.C,L.X,L.Y,Font,L.Size);
         }
-        Triangles.TriangleList.Reset();
         Labels.Reset();
     }
     FPoint Screen(FPoint P)const{return FPoint(Left+P.X*Scale,Top+P.Y*Scale);}

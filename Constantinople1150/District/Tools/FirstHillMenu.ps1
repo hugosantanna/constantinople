@@ -7,6 +7,7 @@ param(
     [ValidateRange(0,9999)][int]$CaseNumber=0,
     [string]$Windows,
     [string]$Profiles=(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/FirstHill'),
+    [switch]$Folio,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
@@ -216,6 +217,7 @@ try{
         $flags+="-$locale"
     }else{$locale='Saved'}
     $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($Folio){$flags+='-RegiaFolio'}
     if($DryRun){
         [pscustomobject]@{
             Level='FirstHill';Mode=$Mode;Language=$locale;Commit=$build.Commit

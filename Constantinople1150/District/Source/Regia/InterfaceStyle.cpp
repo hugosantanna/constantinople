@@ -1,9 +1,25 @@
 #include "InterfaceStyle.h"
+#include "Misc/CommandLine.h"
 #include "YardMenuPaint.h"
 
 namespace RegiaInterface
 {
 static bool bAlternative=false;
+static bool bFolio=false;
+
+const TCHAR* FolioStyle()
+{
+    // Checked against Interface/Variants/folio/style.json by folio_test.py.
+    return TEXT("fff4daefc477da9952ad824c0b10201b2841d1daeaa8b5cc9f8053fff0bc85e2c2ffab8e99d6ffed77571e6400");
+}
+bool FolioActive(){return bFolio;}
+bool RequestedStyle(FString& Wire)
+{
+    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),Wire))return true;
+    if(!FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio")))return false;
+    Wire=FolioStyle();
+    return true;
+}
 
 bool Styled()
 {
@@ -39,6 +55,7 @@ bool ApplyStyle(const FString& Text)
         *Targets[I]=Pigment(RGB,Targets[I]->A);
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
+    bFolio=Text.Equals(FolioStyle(),ESearchCase::IgnoreCase);
     CornerScale=Corner*.01f;
     StrokeScale=Stroke*.01f;
     Ornament=Flower!=0;

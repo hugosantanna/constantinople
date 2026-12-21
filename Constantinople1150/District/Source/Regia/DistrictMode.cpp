@@ -188,7 +188,7 @@ void ADistrictMode::BeginPlay()
     if(bFilm)FilmNotes+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     // A style is local to this process. Never bake it into player preferences.
     FString UIStyle;
-    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    if(RegiaInterface::RequestedStyle(UIStyle))
     {
         if(!RegiaInterface::ApplyStyle(UIStyle))
         {
@@ -1089,7 +1089,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     FString UIStyle;
-    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    if(RegiaInterface::RequestedStyle(UIStyle))
         Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     Record+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;

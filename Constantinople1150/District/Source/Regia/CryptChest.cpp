@@ -1,4 +1,5 @@
 #include "CryptChest.h"
+#include "Folio.h"
 #include "CryptLoot.h"
 #include "YardMenuArt.h"
 #include "GameFramework/PlayerController.h"
@@ -31,16 +32,18 @@ struct FLayout
     FRegion Boxes[Count]{};
 
     FLayout(int32 SX,int32 SY):
-        Narrow(SX<1.21f*SY),Width(Narrow?834.f:1148.f),
+        Narrow(SX<1.21f*SY),Width(Folio::On()?(Narrow?862.f:SX>=1.48f*SY?1320.f:1120.f):(Narrow?834.f:1148.f)),
         K(FMath::Min(SX/Width,SY/Height)),Left((SX-Width*K)*.5f),Top((SY-Height*K)*.5f),
-        ListW(Narrow?285.f:405.f),PageX(Margin+ListW+36),PageW(Width-PageX-Margin)
+        ListW(Folio::On()?(Narrow?278.f:346.f):(Narrow?285.f:405.f)),
+        PageX((Width==1320.f?250.f:Margin)+ListW+(Folio::On()?52.f:36.f)),PageW(Width-PageX-Margin)
     {
         for(int32 I=0;I<FCryptProfile::WeaponCount;++I)
-            Boxes[I]={Margin,176.f+43*I,ListW,39};
+            Boxes[I]={Width==1320.f?250.f:Margin,176.f+43*I,ListW,39};
         const float Half=(PageW-12)*.5f;
         Boxes[Equip]={PageX,590,Half,55,9};
         Boxes[Improve]={PageX+Half+12,590,Half,55,9};
         Boxes[Back]={Width-Margin-151,693,151,52,9};
+        if(Folio::On())for(auto& B:Boxes)B.Corner=0;
     }
 
     int32 Hit(float X,float Y)const
@@ -73,6 +76,188 @@ struct FPanel final : FPaint
     }
 
     const TCHAR* T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
+
+    // A rack, an illuminated margin and a single costing sheet. Only the
+    // existing profile commands below may equip or spend. The two samples
+    // used to describe a fitting never leave this draw call.
+    void Workshop(uint32 NewWeapons,const FString& Notice)
+    {
+        const float W=L.Width,X=L.PageX,R=L.PageW,Start=L.Boxes[0].X,Span=L.ListW;
+        const int32 Rank=Home.Ranks[Focus];
+        const bool Held=Home.Equipped==Focus,Full=Rank==FCryptProfile::MaxRank;
+        const bool Ready=CryptLoot::CanImprove(Home,Focus),NeedBell=CryptLoot::NeedsBell(Home,Focus);
+        const FName Id=CryptLoot::Weapon(Focus);
+        const FCryptLoot Price=CryptLoot::Cost(Home,Focus);
+        const bool Proof=!Rank&&(Id=="emberblade"||Id=="froststaff");
+        const auto Num=[](int32 N){return FString::FromInt(N);};
+
+        Folio::Shade(*this,.51f);
+        Folio::Book(*this,15,14,W-30,L.Height-28);
+        if(Start>120)
+        {
+            Folio::Print(*this,Folio::EPlate::Catacomb,25,24,Start-50,630,.50f,.57f);
+            Folio::Border(*this,27,26,Start-54,626,Fade(Gold,.8f),1.3f);
+            Gradient(25,24,Start-50,128,Fade(Ink,.7f),Fade(Ink,0));
+            Folio::Seal(*this,Start*.5f,82,31);
+        }
+        Folio::Leaf(*this,X-23,24,W-X-1,630);
+        Label(T(TEXT("MANGANA   /   ARMS"),TEXT("MANGANA   /   ARMAS")),Start,55,18,Gold,Span-38);
+        Label(T(TEXT("Home chest"),TEXT("Baú de casa")),Start-2,94,48,Ivory,Span-34);
+        Folio::Bookmark(*this,Start+Span-25,18,22,65,Folio::Wax);
+        Diamond(Start+Span-14,48,5,Light,1.45f);
+        Rect(Start,125,Span,1,Brass);
+        const float EdgeX=Start+Span;
+        Label(T(TEXT("Weapons"),TEXT("Armas")),Start,150,22,Gold,Span*.45f);
+        if(Pad)
+        {
+            DPad(*this,1,EdgeX-44,150,Gold);
+            DPad(*this,3,EdgeX-13,150,Gold);
+        }
+        else End(T(TEXT("W / S   ·   Wheel"),TEXT("W / S   ·   Roda")),EdgeX,150,18,Mist,Span*.52f);
+        for(int32 I=0;I<FCryptProfile::WeaponCount;++I)
+        {
+            const auto& B=L.Boxes[I];
+            const bool Selected=I==Focus,InHand=I==Home.Equipped;
+            const int32 Level=Home.Ranks[I];
+            const float CY=B.CY();
+            const FTint TextColor=Folio::Row(*this,B.X,B.Y,B.W,B.H,Selected,Hover==I);
+            FMark(*this,B.X+26,CY,34).Item(CryptLoot::Weapon(I));
+            const bool Fresh=Level==1&&(NewWeapons&(1u<<I));
+            const float Tag=InHand?(PT?59.f:77.f):Fresh?52.f:Level?58.f:33.f;
+            Label(CryptLoot::Label(I,PT),B.X+49,CY,22,!Selected&&!Level?Mist:TextColor,B.W-51-Tag);
+            if(InHand)End(T(TEXT("In hand"),TEXT("Em uso")),EdgeX-7,CY,18,Up,Tag-8);
+            else if(!Level)Lock(EdgeX-17,CY,Selected?Light:Smoke);
+            else if(Fresh)End(T(TEXT("New"),TEXT("Nova")),EdgeX-6,CY,18,Light,Tag-7);
+            else for(int32 N=0;N<FCryptProfile::MaxRank;++N)
+            {
+                const float U=EdgeX-11-12*(FCryptProfile::MaxRank-1-N);
+                Diamond(U,CY,4.5f,Gold,1.3f);
+                if(N>=Level)Diamond(U,CY,3,Folio::Indigo,1.3f);
+            }
+        }
+
+        const float Radius=L.Narrow?50.f:61.f,NameX=X+2*Radius+18,Space=X+R-NameX;
+        Disk(X+Radius,109,Radius+3,Folio::Script,Folio::Indigo,52);
+        Arc(X+Radius,109,Radius-2,0,360,Gold,1.65f,54);
+        Arc(X+Radius,109,Radius-7,0,360,Edge,1,54);
+        FMark(*this,X+Radius,109,1.63f*Radius).Item(Id);
+        if(Id=="sword")FMark(*this,X+Radius*1.42f,124,Radius).Shield("kite");
+        const FString Badge=Held?T(TEXT("EQUIPPED"),TEXT("EM USO")):
+            Rank?T(TEXT("PREVIEW"),TEXT("PRÉVIA")):T(TEXT("LOCKED"),TEXT("BLOQUEADA"));
+        Label(Badge,NameX,56,19,Folio::Rubric,Space*.50f);
+        if(Rank)End(FString::Printf(TEXT("%s %d / %d"),T(TEXT("Rank"),TEXT("Nível")),Rank,FCryptProfile::MaxRank),
+            X+R,56,19,Folio::Sepia,.47f*Space);
+        Label(CryptLoot::Label(Focus,PT),NameX-1,94,39,Folio::Script,Space);
+        Folio::TextBlock(*this,CryptLoot::Style(Focus,PT),NameX,123,Space,52,22,Folio::Sepia,0,false);
+        Rect(X,185,R,1,Folio::Ruling);
+
+        const auto Equipped=T(TEXT("In hand"),TEXT("Em uso"));
+        Label(Equipped,X,208,19,Folio::Sepia,.28f*R);
+        End(CryptLoot::Label(Home.Equipped,PT),X+R,208,22,Folio::Script,.69f*R);
+        Rect(X,231,R,1,Folio::Ruling);
+        if(Rank)
+        {
+            // Isolate the selected weapon. A rank multiplier says nothing
+            // about the base damage or cadence of the equipped alternative.
+            FCryptProfile Now=Home;
+            Now.Equipped=Focus;
+            FCryptProfile Next=Now;
+            if(!Full)++Next.Ranks[Focus];
+            const float A=X+.735f*R;
+            Label(T(TEXT("RANK EFFECT"),TEXT("EFEITO DO NÍVEL")),X,254,18,Folio::Rubric,.53f*R);
+            End(T(TEXT("Now"),TEXT("Atual")),A,254,18,Folio::Sepia,.175f*R);
+            End(Full?T(TEXT("Max"),TEXT("Máximo")):T(TEXT("Next"),TEXT("Próximo")),X+R,254,18,Folio::Sepia,.22f*R);
+            const auto Effect=[&](float Y,const TCHAR* Name,float From,float To)
+            {
+                Label(Name,X,Y,21,Folio::Script,.56f*R);
+                End(FString::Printf(TEXT("%+d%%"),FMath::RoundToInt((From-1)*100)),A,Y,22,Folio::Script,.165f*R);
+                End(Full?FString(TEXT("—")):FString::Printf(TEXT("%+d%%"),FMath::RoundToInt((To-1)*100)),
+                    X+R,Y,22,Folio::Verdigris,.22f*R);
+            };
+            Effect(284,T(TEXT("Damage bonus"),TEXT("Bônus de dano")),CryptLoot::Power(Now),CryptLoot::Power(Next));
+            if(Id=="sword")Effect(315,T(TEXT("Guard stamina cost"),TEXT("Vigor gasto na guarda")),
+                CryptLoot::GuardCost(Now),CryptLoot::GuardCost(Next));
+            else if(Id=="longsword")Effect(315,T(TEXT("Heavy miss recovery"),TEXT("Recuperação após errar")),
+                CryptLoot::Recovery(Now),CryptLoot::Recovery(Next));
+            else Label(T(TEXT("Relative to this weapon at rank 1."),TEXT("Em relação a esta arma no nível 1.")),
+                X,315,18,Folio::Sepia,R);
+        }
+        else
+        {
+            Label(T(TEXT("UNLOCK THE KIT"),TEXT("DESBLOQUEAR O CONJUNTO")),X,257,19,Folio::Rubric,R);
+            Folio::TextBlock(*this,NeedBell?
+                T(TEXT("Bring home a guardian’s bell as proof. It stays in the chest."),
+                  TEXT("Traga o sino de um guardião como prova. Ele fica no baú.")):
+                Proof?T(TEXT("Your bell proves the victory. Only materials are spent."),
+                    TEXT("Seu sino comprova a vitória. Só os materiais serão gastos.")):
+                T(TEXT("Use the stored materials below. Equip the weapon separately."),
+                    TEXT("Use os materiais do baú. Depois, equipe a arma.")),X,275,R,59,21,Folio::Script);
+        }
+
+        const float A=X+.48f*R,B=X+.68f*R;
+        Rect(X-4,349,R+8,34,Fade(Folio::Sepia,.125f));
+        Label(TEXT("Material"),X+5,366,18,Folio::Sepia,.22f*R);
+        End(T(TEXT("Stored"),TEXT("Guardado")),A,366,18,Folio::Sepia,.22f*R);
+        End(T(TEXT("Cost"),TEXT("Custo")),B,366,18,Folio::Sepia,.16f*R);
+        End(T(TEXT("After"),TEXT("Saldo")),X+R-5,366,18,Folio::Sepia,.275f*R);
+        const auto Stock=[&](float Y,const TCHAR* What,int32 Have,int32 Spend)
+        {
+            Label(What,X+5,Y,22,Folio::Script,.22f*R);
+            End(Num(Have),A,Y,22,Folio::Script,.22f*R);
+            End(Full?FString(TEXT("—")):Num(Spend),B,Y,22,Spend?Folio::Rubric:Folio::Sepia,.16f*R);
+            const int32 Rest=Have-Spend;
+            const auto Prefix=T(TEXT("Need"),Rest==-1?TEXT("Falta"):TEXT("Faltam"));
+            End(Rest<0?FString::Printf(TEXT("%s %d"),Prefix,-Rest):Num(Rest),X+R-5,Y,22,
+                Rest<0?Folio::Rubric:Spend?Folio::Verdigris:Folio::Sepia,.275f*R);
+            Rect(X,Y+18,R,1,Folio::Ruling);
+        };
+        Stock(402,T(TEXT("Iron"),TEXT("Ferro")),Home.Chest.Iron,Price.Iron);
+        Stock(442,T(TEXT("Silver"),TEXT("Prata")),Home.Chest.Silver,Price.Silver);
+        Stock(482,T(TEXT("Amber"),TEXT("Âmbar")),Home.Chest.Amber,Price.Amber);
+
+        const auto Metric=[&](int32 I,const TCHAR* Title,int32 N)
+        {
+            const float U=X+(I+.5f)*R/3;
+            if(I)Rect(X+I*R/3,516,1,48,Folio::Ruling);
+            Mid(Title,U,525,18,Folio::Sepia,R/3-14);
+            Mid(Num(N),U,553,24,Folio::Script,R/3-14);
+        };
+        Metric(0,T(TEXT("Deepest floor"),TEXT("Andar mais fundo")),Home.BestFloor);
+        Metric(1,T(TEXT("Safe returns"),TEXT("Retornos")),Home.Returns);
+        Metric(2,T(TEXT("Bells kept"),TEXT("Sinos no baú")),Home.Chest.Trophies);
+
+        const auto Action=[&](int32 Index,const TCHAR* Key,const TCHAR* Value,bool Enabled,bool Primary)
+        {
+            const auto& D=L.Boxes[Index];
+            const auto C=Folio::Button(*this,D.X,D.Y,D.W,D.H,Hover==Index,Enabled,Primary,Index!=FLayout::Back);
+            const float BadgeW=!Enabled?0.f:Pad?33.f:48.f;
+            if(Enabled)
+            {
+                Folio::Border(*this,D.X+10,D.CY()-14,BadgeW-4,28,Fade(C,.7f));
+                Mid(Key,D.X+8+BadgeW*.5f,D.CY(),17.5f,C,BadgeW-9);
+            }
+            Mid(Value,D.X+(D.W+BadgeW)*.5f,D.CY(),22,C,D.W-BadgeW-22);
+        };
+        const auto Equip=!Rank?T(TEXT("Locked"),TEXT("Bloqueada")):Held?
+            T(TEXT("Equipped"),TEXT("Em uso")):T(TEXT("Equip"),TEXT("Equipar"));
+        const auto Improve=Full?T(TEXT("Maximum rank"),TEXT("Nível máximo")):
+            NeedBell?T(TEXT("Need a bell"),TEXT("Falta um sino")):
+            !Ready?T(TEXT("Need materials"),TEXT("Faltam materiais")):
+            !Rank?T(TEXT("Unlock"),TEXT("Desbloquear")):T(TEXT("Improve"),TEXT("Melhorar"));
+        Action(FLayout::Equip,Pad?TEXT("A"):TEXT("Enter"),Equip,CanEquip(Home,Focus),!Held);
+        Action(FLayout::Improve,Pad?TEXT("Y"):TEXT("F"),Improve,Ready,Held||!Rank);
+        Action(FLayout::Back,Pad?TEXT("B"):TEXT("Esc"),T(TEXT("Close"),TEXT("Fechar")),true,false);
+
+        Folio::Band(*this,37,672,W-74,Fade(Brass,.7f),.81f);
+        const float Room=L.Boxes[FLayout::Back].X-68;
+        Label(T(TEXT("Last deposit"),TEXT("Último depósito")),45,706,19,Gold,143);
+        const auto Goods=Home.Receipt.Empty()?FString(T(TEXT("None yet"),TEXT("Nenhum"))):
+            CryptLoot::Summary(Home.Receipt,PT);
+        Label(Goods,202,706,21,Ivory,Room-157);
+        if(!Notice.IsEmpty())Label(Notice,45,740,21,Light,Room);
+        else Label(T(TEXT("The chest is safe. Bring the satchel home alive to keep its contents."),
+                     TEXT("O baú é seguro. Volte com vida para guardar o que está na bolsa.")),45,740,20,Mist,Room);
+    }
 
     void Heading()
     {
@@ -329,10 +514,14 @@ void FCryptChest::Draw(AHUD& Hud,UCanvas& Canvas,const FCryptProfile& Home,bool 
     if(!Open||Canvas.SizeX<2||Canvas.SizeY<2||!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture)return;
     const FLayout Layout(Canvas.SizeX,Canvas.SizeY);
     FPanel Panel(Hud,Canvas,Layout,Home,Selected,Hover,PT,Pad);
-    Panel.Heading();
-    Panel.Weapons(NewWeapons);
-    Panel.Preview();
-    Panel.Materials();
-    Panel.Actions(Notice);
+    if(RegiaYardUI::Folio::On())Panel.Workshop(NewWeapons,Notice);
+    else
+    {
+        Panel.Heading();
+        Panel.Weapons(NewWeapons);
+        Panel.Preview();
+        Panel.Materials();
+        Panel.Actions(Notice);
+    }
     Panel.Flush();
 }

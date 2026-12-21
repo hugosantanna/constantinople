@@ -5,7 +5,7 @@ public class Regia : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore","EnhancedInput","Json","RHI","RenderCore","PhysicsCore"});
-        PrivateDependencyModuleNames.AddRange(new string[]{"HairStrandsCore","ProceduralMeshComponent","SlateCore"});
+        PrivateDependencyModuleNames.AddRange(new string[]{"HairStrandsCore","ProceduralMeshComponent","SlateCore","ImageCore"});
         PrivateDefinitions.Add("REGIA_YARD_FONTS=1");
         foreach(string Face in new string[]{"SourceSans3","CormorantGaramond"})
         {
@@ -13,6 +13,10 @@ public class Regia : ModuleRules
             RuntimeDependencies.Add(Folder + Face + "[wght].ttf", StagedFileType.UFS);
             RuntimeDependencies.Add(Folder + "OFL.txt", StagedFileType.UFS);
         }
+        // Keep illustrations independent of level packages. The same six
+        // lossless inputs are available in the editor and staged builds.
+        foreach(string Page in new string[]{"Marmara","Guard","Catacomb","Bell","Knot","Names"})
+            RuntimeDependencies.Add("$(ProjectDir)/Art/Folio/" + Page + ".png", StagedFileType.NonUFS);
         if(Target.bBuildEditor)
         {
             PrivateDependencyModuleNames.AddRange(new string[]{"MeshDescription","StaticMeshDescription","AssetRegistry","UnrealEd",

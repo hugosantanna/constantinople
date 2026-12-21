@@ -110,6 +110,23 @@ class SourceGuardTest(unittest.TestCase):
         self.unit().unlink()
         self.run_guard(2)
 
+    def test_local_build_can_live_on_a_different_volume(self):
+        folder = self.root / guard.TARGETS["shipping"][0]
+        actual = Path.resolve
+        physical = self.project.parent / "separate volume" / guard.TARGETS["shipping"][0]
+        def redirected(path, *args, **kwargs):
+            if path == folder:
+                return physical
+            return actual(path, *args, **kwargs)
+        with patch.object(Path, "resolve", redirected):
+            self.assertIn("PASS shipping", self.run_guard(0))
+            rsp = self.root / guard.TARGETS["shipping"][1]
+            before = rsp.read_text(encoding="utf-8-sig")
+            rsp.write_text(before.replace(folder.as_posix(), physical.as_posix()), encoding="utf8")
+            self.assertIn("PASS shipping", self.run_guard(0))
+            rsp.write_text(before.replace(self.root.as_posix(), "E:/other/build/x64", 1), encoding="utf8")
+            self.assertIn("foreign Regia link path", self.run_guard(2))
+
     def test_foreign_link_cannot_use_same_named_local_object(self):
         path = self.root / guard.TARGETS["shipping"][1]
         text = path.read_text(encoding="utf-8-sig")

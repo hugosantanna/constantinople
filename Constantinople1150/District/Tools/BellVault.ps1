@@ -13,6 +13,7 @@ param(
     [switch]$FromPier,
     [switch]$RideTrial,
     [switch]$CloseView,
+    [switch]$Folio,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
@@ -114,6 +115,7 @@ try {
     }
     $flags+=@('-NoYardSave','-DistrictWalk',"-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
+    if($Folio){$flags+='-RegiaFolio'}
     if($DryRun){
         [pscustomobject]@{
             Level=$build.level;Mode=if($Expedition){'Expedition'}else{$Mode}
