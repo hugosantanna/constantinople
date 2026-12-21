@@ -19,7 +19,7 @@ struct FCryptChoice
     static FCryptChoice Preview(FCryptSatchel Bag,const FCryptRoom& Here,bool Cleared,bool Treasure)
     {
         FCryptChoice Choice;
-        Choice.Room=Beyond(uint32(Bag.Serial),Here,Treasure);
+        Choice.Room=Beyond(Bag.LayoutSeed(),Here,Treasure);
         if(!Cleared&&!CryptLoot::Collect(Bag,Here.Seed,Here.Depth,Here.Index,Here.Boss,Here.Treasure))
             return Choice;
         const auto& Next=Choice.Room;

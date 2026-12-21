@@ -77,7 +77,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon,const FCryptRoom* Next)
     {
         V.Expedition=true;
         V.Pack=Run->Start();
-        V.Room=Next?*Next:CryptLayout::Make(Run->Seed(),1,0);
+        V.Room=Next?*Next:CryptLayout::Make(Run->Seed(),1,0,int32(V.Pack.TreasureEntry));
     }
     V.Game=&G;V.Centre=G.Centre;V.Mode=Mode;V.Zoom=Zoom;
     V.Numbers=Tune.Digits;

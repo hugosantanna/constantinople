@@ -13,7 +13,7 @@ namespace CryptThreats
         return Room.Theme%2?"ferryman":"sentinel";
     }
 
-    static bool First(const FCryptRoom& Room){return Room.Depth==1&&Room.Index==0;}
+    static bool First(const FCryptRoom& Room){return Room.Depth==1&&Room.Index==0&&!Room.Treasure;}
 
     // Start with a readable pair. Deeper versions keep the pair and add
     // support in order. One archer at most, even in the treasure rooms.
@@ -146,7 +146,7 @@ bool CryptThreats::Verify(FString& Report)
         }
         const int32 Count=CryptLayout::Make(Seed,Depth,0).Count;
         for(int32 I=0;I<Count;++I)
-        for(int32 Route=0;Route<=(I>0?1:0);++Route)
+        for(int32 Route=0;Route<=1;++Route)
         {
             const auto Room=CryptLayout::Make(Seed,Depth,I,Route);
             ++Rooms;
@@ -158,6 +158,7 @@ bool CryptThreats::Verify(FString& Report)
                 D.V.Alive>=1&&D.V.Alive<=6&&D.V.Alive==Previous.Num();
             if(First(Room)||Room.Boss)Valid&=D.V.Alive==1;
             else {Groups.AddUnique(EN);Valid&=D.V.Alive>=2;}
+            if(Room.Depth==1&&Room.Index==0&&Room.Treasure)Valid&=D.V.Alive==3;
             int32 Bows=0;
             for(int32 J=0;Valid&&J<D.Foes.Num();++J)
             {
