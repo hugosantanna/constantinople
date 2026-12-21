@@ -358,6 +358,9 @@ struct FMenu final : FPaint
             (View.Banked?PAUSE_TX("Your loot is safe in the home chest.","Seu saque está guardado no baú de casa."):
             PAUSE_TX("You will lose everything in your satchel. Your home chest and weapons are safe.",
                      "Você perderá todo o saque da bolsa. Seu baú e suas armas estão a salvo.")):
+            View.ChestUnavailable?
+            PAUSE_TX("This session could not open the home chest. Your expedition saves are unchanged.",
+                     "Esta sessão não pôde abrir o baú de casa. Seus dados de expedição estão intactos."):
             View.HasChest?
             PAUSE_TX("Your chest, weapon and upgrades are saved. The workshop winch resets when you quit.",
                      "Seu baú, sua arma e melhorias ficam salvos. O guincho reinicia ao sair."):
@@ -481,9 +484,14 @@ struct FMenu final : FPaint
             Entry(PAUSE_TX("Abandon loot","Deixar saque"),TEXT("B  × 2"),TEXT("Menu"));
             return;
         }
-        if(View.HasChest)
+        if(View.HasChest||View.ChestUnavailable)
         {
-            if(Combat)
+            if(Combat&&View.ChestUnavailable)
+            {
+                Entry(PAUSE_TX("Chest unavailable","Baú indisponível"),TEXT("—"),TEXT("—"));
+                Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
+            }
+            else if(Combat)
             {
                 Entry(PAUSE_TX("Home chest","Baú de casa"),TEXT("I"),PAUSE_TX("D-pad up","Dir. cima"));
                 Entry(PAUSE_TX("Select a weapon","Selecionar arma"),TEXT("W / S"),PAUSE_TX("D-pad","Direcional"));

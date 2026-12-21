@@ -13,6 +13,13 @@ struct FRegiaPauseView
     int32 Page=0,Row=0,Mouse=100,Stick=100,Volume=100,Lens=90;
     bool PT=false,Pad=false,Invert=false,CanLeave=false,Chapter=false,SaveError=false;
     bool FirstHill=false,Cistern=false,Expedition=false,Banked=false,HasChest=false,Palace=false;
+    bool ChestUnavailable=false;
+    // The city can still be explored when another instance owns the save.
+    void SetChest(bool Resident,bool Available)
+    {
+        HasChest=Resident&&Available;
+        ChestUnavailable=Resident&&!Available;
+    }
     FString Scene;
     void Draw(AHUD& Hud,UCanvas& Canvas)const;
     int32 Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const;

@@ -1,5 +1,7 @@
 #include "DaphnePanel.h"
 #include "DaphneWinch.h"
+#include "CryptChoice.h"
+#include "CryptThreats.h"
 #include "YardMenuArt.h"
 
 namespace DaphnePanel
@@ -276,11 +278,11 @@ struct FPanel final : FPaint
         else Mark.Coffer(Second);
         Mid(Landmark(S,I,PT),CX,429,24,Gold,Span-32);
         Rule(X+16,455,Span-32);
-        Mid(Risk?T(TEXT("Risky path · 3 foes"),TEXT("Rota perigosa · 3 inimigos")):
-            T(TEXT("Sheltered path · 1 sentinel"),TEXT("Rota abrigada · 1 sentinela")),CX,481,22,Risk?Down:Azure,Span-24);
+        const auto Preview=FCryptChoice::PalaceEntrance(S.Seed,Risk);
+        const auto Count=Risk?T(TEXT("3 foes"),TEXT("3 inimigos")):T(TEXT("1 foe"),TEXT("1 inimigo"));
+        Mid(CryptThreats::Title(Preview.Room,PT)+TEXT(" · ")+Count,CX,481,22,Risk?Down:Azure,Span-24);
         Mid(T(TEXT("Loot on victory"),TEXT("Saque ao vencer")),CX,515,18,Mist,Span-24);
-        Mid(Risk?T(TEXT("2 iron · 2–4 silver · 1 amber"),TEXT("2 ferro · 2–4 prata · 1 âmbar")):
-            T(TEXT("1 iron · 1–3 silver"),TEXT("1 ferro · 1–3 prata")),CX,544,23,Ivory,Span-25);
+        Mid(CryptLoot::Summary(Preview.Reward,PT),CX,544,23,Ivory,Span-25);
     }
 
     void Controls()

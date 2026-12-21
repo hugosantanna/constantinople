@@ -9,7 +9,7 @@ This optional expedition shares the resident, equipped weapon, upgrades and home
 1. Start **CryptExpedition.cmd** in the development package. At home, open the chest with **I**, choose a weapon and press **Enter** to equip it. Close the chest with **Esc**.
 2. **J** upstairs takes you to the head of the palace stair. **Y** remains the shortcut to St George. Follow the arrow down the stone staircase and turn into the leather workshop. The passage beyond the workshop and the way to the reservoir stay open if you decline the expedition.
 3. Press **E** in the workshop. Follow the arrow to the rope drum and press **E** again. Select a weight with **← / →**. **E** or **Enter** raises or lowers it. Match the total to the mark. Too much weight is reversible. **Esc** steps away with the lever positions intact. **P** switches between English and Brazilian Portuguese.
-4. When the drum locks, compare both paths. The Watchers guard a single route west. The southern passage pays amber and extra iron for fighting three foes. Read the clue on each card and press **Enter** to choose. Follow the arrow to the landmark.
+4. When the drum locks, compare both paths. The Watchers guard a single route west. The southern passage pays amber and extra iron for fighting three foes. Compare the landmark, patrol and exact loot on each card. Press **Enter** to choose. Follow the arrow to the landmark.
 5. Press **E** at the landmark to commit. **F** starts the fight. Use **Tab** to compare the branches on the next floor or in the next chamber. The first room, further layouts, encounters and rewards all use your run seed and chosen passage.
 6. After any clear, stand on the **left stair** and press **F** to bank the satchel. A successful save is confirmed before leaving. Press **F** to return to the workshop. **J** at the landing takes you home. Press **I** to see your deposit. To keep going instead, take the right bell for healing or the central coffer for a harder encounter with extra loot. Every floor ends with a guardian.
 
@@ -25,7 +25,7 @@ A deposit is permanent even if you quit on the results screen. The same two alte
 
 In this palace development build, the forge can make a new Ember blade or Staff of rime once you have brought back a guardian’s bell from either entrance. Look under **Bells** at home. The bell stays in your collection. The price still comes out of your iron, silver and amber. Magical gear already found or forged in an earlier build keeps its rank and can be equipped and improved immediately.
 
-Try the south coffer first. Its patrol pays the material cost of an enchanted weapon, but taking the stairs straight away leaves you without the bell. You can still buy a recurve bow, improve a starter weapon or save the materials for later. To unlock the two recipes, clear a guardian and take the stairs with the bell in your satchel. A defeat before banking loses it.
+Try the south coffer on seed **1151**. Its patrol pays two iron, four silver and one amber, enough materials for an enchanted weapon. Taking the stairs straight away leaves you without the bell. Other seeds can pay as little as two silver. You can still buy a recurve bow, improve a starter weapon or save the materials for later. To unlock the two recipes, clear a guardian and take the stairs with the bell in your satchel. A defeat before banking loses it.
 
 ## Replay a route
 
@@ -36,7 +36,7 @@ In PowerShell run either command from the folder containing **CryptExpedition.cm
 .\CryptExpedition.cmd -DaphneSeed 1151
 ~~~
 
-When carrying a custom **-Profiles** folder between builds, pass that same folder each time. Close the previous game before reopening your resident. The normal launcher looks in the local application data folder under **Constantinople1150/Development/BellVault/Resident**. The save files are **Saved/ManganaExpeditions/ChestA.sav** and **ChestB.sav**.
+When carrying a custom **-Profiles** folder between builds, pass that same folder each time. Close the previous game before reopening your resident. If the chest is unavailable, the city stays open for walks. Reopen the game when the profile is free. The normal launcher looks in the local application data folder under **Constantinople1150/Development/BellVault/Resident**. The save files are **Saved/ManganaExpeditions/ChestA.sav** and **ChestB.sav**.
 
 | Seed and path | Landmark | First encounter | First room on a fresh chest |
 |---|---|---|---|

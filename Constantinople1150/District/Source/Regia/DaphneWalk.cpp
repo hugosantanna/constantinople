@@ -1,5 +1,6 @@
 #include "CryptResident.h"
 #include "DaphneVisit.h"
+#include "CryptChoice.h"
 #include "CryptStore.h"
 #include "Delve.h"
 #include "DistrictMode.h"
@@ -107,7 +108,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         if(!T.Ready)
         {
             T.Ready=F;
-            const auto Room=CryptLayout::Make(S.Pack.LayoutSeed(),1,0,int32(T.Rich));
+            const auto Room=FCryptChoice::PalaceEntrance(P.Winch.Seed,T.Rich).Room;
             Check(T.SawStair&&T.SawWorkshop&&T.SawWinch&&T.SawGoal&&T.Metres>42.&&
                 S.Expedition&&S.Phase==EDelvePhase::Ready&&G->Fighters[0].Weapon()=="longsword"&&
                 S.Pack.PalaceSeed==uint32(Seed)&&S.Pack.TreasureEntry==T.Rich&&S.Room.Seed==Room.Seed&&
@@ -154,6 +155,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
                 T.Offer=F;
                 ++T.Cleared;
                 Check(!Run->Secured()&&Home.Chest==T.Before.Chest&&S.Pack.Carried.Iron==(T.Rich?2:1)&&
+                    S.Pack.Carried==FCryptChoice::PalaceEntrance(P.Winch.Seed,T.Rich).Reward&&
                     S.Pack.Carried.Amber==int32(T.Rich)&&S.Kills==(T.Rich?3:1),TEXT("room loot at risk"));
                 Log+=FString::Printf(TEXT("crypt room %d floor=%d slot=%d count=%d layout=%d theme=%d boss=%d treasure=%d kills=%d hp=%.1f iron=%d silver=%d amber=%d bells=%d\n"),
                     F,S.Room.Depth,S.Room.Index,S.Room.Count,S.Room.Layout,S.Room.Theme,int32(S.Room.Boss),

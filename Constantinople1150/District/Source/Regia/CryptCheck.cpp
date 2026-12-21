@@ -18,6 +18,10 @@ bool FDelve::VerifyExpedition(FString& Report)
         FCryptChoice::Rest(131.2f,140.f,false).StartsWith(TEXT("+8 "))&&
         FCryptChoice::Rest(131.2f,140.f,true).StartsWith(TEXT("+8 ")),
         TEXT("bell forecast and pulse use displayed health at the cap"));
+    Expect(FCryptChoice::PalaceEntrance(1150,false).Reward==FCryptLoot{1,2,0,0}&&
+        FCryptChoice::PalaceEntrance(1151,true).Reward==FCryptLoot{2,4,1,0}&&
+        FCryptChoice::PalaceEntrance(1155,true).Reward==FCryptLoot{2,2,1,0},
+        TEXT("the winch shows the exact patrol reward including low silver rolls"));
     for(bool Compact:{false,true})for(bool Narrow:{false,true})for(bool Carrying:{false,true})
     {
         const float Extra=Carrying?DelveHUD::WeaponRow:0.f;
