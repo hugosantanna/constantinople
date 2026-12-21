@@ -127,7 +127,7 @@ struct FPanel final : FPaint
             {
                 // The price belongs to the verb. Its shortcut gets a
                 // separate keycap inside the same visible button.
-                const float Cap=FMath::Min(Width*.32f,FMath::Max(25.f,Measure(Key,16)+12));
+                const float Cap=FMath::Min(Width*(T.Op=="gallery"?.39f:.32f),FMath::Max(25.f,Measure(Key,16)+12));
                 const float Room=FMath::Max(1.f,Width-Cap-22);
                 const float Length=FMath::Min(Measure(Words,TextSize),Room);
                 const float Start=X+(Width-Length-Cap-8)*.5f;
