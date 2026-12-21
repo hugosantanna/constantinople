@@ -81,7 +81,11 @@ if($expedition){
     if($Mix -and (!$ExpeditionAudio -or $LogicOnly)){throw 'For a city track use -Mix with -ExpeditionAudio on a rendered expedition.'}
     # The southern approach and three foes take longer than the Bell Vault.
     # Leave time for the return, guardian requirement, controls and quit card.
-    if($Frames -eq 1){$Frames=if($DaphneSeed){2700}else{2160}}
+    # A reload also fights the first patrol, takes the bell and waits for
+    # the following enemies to inflict a real defeat before checking the save.
+    if($Frames -eq 1){
+        $Frames=if(!$DaphneSeed){2160}elseif($Shot -eq 'TestExpeditionLoad'){3600}else{2700}
+    }
     if($Frames -lt 600 -or $Frames -gt 3600){throw 'Use 600 to 3600 frames for an expedition.'}
     if(!$LogicOnly -and !$Samples -and !$PSBoundParameters.ContainsKey('Step')){$Step=30}
 }

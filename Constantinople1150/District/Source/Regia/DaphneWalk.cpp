@@ -3,6 +3,7 @@
 #include "CryptChoice.h"
 #include "CryptStore.h"
 #include "Delve.h"
+#include "DelveGround.h"
 #include "DistrictMode.h"
 #include "PauseMenu.h"
 #include "YardAudio.h"
@@ -192,6 +193,31 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         G->Playback=true;
         auto Frame=Load&&T.Cleared&&S.Phase==EDelvePhase::Fight?FDelveInput{}:D->Pilot(false,Station);
         Frame.Pad=Load;
+        if(Load&&Frame.Pointer)
+        {
+            // Controller input deliberately cancels click-to-move. Walk around
+            // pillars using the same left stick a player would use. A forced
+            // position here would hide an unreachable bell or blocked landing.
+            const auto& Hero=G->Fighters[0];
+            const FVector Goal=Frame.Cursor;
+            Frame.Pointer=false;
+            if(S.Phase==EDelvePhase::Offer)
+            {
+                Frame.Press=NAME_None;
+                if(!Frame.Go)Frame.Move=DelveGround::Steer(S.Centre,Hero.Feet,Goal,FDelve::HeroSize,S.Room.Layout);
+            }
+            else
+            {
+                Frame.Stick=(Goal-Hero.Feet).GetSafeNormal2D();
+                if(Frame.Hold&&!FDelve::Ranged(Hero.Weapon())&&
+                    FVector::Dist2D(Hero.Feet,Goal)>Hero.Stats.Reach+22.)
+                {
+                    Frame.Hold=false;
+                    Frame.Press=NAME_None;
+                    Frame.Move=DelveGround::Steer(S.Centre,Hero.Feet,Goal,FDelve::HeroSize,S.Room.Layout);
+                }
+            }
+        }
         if(S.Phase==EDelvePhase::Offer)
         {
             if(!T.Offer)
@@ -215,10 +241,10 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
                 if(F==T.Offer+35)Check(Run->Away()&&!Run->Secured(),TEXT("retreat confirmation"));
                 return;
             }
-            if(F<T.Offer+36)Frame={};
+            if(F<T.Offer+36){Frame={};Frame.Pad=Load;}
             if(Frame.Go)
             {
-                Check(S.Near==Station,TEXT("reach chosen station"));
+                Check(S.Near==Station&&(!Load||S.Pad),TEXT("reach chosen station"));
                 Log+=FString::Printf(TEXT("crypt choice %d station=%d\n"),F,Station);
                 G->Playback=false;T.Next=F+2;Tap(Go);
                 return;

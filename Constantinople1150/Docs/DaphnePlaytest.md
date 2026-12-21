@@ -55,7 +55,7 @@ For 1150 raise the left and right weights to reach 8. For 1151 raise the middle 
 Use [Yard.ps1](../District/Tools/Yard.ps1) in the District directory. Each group below owns an isolated profile. A reload runs in a different process and copies both reviewed slots. Use a new group name for a repeat. An editor build needs the imported First Hill level. For a package, add **-Windows** with the path to the package’s Windows directory. Remove **-LogicOnly** for rendered evidence.
 
 ~~~powershell
-$walk = @{ FirstHill=$true; LogicOnly=$true; Frames=2700; DaphneSeed=1150 }
+$walk = @{ FirstHill=$true; LogicOnly=$true; DaphneSeed=1150 }
 .\Tools\Yard.ps1 @walk -Group PalaceWest -Shot TestExpedition
 .\Tools\Yard.ps1 @walk -Group PalaceWest -Shot TestExpeditionLoad
 $walk.DaphneSeed = 1151
@@ -66,7 +66,7 @@ $walk.DaphneSeed = 1151
 
 The pilot equips the longsword upstairs and uses the same shortcut, steering targets and input queue as a player. It solves the puzzle from the visible weight values and walks to the chosen landmark. The deposit test takes the first available stairs. The reload test clears one room and takes the bell, then stops defending so the next encounter can kill the resident. The retreat test abandons a full satchel after the first clear. Each test checks the landing, reopens the chest upstairs, tries a locked magic recipe without spending anything, inspects the travel controls and cancels the quit confirmation. It rereads the saved chest before finishing. Use **-ExpeditionAudio** to record the native combat track and cue counts.
 
-The first visit uses keyboard actions. On reload the pilot submits simulated controller buttons for the chest, both shortcuts, winch, route selection, map, pause, combat start, bell and return. Movement between landmarks still uses steering and a held W key. The encounters use the combat pilot. This exercises the input bindings without measuring a physical controller or human timing.
+The first visit uses keyboard actions. On reload the pilot submits simulated controller buttons for the chest, both shortcuts, winch, route selection, map, pause, combat start, bell and return. Movement between landmarks still uses steering and a held W key. The combat pilot aims with the right stick and steers to the bell with the left stick on reload. At 30 frames per second allow 2,700 frames for a visit and 3,600 for a defeat and return. The runner chooses these limits automatically. This exercises the input bindings without measuring a physical controller or human timing.
 
 After all five **packaged** takes, run `python -B -X utf8 Tools/daphne_receipt.py --west PalaceWest --south PalaceSouth --retreat PalaceRetreat --json`. Add **--yard-root** with the same folder as **-YardRoot** if you redirected review output. The checker verifies the executable, both saved slots, selected route, first encounter, protected chest after a defeat and the separate retreat.
 
