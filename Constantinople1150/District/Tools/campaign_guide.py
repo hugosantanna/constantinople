@@ -16,6 +16,7 @@ from campaign_garden import canopy,SPRING
 from basilica_site import STREET
 from grove_houses import HOMES
 import guide
+import east_guide
 from guide import Canvas,GOLD,LIGHT,INK,IVORY,MUTED
 from stonework import ROOT,OUT,writebytes
 
@@ -90,7 +91,9 @@ def survey(world):
         pts=cv2.approxPolyDP(c,.271/u,True)[:,0,:]
         if len(pts)>=3:
             patch.append((hierarchy[0,i,3]<0,pts*u+[dx,dy]))
-    return dict(houses=houses,roads=roads,grove=grove,patch=patch,
+    palace=east_guide.survey(world,OUTDIR/'Scene',read('Campaign/UpperPalace'),
+                             read('Campaign/EastHouseholds'))
+    return dict(palace=palace,houses=houses,roads=roads,grove=grove,patch=patch,
                 land=shoreline().exterior.coords,plots=read('Campaign/Courts')['plots'])
 
 
@@ -128,6 +131,7 @@ def base(world,info,local=False):
         poly(info['grove'][i:i+4],'#ddc393',INK)
     from monastery_plan import above
     above(world['monastery'],poly,line)
+    east_guide.ground(g,info['palace'],at,poly,scale)
     for k,x,y,z,ang,size,*_ in world['actors']:
         if k.startswith(('GroveCypress','GroveOak','DistantTree')) or k.endswith('Bark'):
             g.disk(*at(x,y),max(.89,2.31*scale*size),'#597351','#324c3f',.65)
@@ -146,6 +150,7 @@ def base(world,info,local=False):
     line([(-162.,242.),(-162.,628.)],'#8b7758',2.01)
     for y in (306.,401.,497.,573.):
         g.disk(*at(-186.-.009*(y-266.),y),2.41*scale,'#eadebb')
+    east_guide.routes(info['palace'],line,local)
     for trace,colour in ((read('GroveLoop')['path'],'#84c9d3'),(ward_walk(),'#f6d8a2'),(market_link(),'#e5b16a')):
         pts=[(x,y) for n,x,y,z in trace]
         line(pts,'#273939',3.93 if not local else 2.14)
@@ -165,6 +170,7 @@ def pins(g,pt,resident=False):
     from monastery_site import point
     from monastery_vaults import STEP
     from mangana_home import CENTRE
+    east_guide.labels(g,pt,project,read('Campaign/UpperPalace'))
     marks=[(guide.digit(i),place[-1],PINS[i]) for i,place in enumerate(guide.stops())]
     y=('Y',point(*STEP)[:2],ABBEY) if resident else ('Y',(224.,-124.),GROVE)
     marks.extend([y,('G',(-209.,242.),COURSE),('C',STREET,BASILICA)])
@@ -192,7 +198,6 @@ def pins(g,pt,resident=False):
     callout((224.,-23.),(1511,688),TITLES[CLOSE])
     callout((-190.,654.),(880,923),('Sphendone','Esfêndone'),'rm')
     callout((98.,-204.),(1393,261),('Upper market','Mercado alto'),'rm')
-    callout((70.,201.),(1301,743),('Palace courts','Pátios do palácio'))
     for i,(x,y,w,h) in enumerate(SHORTCUTS):
         g.rect(x,y,w,h,'#14282a',GOLD,1.42,6.)
         g.key(('Y','G','C')[i],x+19,y+51,43)
@@ -211,8 +216,9 @@ def legend(g,pt):
     g.rect(0,0,645,1152,'#122224')
     g.rect(639,0,2,1152,'#745833')
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',67,94,23,GOLD,weight=610,tracking=4.)
-    g.text('Primeira Colina' if pt else 'First Hill',64,161,65,IVORY,'title',610)
-    g.text(f'{AREA / 10_000:g} ha',565,166,31,LIGHT,anchor='rm')
+    g.text('Primeira Colina' if pt else 'First Hill',64,161,54 if pt else 65,IVORY,'title',610)
+    area=f'{AREA / 10_000:g} ha'
+    g.text(area.replace('.',',') if pt else area,565,166,31,LIGHT,anchor='rm')
     g.rule(206,67,503)
     g.text('LUGARES PARA VISITAR' if pt else 'PLACES TO VISIT',68,277,22,MUTED,weight=640,tracking=2.61)
     for i,place in enumerate(guide.stops()):
@@ -222,8 +228,9 @@ def legend(g,pt):
     g.rule(851,67,503)
     for j,(col,en,br) in enumerate([('#84c9d3','Road to the upper market','Caminho do mercado alto'),
                     ('#f6d8a2','Craft streets and burial grove','Oficinas e bosque'),
-                    ('#e5b16a','Market to the Hippodrome','Do mercado ao hipódromo')]):
-        y=883+j*38
+                    ('#e5b16a','Market to the Hippodrome','Do mercado ao hipódromo'),
+                    (east_guide.WALK,'Palace, gardens and harbour','Palácio, jardins e porto')]):
+        y=876+j*30
         g.line([(70,y),(107,y)],col,4.)
         g.text(br if pt else en,126,y,26,MUTED)
     g.key('0 – 9, B',68,1011,29)

@@ -7,6 +7,7 @@ from math import atan2, degrees, hypot
 
 from east_gold import CAMERAS as GOLD
 from east_grove import CAMERAS as GROVE
+from east_enclosure import CAMERAS as WALL
 from marmara_site import world as coast
 import stonework as sw
 
@@ -69,6 +70,7 @@ PALACE=[
     ('MagnauraCourt',(134.12,202.8,-6.54),(175.,202.8,-4.61),69),
     ('MagnauraHall',(176.75,201.873,-6.54),(199.,202.814,-4.296),83),
     ('Reception',(193.88,202.97,-6.54),(201.2,202.637,-5.74),66),
+    *select(WALL,'GuardGate LowerWall GuardRoom FromTheWall DownTheStair GardenPostern'),
     ('NeaAbove',(153.574,548.07,2.),(166.,515.,-8.),73),
     ('Nea',(160.762,518.417,-13.35),(171.,511.37,-11.068),73),
     ('Crossing',(164.331,515.059,-13.1),(166.511,514.056,-3.012),88),
@@ -113,7 +115,7 @@ def write():
     assert len(table)==sum(map(len,groups.values()))
     groups['EastNight']=list(select(table,
         'SouthHill Pool Vines GardenArcade SpringCourt Sigma Spouts LowerGallery Ovens '
-        'Casks FlowerSellers Reception Nea ThroneHall Chapel Arms Silks Reading Stair Harbour Flank Sea'))
+        'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading Stair Harbour Flank Sea'))
     for route,shots in groups.items():
         stops=[]
         for name,(x,y,z),(tx,ty,tz),angle in shots:

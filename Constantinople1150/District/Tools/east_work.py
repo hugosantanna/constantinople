@@ -117,6 +117,17 @@ def programme(post,go):
         go('Western grove',task,rig,east_grove.RESIDENTS[role_name],watch=after,
            lamp=role_name=='gateKeeper')
 
+    ward='Lower gate'
+    from east_enclosure import FIRST, SECOND, RAMPART
+    post(ward,'receive the arriving escort','PalaceGuard',6.373,521.732,FIRST,-71.,watch=True)
+    post(ward,'examine the seal','Clerk',9.799,522.201,FIRST,-133.)
+    post(ward,'keep the stair gate','GardenGuard',91.694,528.411,SECOND,-127.,watch=True)
+    post(ward,'look to the garden','PalaceGuard',7.524,523.948,RAMPART,-77.)
+    go(ward,'patrol above the gate','PalaceGuard',[(12.63,525.38,RAMPART),(26.,525.38,RAMPART),
+       (42.45,525.38,RAMPART),(59.,525.38,RAMPART)],watch=True)
+    go(ward,'take a light across the rampart','Clerk',[(80.,525.38,RAMPART),
+       (90.,525.38,RAMPART),(105.,525.38,RAMPART)],lamp=True)
+
     ward='Shield yard'
     for i,key in enumerate(NAMES):
         post(ward,'practice from the '+('east' if i else 'west'),key,

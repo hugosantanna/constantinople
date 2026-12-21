@@ -30,14 +30,14 @@ def foundation(p,q,x0,x1,y0,y1,z,finish=SAND):
     q.slab(HIT,x,y,z,w,d,z-BOTTOM)
 
 
-def segment(p,q,x0,y0,x1,y1,z,outer=False):
+def segment(p,q,x0,y0,x1,y1,z,outer=False,under=False):
     """Each protected edge has its own solid, scaled gameplay rail."""
     d=hypot(x1-x0,y1-y0)
     ang=degrees(atan2(y1-y0,x1-x0))
     x,y=(x0+x1)/2,(y0+y1)/2
     a=p.sub(x,y,z,ang)
     b=q.sub(x,y,z,ang)
-    handrail(a,b,0,0,.003,d,1.044)
+    if not under:handrail(a,b,0,0,.003,d,1.044)
     if not outer:return
     # Interior is +Y. A line of battered piers and a bonded breastwork meet
     # the retaining masonry below the walking level, all inside the envelope.
@@ -48,6 +48,7 @@ def segment(p,q,x0,y0,x1,y1,z,outer=False):
         t.box(BLOCK,0,0,-9.118,.634,.68,8.916,c=.89)
         t.box(PLINTH,0,-.002,-10.692,.772,.699,3.141,c=.791)
         t.box(VEIN,0,-.006,-.564,.932,.723,.288,.011)
+        if under:continue
         t.box(BOND,0,-.035,.067,.671,.516,1.079)
         t.box(VEIN,0,-.024,1.052,.733,.597,.163,.017)
         if j%2:
@@ -56,18 +57,18 @@ def segment(p,q,x0,y0,x1,y1,z,outer=False):
 
 
 def perimeter(p,q):
-    # Clockwise plan. At the five joins preserve at least 6.0 m clear,
-    # including the end stones. The boundary itself is on the owning slab.
+    # The seaward parapet stays open to the view. Preserve the supports
+    # under the new guarded gates and walls in east_enclosure.
     for x0,x1,z in ((-21.62,4.78,UP),(11.22,36.86,UP),(37.22,52.78,MID),
                     (53.18,86.78,LOW),(93.22,118.62,LOW)):
-        segment(p,q,x0,525.369,x1,525.369,z,True)
+        segment(p,q,x0,525.369,x1,525.369,z,True,under=True)
     for x0,x1,z in ((-21.62,4.78,SOUTH),(11.22,46.82,SOUTH),
                     (50.183,86.78,LOW),(93.22,118.62,LOW)):
         segment(p,q,x1,602.639,x0,602.639,z,True)
     for y0,y1,z in ((525.34,593.882,UP),(594.144,602.66,SOUTH)):
-        segment(p,q,-21.621,y1,-21.621,y0,z,True)
+        segment(p,q,-21.621,y1,-21.621,y0,z,True,under=True)
     for y0,y1 in ((525.34,567.779),(574.221,602.666)):
-        segment(p,q,118.631,y0,118.631,y1,LOW,True)
+        segment(p,q,118.631,y0,118.631,y1,LOW,True,under=True)
     for x0,x1,z in ((-21.713,2.98,UP),(13.021,36.811,UP),(37.14,52.853,MID)):
         segment(p,q,x1,593.76,x0,593.76,z)
     # The middle level is wider on either side of each staircase. The
