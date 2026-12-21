@@ -38,6 +38,7 @@ def architecture(world):
 
 def build(world,sound_folder):
     import palace_finishes, palace_vault_finish, palace_lyre, palace_routes, palace_views
+    import east_paths, east_views
     import marmara_stone, east_tesserae
     surfaces=[f.register(world) for f in
               (palace_finishes,palace_vault_finish,marmara_stone,east_tesserae)]
@@ -47,6 +48,8 @@ def build(world,sound_folder):
     import east_sounds
     report['eastSounds']=east_sounds.generate(sound_folder)
     report['routes']=palace_routes.write()
+    report['eastRoutes']=east_paths.write()
+    report['eastViews']=east_views.write()
     sw.emit(sw.TESTS/'PalaceFlight.json',palace_views.shots())
     sw.emit(sw.OUT/'Campaign'/'UpperPalace.json',report)
     return report['counts']

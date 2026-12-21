@@ -56,14 +56,15 @@ def deck(p,q,x0,x1,y0,y1,z,base=-33.,m='WardEastPaving',*,n=(),s=(),w=(),e=(),
 
 
 def travel(p,q,start,end,width=5.,m='PalatineVein',base=-33.,guards=True):
-    """One protected ramp of treads with intermediate landings, low to high."""
+    """Build physical stairs, or trace their exact centreline for walkers."""
     x0,y0,z0=start
     x1,y1,z1=end
     if z1<z0:return list(reversed(travel(p,q,end,start,width,m,base,guards)))
     length=hypot(x1-x0,y1-y0)
     a=degrees(atan2(x0-x1,y1-y0))
-    t=p.sub(x0,y0,z0,a)
-    b=q.sub(x0,y0,z0,a)
+    if p is not None:
+        t=p.sub(x0,y0,z0,a)
+        b=q.sub(x0,y0,z0,a)
     w=width*.5
     rise=z1-z0
     low=base-z0
@@ -76,11 +77,12 @@ def travel(p,q,start,end,width=5.,m='PalatineVein',base=-33.,guards=True):
 
     def landing(y,d,h):
         if d<.01:return
-        floor(t,b,-w,w,y,y+d,h,m,low)
-        if guards:
-            for s in (-1,1):
-                rail(t,b,s*w,y,s*w,y+d,h,.927)
-        t.slab('Verde',0,y+d*.5,h+.004,width,.13,.021,c=.839)
+        if p is not None:
+            floor(t,b,-w,w,y,y+d,h,m,low)
+            if guards:
+                for s in (-1,1):
+                    rail(t,b,s*w,y,s*w,y+d,h,.927)
+            t.slab('Verde',0,y+d*.5,h+.004,width,.13,.021,c=.839)
         stops.append(path(y+d,h))
     if rise<.001:
         landing(0,length,0.)
@@ -98,7 +100,8 @@ def travel(p,q,start,end,width=5.,m='PalatineVein',base=-33.,guards=True):
         z=rise*first/n
         d=run*(last-first)
         h=rise*(last-first)/n
-        flight(t,b,0,at,z,0,width,d,h,last-first,m,low,rails=guards)
+        if p is not None:
+            flight(t,b,0,at,z,0,width,d,h,last-first,m,low,rails=guards)
         at+=d
         stops.append(path(at,z+h))
         if j+1<count:

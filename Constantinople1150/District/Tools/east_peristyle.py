@@ -164,6 +164,11 @@ def portico(p,q,side):
         # Corner return. Keep the central opening towards the small apse.
         for i,h in enumerate((5.788,3.882,2.295,1.304)):
             u=s*(IX+6.43-i*5.05)
+            if side>0 and s<0 and i==3:
+                # A missing bay keeps the stair on the east side of the
+                # little apse accessible from the main south colonnade.
+                pebbles(t,u+1.63,-9.03,14,.367)
+                continue
             wall_bay(t.sub(0,-9.),b.sub(0,-9.),u,5.011,h,False)
             if i==0:overgrown(t,u,-8.539,h+.098,scale=1.035,variant=(side+s)%3)
 
