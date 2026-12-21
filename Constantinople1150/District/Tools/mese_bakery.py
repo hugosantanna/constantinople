@@ -315,7 +315,8 @@ def oven(a,b):
     p.box('MeseOvenSoot',0,-.422,.073,W-.067,1.047,.718,.019,c=.317)
     for s in [-1,1]:
         p.box('MeseOvenBrick',s*1.208,0,.047,.96,1.91,.766,c=.632)
-        p.box('Limestone',s*1.23,.891,.113,.881,.247,.656,.029,c=.743,chip=1.272)
+        # Package 2a: the base's own stone (was the flecked Limestone).
+        p.box('MeseOvenStone',s*1.23,.891,.113,.881,.247,.656,.029,c=.743,chip=1.272)
     f.spandrel('Rubble',0,-.207,.371,.772,.821,.811,24,.611,rise=.254)
     # Fix: the arch over the log store no longer runs out through the base.
     # Its face sits 6 mm behind the stone jambs, which hide the springers.
@@ -324,7 +325,7 @@ def oven(a,b):
         for k in range(7-j):
             u=(k-(6-j)*.5)*.165
             billet(f,u,-.244+f.rng.uniform(-.087,.091),.176+.111*j,.681,f.rng.uniform(.067,.089),f.rng.uniform(83,96))
-    p.slab('Limestone',0,.109,h-.078,W+.108,2.369,.101,.014,c=(96,86,72))
+    p.slab('MeseOvenStone',0,.109,h-.078,W+.108,2.369,.101,.014,c=(96,86,72))
     sill(f.sub(z=h))
     f.slab('MeseOvenSoot',0,-.921,h-.026,3.267,1.687,.102,.008,c=.3)
     m=f.sub(z=h)

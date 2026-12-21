@@ -13,7 +13,12 @@ from house import wood_window
 from occupied import mark
 
 def bake_shell(a,b):
+    import mese_shell
     W=WIDTH;D=DEPTH;top=3.611;h=7.241
+    # Package 2a: the flags, joists, girders and braces below still run in
+    # place but draw into a sink sharing this piece's random generator, so
+    # every later draw is unchanged; mese_shell.shell rebuilds them.
+    hidden=mese_shell.sink(a)
     a.slab('Ash',0,-.5*D+.042,-.02,W,D+.099,.513,c=.621)
     b.slab('Collision',0,-.5*D+.042,.0,W,D+.169,.38)
     # Individual hearth flags. The collision surface is continuous.
@@ -24,7 +29,7 @@ def bake_shell(a,b):
         for x0,x1 in zip(edges,edges[1:]):
             v=a.rng.uniform(.651,.862)
             m=a.rng.choice(['HearthDark','HearthFlag','HearthFlag','HearthChalk','HearthFlag'])
-            a.slab(m,(x0+x1)/2,-y,a.rng.uniform(-.002,.001),x1-x0-.005,D/14-.006,.126,.009,c=v,offset=True,chip=1.296)
+            hidden.slab(m,(x0+x1)/2,-y,a.rng.uniform(-.002,.001),x1-x0-.005,D/14-.006,.126,.009,c=v,offset=True,chip=1.296)
     for i in range(8):
         x=W*((i+.5)/8-.5)
         a.slab('Bedrock',x,.101,-.007,W/8-.007,.428,.287,.019,c=.746,chip=1.)
@@ -51,7 +56,8 @@ def bake_shell(a,b):
         p.box('Rubble',0,-.218,-.127,w,.536,.529,.017,c=.691,chip=1.061)
         p.box('Limestone',0,-.22,.384,w,.562,.092,.009,c=.787)
         p.box('Reddle',0,-.447,.476,w,.048,.457,c=.77)
-        p.box('Cinnabar',0,-.452,.953,w,.051,.036,c=.722)
+        # Fillet in dark red ochre (was cinnabar, a costly pigment).
+        p.box('Reddle',0,-.452,.953,w,.051,.036,c=.45)
         p.box('Wood',0,-.421,3.176,w,.215,.276,.019,c=.673,grain=1)
     for s in (-1,1):
         e=(W*s*.5,-D*.5,0.,-90*s)
@@ -61,7 +67,7 @@ def bake_shell(a,b):
     points=[-W*.5+.283,-1.409,1.653,W*.5-.283]
     for j,x in enumerate(points):
         edge=j in (0,3)
-        pier(a,b,x,0.,2.286,.578 if edge else .397,8 if edge else 7,edge,'DoorStone')
+        mese_shell.pier(a,b,x,0.,2.286,.578 if edge else .397,8 if edge else 7,edge)
         if not j:continue
         span=x-points[j-1];u=x-.5*span;rad=.5*span-.177
         rise=.661 if j!=2 else .792
@@ -84,10 +90,10 @@ def bake_shell(a,b):
     # Floor joists bear on two transverse girders.
     for j in range(17):
         x=W*((j+.5)/17-.5)
-        a.box('Wood',x,-D*.5,3.339,.162,D-.247,.216,.012,c=.71,grain=2,offset=True)
+        hidden.box('Wood',x,-D*.5,3.339,.162,D-.247,.216,.012,c=.71,grain=2,offset=True)
     for y in (-3.162,-6.032):
-        a.box('Cedar',0,y,3.099,W-.618,.268,.273,.019,c=.624,grain=1)
-        for s in (-1,1):a.beam('Wood',(s*4.992,y,2.495),(s*4.157,y,3.185),.146,.163,.748)
+        hidden.box('Cedar',0,y,3.099,W-.618,.268,.273,.019,c=.624,grain=1)
+        for s in (-1,1):hidden.beam('Wood',(s*4.992,y,2.495),(s*4.157,y,3.185),.146,.163,.748)
     a.box('FloorBoard',0,-D*.5,3.547,W-.052,D-.02,.134,c=.817)
     a.box('ShopPlaster',0,-D*.5,3.646,W,D,h-3.646,c=.845)
     for x,y,angle,w,count in [(0,0,0,W,5),(0,-D,180,W,4),(-W/2,-D*.5,90,D,3)]:
@@ -563,10 +569,14 @@ def bakery():
     clone('WhiteDust','Spatter',[1.99,1.955,1.841],rough=.974)
     finish('CharcoalRed',0x94351b,.87,glow=[.472,.038,.0031])
     mese_bakery.materials()
+    import mese_shell
+    mese_shell.materials()
     provisions()
     p,q=yardframe('Bakehouse')
     a=p.sub(*LOT);b=q.sub(*LOT)
     bake_shell(a,b)
+    # Package 2a: floor, wall finish, ceiling soot and the two fixes.
+    mese_shell.shell(a,b)
     # This bakery's own oven; bread_oven stays as it was for Vines Lane.
     mese_bakery.oven(a,b)
     lighting(a)
@@ -581,6 +591,7 @@ def bakery():
     bread_views()
     walking_bread()
     mese_bakery.views()
+    mese_shell.views()
 
 
 def workday(a,b):
@@ -640,7 +651,9 @@ def workday(a,b):
             if j%2:continue
             w*=.317
             d*=.33
-        mark(a,'SootTrack' if j<11 else 'FallenLime',x,y,.002+.00011*j,w,d,j*14,.669)
+        # The six ink-like SootTrack decals are gone (package 2a: ash and
+        # charcoal are now on the pavers, mese_shell); the draws above stay.
+        if j>=11:mark(a,'FallenLime',x,y,.002+.00011*j,w,d,j*14,.669)
     a.mesh.flush()
 
 
