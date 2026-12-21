@@ -1,7 +1,20 @@
 #include "DistrictMode.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
+
+// Validate the rendered material's alpha channels as well as the light
+// component. A shader wired to RGB alone still passes an orbit-only test.
+static bool MatchesLunarFrame(const FLivingSky& Sky,float FullStrength)
+{
+    const auto& F=Sky.Frame;
+    const auto Light=Sky.Material->K2_GetVectorParameterValue(TEXT("EveningLight"));
+    const auto Turn=Sky.Material->K2_GetVectorParameterValue(TEXT("CelestialTurn"));
+    return FMath::IsNearlyEqual(Light.A,F.MoonDim,1.e-5f)&&FMath::IsNearlyEqual(Turn.A,F.Eclipse,1.e-5f)&&
+        FMath::IsNearlyEqual(Sky.Lunar->Intensity,FullStrength*F.MoonGain*F.MoonDim,1.e-5f);
+}
 
 // Exercise both the continuous orbit and the installed light components.
 // SkyCycle records the sampled values alongside the fixed-camera pictures.
@@ -16,6 +29,12 @@ bool ADistrictMode::CheckSky()
         return OK;
     };
     const int32 Initial=Sky.Week.Day;
+    const int32 InitialMoon=Sky.Week.LunarDay;
+    const auto* MoonTex=Cast<UTexture2D>(Sky.Material->K2_GetTextureParameterValue(TEXT("LunarSurface")));
+    if(!Check(MoonTex&&MoonTex->GetSizeX()==4096&&MoonTex->GetSizeY()==4096&&MoonTex->GetNumMips()==13,
+              TEXT("bound 4096 lunar surface and full mip chain")))return false;
+    UE_LOG(LogTemp,Display,TEXT("REGIA lunar map %d x %d, %d mips, %d allowed"),
+           MoonTex->GetSizeX(),MoonTex->GetSizeY(),MoonTex->GetNumMips(),MoonTex->GetNumMipsAllowed(true));
     const auto Start=RegiaSky::Sample(RegiaSky::Morning);
     if(!Check(FMath::Abs(Start.Sun.Altitude-23.)<.03&&FMath::Abs(Start.Sun.Yaw+25.)<.03,TEXT("morning match")))return false;
     auto LastFrame=RegiaSky::Sample(0.);
@@ -33,6 +52,35 @@ bool ADistrictMode::CheckSky()
             TEXT("orbital continuity")))return false;
         LastFrame=F;
     }
+    // Sample the actual component at matching evening light levels. Restore
+    // the requested lunar date before testing the player's clock controls.
+    const float FullStrength=Study.Read(FLightStudy::Energy,true);
+    auto LunarView=[&](int32 Date,double TimeInDay)
+    {
+        if(!Sky.Week.RestoreMoon(Date))return false;
+        SeekSky(TimeInDay);
+        return MatchesLunarFrame(Sky,FullStrength);
+    };
+    if(!Check(LunarView(61,786.)&&Sky.Frame.PhaseIndex()==4&&Sky.Lunar->Intensity>.98f*FullStrength&&
+              Sky.Lunar->ForwardShadingPriority>Sky.Solar->ForwardShadingPriority,
+              TEXT("full moon over the water")))return false;
+    const float BrightFill=Sky.Fill->Intensity;
+    if(!Check(LunarView(9,1140.)&&Sky.Frame.PhaseIndex()==6&&Sky.Lunar->Intensity>.06f*FullStrength&&
+              Sky.Lunar->Intensity<.19f*FullStrength,TEXT("quarter moon before dawn")))return false;
+    if(!Check(LunarView(17,820.)&&Sky.Frame.PhaseIndex()==0&&Sky.Lunar->Intensity==0.f&&
+              Sky.Fill->Intensity>.81f*BrightFill&&Sky.Fill->Intensity<.83f*BrightFill,
+              TEXT("new moon below the horizon")))return false;
+    if(!Check(LunarView(2,724.)&&Sky.Frame.Eclipse>1.178f&&!Sky.Frame.Totality()&&Sky.Frame.MoonDim>.15f,
+              TEXT("eclipse ingress")))return false;
+    if(!Check(LunarView(2,786.)&&Sky.Frame.Totality()&&FMath::Abs(Sky.Frame.Moon.Altitude-21.888)<.04&&
+              FMath::Abs(Sky.Frame.Moon.Yaw+7.145)<.04&&Sky.Lunar->Intensity<.05f*FullStrength&&
+              Sky.Fill->Intensity>.81f*BrightFill&&Sky.Fill->Intensity<.84f*BrightFill,
+              TEXT("1150 eclipse direction and light")))return false;
+    if(!Check(LunarView(2,852.)&&Sky.Frame.Eclipse<1.822f&&!Sky.Frame.Totality()&&Sky.Frame.MoonDim>.15f,
+              TEXT("eclipse egress")))return false;
+    if(!Check(LunarView(2,990.)&&Sky.Frame.Eclipse==0.f&&Sky.Frame.MoonDim>.98f,
+              TEXT("moonlight restored")))return false;
+    Sky.Week.RestoreMoon(InitialMoon);
     SetStreetHour(false,false);
     ChangeHour(true);
     AdvanceHour(20.f);
@@ -67,7 +115,9 @@ bool ADistrictMode::CheckSky()
     ChangeHour(true);
     ChangeSkySpeed();ChangeSkySpeed();
     AdvanceHour(200.f); // five full days at 30x
-    if(!Check(Sky.Week.Day==Initial&&Sky.Frame.Quiet,TEXT("time lapse week rollover")))return false;
+    if(!Check(Sky.Week.Day==Initial&&Sky.Frame.Quiet&&Sky.Week.LunarDay==(InitialMoon+7)%RegiaSky::LunarDays,
+              TEXT("time lapse week rollover")))return false;
+    Sky.Week.RestoreMoon(InitialMoon);
     ChangeSkySpeed();
     SeekSky(692.);
     Study.bOpen=true;
@@ -77,7 +127,7 @@ bool ADistrictMode::CheckSky()
     SkyDesk();
     if(!Check(Sky.bActive&&Sky.Dome->IsVisible()&&Sky.Frame.Seconds==692.,TEXT("leave desk")))return false;
     HourNotice=0.f;
-    Sky.Log=TEXT("view,seconds,sunAltitude,sunYaw,sunLux,moonAltitude,moonYaw,moonLux,dusk,twilight,stars,night,late\n");
+    Sky.Log=TEXT("view,seconds,sunAltitude,sunYaw,sunLux,moonAltitude,moonYaw,moonLux,dusk,twilight,stars,night,late,lunarDay,illuminated,moonDim,eclipse,moonGain,skyFill\n");
     return true;
 }
 
@@ -107,9 +157,11 @@ bool ADistrictMode::CaptureSky(const FWaypoint& Point)
     if((F.SunGain>0.f&&!Aligned(F.Sun,Sky.Solar.Get()))||(F.MoonGain>0.f&&!Aligned(F.Moon,Sky.Lunar.Get())))return false;
     const auto Flags=Sky.Material->K2_GetVectorParameterValue(TEXT("EveningLight"));
     if(!FMath::IsNearlyEqual(Flags.B,F.Stars)||!FMath::IsNearlyEqual(Flags.G,F.Dusk))return false;
-    Sky.Log+=FString::Printf(TEXT("%s,%.3f,%.5f,%.5f,%.6f,%.5f,%.5f,%.6f,%.6f,%.6f,%.6f,%d,%d\n"),
+    if(!MatchesLunarFrame(Sky,Study.Read(FLightStudy::Energy,true)))return false;
+    Sky.Log+=FString::Printf(TEXT("%s,%.3f,%.5f,%.5f,%.6f,%.5f,%.5f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f\n"),
         *Point.Label,F.Seconds,F.Sun.Altitude,F.Sun.Yaw,Sky.Solar->Intensity,
-        F.Moon.Altitude,F.Moon.Yaw,Sky.Lunar->Intensity,F.Dusk,F.Twilight,F.Stars,int32(bNight),int32(bLateNight));
+        F.Moon.Altitude,F.Moon.Yaw,Sky.Lunar->Intensity,F.Dusk,F.Twilight,F.Stars,int32(bNight),int32(bLateNight),
+        Sky.Week.LunarDay,F.Illuminated,F.MoonDim,F.Eclipse,F.MoonGain,Sky.Fill->Intensity);
     ++Sky.Shots;
     return true;
 }
