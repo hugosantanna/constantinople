@@ -1,0 +1,54 @@
+# Milion at the head of the Mese
+
+**Regia · Architectural interpretation for about 1150 · 21 December 2026**
+
+Approaching from the shops, the four openings frame the way into the Augustaion. Look up past the lamp. Four curved triangular vaults carry a smaller dome lined with blue and gold mosaic. The marble paving leads back out to the side streets. Walk back from the Augustaion to see the imperial pair above the east arch.
+
+The street and First Hill share the same monument. The [district model](../District/Tools/world.py) builds it during the Forecourt stage through [forum.py](../District/Tools/forum.py), [arcades.py](../District/Tools/arcades.py) and [milion_arch.py](../District/Tools/milion_arch.py). The separate city study retains its schematic model.
+
+## What the sources support
+
+| Feature | Confidence for this reconstruction |
+| --- | --- |
+| Junction west of the Augustaion, near Hagia Sophia and the Basilica Cistern | **B.** [The Byzantine Legacy](https://www.thebyzantinelegacy.com/milion) describes the location, road measurements and ceremonial use. [Treccani, section Il Μίλιον e la Basilica](https://www.treccani.it/enciclopedia/costantinopoli_%28Enciclopedia-Costantiniana%29/) discusses the meeting of streets and uncertainties over when the monument was built. |
+| Great arch, vaulting and four fronts | **B for arches, C for the square arrangement.** The [annotated Suda, μ 1065](https://www.cs.uky.edu/~raphael/sol/sol-entries/mu/1065) discusses Niketas Choniates’ references to a large arch and to arches in the plural. Its notes distinguish later twelfth-century evidence from earlier accounts. A four-sided arch is a strong candidate. None of these texts gives a complete elevation. |
+| Marble and gilding | **C.** The scholarly commentary accompanying the Suda entry describes a marble arch and gilded roof. We infer pale revetment over masonry and weathered gilded metal sheets. The surface treatment in 1150 remains uncertain. |
+| Constantine and Helena with a cross | **A for the literary association, E for survival and exact arrangement in 1150.** The Suda associates both figures, a cross and a Tyche with the Milion. Its editor notes the ambiguity of their positions. [Natalia Teteriatnikov, 1995](https://doi.org/10.12681/dchae.1153), pp. 169–188, discusses the later iconography of the pair flanking the cross. The two bronze figures, their gestures, dress and position above the Augustaion approach are an original interpretation. |
+| Vault decoration | **B for earlier changes, D for the visible design.** Accounts of church councils and their replacement with Hippodrome scenes belong to earlier periods. We have no secure record of which scenes survived in 1150. The radial mosaic, coffers, leaf sprays, coloured stone, pavement rosette and lamp are design choices. |
+| Paired columns, dimensions and cap | **D/E.** The paired orders and ribbed cap respond to the modern [reconstruction by Greek Strategos](https://commons.wikimedia.org/wiki/File:Milion_of_Constantinople_reconstruction.pdf) shown on the [Milion page](https://en.wikipedia.org/wiki/Milion). Its approximate 14.6 m width serves as a scale comparison. Here the outer cornice spans 14.6 m. The arch span, structure and decorative programme are independently drawn. |
+
+Reports collect statues from different dates. Their combined lists cannot establish which pieces still stood together in Manuel I’s reign. This pass leaves the Tyche, chariots, nearby equestrian monuments and later imperial family groups unresolved. The level pavement keeps the crossing open. Its central inlay evokes the start of the routes without inventing a surviving inscription, a list of distances or a freestanding block on the traffic line.
+
+## Position and alignment
+
+The [city study](../City/Source/geography.py) uses an azimuthal equidistant projection centred on 28.98° E, 41.008333° N. Rotate district XY by +33.5° to get metres east and south. The game’s floor centre **(−128, 116, −0.381)** becomes **(−170.762, 26.083)**, 0.252 m from the rounded study anchor **(−171, 26)**. The corresponding modern position is approximately 41.008098° N, 28.977970° E. This numerical precision lets us compare the software models. Archaeological uncertainty is much greater.
+
+| Reference | Relation to the game centre |
+| --- | --- |
+| [Modern mapped marker](https://mapcarta.com/N1908677124), OpenStreetMap contributors, node 1908677124 | About 5.23 m away at the published rounded coordinates. It falls inside the platform and under the cornice. |
+| [Milion article coordinates](https://en.wikipedia.org/wiki/Milion) | About 5.90 m away, also within the platform. |
+| [Wikidata Q1187329](https://www.wikidata.org/wiki/Q1187329), local CC0 survey snapshot | About 10.12 m away. The snapshot and the mapped marker differ by several metres. |
+| [Basilica Cistern centre](../District/Tools/basilica_site.py) | 34.2 m away, about 4.1 m west and 34.0 m north. The playable service door is an invented access. |
+| [Augustaion centre](../District/Tools/forum.py) | 88.36 m away, about 77.8 m east and 41.9 m south. |
+
+The excavation near the Ottoman waterworks identified masonry generally associated with the Milion. One major alternative matters for placing it. [Luke Lavan, *Public Space in the Late Antique City*, 2021](https://doi.org/10.1163/9789004423824), vol. II, discussion of the lower Mese and the Milion sondage, reinterprets the excavated pier and parallel foundations as part of a street portico. The stone on display cannot establish the exact centre, orientation or span of the tetrapylon. We retained the centre already shared by the two project surveys.
+
+The [Mese](../District/Tools/street.py) approaches on a heading of −16.15° in district axes. The line to the [gate](../District/Tools/precinct.py) at (−98.089, 115.125) heads −1.676°. The intervening arch runs at −6°. At the columns 6.635 m from the centre the incoming line crosses 1.188 m from the western opening’s centre and the outgoing line crosses 0.502 m from the eastern opening’s centre. Both fit within the 3.329 m clear half-width. The axis change is visible in the sightline down the street.
+
+## Repeatable checks
+
+Use `python -B -X utf8 Tools/milion_check.py --prepared .` from a baked District folder with the Forecourt stage and review routes. Without `--prepared` the check works from source and omits the material register and generated route comparisons. It constructs geometry in memory and leaves the scene files untouched.
+
+The source check measured 130,036 art triangles and 2,980 proxy triangles before the district joins. Both meshes passed the winding and finite-value checks. All 18 art materials were already registered at Forecourt. Upward probes saw an underside at all 969 art and 4,173 collision samples. The central platform remains 16.2 m square at collision grade. The crown reaches 16.017 m above the project datum, compared with 17.853 m before.
+
+| Walk | Previous nearest collision | Revised nearest collision |
+| --- | ---: | ---: |
+| Headway, Mese to Augustaion | 1.668 m | 1.949 m |
+| BasilicaApproach, diagonal towards the cistern | 0.699 m | 1.101 m |
+| Zeuxippos, south towards the well | 2.759 m | 3.205 m |
+
+The table measures horizontal distance from the scripted centreline to this monument’s proxy through 2.6 m above its pavement. It excludes moving people and other buildings. Run the same paths in the packaged city. Check rider and third-person camera clearance, the four crown seams against daylight and the hanging light after dusk.
+
+For visual review use the Mese at (−154.7, 123.7, −0.45) with pitch 11°, yaw −16.1° and horizontal field 61°. Look up from (−130.5, 115.98, −0.38) at 69°, 6°, 91°. View the group from (−107.2, 126.7, 3.9) at 20.2°, −153.5°, 51°. Widen to 88° and lower the pitch to 3.6° for the full profile.
+
+All geometry is original, built parametrically from the project’s existing material library. Linked texts and diagrams are references. No third-party drawings, meshes or textures were imported for this revision.
