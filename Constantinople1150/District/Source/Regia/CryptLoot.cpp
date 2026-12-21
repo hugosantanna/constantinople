@@ -231,11 +231,12 @@ bool Improve(FCryptProfile& Home,int32 Index)
     return true;
 }
 
-// Keep upgrade steps in whole percentage points until the last operation.
-// In single precision 1 - .01 * 10 * 3 can round one ULP above .70.
-float Power(const FCryptProfile& Home){return (100+DamageStep*Steps(Home))/100.f;}
-float GuardCost(const FCryptProfile& Home){return Home.Equipped==Sword?(100-FittingStep*Steps(Home))/100.f:1.f;}
-float Recovery(const FCryptProfile& Home){return Home.Equipped==Longsword?(100-FittingStep*Steps(Home))/100.f:1.f;}
+// Keep whole percentage points and round to float once. Under /fp:fast,
+// 108 / 100.f can become 108 * .01f, one float below the advertised 1.08f.
+static float Scale(int32 Percent){return static_cast<float>(Percent/100.0);}
+float Power(const FCryptProfile& Home){return Scale(100+DamageStep*Steps(Home));}
+float GuardCost(const FCryptProfile& Home){return Home.Equipped==Sword?Scale(100-FittingStep*Steps(Home)):1.f;}
+float Recovery(const FCryptProfile& Home){return Home.Equipped==Longsword?Scale(100-FittingStep*Steps(Home)):1.f;}
 
 FString Label(int32 Index,bool PT)
 {
@@ -455,6 +456,11 @@ bool Verify(FString& Report)
                 Kit.Ranks[I]==Rank+1&&Kit.Chest==FCryptLoot{Before.Iron-Price.Iron,
                     Before.Silver-Price.Silver,Before.Amber-Price.Amber,Before.Trophies}&&
                 Kit.Receipt==Home.Receipt&&Valid(Kit);
+            constexpr float Damage[]={1.f,1.08f,1.16f,1.24f};
+            constexpr float Fitting[]={1.f,.9f,.8f,.7f};
+            static_assert(UE_ARRAY_COUNT(Damage)==FCryptProfile::MaxRank&&UE_ARRAY_COUNT(Fitting)==FCryptProfile::MaxRank);
+            Good&=Equip(Kit,I)&&Power(Kit)==Damage[Rank]&&GuardCost(Kit)==(I==Sword?Fitting[Rank]:1.f)&&
+                Recovery(Kit)==(I==Longsword?Fitting[Rank]:1.f);
         }
         Good&=Equip(Kit,I)&&Cost(Kit,I).Empty()&&!CanImprove(Kit,I)&&FMath::IsNearlyEqual(Power(Kit),1.24f)&&
             FMath::IsNearlyEqual(GuardCost(Kit),I==Sword?.7f:1.f)&&FMath::IsNearlyEqual(Recovery(Kit),I==Longsword?.7f:1.f);

@@ -22,7 +22,32 @@ The first Windows expedition package at `eb3a21aaafda882736c8f3ec633f8060d3a6b13
 
 The first rendered pass at 1600 × 900 and 1152 × 864 exposed a conflict between the new weapon row and the centre banner, most visible in Portuguese. The corrected pass at 1152 × 864 in Portuguese has a separate fourth row for carried weapons. It passed 244 expedition checks, including both forecasts and a retry at the stairs after a failed save. The exit cards, map and actual room now use the same destination and reward rules. Inspect each door before recording new interface frames.
 
-## Difficulty sample
+### Door forecasts and a second launch
+
+The Windows package at `f5ef91207fb1b9956cb6b6f139ebf50871ead5d5` was built against `06be803` on main. The shipping executable’s SHA-256 was `723e89a24f7488780bea594c5b4559bde97c6ab5c7e8bb01a6c847371afa09f7`. Both configurations passed the object layout and compiler input checks.
+
+Six pairs of offscreen playthroughs exercised the three interface variants in English and Brazilian Portuguese. Each pilot equipped the longsword in the loft, took the south wing shortcut, cleared the first room, accepted the coffer fight, defeated the Bell Keeper and rang the bell to reach floor two. All six banked the ash staff, four iron, nine silver, two amber and a trophy. Forging the longsword to rank two cost one iron. The new process lost the next satchel. Reading both save slots confirmed the remaining three iron, nine silver, two amber, trophy, staff and equipped rank-two longsword. The successful descent had three find cues and one each for the coffer, bell and deposit. No death generated a deposit cue.
+
+The guided review matched 138 captures to those runs and that binary. After a filter correction in `b92ddda`, the offline viewer passed all seven viewport checks. Its evidence covers search, comparing captures, marking a region for review and exporting notes. Gamepad inputs were simulated.
+
+A separate 3,600-frame run walked 277 metres to St George without using the shortcut. It reached the landing at frame 2,313, deposited at 3,002, returned to the loft at 3,055 and forged the longsword at 3,105. HomeWalk, GeorgeWalk and CheckDoors also passed in the packaged district.
+
+The full packaged Yard check found one failure in that build. With MSVC /fp:fast a division by 100.f produced a rank-two multiplier of 1.0799999237. The editor and the 1.08f constant gave 1.0800000429. Both debited exactly one iron and saved rank two. Dividing whole points in double precision before converting to float matched both builds in a standalone MSVC check of the loot source. The rack checks now require the exact damage and fitting multipliers at each upgrade. Run the full packaged check as well as the commandlet whenever the upgrade math changes.
+
+### Ten floors
+
+The `VaultDoorFinal0` and `VaultDoorFinal8` editor runs used the same revision, three departures, eleven weapons and the two end ranks. The pilot continued to the tenth guardian before banking. Each strategy has 66 starts per delay.
+
+| Input delay at 30 Hz | Route | Rank 1 banked | Rank 4 banked | Rooms reached | Deaths |
+|---|---|---:|---:|---:|---:|
+| None | Bell | 33/33 | 33/33 | 1,606 | 0 |
+| None | Coffer | 19/33 | 21/33 | 1,444 | 26 |
+| 8 frames | Bell | 9/33 | 11/33 | 1,293 | 46 |
+| 8 frames | Coffer | 5/33 | 8/33 | 892 | 53 |
+
+Of 5,235 rooms reached, 5,110 were cleared. Every trial ended in a deposit or defeat. No exit or fight stalled. Ranged weapons made up 31 of the 33 deposits at eight frames of delay. The pilot uses precise distances and knows the attack warnings. In human tests, compare mistakes while aiming with mistakes in melee and note how often a player chooses to extract early. The five-floor measurements below use an earlier revision and a different stopping rule.
+
+## Five-floor difficulty sample
 
 The **ManganaBalanceC** and **ManganaCounterC** reports use departures 1 through 3, all 11 weapons at ranks 1 and 4, and the same two route strategies. They exercise the gameplay sources published in `eb3a21a`. The walker takes the stairs only at the end of floor five. Each death stops its trial. A shorter trial has fewer opportunities to take damage.
 
