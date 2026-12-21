@@ -12,6 +12,7 @@ from palace_mason import floor, flight, shaft, rail, garden, lantern, frame
 from palatine_dress import dress, frieze
 from house import hipped_roof, drape
 from marmara_site import GALLERY, TERRACE, QUAY, station
+from east_westwood_crowns import crowns
 
 
 def marble_grille(p,x,y,z,w,h,colour='Verde'):
@@ -324,6 +325,7 @@ def range_wall(p,q,side):
     t.box('PalatineBond',9.928*side,0,3.11,.51,6.736,7.748,c=.791)
 
 
+@crowns()
 def terrace(p,q,side):
     from first_hill_garden import pot, vine
     for j,x in enumerate((17.,29.,41.,53.,65.,77.,89.,114.,124.)):

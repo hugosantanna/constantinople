@@ -35,6 +35,7 @@ EXTERIORS = frozenset("""
     WesternSlope WestGardenArcade WesternSpring WesternVines WesternFigSteps
     SlopeSteps SlopeLanes SlopeMarket SlopeOrchards SlopePergola SlopeGrafts
     SlopeService SlopeMats SlopeMargins EastWalks EastCourtStudio EastCourtPortico
+    WestHillTerraces WestHillWays WestHillUpper WestHillMiddle WestHillLower
     EastCourtNursery EastCourtWater EastCourtDrying
     GoldCurtainTerraces GoldCypress PharosCourt Chrysotriklinos ChrysotriklinosCrown
     Tripeton PharosChapel PharosCrown SeaLoggias WindRose SeaReading

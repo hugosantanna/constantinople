@@ -11,6 +11,7 @@ from random import Random
 import marmara_site as sea
 from east_fabric import deck, travel, bed, exedra, cornice, coping, keep
 from east_orchards import stripes
+from east_westwood_crowns import crowns
 from first_hill_garden import pot, vine, overgrown
 from palace_mason import shaft, pair, rail, floor, lantern, garden
 from palatine_dress import frieze, dress
@@ -133,13 +134,16 @@ def gallery(p,q):
             wing(t,b,x,7,6.17,'Verde')
         for s in (-1,1):
             u=x+13.796*s
-            bed(t,b,u,606.319,.0,2.565,17.13,88+int(x)+s,'olive',90.,True)
+            # Aim the swept crowns out from the columns of the west wing.
+            seed=(65 if s<0 else 114) if x==8. else 88+int(x)+s
+            bed(t,b,u,606.319,.0,2.565,17.13,seed,'olive',90.,True)
             bed(t,b,u,625.814,.0,2.516,16.448,75+int(x)+s,'low',90.,True)
             for j in (-1,1):
                 pot(t,u+j*8.984,625.763,.0,'herbs',34.*j+s,1.419)
         stripes(t,x,606.618,6.936)
         stripes(t,x,625.13,7.013)
-    for x,z,i in ((41.711,HIGH,12),(56.203,LOW,14),(63.38,LOW,17),(114.508,LOW,29)):
+    # A narrow cypress fits the small east recess beside its last column.
+    for x,z,i in ((41.711,HIGH,12),(56.203,LOW,14),(63.38,LOW,17),(114.508,LOW,30)):
         for j in (-1,1):
             bed(p,q,x,615.58+j*8.146,z,4.671,6.476,i+j,'high',front=True)
     # The west and east projections form a deliberate break in the skyline.
@@ -261,8 +265,10 @@ def island(t,b,x,y,r,index,king='Fig'):
         k=rng.uniform(.934,1.237)
         key=king if i==0 else ('GroveCypressLean','Fig','GroveCypressFork')[i-1]
         names=(key+'Bark',key+'Leaves') if key in ('Fig','Shade') else (key,)
+        # Give the main fig space to lean away from the companion trunks.
+        turn=95. if not i and r>=5. and key=='Fig' else a+index*37.
         for name in names:
-            p.instance(name,u,v,.496,a+index*37.,k=k,limit=243.)
+            p.instance(name,u,v,.496,turn,k=k,limit=243.)
         q.drum('Collision',u,v,.406,.271*k,3.736,10)
     for j in range(round(r*r*1.89)):
         a=rng.uniform(0.,tau)
@@ -379,6 +385,7 @@ def behind(p,q):
         overgrown(p,16.44+16.289*i,629.221,-13.843,scale=1.434,variant=i%3)
 
 
+@crowns()
 def build(world):
     with pair('SeaLoggias') as (p,q):gallery(p,q)
     with pair('WindRose') as (p,q):rose=approach(p,q)

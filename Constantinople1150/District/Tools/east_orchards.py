@@ -10,6 +10,7 @@ from palace_mason import pair, shaft, lantern, floor, rail
 from first_hill_garden import pot, vine, overgrown
 from east_fabric import deck, travel, exedra, cornice, coping, bed
 from east_garden_plants import orchard, reflecting_pool, herb_beds
+from east_westwood_crowns import crowns
 
 Z=-13.60
 HIGH=-9.32
@@ -165,9 +166,11 @@ def south(p,q):
         pot(t,208.612,451.71+s*2.713,.0,'iris',s*87.,1.31)
     exedra(t,b,212.91,437.,0.,5.295,90.,2.205,3.13)
     exedra(t,b,135.131,405.,0.,5.11,90.,2.214,3.233)
+    # Keep a slender cypress group west of the low pergola. Broader
+    # shade branches here would emerge through the gallery roof.
     for x,y,d,n in ((134.301,415.01,8.,9),(134.301,429.677,8.,10),
                     (134.301,446.753,17.94,8),(161.171,400.34,3.,4),
-                    (162.06,422.533,24.,12),(161.837,448.491,17.15,11),
+                    (162.06,422.533,24.,12),(161.837,448.491,17.15,56),
                     (213.52,409.864,15.441,3),(213.52,425.799,7.812,4)):
         bed(t,b,x,y,.0,1.886,d,95+n,'olive' if n%2 else 'high')
     for i in range(4):
@@ -177,6 +180,7 @@ def south(p,q):
         bed(t,b,141.894+i*8.109,400.078,.0,6.534,2.174,22+i,'low',front=True)
 
 
+@crowns()
 def build(world):
     with pair('Bower') as (p,q):high_walk(p,q)
     with pair('WaterGarden') as (p,q):north(p,q)

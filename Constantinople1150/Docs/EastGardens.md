@@ -43,6 +43,8 @@ The quiet places matter. Give a court enough time to fall silent before the watc
 
 From the [Porphyra](EastPorphyra.md), use the sea windows to pick out the harbour. Continue to the [lion and bull](EastLion.md) and find the sail makers beside the [curtain wall](EastShore.md). Follow the strip of pale paving past the timber and rigging. It ends at the stair back to the battlements.
 
+Turn west to find the [workshops on the slope](EastWestHill.md). The wheelwright, weavers and sail makers occupy three rows between the Hippodrome and the palace. Follow a gardener past the sorting bench into the [west vineyard](EastWestWood.md). These workshops and planting beds fill the gap between two existing streets. They are a suggestion for the life of the district.
+
 ## How to build a district
 
 1. Fix landmarks, archaeological reservations, useful views, entry points and the footprint of existing streets first. Keep the full study and the campaign in their common metre grid. Take a before view of each change.
