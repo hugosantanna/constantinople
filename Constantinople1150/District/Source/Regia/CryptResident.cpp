@@ -203,7 +203,7 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     const FString Use=ByChest?TEXT("E / A"):Home?T(TEXT("I / D-pad up"),TEXT("I / Direcional cima")):
         Ready?TEXT("E / A"):FString::Printf(TEXT("%d m"),Metres);
     if(Run)P.End(Use,X+583,Y+27,22,Gold,198);
-    FString Hint=Home?T(TEXT("Walk to the crypt   ·   Y   Shortcut"),TEXT("Vá à cripta   ·   Y   Atalho")):
+    FString Hint=Home?T(TEXT("Crypt   ·   Key Y   /   View then RB"),TEXT("Cripta   ·   Tecla Y   /   View e RB")):
         Ready?T(TEXT("Descend with your equipped weapon"),TEXT("Descer com a arma equipada")):Step.Hint;
     if(Home&&Run)
     {

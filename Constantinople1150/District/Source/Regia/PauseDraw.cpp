@@ -356,6 +356,9 @@ struct FMenu final : FPaint
             (View.Banked?PAUSE_TX("Your loot is safe in the home chest.","Seu saque está guardado no baú de casa."):
             PAUSE_TX("You will lose everything in your satchel. Your home chest and weapons are safe.",
                      "Você perderá todo o saque da bolsa. Seu baú e suas armas estão a salvo.")):
+            View.HasChest?
+            PAUSE_TX("Your home chest, equipped weapon and upgrades are saved.",
+                     "Seu baú, sua arma equipada e as melhorias ficam salvos."):
             View.Chapter?
             PAUSE_TX("Completed objectives carry over. Any unfinished fight starts again when you return.",
                      "Os objetivos concluídos ficam registrados. Ao voltar, a luta em andamento recomeça."):
@@ -484,7 +487,7 @@ struct FMenu final : FPaint
                 Entry(PAUSE_TX("Equip","Equipar"),TEXT("Enter"),TEXT("A"));
                 Entry(PAUSE_TX("Forge / improve","Forjar / melhorar"),TEXT("F"),TEXT("Y"));
                 Entry(PAUSE_TX("Close chest","Fechar baú"),TEXT("Esc"),TEXT("B"));
-                Entry(PAUSE_TX("Map · south wing","Mapa · ala sul"),TEXT("Y"),TEXT("RB"));
+                Entry(PAUSE_TX("Bell Vault shortcut","Atalho à cripta"),TEXT("Y"),PAUSE_TX("View then RB","View e RB"));
                 Entry(PAUSE_TX("Enter the crypt","Entrar na cripta"),TEXT("E"),TEXT("A"));
                 Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
             }
