@@ -973,9 +973,12 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||
         (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk")||
                      Test==TEXT("CivicFaces")||IsGroveReview())));
+    // Show the same action strip beside the keeper as in a normal visit.
+    // Preserve unlabelled architecture plates when PreviewUI is absent.
+    const bool CheckSluice=bPreviewUI&&Test==TEXT("SluiceWalk");
     const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
         Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
-        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles);
+        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles&&!CheckSluice);
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
