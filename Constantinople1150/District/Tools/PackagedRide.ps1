@@ -60,3 +60,6 @@ if($Photos){
     if($text -notmatch '(?m)^shots=(\d+)\r?$' -or $photosWritten.Count -lt 1 -or
         $photosWritten.Count -ne [int]$Matches[1]){throw "Check the captures in $target"}
 }
+. "$PSScriptRoot/CookReceipt.ps1"
+try {Complete-RegiaCook -Windows $root -Route $Route -Started $start -Result $record.FullName -ExitCode $p.ExitCode}
+catch {Write-Warning "Check the private cook and its receipt. $_"}
