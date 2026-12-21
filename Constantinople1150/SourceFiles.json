@@ -185,6 +185,71 @@
   "sha256": "60492e1a299b228d2b4d393c5927895ffc6dadc1970bb7ead932253899e32722"
  },
  {
+  "file": "District/Art/Original/Studies/Stables/01-PoloCourt-Concept.png",
+  "size": 3327493,
+  "sha256": "a4856c75463508a19cce3308693e41a675dfd36e3e5fe204bba975607bcd0c0a"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/02-Imperial-Horses.png",
+  "size": 2441398,
+  "sha256": "03866eed413a562b2f93fbea330591f68cc7cb062f0d63dd244a29240b25d948"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/03-PoloCourt-Drawing.png",
+  "size": 517636,
+  "sha256": "a7dbe1db345bbbe0c89544afa942ce8258cad5eeb225d5bb34d73c2edbfe50af"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/03-PoloCourt-Drawing.svg",
+  "size": 122490,
+  "sha256": "37c59e7d4412af462cbe7958619203e75813e48d3e8fd0b339247affd5ab9f3d"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/04-Mangana-Landing.png",
+  "size": 2996709,
+  "sha256": "f262f85a38f94b993d437454c186e78c2f2f05a46f91c975ca642e7856a68ebf"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/05-Mangana-Drawing.png",
+  "size": 548044,
+  "sha256": "79711a37c9324d116fc0ce127373fb61aa17ecf0185f1da4e6966d19be364c38"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/05-Mangana-Drawing.svg",
+  "size": 75054,
+  "sha256": "e039da4e72aafd6b54e4b463f2a2b158a330c9031095f0c17015f3439e3d2c4c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06-BreadDonkey-Board.png",
+  "size": 124629,
+  "sha256": "ec666922fa08d0ee010ec292e6db054ebda69e11a5dc780548dc8881b19be2fc"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06-BreadDonkey-Board.svg",
+  "size": 17513,
+  "sha256": "59af2628b2500bb663dc0b25c95a333e7df2b6f27adc814b89a4434fb41f0538"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06b-BreadDonkey-Paint.png",
+  "size": 133346,
+  "sha256": "7173619b1f1570493abe004c9c49434ecd4388cdfaa20220bde812f29f12583b"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06b-BreadDonkey-Paint.svg",
+  "size": 16237,
+  "sha256": "551f343546e12c8585d6ad97e0d580d27e94de418db7c9def2edf21adb2dee35"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/07-HalteredDonkey-Wall.png",
+  "size": 124269,
+  "sha256": "220fd693fe0c73b3290d7d66adca82ee4c04025d925fe26bab412d1e024fcf03"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/07-HalteredDonkey-Wall.svg",
+  "size": 2424,
+  "sha256": "4fb33d4cc3fdebc2ee5a558cd3100d0d7d36bab86ee1056861ae31a7ef10e224"
+ },
+ {
   "file": "District/Art/Original/Studies/Tally/Tally.png",
   "size": 2631700,
   "sha256": "663dba09fade5f22f061fd14c4c4b42fba5021647ea403460716bdbae1716c1b"
