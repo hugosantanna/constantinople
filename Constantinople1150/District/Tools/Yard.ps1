@@ -556,7 +556,7 @@ if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
     $failure='ordered_evidence'
-    & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group
+    & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group -YardRoot $YardRoot
 }
 $failure=$null
 }finally{

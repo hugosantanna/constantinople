@@ -79,7 +79,8 @@ function Start-Process {
 function Invoke-YardFixture([string]$Name,[hashtable]$Options,[string]$Fault=''){
     $script:cases++
     $id="R$cases"
-    $profile=Join-Path $district "Checks/Yard/$id/$Name"
+    $reviews=if($Options.YardRoot){$Options.YardRoot}else{Join-Path $district 'Checks/Yard'}
+    $profile=Join-Path $reviews "$id/$Name"
     $fixture=@{profile=$profile;path="$profile/run.json";pending=$null;group=$id;shot=$Name;fault=$Fault;editor=$Options.ContainsKey('Engine')}
     if(!$fixture.editor){$Options.Windows=$package}
     $caught=$null
@@ -89,7 +90,7 @@ function Invoke-YardFixture([string]$Name,[hashtable]$Options,[string]$Fault='')
     elseif($caught){throw $caught}
     else{Assert-YardRun ($output[-1] -like 'Verified *') 'Changed caller output.'}
     if($Fault -eq 'launch'){Assert-YardRun ($caught.Exception.Message -like '*DO_NOT_COPY*') 'Original exception was lost.'}
-    if($Fault -eq 'ordered_evidence'){Assert-YardRun ($caught.Exception.Message -like 'Check evidence mismatch*') 'Missing ordered audit.'}
+    if($Fault -eq 'ordered_evidence'){Assert-YardRun ($caught.Exception.Message -like 'Check evidence mismatch*') "Missing ordered audit. Observed $($caught.Exception.Message)"}
     if($Fault -ne 'missing_executable'){
         Assert-YardRun ($fixture.pending.status -eq 'pending' -and $null -eq $fixture.pending.exit_code) 'No pending receipt before launch.'
     }
@@ -197,6 +198,13 @@ try{
     $check=Invoke-YardFixture Check @{} 'evaluation'
     Assert-YardRun ($check.renderer -eq 'nullrhi' -and !$check.request.logic_only -and $check.evidence.checks -eq 293) 'Check counters.'
     [void](Invoke-YardFixture Check @{} 'ordered_evidence')
+    # Still reject a truncated report in a custom root, for the right reason.
+    $reviews=Join-Path $scratch 'Separate captures'
+    [void](Invoke-YardFixture Check @{YardRoot=$reviews} 'ordered_evidence')
+    $outside=Invoke-YardFixture Check @{YardRoot=$reviews;Engine=$scratch} 'ordered_evidence'
+    Assert-YardRun ($outside.evidence.result.StartsWith('Saved/')) 'Redirected editor receipt needs a local report.'
+    $outside=Invoke-YardFixture Arm @{YardRoot=$reviews;Engine=$scratch}
+    Assert-YardRun ($outside.evidence.result.StartsWith('Saved/')) 'Redirected successful editor receipt.'
     [void](Invoke-YardFixture Arm @{Engine="$scratch/Absent"} 'missing_executable')
     Write-Output "PASS $cases offline Yard run receipt tests"
 }finally{

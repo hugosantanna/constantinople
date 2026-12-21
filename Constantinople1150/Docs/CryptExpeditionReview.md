@@ -34,6 +34,16 @@ A separate 3,600-frame run walked 277 metres to St George without using the shor
 
 The full packaged Yard check found one failure in that build. With MSVC /fp:fast a division by 100.f produced a rank-two multiplier of 1.0799999237. The editor and the 1.08f constant gave 1.0800000429. Both debited exactly one iron and saved rank two. Dividing whole points in double precision before converting to float matched both builds in a standalone MSVC check of the loot source. The rack checks now require the exact damage and fitting multipliers at each upgrade. Run the full packaged check as well as the commandlet whenever the upgrade math changes.
 
+### Windows retest of the forge and travel controls
+
+The corrected Windows development build used `26a70ab94c81a6f0767c84ead0201bca40eeefe7` on top of main `06be803`. The shipping executable’s SHA-256 was `c6b72676e50246f6bd1977db237cbce09f888dfbb239508e10c82ddda0b90071`. Both Unreal targets passed layout and compiler input checks. The packaged Check run passed all 62 loot checks and 1,431 vault checks, including 33 live fights. TestVault and the separate practice door passed.
+
+Both English and Brazilian Portuguese at 1600 × 900 reached floor two, stored the ash staff, forged the longsword and reloaded into a defeat. A 1152 × 864 Brazilian Portuguese walk used the entire street route and surveyed stairs instead of the shortcut. All 27 requested frames were present, including the two door forecasts, the reward, the homecoming and the forge. HomeWalk passed 87 stops and GeorgeWalk passed 26. CheckDoors covered 25 entrances and 27 leaves.
+
+A separate compatibility rehearsal used a disposable resident from `f5ef912`. Slot revision 4 already held the rank-two longsword. The new binary loaded it, left through the crypt and lost a satchel. Revision 5 and the spare slot retained the staff, the equipped longsword, three iron, nine silver, two amber and a trophy. The tests used simulated inputs. Physical gamepad comfort and the speed of human decisions still need player feedback.
+
+One successful native evaluation initially failed its evidence audit because the review directory was redirected. The audit looked for arguments in the default folder. The scripts now follow **-YardRoot** for arguments and test results while reading the source catalogue from the checkout. Both the original report and a new redirected run passed the full audit, including 108 duels and 144 hunts. The default and redirected editor paths have separate offline fixtures.
+
 ### Ten floors
 
 The `VaultDoorFinal0` and `VaultDoorFinal8` editor runs used the same revision, three departures, eleven weapons and the two end ranks. The pilot continued to the tenth guardian before banking. Each strategy has 66 starts per delay.
