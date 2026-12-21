@@ -4,6 +4,8 @@ An original fictional weapon study for Regia. The five views were generated on 2
 
 ## Reading the views
 
+Open [Review.html](Review.html) alongside the five PNGs. Select an image to enlarge it or choose a detail below the photographs. Click or tap to zoom, then drag to pan. The arrow keys change views, plus and minus change magnification, 0 fits the image and Escape returns to the group. The four detail buttons magnify the existing photographs.
+
 | View | Pixels | Reference images | What to examine |
 | --- | --- | --- | --- |
 | [Full length](Front.png) | 793 × 1983 | Text only | Blade taper, guard span, grip length and silhouette |
