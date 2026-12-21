@@ -95,6 +95,25 @@ try {
         $one.UserDir -cne $resident.UserDir -and $one.Arguments.StartsWith('-ManganaHome -Expedition -NoYardSave -DistrictWalk -EN ') -and
         $two.Arguments.Contains('-DistrictWalk -PT') -and !$two.Arguments.Contains('-VaultWeapon')) 'stable resident profile'
     Assert-VaultFixture (!$one.Arguments.Contains('DaphneSeed') -and !$two.Arguments.Contains('DaphneSeed')) 'unspecified seed stays unset'
+    # Keep the old marker and game together. An explicit -Windows selects
+    # the target's capabilities even when this launcher supports Daphne.
+    $older=Join-Path $root 'Older'
+    New-Item -ItemType Directory -Path $older | Out-Null
+    Copy-Item -LiteralPath $mark -Destination $older
+    Copy-Item -LiteralPath $windows -Destination $older -Recurse
+    $prior=Join-Path $older 'Windows'
+    foreach($flag in $null,$false,'true',1){
+        if($null -ne $flag){$feature.daphne=$flag}
+        Write-VaultFixture
+        $bad=& $play -Windows $windows -Expedition -DaphneSeed 1151 -Profiles $profiles -Language PT -DryRun
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'missing or invalid Daphne marker'
+    }
+    $feature.daphne=$true
+    Write-VaultFixture
+    $bad=& $play -Windows $prior -Expedition -DaphneSeed 1150 -Profiles $profiles -Language EN -DryRun
+    Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'new launcher refuses a palace seed in an older package'
+    $legacy=& $play -Windows $prior -Expedition -Profiles $profiles -Language EN -DryRun
+    Assert-VaultFixture ($legacy.Arguments -ceq $one.Arguments -and $legacy.Executable.StartsWith($prior)) 'older expedition keeps the resident'
     foreach($seed in 1,1150,1151,2147483647){
         foreach($plain in $one,$two){
             $plan=& $play -Expedition -DaphneSeed $seed -Profiles $profiles -Language $plain.Language -DryRun
