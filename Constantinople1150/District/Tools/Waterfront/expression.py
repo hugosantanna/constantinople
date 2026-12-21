@@ -29,6 +29,9 @@ def key(obj,name,delta,head=None,minimum=0.):
     if obj.data.shape_keys is None:
         obj.shape_key_add(name='Basis',from_mix=False)
     side=obj.shape_key_add(name=name,from_mix=False)
+    # Blender 5.3 initializes new relative keys at full weight. Leave the
+    # fitted Basis as the neutral pose in both the viewer and the FBX.
+    side.value=0.
     side.data.foreach_set('co',np.ascontiguousarray(positions(obj)+.001*delta,'f').ravel())
     side.slider_min=minimum
     if head:

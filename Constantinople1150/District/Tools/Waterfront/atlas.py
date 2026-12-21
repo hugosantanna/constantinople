@@ -23,7 +23,7 @@ def sample(image, xy):
                       for t in np.array_split(xy,len(xy)//28000+1)])
 
 
-def photograph(name, cam, features):
+def photograph(name, cam, features,vertices):
     raw = cv2.imread(str(SOURCE/(name+'.png')))
     assert raw.shape == (SIZE[1],SIZE[0],3)
     rgb = raw[:,:,::-1].astype('f')/255.
@@ -39,7 +39,19 @@ def photograph(name, cam, features):
     ok = obs[:,0]>0
     src = project(features[ok],cam)
     bounds=np.array([[0,0],[0,1447],[1085,0],[1085,1447],[540,50],[540,1380]])
-    offsets=RBFInterpolator(np.vstack((src,bounds)),np.vstack((obs[ok]-src,0.*bounds)),
+    target=obs[ok]
+    # Follow the outer helix and lobe as well as the original top/bottom.
+    # Sample a few pixels in from the outline to avoid bringing the dark
+    # backdrop onto the rim. Distant cartilage uses the near-side profile.
+    ears={'ProfileRight':[(227,633),(228,692),(249,735),(286,814),(342,871),(394,886),(410,864)],
+          'ProfileLeft':[(851,660),(851,717),(840,756),(806,841),(743,895),(691,907),(663,885)],
+          'ThreeQuarterRight':[(106,639),(106,690),(119,744),(155,820),(216,878),(280,880),(291,853)],
+          'ThreeQuarterLeft':[(1001,658),(1002,705),(987,757),(960,844),(919,893),(866,901),(842,879)]}
+    if name in ears:
+        ids=np.array([12038,12018,12039,12030,12028,12019,12013])-(6599 if 'Left' in name else 0)
+        target=np.vstack((target,ears[name]))
+        src=np.vstack((src,project(vertices[ids],cam)))
+    offsets=RBFInterpolator(np.vstack((src,bounds)),np.vstack((target-src,0.*bounds)),
                             kernel='thin_plate_spline',smoothing=725.)
     j,i=np.mgrid[:1448:5,:1086:5]
     flow=offsets(np.column_stack((i.flatten(),j.flatten()))).reshape(*j.shape,2)
@@ -93,8 +105,11 @@ def texels(data,size):
 def bake(size):
     params=json.loads((STUDY/'views.json').read_text())
     a,origin=anatomy()
-    features=marks((a.V-origin)*1000.)
-    views={name:photograph(name,cam,features) for name,cam in params.items()}
+    vertices=(a.V-origin)*1000.
+    features=marks(vertices)
+    views={name:photograph(name,cam,features,vertices) for name,cam in params.items()}
+    sample_skin=views['Front'][0][:,:,1]
+    grain_map=sample_skin-cv2.GaussianBlur(sample_skin,(0,0),8.4)
     with np.load(STUDY/'surface.npz') as archive:
         data=dict(archive)
     scene,shape=scene_for(data['p'],data['tri'])
@@ -144,7 +159,8 @@ def bake(size):
         # Roll into the neck below the jaw. The reference crops do not
         # cover the nape, the underside of the jaw or the collar opening.
         coverage=ease((z+120.)/24.)*ease((y+148.)/36.)
-        nape=np.array([.711,.462,.342])+.012*np.sin(z*.27+y*.11)[:,None]
+        detail=.016*np.sin(z*.055+x*.034)+.009*np.cos(y*.11+x*.071)
+        nape=np.array([.776,.553,.41])+detail[:,None]
         col=nape+coverage[:,None]*(col-nape)
         # Suppress secondary projections of the ear onto the neck behind it.
         behind=ease((71.-ax)/6.2)*ease((-y-57.)/12.)*ease((z+80.)/14.)*ease((-z-23.)/16.)
@@ -163,7 +179,7 @@ def bake(size):
         beard=ease((-z-32.)/22.)*ease((y+68.)/14.)*(1-lip)
         scalp=ease((z-64.)/21.)+ease((-y-98.)/25.)*ease((z+71.)/16.)
         shade=ease((.41-col[:,1])/.24)*np.maximum(beard,ease(scalp))
-        col+=shade[:,None]*(np.array([.315,.181,.108])-col)*.51
+        col+=shade[:,None]*(np.array([.252,.139,.089])-col)*.49
         # Lower lip and the warm lower waterline.
         vermilion=np.exp(-((x+3.)/19.)**4-((z+77.)/6.)**4)*ease((y-16.)/9.)
         col*=1.+np.array([-.071,-.132,-.077])*vermilion[:,None]
@@ -173,7 +189,7 @@ def bake(size):
         col+=root[:,None]*(np.array([.133,.083,.048])-col)*.936
         # Keep the photographed eyebrow pigment as a softer layer under hair.
         brow=ease((61.-ax)/8.)*ease(y/6.)*ease((z-4.)/4.)*ease((26.-z)/5.)
-        col+=brow[:,None]*ease((.36-col[:,1])/.27)[:,None]*np.array([.106,.07,.043])
+        col+=brow[:,None]*ease((.36-col[:,1])/.27)[:,None]*np.array([.047,.028,.012])
         # A low, rose-tinted capillary line under the lower lid.
         orbit=np.exp(-((ax-31.)/15.)**4-((z-.027*x+5.9)/1.73)**2)*ease(y/6.)
         col*=1.+orbit[:,None]*np.array([.055,-.073,-.051])
@@ -181,6 +197,18 @@ def bake(size):
         ridge=np.exp(-((x/15.)**2+((z+25.)/23.)**2))*ease(y/23.)
         col*=1.+np.array([.003,-.064,-.058])*(cheek+.96*ridge)[:,None]
         col*=np.array([1.,.983,.954])
+        # Add small changes in tone and a local freckle to the
+        # unphotographed neck. Millimetre-scale variation stays on the UVs.
+        neck=ease((-z-87.)/32.)*ease((-y+22.)/36.)
+        # Continue the portrait's fine skin grain under the mandibular line.
+        # The sample region is clear of the mole, the beard and the orbit.
+        xx=np.arctan2(x,y+104.)*51.
+        u=236.+np.abs((xx*5.3+z*.72)%168.-84.)
+        v=727.+np.abs((z*5.27-.52*xx)%188.-94.)
+        freckles=sample(grain_map,np.column_stack((u,v)))[:,0]
+        col+=neck[:,None]*freckles[:,None]*.82
+        mole=np.exp(-((x-53.)/1.5)**2-((z+114.)/1.27)**2-((y+99.)/8.)**2)
+        col*=1.-.32*mole[:,None]
         out[idx]=np.clip(col,0.,1.)
         nose=np.exp(-((x/19.)**2+((z+28.)/28.)**2))*ease(y/23.)
         rough[idx]=.548-.049*nose+.117*shade-.022*lip-.078*orbit+.088*lid

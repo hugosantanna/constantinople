@@ -21,6 +21,27 @@ def bone_parent(obj,rig,name):
     obj.matrix_world=matrix
 
 
+def fabric(material):
+    tree=material.node_tree
+    shader=tree.nodes['Principled BSDF']
+    shader.inputs['Sheen Weight'].default_value=.171
+    uv=tree.nodes.new('ShaderNodeTexCoord')
+    uv.location=(-1120,-380)
+    threads=tree.nodes.new('ShaderNodeTexNoise')
+    threads.location=(-885,-380)
+    threads.inputs['Scale'].default_value=417.
+    threads.inputs['Detail'].default_value=2.51
+    tree.links.new(uv.outputs['UV'],threads.inputs['Vector'])
+    bump=tree.nodes.new('ShaderNodeBump')
+    bump.location=(-253,-530)
+    bump.inputs['Distance'].default_value=.000342
+    bump.inputs['Strength'].default_value=.521
+    tree.links.new(threads.outputs[0],bump.inputs['Height'])
+    if shader.inputs['Normal'].is_linked:
+        tree.links.new(shader.inputs['Normal'].links[0].from_socket,bump.inputs['Normal'])
+    tree.links.new(bump.outputs[0],shader.inputs['Normal'])
+
+
 def costume(folder,head,mesh,surface):
     scene=bpy.context.scene
     info=json.loads((folder/'body.json').read_text())
@@ -42,6 +63,8 @@ def costume(folder,head,mesh,surface):
         for name in info['parts']:
             key=name+'_'
             material=character_review.material(bpy,name,info['materials'][name],maps)
+            if name in ('Homespun','Brocade'):
+                fabric(material)
             f=raw[key+'f']
             obj=mesh(name,raw[key+'v'],f,material,raw[key+'uv'][f])
             tint=obj.data.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
@@ -55,13 +78,44 @@ def costume(folder,head,mesh,surface):
         shader.inputs['Subsurface Scale'].default_value=.00145
         texture=tree.nodes.new('ShaderNodeTexNoise')
         texture.location=(-600,140)
-        texture.inputs['Scale'].default_value=218.
+        uv=tree.nodes.new('ShaderNodeTexCoord')
+        uv.location=(-1250,71)
+        scale=tree.nodes.new('ShaderNodeVectorMath')
+        scale.operation='MULTIPLY'
+        scale.location=(-910,62)
+        scale.inputs[1].default_value=(1.17,.36,.318)
+        tree.links.new(uv.outputs['Generated'],scale.inputs[0])
+        tree.links.new(scale.outputs[0],texture.inputs['Vector'])
+        texture.inputs['Scale'].default_value=682.
+        texture.inputs['Detail'].default_value=3.7
+        texture.inputs['Roughness'].default_value=.68
         bump=tree.nodes.new('ShaderNodeBump')
         bump.location=(-270,140)
-        bump.inputs['Distance'].default_value=.00017
+        bump.inputs['Distance'].default_value=.00034
+        bump.inputs['Strength'].default_value=.73
         tree.links.new(texture.outputs[0],bump.inputs['Height'])
         tree.links.new(bump.outputs[0],shader.inputs['Normal'])
         hands=mesh('Hands',raw['Hands_v'],raw['Hands_f'],handmat,raw['Hands_uv'],2)
+        tint=hands.data.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
+        tint.data.foreach_set('color',raw['Hands_tint'].ravel())
+        colour=tree.nodes.new('ShaderNodeVertexColor')
+        colour.layer_name='Tint'
+        colour.location=(-560,430)
+        pigment=tree.nodes.new('ShaderNodeMixRGB')
+        pigment.location=(-240,350)
+        pigment.blend_type='OVERLAY'
+        pigment.inputs[0].default_value=.51
+        tree.links.new(colour.outputs[0],pigment.inputs[1])
+        tree.links.new(texture.outputs[0],pigment.inputs[2])
+        tree.links.new(pigment.outputs[0],shader.inputs['Base Color'])
+        nail=handmat.copy()
+        nail.name='Nails'
+        ns=nail.node_tree.nodes['Principled BSDF']
+        ns.inputs['Roughness'].default_value=.327
+        ns.inputs['Coat Weight'].default_value=.25
+        ns.inputs['Subsurface Weight'].default_value=.078
+        hands.data.materials.append(nail)
+        hands.data.polygons.foreach_set('material_index',raw['Hands_nails'])
         bind(hands,rig,raw,'Hands')
     bpy.context.view_layer.update()
     assert np.linalg.norm(np.array(rig.pose.bones['head'].matrix)-np.array(rig.data.bones['head'].matrix_local)) < .00001
@@ -90,7 +144,8 @@ def floor_and_views(surface,orient):
     tree.links.new(clear.outputs[0],mix.inputs[2])
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs[0])
     ground.data.materials.append(mat)
-    for name,yaw in [('Full',0),('Side',90),('Back',180),('Dress',-36),('Bust',25),('Detail',0)]:
+    for name,yaw in [('Full',0),('Side',90),('Back',180),('Dress',-36),('Bust',25),('Detail',0),
+                     ('Stitches',34),('Hand',58),('Belt',25),('Shoulder',116)]:
         cam=bpy.data.objects.new(name,bpy.data.cameras.new(name))
         scene.collection.objects.link(cam)
         cam.data.lens=105.
@@ -103,6 +158,18 @@ def floor_and_views(surface,orient):
         if name=='Detail':
             radius=.471
             pivot=Vector((.024,.145,1.628))
+        if name=='Stitches':
+            radius=.69
+            pivot=Vector((.034,.084,1.445))
+        if name=='Belt':
+            radius=1.86
+            pivot=Vector((.101,.159,1.012))
+        if name=='Hand':
+            radius=1.03
+            pivot=Vector((.301,.097,.879))
+        if name=='Shoulder':
+            radius=1.16
+            pivot=Vector((.008,.048,1.588))
         a=math.radians(yaw)
         cam.location=pivot+Vector((radius*math.sin(a),radius*math.cos(a),0.))
         orient(cam,pivot)

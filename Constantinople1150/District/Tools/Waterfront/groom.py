@@ -64,7 +64,7 @@ class Groom:
         # and clump size. Turn the temple curls over the ear, toward the nape.
         size=min(len(p),69800)
         p,n=p[:size],n[:size]
-        groups=size//118
+        groups=size//92
         _,idx=cKDTree(p[:groups]).query(p)
         origin,N=p[idx],n[idx]
         x,y,z=origin.T
@@ -80,7 +80,7 @@ class Groom:
         B=unitrow(np.cross(N,flow))
         A=unitrow(np.cross(B,N))
         t=np.linspace(0.,1.,26)[None,:]
-        loose=rng.random(size)<.014
+        loose=rng.random(size)<.019
         U=t*(1.+.084*rng.normal(size=size)+.14*loose)[:,None]
         phase=variate()*3.1
         phase+=.16*rng.normal(size=size)
@@ -100,25 +100,49 @@ class Groom:
         H+=.51*curl[:,None]*(np.sin(angle+.41)-np.sin(phase[:,None]+.41))
         H=np.maximum(H,1.7*ease(U/.18))-.48-(D**2+E**2)/187.
         smooth=p[:,None,:]+A[:,None,:]*D[:,:,None]+B[:,None,:]*E[:,:,None]+N[:,None,:]*H[:,:,None]
-        smooth+=(origin-p)[:,None,:]*.839*ease(U/.48)[:,:,None]
+        smooth+=(origin-p)[:,None,:]*.737*ease(U/.48)[:,:,None]
         smooth+=rng.normal(size=smooth.shape)*(.05+.071*U[:,:,None])
         smooth[:,:,2]-=2.8*U**2
         # An exclusion volume follows the sloping auricle on both sides.
         sx,sy,sz=smooth.transpose(2,0,1)
         through=(abs(sx)>63.)&(((sy+79.-.18*sz)/29.)**2+((sz+28.)/36.)**2<1.14)
-        self.save('Curls',smooth[~through.any(axis=1)],.042)
+        curls=smooth[~through.any(axis=1)]
+        # Shorter temple hair cannot take the same path as long curls,
+        # which are excluded from the ear. Comb these roots forward of it.
+        px,py,pz=p.T
+        near=(abs(px)>56.)&(py>-74.)&(py<-22.)&(pz>-16.)&(pz<40.)
+        near&=(abs(px)<80.)&((py>-53.)|(pz>15.))
+        roots=p[near]
+        search=n[near]
+        if len(roots):
+            scalp_rng=np.random.default_rng(7048)
+            t=np.linspace(0.,1.,26)[None,:]
+            u=t*scalp_rng.uniform(.72,1.16,(len(roots),1))
+            d=np.stack((roots[:,0]*0.,-1.+.028*(17.-roots[:,2]),
+                        -.96+.27*np.sin(roots[:,1]*.3)),axis=1)
+            tangent=unitrow(d-(search*d).sum(1,keepdims=True)*search)
+            length=9.+8.*ease((roots[:,2]+3.)/31.)
+            phase=scalp_rng.normal(0.,.53,(len(roots),1))
+            shift=np.sin(5.2*u+phase)-np.sin(phase)
+            out=roots[:,None]+tangent[:,None]*(length[:,None]*u)[:,:,None]
+            out+=search[:,None]*(-.43+1.66*np.sin(u*2.63)+1.3*shift+.92*u)[:,:,None]
+            out+=np.cross(tangent,search)[:,None]*(1.87*shift)[:,:,None]
+            out+=scalp_rng.normal(size=out.shape)*.071
+            safe=~((out[:,:,1]<-57.)&(out[:,:,2]<6.)&(abs(out[:,:,0])>79.)).any(1)
+            curls=np.concatenate((curls,out[safe]))
+        self.save('Curls',curls,.041)
         # Wispy, low centre forelock. Curve ends follow the forehead so
         # the silhouette works when viewed from the side as well.
-        front=(abs(p[:,0])<14.)&(p[:,1]>-19.)&(p[:,2]>77.)&(p[:,2]<88.)
-        roots=p[front][:185]
+        front=(abs(p[:,0])<17.)&(p[:,1]>-21.)&(p[:,2]>74.)&(p[:,2]<91.)
+        roots=p[front][:351]
         if len(roots):
             q=roots[:,None,:].repeat(23,axis=1)
             u=np.linspace(0.,1.,23)[None,:]*rng.uniform(.66,1.12,(len(q),1))
-            a=6.2*u+rng.normal(0.,.43,(len(q),1))
-            q[:,:,0]+=-12.*np.sin(a)*u+u*rng.normal(6.,2.,(len(q),1))
-            q[:,:,2]-=u*(24.8+9.2*np.sin(a+2.6))
-            q[:,:,1]+=ease(u/.49)*(16.1+3.5*np.cos(a+1.4))
-            q[:,:,1]+=np.sin(u*2.82)*rng.uniform(3.,8.,(len(q),1))
+            a=7.74*u+rng.normal(0.,.71,(len(q),1))
+            q[:,:,0]+=-9.7*np.sin(a)*ease(u/.43)+u*rng.normal(5.,3.,(len(q),1))-u*roots[:,0,None]*.49
+            q[:,:,2]-=u*24.+9.8*ease(u/.42)*np.sin(a+.94)
+            q[:,:,1]+=ease(u/.49)*(18.1+2.5*np.cos(a+1.4))
+            q[:,:,1]+=np.sin(u*2.82)*rng.uniform(1.,5.,(len(q),1))
             self.save('Forelock',q,.037)
 
     def beard(self,p,n):
@@ -130,19 +154,19 @@ class Groom:
         # side of the soul patch and under the corners of the lower lip.
         top=field(ax,[(0,-84),(6,-85),(12,-94),(18,-96),(23,-86),(27,-69),
                       (33,-57),(45,-48),(53,-42),(65,-27),(73,-14)])
-        top+=11.*ease((-y-25.)/31.)+.94*np.sin(.66*x)
-        top-=9.*ease((ax-27.)/14.)*ease((y+37.)/24.)
+        top+=5.*ease((-y-25.)/31.)+1.49*np.sin(.48*x)
+        top-=17.*ease((ax-26.)/14.)*ease((y+44.)/28.)
         keep=(z<top+8.)&(z>-126.)&(y> -64.)&(p[:,1]>-(abs(x)*.88)-11.)
         keep&=(n[:,1]>-.29)&(abs(x)<75.)&(z<-9.)
         keep&=~((abs(x)>65.)&(y< -48.)&(z>-42.))
         coverage=ease((top+10.-z)/24.)*(.147+.85*ease((top+2.-z)/28.))
         coverage*=.26+.74*ease((-z-42.)/53.)
         keep&=rng.random(len(x))<coverage
-        self.whiskers('Beard',p[keep][:12300],n[keep][:12300])
+        self.whiskers('Beard',p[keep][:9200],n[keep][:9200])
         # Moustache grows laterally out of the upper lip, turns downward
         # around the mouth, and overlaps the beard only near the corners.
         top=-53.-.36*ax-2.15*np.exp(-.5*(u/2.4)**2)
-        bottom=-66.-.085*ax-9.8*ease((ax-14.)/12.)
+        bottom=-65.8+.151*ax-9.8*ease((ax-19.)/8.)
         keep=(ax<26.8)&(z<top)&(z>bottom)&(y>16.)&(n[:,1]>.35)
         self.whiskers('Moustache',p[keep][:2840],n[keep][:2840])
 
@@ -159,12 +183,13 @@ class Groom:
         jaw=ease((-z-44.)/57.)
         sideburn=ease((-y-20.)/33.)
         if moustache:
-            flow=np.stack((side*.67,.01+.05*common(),-.79-.31*abs(side)),axis=1)
-            length=(9.74+2.65*ease((abs(x)-12.)/9.))*(.58+.45*ease((abs(x)-1.5)/9.))
+            flow=np.stack((side*.93,.119+.05*common(),-.66-.19*abs(side)),axis=1)
+            length=(10.45+1.65*ease((abs(x)-12.)/9.))*(.58+.45*ease((abs(x)-1.5)/9.))
             curl=.59
         else:
-            flow=np.stack((-.29*side+.14*common(),.32+.25*sideburn+.06*common(),-.93+0.*side),axis=1)
-            length=5.+22.5*jaw+2.*sideburn
+            chin=ease((32.-abs(x+3.))/15.)*ease((y+30.)/31.)*jaw
+            flow=np.stack((-.24*side+.14*common(),.34+.25*sideburn+.09*common()+.19*chin,-.93+0.*side),axis=1)
+            length=5.7+21.5*jaw+1.9*sideburn+1.09*chin
             curl=2.39
         tangent=unitrow(flow+n*((.15 if moustache else .21)+.06*common())[:,None]+.092*rng.normal(size=p.shape))
         A=unitrow(np.cross(n,tangent))
@@ -173,36 +198,44 @@ class Groom:
         u=t*np.clip(1.+.16*rng.normal(size=count)+.089*common(),.54,1.49)[:,None]
         phase=(common()+.23*rng.normal(size=count))[:,None]*2.3
         scale=curl*np.clip(.8+.36*common(),.28,1.7)[:,None]
-        theta=((4.8 if moustache else 12.5)+common()[:,None]*2.38)*u+phase
+        theta=((4.8 if moustache else 9.71)+common()[:,None]*2.52)*u+phase
         radial=scale*(np.sin(theta)-np.sin(phase))
         depth=scale*(np.cos(theta)-np.cos(phase))
-        lift=ease(u/.32)*(1.43 if moustache else 1.9)*(1.-.61*u)
+        lift=ease(u/.32)*(3.22 if moustache else 2.16)*(1.-.44*u)
         strands=p[:,None,:]+tangent[:,None,:]*(u*length[:,None])[:,:,None]
         strands+=n[:,None,:]*(lift-.32)[:,:,None]
         strands+=A[:,None,:]*radial[:,:,None]+B[:,None,:]*depth[:,:,None]
         strands+=.49*(guides[j]-p)[:,None,:]*ease(u/.44)[:,:,None]
         strands+=.078*rng.normal(size=strands.shape)*t[:,:,None]
-        self.save(key,strands,.053 if moustache else .063)
+        if not moustache:
+            sx,sy,sz=strands.transpose(2,0,1)
+            base=ease((-sz-107.)/27.)
+            sx+=base*np.tanh(sx/16.)*3.2
+            sz+=base*(5.9*np.exp(-((sx+3.)/19.)**2)-.93)
+            sy+=base*ease((41.-abs(sx))/21.)*3.5
+        self.save(key,strands,.061 if moustache else .064)
 
     def brows(self,p,n):
         rng=self.rng
         x,y,z=p.T
         ax=abs(x)
         level=field(ax,[(3.,11.),(11.,14.3),(22.,16.7),(32.,17.3),(43.,14.8),(57.,6.4),(63.,3.)])
-        level+=1.46+np.sign(x)*.82
+        level+=.92+np.sign(x)*.82-.87*ease((ax-38.)/12.)
         thick=2.1+2.43*ease((53.-ax)/32.)
         keep=(ax>4.)&(ax<57.)&(y>-4.)&(n[:,1]>.25)
-        keep&=rng.random(len(x))<np.exp(-((z-level)/thick)**2)*ease((ax-3.)/11.)
-        p,n=p[keep][:1090],n[keep][:1090]
+        keep&=rng.random(len(x))<np.exp(-((z-level)/thick)**2)*ease((ax-3.)/6.9)
+        p,n=p[keep][:862],n[keep][:862]
+        p=np.vstack((p,p+rng.normal(size=p.shape)*.38))
+        n=np.vstack((n,n))
         side=np.sign(p[:,0])
         v=ease((abs(p[:,0])-5.)/47.)
-        across=np.stack((side,0.*v,1.31-2.1*v),axis=1)+.27*rng.normal(size=p.shape)
+        across=np.stack((side,0.*v,.88-1.71*v),axis=1)+.26*rng.normal(size=p.shape)
         d=unitrow(across-n*np.sum(n*across,axis=1)[:,None])
         t=np.linspace(0.,1.,9)[None,:,None]
-        q=p[:,None,:]+d[:,None,:]*rng.uniform(5.1,10.8,(len(p),1,1))*t
+        q=p[:,None,:]+d[:,None,:]*rng.uniform(4.35,8.36,(len(p),1,1))*t
         q+=n[:,None,:]*(-.19+1.57*np.sin(t*2.59))
-        q[:,:,2]-=1.7*t[:,:,0]**2
-        self.save('Brows',q,.039)
+        q[:,:,2]-=1.37*t[:,:,0]**2
+        self.save('Brows',q,.046)
 
     def lashes(self):
         with np.load(STUDY/'form.npz') as obj:
@@ -222,9 +255,9 @@ class Groom:
                 q=np.repeat(roots[:,None,:],8,axis=1)
                 q[:,:,0]+=u*g*((x-30.)/5.8+rng.normal(size=len(x))*.63)[:,None]
                 q[:,:,1]+=.29+(6.44 if upper else 3.8)*u-1.4*u*u
-                q[:,:,2]+=(.26-2.65*u+5.9*u**2 if upper else -.21-2.13*u-.71*u**2)
+                q[:,:,2]+=(.086-3.57*u+5.9*u**2 if upper else -.21-2.13*u-.71*u**2)
                 strands.append(q)
-        self.save('Lashes',np.concatenate(strands),.053)
+        self.save('Lashes',np.concatenate(strands),.062)
 
     def generate(self):
         p,n=self.roots(498000)

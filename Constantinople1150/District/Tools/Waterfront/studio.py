@@ -63,12 +63,81 @@ def photo_views(scene,origin):
         cam.data.shift_y=(y-724.)/1448.
 
 
+def plaster(scene,bg):
+    """Soft, distant plaster seen by the camera, independent of the fill."""
+    tree=scene.world.node_tree
+    nodes=tree.nodes
+    link=tree.links.new
+    coords=nodes.new('ShaderNodeTexCoord')
+    coords.location=(-1140,45)
+    scale=nodes.new('ShaderNodeVectorMath')
+    scale.operation='MULTIPLY'
+    scale.inputs[1].default_value=(42.,42.,19.)
+    scale.location=(-892,45)
+    link(coords.outputs['Generated'],scale.inputs[0])
+    pigment=nodes.new('ShaderNodeTexNoise')
+    pigment.location=(-690,45)
+    pigment.inputs['Scale'].default_value=1.2
+    pigment.inputs['Detail'].default_value=2.4
+    pigment.inputs['Roughness'].default_value=.461
+    link(scale.outputs[0],pigment.inputs[0])
+    tint=nodes.new('ShaderNodeValToRGB')
+    tint.location=(-425,45)
+    tint.color_ramp.elements[0].color=(.196,.146,.096,1.)
+    tint.color_ramp.elements[1].color=(.67,.602,.489,1.)
+    link(pigment.outputs[0],tint.inputs[0])
+    path=nodes.new('ShaderNodeLightPath')
+    path.location=(-372,442)
+    mix=nodes.new('ShaderNodeMixRGB')
+    mix.location=(-120,276)
+    mix.inputs[1].default_value=bg.inputs['Color'].default_value
+    link(path.outputs['Is Camera Ray'],mix.inputs[0])
+    link(tint.outputs[0],mix.inputs[2])
+    link(mix.outputs[0],bg.inputs['Color'])
+    bg.location=(131,256)
+    nodes['World Output'].location=(398,256)
+
+
+def link_portrait_light(scene):
+    # Broad rectangular reflections help to define the separate locks of
+    # hair. Only the three small panes and eye light should reach the cornea.
+    collection=bpy.data.collections.new('Diffuse window receivers')
+    for obj in scene.objects:
+        if obj.type in ('MESH','CURVES') and not obj.name.startswith(('Cornea','Window pane')):
+            collection.objects.link(obj)
+    light=bpy.data.objects['Doorway']
+    light.visible_glossy=True
+    light.light_linking.receiver_collection=collection
+
+
+def oblique_views(scene,origin):
+    for name,yaw,pitch,zoom in [('Glance',-15.,6.,1.17),('Quay',54.,-4.,1.28),
+                                ('Reverse',-123.,8.,1.34),('Nape',180.,0.,1.41),
+                                ('Study',-45.,3.,1.58)]:
+        cam=bpy.data.objects.new(name,bpy.data.cameras.new(name))
+        cam.data.lens=119.
+        cam.data.clip_start=.01
+        scene.collection.objects.link(cam)
+        a,b=math.radians(yaw),math.radians(pitch)
+        forward=Vector((math.sin(a)*math.cos(b),math.cos(a)*math.cos(b),math.sin(b)))
+        pivot=Vector(origin)+Vector((0.,-.053-.012*abs(math.sin(a)),-.022))
+        if name=='Study':
+            pivot.z-=.032
+        cam.location=pivot+forward*zoom
+        orient(cam,pivot)
+        cam.data.dof.use_dof=True
+        cam.data.dof.focus_distance=zoom-.067*max(0.,math.cos(a))-.026*abs(math.sin(a))
+        cam.data.dof.aperture_fstop=13.5
+        cam.data.dof.aperture_blades=9
+
+
 def studio(scene,origin):
     scene.world = bpy.data.worlds.new('Warm grey')
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes['Background']
     bg.inputs['Color'].default_value=(.43,.4,.36,1.)
     bg.inputs['Strength'].default_value=.525
+    plaster(scene,bg)
     scene.view_settings.view_transform='AgX'
     scene.view_settings.look='AgX - Base Contrast'
     scene.view_settings.exposure=-.889
@@ -85,22 +154,22 @@ def studio(scene,origin):
         lamp=bpy.data.objects.new(name,data)
         scene.collection.objects.link(lamp)
         lamp.location=Vector(pos)+Vector(origin)
-        lamp.visible_glossy=name in ('Eye light','Courtyard','Doorway')
+        lamp.visible_glossy=name in ('Eye light','Courtyard')
         orient(lamp,origin)
     # Three panes of one window seen in glossy surfaces. They are outside
     # the camera rays. The highlights move with the viewer and the globes.
     window=bpy.data.materials.new('Window reflection')
     tree=window.node_tree
     emitter=tree.nodes.new('ShaderNodeEmission')
-    emitter.inputs['Strength'].default_value=83.
+    emitter.inputs['Strength'].default_value=118.
     tree.links.new(emitter.outputs[0],tree.nodes['Material Output'].inputs[0])
     for x,width,h in [(.118,.047,.14),(.199,.083,.14),(.299,.073,.096)]:
         bpy.ops.mesh.primitive_plane_add(size=1.,location=Vector(origin)+Vector((x,.89,.208)))
         pane=bpy.context.object
-        pane.location.x-=.092
-        pane.location.z-=.075
+        pane.location.x-=.126
+        pane.location.z-=.053
         pane.name='Window pane'
-        pane.scale=(width,h,1)
+        pane.scale=(width*1.08,h*1.14,1)
         orient(pane,origin)
         pane.data.materials.append(window)
         pane.visible_camera=False
@@ -125,6 +194,7 @@ def studio(scene,origin):
         cam.location=pivot+axis*distance
         orient(cam,pivot)
     photo_views(scene,origin)
+    oblique_views(scene,origin)
     scene.camera=bpy.data.objects['ThreeQuarterRight']
 
 
@@ -147,10 +217,60 @@ def cycles(scene,quality,device):
             scene.cycles.device='GPU'
 
 
+def highlights(origin,name,xyz):
+    # Longer, lighter guard hairs climb over the darker, curlier undercoat.
+    # Vary bend, length and height to avoid a painted silver band.
+    rng=np.random.default_rng(1150+len(name))
+    x,y,z=xyz[:,0].T
+    if name=='Beard':
+        likelihood=(.09*np.exp(-((x+3.)/28.)**2-((z+99.)/19.)**2)+.014)*np.clip((y+35.)/34.,0.,1.)
+    else:
+        likelihood=.043
+    q=xyz[rng.random(len(x))<likelihood].copy()
+    n,m,_=q.shape
+    if n==0:
+        return
+    u=np.linspace(0.,1.,m)[None,:]
+    p=np.clip(u/.45,0.,1.)
+    reach=p*p*(3.-2.*p)
+    phase=rng.uniform(0.,6.28,(n,1))
+    extent=2.8 if name=='Moustache' else 7.1
+    q[:,:,1]+=reach*rng.uniform(.31,1.13,(n,1))*extent*(1.-.14*u)
+    q[:,:,0]+=reach*np.sin(phase+u*6.9)*rng.uniform(.5,2.4,(n,1))
+    q[:,:,2]+=reach*np.cos(phase+u*5.5)*rng.uniform(.3,1.8,(n,1))
+    q[:,:,1]-=.16
+    key=name+'_Silver'
+    data=bpy.data.hair_curves.new(key)
+    data.add_curves([m]*n)
+    data.set_types(type='CATMULL_ROM')
+    data.attributes['position'].data.foreach_set('vector',np.asarray(origin+q*.001,'f').ravel())
+    radius=rng.uniform(.000046,.000086,(n,1))*(1.-.91*u**4)
+    data.attributes.new('radius','FLOAT','POINT').data.foreach_set('value',radius.astype('f').ravel())
+    obj=bpy.data.objects.new(key,data)
+    bpy.context.scene.collection.objects.link(obj)
+    mat=surface(key,(.396,.276,.185),.295)
+    tree=mat.node_tree
+    bsdf=tree.nodes['Principled BSDF']
+    info=tree.nodes.new('ShaderNodeHairInfo')
+    info.location=(-670,160)
+    ramp=tree.nodes.new('ShaderNodeValToRGB')
+    ramp.location=(-393,160)
+    ramp.color_ramp.elements[0].color=(.144,.068,.022,1.)
+    ramp.color_ramp.elements[1].color=(.64,.52,.386,1.)
+    tree.links.new(info.outputs['Random'],ramp.inputs[0])
+    tree.links.new(ramp.outputs[0],bsdf.inputs[0])
+    bsdf.inputs['Coat Weight'].default_value=.32
+    tree.links.new(ramp.outputs[0],bsdf.inputs['Emission Color'])
+    bsdf.inputs['Emission Strength'].default_value=.073
+    data.materials.append(mat)
+
+
 def strands(origin):
     with np.load(STUDY/'groom.npz') as a:
         for name in ('Curls','Forelock','Beard','Moustache','Brows','Lashes'):
             xyz=a[name]
+            if name in ('Beard','Moustache'):
+                highlights(origin,name,xyz)
             radius=a[name+'_width']
             hairs,points,_=xyz.shape
             data=bpy.data.hair_curves.new(name)
@@ -164,7 +284,7 @@ def strands(origin):
             m=surface(name,(.041,.016,.008))
             tree=m.node_tree
             hair=tree.nodes.new('ShaderNodeBsdfHairPrincipled')
-            hair.inputs['Roughness'].default_value=.235
+            hair.inputs['Roughness'].default_value=.221
             hair.inputs['Radial Roughness'].default_value=.314
             hair.inputs['Random Roughness'].default_value=.24
             info=tree.nodes.new('ShaderNodeHairInfo')
@@ -177,9 +297,9 @@ def strands(origin):
             tree.links.new(hair.outputs[0],tree.nodes['Material Output'].inputs[0])
             fair=name in ('Beard','Moustache')
             gradient=ramp.color_ramp
-            gradient.elements[0].color=(.004,.0018,.001,1.)
+            gradient.elements[0].color=(.0021,.0008,.00043,1.)
             gradient.elements[1].color=(.87,.756,.619,1.) if fair else (.19,.096,.043,1.)
-            gradient.elements.new(.62).color=(.034,.014,.006,1.) if fair else (.025,.01,.005,1.)
+            gradient.elements.new(.62).color=(.022,.009,.004,1.) if fair else (.023,.009,.004,1.)
             gradient.elements.new(.915).color=(.122,.057,.017,1.) if fair else (.051,.022,.011,1.)
             if fair:
                 gradient.elements.new(.944 if name=='Beard' else .975).color=(.18,.093,.034,1.)
@@ -190,14 +310,17 @@ def strands(origin):
                 # above the shadowed undercoat. Keep their real strand paths.
                 rng=np.random.default_rng(1616+len(name))
                 pick=rng.random(hairs)
-                grey={'Curls':.0038,'Beard':.048,'Moustache':.036,'Brows':.016}[name]
+                grey={'Curls':.0027,'Beard':.023,'Moustache':.042,'Brows':.009}[name]
+                if name=='Beard':
+                    x,y,z=xyz[:,0,:].T
+                    grey=grey+.108*np.exp(-((x+2.)/32.)**2-((z+104.)/21.)**2)*np.clip((y+23.)/27.,0.,1.)
                 masks=pick<grey
-                shades=surface(name+' · silver',(.47,.375,.269),.29)
+                shades=surface(name+' · silver',(.611,.486,.341),.267)
                 shades.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.48
                 data.materials.append(shades)
                 indices=data.attributes.new('material_index','INT','CURVE')
                 indices.data.foreach_set('value',masks.astype('i'))
-                radius[masks]*=1.33
+                radius[masks]*=1.52
                 width=data.attributes['radius']
                 width.data.foreach_set('value',(radius*.001).ravel())
 
@@ -227,6 +350,7 @@ def build(opt):
         if opt.frame:
             scene.use_preview_range=False
             scene.frame_set(opt.frame)
+    link_portrait_light(scene)
     if opt.capture:
         dg=bpy.context.evaluated_depsgraph_get()
         geo=head.evaluated_get(dg)
@@ -249,6 +373,9 @@ def build(opt):
     scene.render.resolution_y=opt.size
     folder=STUDY/opt.label
     folder.mkdir(exist_ok=True)
+    if opt.save and opt.body and opt.skin:
+        import panel
+        panel.prepare(scene,DISTRICT/'Art'/'Original'/'Studies'/'Waterfront')
     if opt.save:
         bpy.ops.file.pack_all()
         path=folder/'Waterfront.blend'

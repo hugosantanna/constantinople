@@ -71,11 +71,11 @@ def irismap():
         bundle=rng.normal(size=strands)
         index=(u/(2*math.pi)+.01*np.sin(8.*u+2*r)+.001*np.sin(46*u-21*r))*strands
         colour+=np.interp(index,np.arange(strands),bundle,period=strands)*[.17,.16,.105,.07][i]
-    col=np.array([.089,.028,.0043])*(1.+colour[:,:,None])
+    col=np.array([.109,.036,.00415])*(1.+colour[:,:,None])
     col+=np.array([.037,.015,.005])*np.exp(-((r[:,:,None]-.53)/.07)**2)
     col*=1.-.68*ease((r-.77)/.17)[:,:,None]
     col*=.94+.126*rng.normal(size=r.shape)[:,:,None]
-    col*=1.-.74*ease((z+.44)/.76)[:,:,None]
+    col*=1.-.768*ease((z+.49)/.81)[:,:,None]
     pupil=ease((.308+.013*colour-r)/.034)[:,:,None]
     col=col*(1.-pupil)+np.array([.0018,.0011,.001])*pupil
     return paint('Chestnut iris',col)
@@ -105,9 +105,9 @@ def sclera_map():
 
 def rim(a,mesh,surface):
     # Narrow raised strips at the actual lid loops.
-    water=surface('Lower waterline',(.327,.141,.092),.116)
-    water.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.78
-    lash=surface('Lash line',(.058,.018,.008),.44)
+    water=surface('Lower waterline',(.276,.094,.063),.213)
+    water.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.39
+    lash=surface('Lash line',(.031,.008,.003),.46)
     up=np.array([13360,13365,13363,13364,13369,13371,13359,13352,13353,
                  13358,13357,13356,13355,13354,13377])
     low=np.array([13360,13361,13362,13378,13367,13368,13370,13372,13373,
@@ -119,7 +119,9 @@ def rim(a,mesh,surface):
             points[:,2]+=.00004 if upper else .00012
             theta=np.linspace(0,2*math.pi,9)[:-1]
             off=np.stack([theta*0.,np.cos(theta),np.sin(theta)],axis=1)
-            thickness=(.000495 if upper else .000252)*np.sin(np.linspace(.02,3.12,len(ids)))**.54
+            span=np.linspace(0.,1.,len(ids))
+            thickness=(.000606 if upper else .000128)*np.sin(.02+3.1*span)**.54
+            thickness*=1.+(.32*(span-.37) if upper else .29*np.sin(span*33.+j))
             v=points[:,None,:]+off[None,:,:]*thickness[:,None,None]
             rows=np.arange(len(v)*8).reshape(-1,8)
             f=np.stack((rows[:-1],np.roll(rows[:-1],1,1),np.roll(rows[1:],1,1),rows[1:]),axis=2)
@@ -163,7 +165,7 @@ def eyes(a,mesh,surface,clay=None):
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs['Surface'])
     tear=surface('Caruncle',(.36,.105,.077),.21)
     for j,eye in enumerate(a['eyes']):
-        eye=eye+[0.,0.,-.00015]
+        eye=eye+[0.,0.,-.00037]
         suffix=('.L','.R')[j]
         ang=np.arange(112)[None,:]*(2*math.pi/112)
         x,z=np.cos(ang),np.sin(ang)
@@ -187,9 +189,10 @@ def eyes(a,mesh,surface,clay=None):
             dome=boundary-.035+2.33*(1.-(r/6.05)**2)
             ring(mesh,'Cornea'+suffix,eye,np.stack((r*x,dome,r*z),2),glass)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=18,
-            location=eye+[(-1 if j==0 else 1)*.01412,.01021,-.00393])
+            location=eye+[(-1 if j==0 else 1)*.01418,.00995,-.00406])
         node=bpy.context.object
-        node.scale=(.00256,.00119,.00105)
+        node.scale=(.00251,.00101,.00076)
+        node.rotation_euler[1]=.155 if j==0 else -.155
         node.name='Canthus'+suffix
         node.data.materials.append(clay or tear)
         bpy.ops.object.shade_smooth()

@@ -47,7 +47,7 @@ def lids(v):
         # Droop toward the outer corner. Round the bottom lid under the iris.
         z-=.81*ease((X-36.)/9.)
         z[len(up):]-=.66*np.exp(-((X[len(up):]-34.)/5.9)**2)
-        z[:len(up)]+=.82*np.exp(-((X[:len(up)]-28.)/8.5)**2)
+        z[:len(up)]+=.33*np.exp(-((X[:len(up)]-28.)/8.5)**2)
         radius = np.maximum(0.,1.-((X-31.15)/GLOBE[0])**2-(z/GLOBE[2])**2)
         y = np.maximum(GLOBE[1]*np.sqrt(radius)+.31, 10.52-.26*(X-14.5))
         y += .44*ease((6.-np.hypot(X-31.15,z))/3.8)
@@ -119,10 +119,42 @@ def anatomy():
     out[:,1] -= .72*f*np.exp(-((uv+14.)/1.94)**2)
     out[:,2] -= .93*ease((y-31.)/9.)*np.exp(-((z+42.)/11.)**2-(x/11.)**2)
     out[:,0] -= .78*np.tanh(x/8.)*front*np.exp(-((z+38.)/12.)**2-(x/20.)**2)
+    # The head turns far enough in both profiles that the far eyebrow can
+    # define the silhouette. Ease out the shelf at the superciliary arch.
+    glabella=(.4+.6*ease((abs(x)-6.)/12.))*ease((y+4.)/14.)
+    out[:,1] -= (3.81+.77*np.tanh(x/11.))*glabella*np.exp(-((z-16.8)/8.72)**2)
+    out[:,1] += .82*np.exp(-((z-34.)/11.)**2)*front
+    out[:,1] += 1.29*np.exp(-((z+7.)/8.)**2-(x/9.)**2)*front
+    out[:,1] -= 1.46*np.exp(-((z+64.)/5.2)**2-((x+3.)/16.)**2)*ease((y-21.)/8.)
     # Raise the lower lip at the slit without closing its inner contour.
     xx = x+3.
     out[:,2] += .66*ease((y-25.)/4.)*ease((-z-71.54)/.73)*np.exp(-((z+72.)/2.35)**2-(xx/21.)**4)
     out[:,2] -= 1.22*np.exp(-((z+81.)/4.85)**2-(xx/16.)**4)*front
+    out[:,2] += .56*np.exp(-((z+76.)/6.4)**2-(xx/20.)**4)*ease((y-25.)/5.)*ease((-z-72.)/1.6)
+    out[:,2] -= .37*np.exp(-((z+69.)/3.8)**2-(xx/20.)**4)*ease((y-29.)/4.)
+    # The outer cartilage turns away from the skull. Broaden and round
+    # the fleshy lobe along its long axis without moving the concha.
+    auricle=ease((abs(x)-66.)/11.)*ease((-y-43.)/15.)*ease((y+107.)/14.)*ease((11.-z)/7.)
+    lobe=auricle*ease((-z-29.)/22.)
+    out[:,0]+=np.sign(x)*auricle*(3.3-2.34*ease((-z-7.)/35.))
+    out[:,1]+=lobe*(5.9*np.tanh((y+70.)/5.9)-1.15)
+    out[:,2]-=lobe*(3.36+1.42*ease((abs(y+71.)-2.)/4.))
+    # Round the lobe in front as well as from the side. Its underside
+    # returns to the cheek instead of ending in a dangling tip.
+    bottom=auricle*ease((-z-39.)/18.)
+    medial=ease((84.-abs(x))/8.)
+    out[:,0]+=np.sign(x)*bottom*(1.82-5.67*medial)
+    out[:,2]+=bottom*(1.57-4.73*medial*ease((z+63.)/7.)+1.13*ease((abs(x)-82.)/2.))
+    # A rounder tip and a low, nearly horizontal underside. The slit is
+    # closed in repose. The Cupid's bow retains the asymmetry of the study.
+    bulb=np.exp(-((x+1.8)/14.8)**2)*ease((y-32.)/12.)
+    out[:,1]-=bulb*(1.03*np.exp(-((z+40.)/11.)**2)+
+                    1.45*np.exp(-((z+28.)/8.7)**2)+
+                    .88*ease((-z-41.)/7.))
+    out[:,2]-=1.46*bulb*ease((-z-38.)/8.)
+    out[:,1]-=.73*glabella*np.exp(-((z-16.)/8.9)**2)
+    out[:,1]+=.69*glabella*np.exp(-((z-28.)/8.8)**2)
+    out[:,2]+=.62*ease((y-27.)/3.)*ease((-z-71.35)/.42)*np.exp(-((z+73.)/4.)**2-(xx/24.)**4)
     body.V = origin+out*.001
     body.eye = list(origin+PUPILS*.001)
     return body, origin
@@ -134,10 +166,24 @@ def chart(t):
     u,v = t.mean(1).T
     for mask, point, size, pivot in [
             ((u>.6)&(v>.14),[.641,.149],1.445,[.012,.408]),
-            (v>.83,[.227,.836],1.35,[.013,.018]),
+            ((v>.72)&(u>.2)&(u<.6),[.21,.77],.99,[.012,.017]),
             (u<.2,[.01,.54],1.34,[.462,.017]),
             (v<.141,[.757,.011],1.23,[.69,.018])]:
         uv[mask] = (t[mask]-point)[:,:,[1,0]]*size+pivot
+    assert uv.min()>=0 and uv.max()<=1
+    # A longer neck adds polygons below the old shoulder seam. Reject a
+    # misplaced chart before it can overwrite another body part on the atlas.
+    centre=uv.mean(axis=1)
+    boxes=[]
+    for members in (centre[:,1]>.4,(centre[:,1]<.4)&(centre[:,0]<.4),
+                    (centre[:,0]>.4)&(centre[:,0]<.65)&(centre[:,1]<.4),
+                    (centre[:,0]>.65)&(centre[:,1]<.4)):
+        tile=uv[members].reshape(-1,2)
+        lo,hi=tile.min(0),tile.max(0)
+        for a,b in boxes:
+            if not (np.any(lo>b+.004) or np.any(hi<a-.004)):
+                raise ValueError('UV chart overlap')
+        boxes.append((lo,hi))
     return uv
 
 
@@ -146,19 +192,50 @@ def skin(body, origin):
     means = (body.V[q].mean(1)-origin)*1000.
     x,y,z = means.T
     neck = (body.joint('neck_01')[2]-origin[2])*1000.
-    keep = (z > neck-64.) & (abs(x) < np.where(z>neck+46., 118., 90.))
+    keep = (z > neck-117.) & (abs(x) < np.where(z>neck+46., 118., 115.))
     ids, inverse = np.unique(q[keep], return_inverse=True)
     v = (body.V[ids]-origin)*1000.
+    # Roll the open shoulder loops under the garment before fitting the
+    # throat. The lateral cut can otherwise peek out above the facing.
+    quads=inverse.reshape(-1,4).astype('i')
+    edges=np.stack((quads,np.roll(quads,1,1)),axis=-1).reshape(-1,2)
+    lines,count=np.unique(np.sort(edges,axis=1),axis=0,return_counts=True)
+    ends=np.unique(lines[count==1])
+    if np.any(v[ends,2]>-115.):
+        raise ValueError('An opening in the face or skull needs inspection')
+    fall=np.zeros(len(v))
+    fall[ends]=1.
+    for depth in (.57,.26,.08):
+        mask=fall[quads].max(1)>0.
+        near=np.unique(quads[mask])
+        fall[near]=np.maximum(fall[near],depth)
+    v[:,2]-=fall*ease((-v[:,2]-118.)/33.)*np.maximum(v[:,2]+235.,0.)
+    assert v[ends,2].max() < -225.
     fold = ease((neck+13.-v[:,2])/65.)
-    v[:,0] *= 1.-.44*fold
-    v[:,1] += (-106.-v[:,1])*.37*fold
+    v[:,0] *= 1.-.225*fold
+    v[:,1] += (-106.-v[:,1])*.13*fold
     # Fold the trapezius into the opening below the linen facing.
-    t = np.hypot(v[:,0]/52.,(v[:,1]+106.)/50.)
+    t = np.hypot(v[:,0]/56.,(v[:,1]+105.)/59.)
     weight = ease((neck+51.-v[:,2])/45.)*ease((-v[:,1]-19.)/22.)
     scale = 1.-weight*(1.-1./np.maximum(1.,t))
     v[:,0] *= scale
     v[:,1] = -106.+(v[:,1]+106.)*scale
-    return dict(skin=origin+v*.001, quads=inverse.reshape(-1,4).astype('i'), ids=ids,
+    throat=ease((-v[:,2]-122.)/48.)
+    v[:,1]+=throat*ease((v[:,1]+100.)/51.)*9.6
+    v[:,1]+=2.26*throat*np.exp(-((abs(v[:,0])-21.)/9.)**2)*ease((v[:,1]+89.)/21.)
+    # Fit the throat inside the closed seam through the collar. Allow
+    # extra room for the rotation of the head relative to the shoulders.
+    throat=ease((-v[:,2]-63.)/52.)
+    v[:,0]*=1.+.101*throat
+    az=np.arctan2(v[:,0],v[:,1]+104.)
+    facing=np.clip(np.cos(az),0.,1.)
+    rim=-147.-53.*facing**2-6.*np.maximum(0.,-np.cos(az))
+    trim=ease((rim+15.-v[:,2])/31.)
+    radius=np.hypot(v[:,0]/60.,(v[:,1]+104.)/53.)
+    factor=1.-trim*(1.-1./np.maximum(radius,1.))
+    v[:,0]*=factor
+    v[:,1]=(v[:,1]+104.)*factor-104.
+    return dict(skin=origin+v*.001, quads=quads, ids=ids,
                 uv=chart(body.uv[body.uvw[:,::-1][keep]]), origin=origin, eyes=body.eye)
 
 
