@@ -191,13 +191,7 @@ struct FYardCollectionStage
         Current=NAME_None;
         Faces=0;
         Local.Init();
-        // On the skeleton the rig supplies the moving hand and foot.
-        // At the bench join the matching fingertips or sole to the cuff
-        // while keeping the real inventory key for labels and interaction.
-        const FName Part=Id=="wraps"?FName("showwraps"):Id=="gloves"?FName("showgloves"):
-            Id=="boots"?FName("showboots"):Id=="greaves"?FName("showgreaves"):
-            Id=="sandals"?FName("showsandals"):Id;
-        YardForge::Build(Mesh,Part);
+        YardForge::Build(Mesh,FYardCollection::Exhibit(Id));
         for(int32 I=0;I<Mesh.GetNumSections();++I)
         {
             const auto* S=Mesh.GetProcMeshSection(I);
@@ -286,6 +280,24 @@ struct FYardCollectionStage
         Piece->SetVisibility(true);
     }
 };
+
+FName FYardCollection::Exhibit(FName Id)
+{
+    // On the skeleton the rig supplies the moving hand and foot.
+    // At the bench join the matching fingertips or sole to the cuff
+    // while keeping the real inventory key for labels and interaction.
+    return Id=="wraps"?FName("showwraps"):Id=="gloves"?FName("showgloves"):
+        Id=="boots"?FName("showboots"):Id=="greaves"?FName("showgreaves"):
+        Id=="sandals"?FName("showsandals"):Id;
+}
+
+FQuat FYardCollection::Facing(FName Id)
+{
+    const auto A=RegiaCollection::Portrait(Id);
+    return FQuat(FVector::ForwardVector,FMath::DegreesToRadians(A.Slant))*
+        FQuat(FVector::RightVector,FMath::DegreesToRadians(A.Dip))*
+        FQuat(FVector::UpVector,FMath::DegreesToRadians(A.Face));
+}
 
 bool FYardCollection::Show(AActor& Owner,FName Id,float Yaw,float Zoom,float Aspect,float Tilt)
 {

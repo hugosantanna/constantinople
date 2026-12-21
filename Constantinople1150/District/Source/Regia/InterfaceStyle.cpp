@@ -1,11 +1,18 @@
 #include "InterfaceStyle.h"
 #include "Misc/CommandLine.h"
-#include "YardMenuPaint.h"
+#include "Folio.h"
 
 namespace RegiaInterface
 {
 static bool bAlternative=false;
 static bool bFolio=false;
+static bool bIron=false;
+
+const TCHAR* IronStyle()
+{
+    return TEXT("e9e3d6d5bb91b097708172630b0b0e1e1e22c4c0b7a6a39c65605afff3df89d5a2ff998d95c3ebd77569056400");
+}
+bool IronActive(){return bIron;}
 
 const TCHAR* FolioStyle()
 {
@@ -16,6 +23,11 @@ bool FolioActive(){return bFolio;}
 bool RequestedStyle(FString& Wire)
 {
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),Wire))return true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIron")))
+    {
+        Wire=IronStyle();
+        return true;
+    }
     if(!FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio")))return false;
     Wire=FolioStyle();
     return true;
@@ -56,7 +68,10 @@ bool ApplyStyle(const FString& Text)
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
     // Designers can vary the inks without exchanging the whole layout.
-    bFolio=Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||
+    bIron=Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
+        FParse::Param(FCommandLine::Get(),TEXT("RegiaIron"));
+    Folio::SelectMaterial(bIron);
+    bFolio=bIron||Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||
         FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio"));
     CornerScale=Corner*.01f;
     StrokeScale=Stroke*.01f;

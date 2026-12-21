@@ -7,16 +7,34 @@ namespace RegiaYardUI::Folio
 {
 inline bool On(){return RegiaInterface::FolioActive();}
 
-inline const FTint Paper=Pigment(0xf5e5c3);
-inline const FTint Script=Pigment(0x201d2b);
-inline const FTint Sepia=Pigment(0x60462f);
-inline const FTint Rubric=Pigment(0x902d20);
-inline const FTint Wax=Pigment(0xb43728);
-inline const FTint Verdigris=Pigment(0x15594c);
-inline const FTint Indigo=Pigment(0x121a32);
-inline const FTint Lapis=Pigment(0x243b64);
-inline const FTint Foil=Pigment(0xe7b968);
-inline const FTint Ruling=Pigment(0x78532d,.42f);
+inline FTint Paper=Pigment(0xf5e5c3);
+inline FTint Script=Pigment(0x201d2b);
+inline FTint Sepia=Pigment(0x60462f);
+inline FTint Rubric=Pigment(0x902d20);
+inline FTint Wax=Pigment(0xb43728);
+inline FTint Verdigris=Pigment(0x15594c);
+inline FTint Indigo=Pigment(0x121a32);
+inline FTint Lapis=Pigment(0x243b64);
+inline FTint Foil=Pigment(0xe7b968);
+inline FTint Ruling=Pigment(0x78532d,.42f);
+
+inline bool Iron(){return RegiaInterface::IronActive();}
+inline void SelectMaterial(bool Dark)
+{
+    Paper=Dark?Pigment(0x171719):Pigment(0xf5e5c3);
+    Script=Dark?Pigment(0xede6da):Pigment(0x201d2b);
+    Sepia=Dark?Pigment(0xbab5ae):Pigment(0x60462f);
+    Rubric=Dark?Pigment(0xe6bd8d):Pigment(0x902d20);
+    Wax=Dark?Pigment(0xb83733):Pigment(0xb43728);
+    Verdigris=Dark?Pigment(0x9cd6b1):Pigment(0x15594c);
+    Indigo=Dark?Pigment(0x0e0e10):Pigment(0x121a32);
+    Lapis=Dark?Pigment(0x252527):Pigment(0x243b64);
+    Foil=Dark?Pigment(0xbda78c):Pigment(0xe7b968);
+    Ruling=Dark?Pigment(0xa79d8f,.30f):Pigment(0x78532d,.42f);
+}
+// Worn slate with a shallow falloff. Reused by the HUD and larger menus.
+// Coordinates in the caller's own UI space, with no automatic edge treatment.
+void Stone(FPaint& P,float X,float Y,float W,float H,float Alpha=1.f,bool Raised=false);
 
 enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Trades, Steel, Bows, Crests, Coats, Strides, Seals, Invocations, Stores, Mastery, Zephyr, Mysteries, Satchel, Ways, Quarry, Triumph, Count };
 // Use a focal point in the original image. Crop to fit without ever stretching.
@@ -24,6 +42,7 @@ enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Trades,
 bool Print(FPaint& P,EPlate Subject,float X,float Y,float W,float H,float U=.5f,float V=.5f,float Opacity=1.f);
 // Draw one original illuminated emblem. False requests the native vector fallback.
 bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter);
+bool Exhibit(FPaint& P,FName Subject,float X,float Y,float Diameter);
 void Shade(FPaint& P,float Opacity=.52f);
 void Border(FPaint& P,float X,float Y,float W,float H,FTint C,float Thickness=1.f);
 void Band(FPaint& P,float X,float Y,float W,FTint C,float Scale=1.f);

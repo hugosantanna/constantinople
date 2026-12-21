@@ -11,6 +11,8 @@ struct FYardCollectionStage;
 struct FYardCollection
 {
     static const TArray<FName>& Items();
+    static FName Exhibit(FName Id);
+    static FQuat Facing(FName Id);
 
     // Angles are in degrees. Zero yaw shows the decorated side of each
     // piece. Zoom 1 fits the orbit inside the title and footer margins.

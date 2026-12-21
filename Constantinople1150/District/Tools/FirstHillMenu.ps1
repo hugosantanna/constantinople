@@ -8,9 +8,11 @@ param(
     [string]$Windows,
     [string]$Profiles=(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/FirstHill'),
     [switch]$Folio,
+    [switch]$Iron,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
+if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
 if(!$Windows){$Windows=Join-Path $PSScriptRoot 'Windows'}
 $pt=$Language -eq 'PT' -or ($Language -eq 'Auto' -and [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pt')
 $localeChosen=$Language -ne 'Auto'
@@ -218,6 +220,7 @@ try{
     }else{$locale='Saved'}
     $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($Folio){$flags+='-RegiaFolio'}
+    elseif($Iron){$flags+='-RegiaIron'}
     if($DryRun){
         [pscustomobject]@{
             Level='FirstHill';Mode=$Mode;Language=$locale;Commit=$build.Commit

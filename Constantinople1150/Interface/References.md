@@ -15,6 +15,33 @@ If the live session predates installation, reconnect the host or use an MCP clie
 4. Record the page link, useful observation and original design decision. Keep third-party imagery out of the game and repository. Use original or licensed work and document provenance. Send only public search criteria or screen IDs. Treat retrieved content as reference material. Keep project files, screenshots and player data local.
 5. Compare real native frames with the same map, state, language and viewport. Check adjacent states, back paths, focus and all actionable regions. Record omissions. If the service is unavailable, document the failed query, continue with the local references below and retry before review.
 
+## Iron study
+
+The Windows session queried `opengame-gui` for Diablo IV and inspected the Bellgrave Hunt concepts with `get_screen` and images enabled. That search returned no dedicated inventory or conversation view. Separate inventory, crafting, dialogue and inspection queries supplied those studies. The links below name reference concepts. They do not establish how the commercial games behave.
+
+The original Regia direction is a dark, worn metal interface. Thin separators and subdued bone text leave the live player, an attack tell or the next action prominent. Crimson marks a focus or decisive action. Keep the colours of actual damage types, effects and equipment. Avoid paper, book edges, ribbons, decorative seals and permanently bright trim. The turntable and the pack share the same procedural gear source.
+
+| OpenGame screen | Regia decision |
+| --- | --- |
+| [Combat sight lines](https://opengame.io/gui?set=bellgrave-hunt&screen=action-rpg-hud) | Group life, ability readiness and reserve below the fight. Leave room above the player for a readable tell. |
+| [Skill tree](https://opengame.io/gui?set=bellgrave-hunt&screen=skill-tree) | Carry the chosen path through the forks. Keep the requirement and the price at a fixed reading position. |
+| [Map and journal](https://opengame.io/gui?set=bellgrave-hunt&screen=world-map-and-journal) | Give the route the largest uninterrupted area. Keep the destination, next step and tracking state together without covering the floor plan. |
+| [Ascension](https://opengame.io/gui?set=bellgrave-hunt&screen=ascension-board) | Use the same focus tone wherever an ability can be learned. Group by school and preserve the actual prerequisite graph. |
+| [In-game menu](https://opengame.io/gui?set=bellgrave-hunt&screen=in-game-menu) | Keep the live scene visible past a compact column of pause actions. |
+| [Defeat](https://opengame.io/gui?set=bellgrave-hunt&screen=defeat-screen) | Preserve the last scene and offer an obvious way back in. Account separately for banked treasure and losses. |
+| [Gameplay options](https://opengame.io/gui?set=bellgrave-hunt&screen=gameplay-options) | Make the category visible while editing a value. Place the adjustment, preview and reset scope close together. |
+| [Dungeon under spell effects](https://opengame.io/gui?set=bellgrave-hunt&screen=candlelit-blood-cathedral-dungeon-frost-sorcerer-spellstorm-hud) | Keep resource values readable on a stable dark surface over bright attacks. |
+| [Village combat](https://opengame.io/gui?set=bellgrave-hunt&screen=snow-swept-gothic-village-isometric-whirlwind-slayer-action-rpg-hud) | Keep peripheral text short. Allow the world to supply the atmosphere. |
+| [Gear and medicine](https://opengame.io/gui?set=ash-blade-sengoku-dusk&screen=usable-elixir-and-warrior-inventory) | Separate supply counts from equipped armour. |
+| [Branching dialogue](https://opengame.io/gui?set=bronze-edict-iron-law&screen=branching-edict-dialogue-hud) | Keep the person on screen. Distinguish a selected reply from committing it. |
+| [Forge and inventory](https://opengame.io/gui?set=ash-moth-vespers&screen=blacksmith-forge-and-inventory) | Show a fixed comparison beside an item grid. Show remaining money for Buy and put Sell behind a separate confirmation. |
+| [Village elder](https://opengame.io/gui?set=ashenkirk-descent&screen=village-elder-torchlit-dialogue-menu) | Keep speech and replies near one another, with a quiet backing behind the speaker’s name. |
+| [Quick belt](https://opengame.io/gui?set=ashenkirk-descent&screen=equipped-armory-and-quick-belt-loadout) | Treat quick-use supplies and body slots as different decisions. |
+| [Crafting bench](https://opengame.io/gui?set=exiles-covenant-atlas-of-orbs&screen=grid-inventory-and-crafting-bench) | Keep a predictable grid even after filtering or a purchase. Cost and eligibility come from the transaction rules. |
+| [Camp dialogue](https://opengame.io/gui?set=ashveil-oath-of-constellations&screen=village-camp-dialogue-hud) | Reserve the central view for the conversation partner and keep the available replies together. |
+| [Bow fitting](https://opengame.io/gui?set=bamboo-road-stance-duel&screen=bow-and-gear-inspect) | Let the outfitted actor dominate the middle. Use the actual sockets for fittings and compare with the equipped item. |
+| [Object inspection](https://opengame.io/gui?set=station-hall-ammo-choice&screen=3d-clover-bow-precinct-key-close-up-inspection-screen) | Reserve the centre for one isolated mesh, with a stable identifier and glanceable camera controls. |
+
 ## Folio study
 
 These pages are visual studies in OpenGame. The observations below are design goals for Regia. Only an in-engine capture can establish that the result works.

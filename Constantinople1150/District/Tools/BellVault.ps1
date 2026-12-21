@@ -14,9 +14,11 @@ param(
     [switch]$RideTrial,
     [switch]$CloseView,
     [switch]$Folio,
+    [switch]$Iron,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
+if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
 $pt=$Language -eq 'PT' -or ($Language -eq 'Auto' -and [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pt')
 
 function Get-BellVaultText([string]$English,[string]$Portuguese) {
@@ -116,6 +118,7 @@ try {
     $flags+=@('-NoYardSave','-DistrictWalk',"-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
     if($Folio){$flags+='-RegiaFolio'}
+    elseif($Iron){$flags+='-RegiaIron'}
     if($DryRun){
         [pscustomobject]@{
             Level=$build.level;Mode=if($Expedition){'Expedition'}else{$Mode}

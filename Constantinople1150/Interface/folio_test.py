@@ -24,6 +24,20 @@ class FolioContract(unittest.TestCase):
             self.assertIn("[switch]$Folio", commands)
             self.assertIn("if($Folio){$flags+='-RegiaFolio'}", commands)
 
+    def test_iron_is_distinct_and_the_review_uses_the_live_player_switch(self):
+        source = (DISTRICT / "Source/Regia/InterfaceStyle.cpp").read_text("utf8")
+        values = {p.parent.name: wire(read(p)) for p in (HERE / "Variants").glob("*/style.json")}
+        start = source.index("const TCHAR* IronStyle()")
+        player = re.search(r'return TEXT\("([0-9a-f]{90})"\)', source[start:])
+        self.assertIsNotNone(player)
+        self.assertEqual(values["iron"], player[1])
+        self.assertNotIn(player[1], [v for k, v in values.items() if k != "iron"])
+        for script in ("BellVault", "FirstHillMenu", "Yard"):
+            commands = (DISTRICT / "Tools" / f"{script}.ps1").read_text("utf8")
+            self.assertIn("[switch]$Iron", commands)
+            self.assertIn("if($Iron){$flags+='-RegiaIron'}", commands)
+            self.assertIn("if($Folio -and $Iron)", commands)
+
     def test_roundels_cover_the_live_equipment_spells_talents_and_callings(self):
         source = DISTRICT / "Source/Regia"
         kit = (source / "YardKit.cpp").read_text("utf8")

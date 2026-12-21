@@ -99,15 +99,23 @@ void Grain(FPaint& P,float X,float Y,float W,float H,bool Pale)
     UTexture2D* T=Tooth();
     if(!T||!T->GetResource())return;
     P.FlushGeometry();
-    const FTint Tint=Pale?FTint(1,1,1,.13f):FTint(.04f,.07f,.17f,.19f);
+    const FTint Tint=Iron()?FTint(.075f,.071f,.068f,.10f):Pale?FTint(1,1,1,.13f):FTint(.04f,.07f,.17f,.19f);
     P.Hud.DrawTexture(T,P.Left+X*P.Scale,P.Top+Y*P.Scale,W*P.Scale,H*P.Scale,0,0,
         W*P.Scale/284.f,H*P.Scale/284.f,Tint);
 }
 }
 
+void Stone(FPaint& P,float X,float Y,float W,float H,float Alpha,bool Raised)
+{
+    if(W<=0||H<=0||Alpha<=0)return;
+    P.Gradient(X,Y,W,H,Pigment(Raised?0x252526:0x171719,Alpha),
+        Pigment(Raised?0x121214:0x09090b,Alpha));
+    Grain(P,X,Y,W,H,false);
+}
+
 bool Print(FPaint& P,EPlate Subject,float X,float Y,float W,float H,float U,float V,float Opacity)
 {
-    if(W<=0||H<=0||Opacity<=0)return false;
+    if(Iron()||W<=0||H<=0||Opacity<=0)return false;
     UTexture2D* T=Illustration(Subject);
     if(!T||!T->GetResource())return false;
     const float Fit=W*T->GetSizeY()/(H*T->GetSizeX());
@@ -125,6 +133,7 @@ bool Print(FPaint& P,EPlate Subject,float X,float Y,float W,float H,float U,floa
 // on indigo or over the live fighter without drawing a square behind it.
 bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
 {
+    if(Iron())return Exhibit(P,Subject,X,Y,Diameter);
     if(!On()||Subject.IsNone()||Diameter*P.Scale<21.f)return false;
     struct FPrint
     {
@@ -266,7 +275,7 @@ bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
 void Shade(FPaint& P,float Opacity)
 {
     P.Rect(-P.Left/P.Scale,-P.Top/P.Scale,P.Surface.SizeX/P.Scale,P.Surface.SizeY/P.Scale,
-        Pigment(0x050919,Opacity));
+        Pigment(Iron()?0x050506:0x050919,Opacity));
 }
 void Border(FPaint& P,float X,float Y,float W,float H,FTint C,float Thickness)
 {
@@ -277,6 +286,7 @@ void Border(FPaint& P,float X,float Y,float W,float H,FTint C,float Thickness)
 
 void Band(FPaint& P,float X,float Y,float W,FTint C,float Scale)
 {
+    if(Iron()){P.Rect(X,Y,W,1,Fade(C,.28f));return;}
     const int32 N=FMath::Clamp(FMath::FloorToInt(W/(19.f*Scale)),1,88);
     const float D=W/N,R=D*.22f;
     P.Rect(X,Y-R*1.55f,W,1,Fade(C,.75f));P.Rect(X,Y+R*1.55f,W,1,Fade(C,.75f));
@@ -291,6 +301,7 @@ void Band(FPaint& P,float X,float Y,float W,FTint C,float Scale)
 }
 void Seal(FPaint& P,float X,float Y,float R,bool Pressed)
 {
+    if(Iron())return;
     const auto Outer=Pressed?Pigment(0x661a18):Indigo;
     const auto Inner=Pressed?Wax:Lapis;
     P.Disk(X,Y+R*.09f,R*1.09f,Fade(Ink,.6f),Fade(Ink,0),36);
@@ -316,6 +327,12 @@ void Seal(FPaint& P,float X,float Y,float R,bool Pressed)
 
 void Leaf(FPaint& P,float X,float Y,float W,float H,bool Bound)
 {
+    if(Iron())
+    {
+        Stone(P,X,Y,W,H,1.f,true);
+        if(Bound)P.Rect(X,Y,1,H,Ruling);
+        return;
+    }
     P.Rect(X+3,Y+3,W,H,Fade(Ink,.5f));
     P.Gradient(X,Y,W,H,Pigment(0xfff2d5),Pigment(0xe9d1a6));
     Grain(P,X,Y,W,H,true);
@@ -339,6 +356,15 @@ void Book(FPaint& P,float X,float Y,float W,float H,float Seam)
 {
     P.FineLines=true;
     P.UseGuideType();
+    if(Iron())
+    {
+        P.Rect(X+3,Y+5,W,H,Fade(Ink,.5f));
+        Stone(P,X,Y,W,H);
+        if(Seam>X+20&&Seam<X+W-20)Leaf(P,Seam,Y,X+W-Seam,H);
+        P.Rect(X,Y,W,1,Fade(Foil,.45f));
+        P.Rect(X,Y+H-1,W,1,Ruling);
+        return;
+    }
     for(int32 I=4;I>0;--I)P.Rect(X-3*I,Y-I,W+6*I,H+5*I,Fade(Ink,.16f));
     P.Gradient(X,Y,W,H,Pigment(0x1c2a47),Pigment(0x090d1d));
     Grain(P,X,Y,W,H,false);
@@ -349,6 +375,7 @@ void Book(FPaint& P,float X,float Y,float W,float H,float Seam)
 }
 void Bookmark(FPaint& P,float X,float Y,float W,float H,FTint C)
 {
+    if(Iron())return;
     P.Rect(X,Y,W,H*.8f,C);
     P.Tri({X,Y+H*.8f},{X+W*.5f,Y+H*.8f},{X,Y+H},C);
     P.Tri({X+W,Y+H*.8f},{X+W,Y+H},{X+W*.5f,Y+H*.8f},C);
@@ -357,11 +384,24 @@ void Bookmark(FPaint& P,float X,float Y,float W,float H,FTint C)
 }
 void Pointer(FPaint& P,float X,float Y,FTint C,float R)
 {
+    if(Iron()){P.Line(X-R,Y-R,X,Y,C,2);P.Line(X,Y,X-R,Y+R,C,2);return;}
     P.Tri({X-R,Y-R},{X+R,Y},{X-R,Y+R},C);
     P.Diamond(X-R*1.7f,Y,R*.5f,C);
 }
 FTint Row(FPaint& P,float X,float Y,float W,float H,bool Selected,bool Hover,bool Pale)
 {
+    if(Iron())
+    {
+        if(Selected||Hover)
+        {
+            P.Gradient(X,Y,W,H,Selected?Pigment(0x55231f):Pigment(0x393737),
+                Selected?Pigment(0x281819):Pigment(0x202022),true);
+            P.Rect(X,Y,3,H,Selected?Pigment(0xe04b3d):Foil);
+            if(Hover)Border(P,X,Y,W,H,Fade(Foil,.75f));
+        }
+        P.Rect(X,Y+H-1,W,1,Fade(Smoke,.16f));
+        return Selected||Hover?Light:Ivory;
+    }
     const FTint C=Pale?Rubric:Gold;
     if(Selected||Hover)
     {
@@ -377,6 +417,17 @@ FTint Row(FPaint& P,float X,float Y,float W,float H,bool Selected,bool Hover,boo
 }
 FTint Button(FPaint& P,float X,float Y,float W,float H,bool Hot,bool Enabled,bool Primary,bool Pale)
 {
+    if(Iron())
+    {
+        const bool Lit=Hot&&Enabled,Red=Enabled&&Primary;
+        const auto Top=Pigment(Red?(Lit?0xa02f2a:0x77241f):Lit?0x46413b:0x242426);
+        const auto Bottom=Pigment(Red?(Lit?0x731914:0x461211):Lit?0x242121:0x121214);
+        P.Gradient(X,Y,W,H,Fade(Top,Enabled?1.f:.6f),Bottom);
+        Border(P,X,Y,W,H,Lit?Gold:Red?Pigment(0xb05442):Fade(Smoke,Enabled?.46f:.21f),
+            Lit?1.6f:1.f);
+        if(Lit)P.Rect(X+1,Y+1,W-2,1,Fade(Light,.45f));
+        return !Enabled?Smoke:Lit||Red?Light:Ivory;
+    }
     if(!Enabled)
     {
         P.Rect(X,Y,W,H,Pale?Fade(Sepia,.13f):Fade(Ink,.55f));
