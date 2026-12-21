@@ -53,9 +53,13 @@ def photograph(name, cam, features):
                      [(630,626),(679,600),(708,590),(748,594),(788,613),(812,637),
                       (774,642),(726,646),(677,642)]]:
             cv2.fillPoly(mask,[np.array(path,dtype='i')],1)
-        dilated=cv2.dilate(mask,np.ones((9,9),'uint8'))>0
-        nearest=distance_transform_edt(dilated,return_distances=False,return_indices=True)
-        rgb[dilated]=rgb[tuple(nearest[:,dilated])]
+        dilated=cv2.dilate(mask,np.ones((5,5),'uint8'))
+        for j in range(3):
+            rgb[:,:,j]=cv2.inpaint(rgb[:,:,j],dilated,8.,cv2.INPAINT_NS)
+        # Fine hairs below the hairline are replaced with actual flyaways.
+        j,i=np.mgrid[:SIZE[1],:SIZE[0]]
+        weight=ease((j-149.)/79.)*ease((332.-j)/42.)*ease((141.-abs(i-552.))/40.)
+        rgb+=weight[:,:,None]*(rgb[336+(j%47),i]-rgb)
     return rgb,flow
 
 
@@ -106,6 +110,8 @@ def bake(size):
         weight=np.ones(len(x))*.002
         col*=weight[:,None]
         side=ease((ax-38.)/28.)+ease((-y-4.)/43.)
+        nosewall=ease((abs(n[:,0])-.40)/.46)*ease((28.-ax)/9.)*ease((-z-6.)/12.)*ease((z+54.)/6.)
+        side=np.maximum(side,.92*nosewall)
         side=np.minimum(side,1.)
         far=ease((-y-26.)/34.)
         for name,cam in params.items():
@@ -140,12 +146,15 @@ def bake(size):
         coverage=ease((z+120.)/24.)*ease((y+148.)/36.)
         nape=np.array([.711,.462,.342])+.012*np.sin(z*.27+y*.11)[:,None]
         col=nape+coverage[:,None]*(col-nape)
+        # Suppress secondary projections of the ear onto the neck behind it.
+        behind=ease((71.-ax)/6.2)*ease((-y-57.)/12.)*ease((z+80.)/14.)*ease((-z-23.)/16.)
+        col+=(nape*.86-col)*behind[:,None]
         # Soft skin in the orbit, inside the mouth and behind the groom.
         orbit=np.hypot((ax-31.)/18.,(z+1.)/7.)
         inner=ease((-y+5.)/5.)*ease((1.14-orbit)/.16)
         col=col*(1-inner[:,None])+np.array([.55,.268,.213])*inner[:,None]
         lip=ease((29.-ax)/6.)*ease((-z-62.)/6.)*ease((z+89.)/7.)
-        mouth=lip*ease((23.-y)/7.)
+        mouth=lip*(idx[0]>size*.67)*(idx[1]>size*.648)
         col=col*(1-mouth[:,None])+np.array([.205,.049,.046])*mouth[:,None]
         beard=ease((-z-32.)/22.)*ease((y+68.)/14.)*(1-lip)
         scalp=ease((z-64.)/21.)+ease((-y-98.)/25.)*ease((z+71.)/16.)
@@ -153,10 +162,20 @@ def bake(size):
         col+=shade[:,None]*(np.array([.315,.181,.108])-col)*.51
         # Lower lip and the warm lower waterline.
         vermilion=np.exp(-((x+3.)/19.)**4-((z+77.)/6.)**4)*ease((y-16.)/9.)
-        col*=1.+np.array([.032,-.136,-.057])*vermilion[:,None]
+        col*=1.+np.array([.006,-.055,-.015])*vermilion[:,None]
+        # Soft shadow of the root bed, including the unseen rear of the head.
+        root=ease((-y-96.)/17.)*ease((z+66.)/24.)
+        root=np.maximum(root,ease((z-76.)/14.)*ease((-y+17.)/22.))
+        col+=root[:,None]*(np.array([.133,.083,.048])-col)*.936
+        # Keep the photographed eyebrow pigment as a softer layer under hair.
+        brow=ease((61.-ax)/8.)*ease(y/6.)*ease((z-4.)/4.)*ease((26.-z)/5.)
+        col+=brow[:,None]*ease((.36-col[:,1])/.27)[:,None]*np.array([.106,.07,.043])
+        # A low, rose-tinted capillary line under the lower lid.
+        orbit=np.exp(-((ax-31.)/15.)**4-((z-.027*x+5.9)/1.73)**2)*ease(y/6.)
+        col*=1.+orbit[:,None]*np.array([.055,-.073,-.051])
         out[idx]=np.clip(col,0.,1.)
         nose=np.exp(-((x/19.)**2+((z+28.)/28.)**2))*ease(y/23.)
-        rough[idx]=.493-.097*nose+.117*shade-.065*lip
+        rough[idx]=.536-.085*nose+.117*shade-.033*lip-.127*orbit
     # Extend the baked borders for filtering at chart seams.
     near=distance_transform_edt(~mask,return_distances=False,return_indices=True)
     out=out[tuple(near)]

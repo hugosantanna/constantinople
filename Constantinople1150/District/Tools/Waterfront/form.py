@@ -41,7 +41,9 @@ def lids(v):
         z = np.r_[upper * (1.-.075*j), lower[1:-1]]-1.28
         z -= (2.82+.52*j)*ease((X-33.)/14.)
         z -= .94*ease((20.-X)/4.)
-        z += np.r_[-.51*np.ones(15),.29*np.ones(13)]*ease((X-17.)/7.)*ease((46.-X)/7.)
+        z += np.r_[-.62*np.ones(15),.52*np.ones(13)]*ease((X-17.)/7.)*ease((46.-X)/7.)
+        z[len(up):] += .82*np.exp(-((X[len(up):]-40.)/4.7)**2)
+        z[len(up):] += .61*np.exp(-((X[len(up):]-19.)/3.9)**2)-.66*np.exp(-((X[len(up):]-30.)/5.6)**2)
         radius = np.maximum(0.,1.-((X-31.15)/GLOBE[0])**2-(z/GLOBE[2])**2)
         y = np.maximum(GLOBE[1]*np.sqrt(radius)+.31, 10.52-.26*(X-14.5))
         y += .44*ease((6.-np.hypot(X-31.15,z))/3.8)
@@ -79,7 +81,7 @@ def anatomy():
     # Reference profiles give one continuous convex bridge, rather than
     # a hump at the root. Sculpt along the centre and feather into the alae.
     ridge = np.array([-53.,-46.,-42.,-37.,-33.,-28.,-21.,-15.,-10.,-7.,-4.,0.,5.,12.,20.,35.])
-    delta = [0.,-1.,-1.4,-2.4,-3.1,-5.2,-6.,-6.3,-5.2,-3.2,-1.86,.16,1.,-.45,-1.,0.]
+    delta = [0.,-1.96,-1.4,-1.2,-.36,-1.2,-2.,-2.9,-2.,-.82,.46,1.,1.,-.6,-1.8,-1.8]
     out[:,1] += PchipInterpolator(ridge,delta)(np.clip(out[:,2],-53.,35.))*front*np.exp(-(x/9.3)**2)
     out[:,0] -= 3.7*spot(27.,31.,0.,-66.)+1.04*spot(16.,16.,0.,-36.)
     out[:,2] -= 2.26*spot(31.,32.,2.,-74.)+1.32*spot(16.,11.,3.,-46.)
@@ -100,6 +102,17 @@ def anatomy():
     out[:,1] += f*(1.32*np.exp(-((uv-8.)/4.1)**2)-.56*np.exp(-((uv-5.)/1.7)**2)
                    +1.08*np.exp(-((uv+7.45)/2.55)**2)-.39*np.exp(-((uv+11.)/1.9)**2))
     out[:,1] += 1.21*front*np.exp(-(x/8.)**2-((z-1.8)/6.1)**2)
+    out[:,1] -= (1.4*ease((z-8.)/14.)+9.4*ease((z-12.)/31.))*ease((y+48.)/44.)
+    out[:,2] += 3.38*ease((y-32.)/15.)*np.exp(-((z+41.)/15.)**2-(x/17.)**2)
+    out[:,1] += .89*ease((y-28.)/13.)*np.exp(-((z+45.)/6.2)**2-((abs(x)-7.)/5.)**2)
+    # Support the lobes and pull the lateral edges in towards the skull.
+    out[:,0] -= 3.1*np.sign(x)*ear*ease((-z-15.)/32.)
+    out[:,1] += 1.5*ear*ease((-z-27.)/17.)
+    out[:,2] += ear*(1.14+2.1*ease((z+26.)/26.))
+    # Raise the lower lip at the slit without closing its inner contour.
+    xx = x+3.
+    out[:,2] += .66*ease((y-25.)/4.)*ease((-z-71.54)/.73)*np.exp(-((z+72.)/2.35)**2-(xx/21.)**4)
+    out[:,2] -= 1.22*np.exp(-((z+81.)/4.85)**2-(xx/16.)**4)*front
     body.V = origin+out*.001
     body.eye = list(origin+PUPILS*.001)
     return body, origin
@@ -129,6 +142,12 @@ def skin(body, origin):
     fold = ease((neck+13.-v[:,2])/65.)
     v[:,0] *= 1.-.44*fold
     v[:,1] += (-106.-v[:,1])*.37*fold
+    # Fold the trapezius into the opening below the linen facing.
+    t = np.hypot(v[:,0]/52.,(v[:,1]+106.)/50.)
+    weight = ease((neck+51.-v[:,2])/45.)*ease((-v[:,1]-19.)/22.)
+    scale = 1.-weight*(1.-1./np.maximum(1.,t))
+    v[:,0] *= scale
+    v[:,1] = -106.+(v[:,1]+106.)*scale
     return dict(skin=origin+v*.001, quads=inverse.reshape(-1,4).astype('i'), ids=ids,
                 uv=chart(body.uv[body.uvw[:,::-1][keep]]), origin=origin, eyes=body.eye)
 

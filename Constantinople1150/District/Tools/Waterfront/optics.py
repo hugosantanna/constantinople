@@ -45,6 +45,17 @@ def ring(mesh,name,eye,positions,mat,uv=None):
     return mesh(name,eye+positions.reshape(-1,3)*.001,faces,mat,t)
 
 
+def paint(name,col):
+    h,w=col.shape[:2]
+    img=bpy.data.images.new(name,width=w,height=h,alpha=False,float_buffer=False)
+    img.colorspace_settings.name='sRGB'
+    srgb=1.055*np.maximum(0,col)**(1/2.4)-.055
+    rgba=np.concatenate((np.clip(srgb,0,1),np.ones((h,w,1))),axis=-1)
+    img.pixels.foreach_set(rgba.astype('f').ravel())
+    img.pack()
+    return img
+
+
 def irismap():
     size=512
     z,x=np.mgrid[-1:1:size*1j,-1:1:size*1j]
@@ -63,21 +74,67 @@ def irismap():
     col=np.array([.095,.033,.007])*(1.+colour[:,:,None])
     col+=np.array([.037,.015,.005])*np.exp(-((r[:,:,None]-.53)/.07)**2)
     col*=1.-.68*ease((r-.77)/.17)[:,:,None]
-    col*=.87+.18*np.sin(68.*r+3.*colour)[:,:,None]
+    col*=.94+.126*rng.normal(size=r.shape)[:,:,None]
     col*=1.-.47*ease((z+.29)/.83)[:,:,None]
-    pupil=ease((.405+.013*colour-r)/.035)[:,:,None]
+    pupil=ease((.308+.013*colour-r)/.034)[:,:,None]
     col=col*(1.-pupil)+np.array([.0018,.0011,.001])*pupil
-    img=bpy.data.images.new('Chestnut iris',width=size,height=size,alpha=False,float_buffer=False)
-    img.colorspace_settings.name='sRGB'
-    srgb=1.055*np.maximum(0,col)**(1/2.4)-.055
-    rgba=np.concatenate((np.clip(srgb,0,1),np.ones((size,size,1))),axis=-1)
-    img.pixels.foreach_set(rgba.astype('f').ravel())
-    img.pack()
-    return img
+    return paint('Chestnut iris',col)
+
+
+def sclera_map():
+    z,x=np.mgrid[-14:14:512j,-18:18:640j]
+    ax=abs(x)
+    r=np.hypot(x,z)
+    def fall(q):
+        return .5+.5*np.tanh(q)
+    shade=1.-.69*fall((z+1.11+.013*x*x)/1.56)-.4*fall((ax-11.7)/2.45)
+    shade*=1.-.46*fall((6.29-r)/.29)
+    stain=fall((ax-10.)/3.1)
+    rng=np.random.default_rng(8761)
+    veins=np.zeros_like(x)
+    for j in range(27):
+        path=rng.uniform(-9.,6.)+.35*np.sin(x*rng.uniform(.7,1.89)+j)+.19*np.sin(x*3.+j)
+        path+=x*rng.uniform(-.29,.29)
+        veins+=np.exp(-((z-path)/rng.uniform(.025,.095))**2)*fall((r-rng.uniform(6.,13.))/.89)
+    rgb=np.array([.453,.348,.296])*shade[:,:,None]
+    rgb+=(.068*stain+.088*veins)[:,:,None]*[1.,-.31,-.31]
+    return paint('Sclera and limbus',rgb)
+
+
+def rim(a,mesh,surface):
+    # Narrow raised strips at the actual lid loops.
+    water=surface('Lower waterline',(.327,.141,.092),.116)
+    water.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.78
+    lash=surface('Lash line',(.058,.018,.008),.44)
+    up=np.array([13360,13365,13363,13364,13369,13371,13359,13352,13353,
+                 13358,13357,13356,13355,13354,13377])
+    low=np.array([13360,13361,13362,13378,13367,13368,13370,13372,13373,
+                  13374,13366,13379,13375,13376,13377])
+    for j in range(2):
+        for upper,ids in enumerate((low,up)):
+            points=a['skin'][np.searchsorted(a['ids'],ids-6596*j)].copy()
+            points[:,1]+=.00045
+            points[:,2]+=.00004 if upper else .00012
+            theta=np.linspace(0,2*math.pi,9)[:-1]
+            off=np.stack([theta*0.,np.cos(theta),np.sin(theta)],axis=1)
+            thickness=(.000495 if upper else .000252)*np.sin(np.linspace(.02,3.12,len(ids)))**.54
+            v=points[:,None,:]+off[None,:,:]*thickness[:,None,None]
+            rows=np.arange(len(v)*8).reshape(-1,8)
+            f=np.stack((rows[:-1],np.roll(rows[:-1],1,1),np.roll(rows[1:],1,1),rows[1:]),axis=2)
+            name=('Lash roots' if upper else 'Tear line')+('.L' if j==0 else '.R')
+            mesh(name,v.reshape(-1,3),f.reshape(-1,4),lash if upper else water,sub=2)
 
 
 def eyes(a,mesh,surface,clay=None):
     sclera=surface('Sclera',(.43,.337,.275),.28)
+    t=sclera.node_tree
+    tex=t.nodes.new('ShaderNodeTexImage')
+    tex.image=sclera_map()
+    tex.location=(-380,165)
+    t.links.new(tex.outputs[0],t.nodes['Principled BSDF'].inputs[0])
+    t.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.235
+    if not clay:
+        rim(a,mesh,surface)
     iris=surface('Chestnut',(.165,.058,.018),.56)
     t=iris.node_tree
     tex=t.nodes.new('ShaderNodeTexImage')
@@ -113,19 +170,23 @@ def eyes(a,mesh,surface,clay=None):
         sy=13.85*np.sqrt(np.maximum(0.,1.-(rx*x/17.5)**2-(rz*z/13.65)**2))
         scl=np.stack((rx*x,sy,rz*z),2)
         scl=np.concatenate((scl,scl[-2::-1]*[1,-1,1]))
-        ring(mesh,'Globe'+suffix,eye,scl,clay or sclera)
+        ring(mesh,'Globe'+suffix,eye,scl,clay or sclera,
+             np.stack((.5+scl[:,:,0]/36.,.5+scl[:,:,2]/28.),2))
         r=np.linspace(.0001,6.09,26)[:,None]
         uy=13.85*np.sqrt(1.-(6.*x/17.5)**2-(6.*z/13.65)**2)
-        iris_depth=uy-.07-.49*(1.-(r/6.)**2)
+        # Let the varying limb depth die out smoothly at the optical axis.
+        # Otherwise the corneal normal is singular in front of the pupil.
+        boundary=12.71+(uy-12.71)*(r/6.)**2
+        iris_depth=boundary-.07-.49*(1.-(r/6.)**2)
         ring(mesh,'Iris'+suffix,eye,np.stack((r*x,iris_depth,r*z),2),clay or iris,
              np.stack((.5+r*x/12.18,.5+r*z/12.18),2))
         if not clay:
-            dome=uy-.035+2.33*(1.-(r/6.05)**2)
+            dome=boundary-.035+2.33*(1.-(r/6.05)**2)
             ring(mesh,'Cornea'+suffix,eye,np.stack((r*x,dome,r*z),2),glass)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=18,
-            location=eye+[(-1 if j==0 else 1)*.0142,.00921,-.00367])
+            location=eye+[(-1 if j==0 else 1)*.01433,.00891,-.00407])
         node=bpy.context.object
-        node.scale=(.00228,.0011,.00117)
+        node.scale=(.00232,.00108,.00084)
         node.name='Canthus'+suffix
         node.data.materials.append(clay or tear)
         bpy.ops.object.shade_smooth()

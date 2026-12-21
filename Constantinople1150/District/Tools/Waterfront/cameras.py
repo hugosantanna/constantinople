@@ -23,6 +23,21 @@ PROFILE_L = [None,(253,632),None,None,None,(330,640),(36,815),(95,870),
              None,None,(775,607),(705,925)]
 PHOTOS = dict(Front=FRONT,ThreeQuarterRight=RIGHT,ThreeQuarterLeft=LEFT,
               ProfileRight=PROFILE_R,ProfileLeft=PROFILE_L)
+# Horizontal intersections of the visible forehead and nasal silhouettes.
+SCAN_Y = [340,400,450,490,580,600,650,710,750,800,830]
+EDGES = dict(ProfileRight=[881,908,936,954,948,955,989,1028,1048,1063,1053],
+             ProfileLeft=[197,179,162,145,158,155,122,87,63,38,36])
+
+
+def silhouette(segments,pars,sign):
+    a,b=project(segments.reshape(-1,3),pars).reshape(-1,2,2).transpose(1,2,0)
+    out=[]
+    for level in SCAN_Y:
+        ids=np.where((a[1]-level)*(b[1]-level)<0)[0]
+        t=(level-a[1,ids])/(b[1,ids]-a[1,ids])
+        x=a[0,ids]+t*(b[0,ids]-a[0,ids])
+        out.append(sign*np.max(sign*x,initial=-2000.))
+    return np.array(out)
 
 
 def basis(yaw,pitch):
@@ -47,6 +62,11 @@ def marks(v):
 def solve(v):
     pts=marks(v)
     configs={}
+    a,_=anatomy()
+    q=a.quads()
+    face=v[q].mean(1)
+    q=q[(face[:,1]>-39.)&(face[:,2]>-91.)]
+    segments=np.stack([v[q],v[np.roll(q,1,axis=1)]],2).reshape(-1,2,3)
     for (name,ref),yaw in zip(PHOTOS.items(),[0,35,-29,79,-79]):
         xy=np.array([p if p else (0,0) for p in ref])
         wt=np.array([2,2,1.4,1.2,1.4,1.2,1.45,1.,.92,.92,.8,.8,1.5,.7,1.7,.38,.5,.38,.5])
@@ -55,13 +75,18 @@ def solve(v):
             a,b,d,s,u,h=pars
             p=project(pts,pars)
             prior=[(a-yaw)*(7. if name=='Front' else 1.25),b*1.6,(d-1180)/56.,(s-5.15)*12.]
-            return np.r_[((xy-p)*wt[:,None]).ravel(),prior]
+            edge=[]
+            if name in EDGES:
+                edge=(silhouette(segments,pars,np.sign(yaw))-EDGES[name])*.94
+            return np.r_[((xy-p)*wt[:,None]).ravel(),prior,edge]
         guess=[yaw,0.,1180.,5.15,550+3.8*yaw,604]
         p=least_squares(residual,guess,loss='soft_l1',f_scale=10.,
-                        bounds=([yaw-10.,-11.,800.,4.4,-200,490],[yaw+10.,11.,2500.,5.7,1200,745])).x
+                        bounds=([yaw-17.,-11.,800.,4.4,-200,490],[yaw+17.,11.,2500.,5.7,1200,745])).x
         configs[name]=p.tolist()
         err=np.linalg.norm(project(pts,p)-xy,axis=1)
         print(name,p.round(2),'median px',round(np.median(err[wt>0]),1))
+        if name in EDGES:
+            print('profile error',np.rint(silhouette(segments,p,np.sign(yaw))-EDGES[name]).astype(int))
     return configs
 
 

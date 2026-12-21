@@ -68,15 +68,15 @@ def studio(scene,origin):
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes['Background']
     bg.inputs['Color'].default_value=(.43,.4,.36,1.)
-    bg.inputs['Strength'].default_value=.38
+    bg.inputs['Strength'].default_value=.525
     scene.view_settings.view_transform='AgX'
-    scene.view_settings.look='AgX - Medium High Contrast'
-    scene.view_settings.exposure=-.975
+    scene.view_settings.look='AgX - Base Contrast'
+    scene.view_settings.exposure=-.889
     for name, pos, watts, size, rgb in [
-            ('Doorway',(.91,1.43,.73),51,1.62,(1.,.975,.96)),
-            ('Bounce',(-1.45,1.25,.31),34,1.62,(.96,.99,1.)),
+            ('Doorway',(.91,1.43,.73),61,1.58,(1.,.975,.96)),
+            ('Bounce',(-1.45,1.25,.31),18,1.62,(.96,.99,1.)),
             ('Courtyard',(-.75,-1.22,1.25),24,1.38,(1.,.95,.89)),
-            ('Eye light',(.23,1.25,.55),3.6,.093,(1.,1.,1.))]:
+            ('Eye light',(.31,1.25,.31),3.8,.157,(1.,1.,1.))]:
         data=bpy.data.lights.new(name,'AREA')
         data.energy=watts
         data.shape='DISK'
@@ -85,7 +85,27 @@ def studio(scene,origin):
         lamp=bpy.data.objects.new(name,data)
         scene.collection.objects.link(lamp)
         lamp.location=Vector(pos)+Vector(origin)
+        lamp.visible_glossy=name=='Eye light'
         orient(lamp,origin)
+    # Three panes of one window seen in glossy surfaces. They are outside
+    # the camera rays. The highlights move with the viewer and the globes.
+    window=bpy.data.materials.new('Window reflection')
+    tree=window.node_tree
+    emitter=tree.nodes.new('ShaderNodeEmission')
+    emitter.inputs['Strength'].default_value=17.
+    tree.links.new(emitter.outputs[0],tree.nodes['Material Output'].inputs[0])
+    for x,width,h in [(.118,.047,.14),(.199,.083,.14),(.299,.073,.096)]:
+        bpy.ops.mesh.primitive_plane_add(size=1.,location=Vector(origin)+Vector((x,.89,.208)))
+        pane=bpy.context.object
+        pane.name='Window pane'
+        pane.scale=(width,h,1)
+        orient(pane,origin)
+        pane.data.materials.append(window)
+        pane.visible_camera=False
+        pane.visible_diffuse=False
+        pane.visible_shadow=False
+        pane.visible_transmission=False
+        pane.hide_set(True)
     for name,yaw in [('Front',0),('ThreeQuarterRight',42),('ProfileRight',90),
                      ('ThreeQuarterLeft',-42),('ProfileLeft',-90),('Body',12)]:
         lens=bpy.data.cameras.new(name)
@@ -126,7 +146,7 @@ def cycles(scene,quality,device):
 
 def strands(origin):
     with np.load(STUDY/'groom.npz') as a:
-        for name in ('Curls','Beard','Moustache','Brows','Lashes'):
+        for name in ('Curls','Forelock','Beard','Moustache','Brows','Lashes'):
             xyz=a[name]
             radius=a[name+'_width']
             hairs,points,_=xyz.shape
@@ -141,8 +161,8 @@ def strands(origin):
             m=surface(name,(.041,.016,.008))
             tree=m.node_tree
             hair=tree.nodes.new('ShaderNodeBsdfHairPrincipled')
-            hair.inputs['Roughness'].default_value=.324
-            hair.inputs['Radial Roughness'].default_value=.53
+            hair.inputs['Roughness'].default_value=.253
+            hair.inputs['Radial Roughness'].default_value=.39
             hair.inputs['Random Roughness'].default_value=.16
             info=tree.nodes.new('ShaderNodeHairInfo')
             ramp=tree.nodes.new('ShaderNodeValToRGB')
@@ -154,10 +174,10 @@ def strands(origin):
             tree.links.new(hair.outputs[0],tree.nodes['Material Output'].inputs[0])
             fair=name in ('Beard','Moustache')
             gradient=ramp.color_ramp
-            gradient.elements[0].color=(.004,.0017,.001,1.)
+            gradient.elements[0].color=(.019,.008,.0023,1.) if fair else (.004,.0017,.001,1.)
             gradient.elements[1].color=(.68,.56,.43,1.) if fair else (.09,.043,.016,1.)
-            gradient.elements.new(.62).color=(.032,.012,.005,1.)
-            gradient.elements.new(.938).color=(.125,.055,.018,1.) if fair else (.054,.021,.008,1.)
+            gradient.elements.new(.62).color=(.098,.047,.017,1.) if fair else (.034,.014,.006,1.)
+            gradient.elements.new(.935).color=(.247,.148,.054,1.) if fair else (.058,.023,.01,1.)
             data.materials.append(m)
 
 
@@ -175,7 +195,15 @@ def build(opt):
     optics.eyes(a,mesh,surface,None if opt.skin else clay)
     if opt.groom:
         strands(origin)
+    if opt.body:
+        import dressing
+        rig=dressing.costume(STUDY,head,mesh,surface)
     studio(scene,origin)
+    if opt.body:
+        dressing.floor_and_views(surface,orient)
+        if opt.frame:
+            scene.use_preview_range=False
+            scene.frame_set(opt.frame)
     if opt.capture:
         dg=bpy.context.evaluated_depsgraph_get()
         geo=head.evaluated_get(dg)
@@ -220,6 +248,8 @@ if __name__=='__main__':
     parser.add_argument('--capture',action='store_true')
     parser.add_argument('--skin',action='store_true')
     parser.add_argument('--groom',action='store_true')
+    parser.add_argument('--body',action='store_true')
+    parser.add_argument('--frame',type=int)
     opt=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     if not opt.label.replace('_','').isalnum():
         parser.error('Use a new alphanumeric study label')
