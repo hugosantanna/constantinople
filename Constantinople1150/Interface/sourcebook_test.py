@@ -51,6 +51,16 @@ class SourcebookTest(unittest.TestCase):
         self.assertEqual(message["ok"], ok)
         return message
 
+    def test_expedition_scope_follows_both_the_chest_and_the_descent(self):
+        chest = dict(self.map, area="combat", id="expedition-chest", sources=["CryptChest.cpp"])
+        selected = set(sb.optional_inputs(self.source, [chest], True))
+        for path in (sb.REGIA / "CryptStore.cpp", sb.REGIA / "CryptWalk.cpp", sb.REGIA / "DelveHUD.cpp",
+                     sb.REGIA / "CryptThreats.cpp", sb.TOOLS / "CryptExpedition.cmd",
+                     sb.UI.parent / "Docs/ManganaExpeditions.md"):
+            self.assertIn(path, selected)
+        city = set(sb.optional_inputs(self.source, [dict(self.map, area="city")], True))
+        self.assertNotIn(sb.REGIA / "CryptWalk.cpp", city)
+
     def test_journey_keeps_player_order_and_relevant_catalogues(self):
         key = self.map["id"]
         steps = [dict(screen="duel", action="Finish a bout."), dict(screen=key, action="Check the map.")]

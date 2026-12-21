@@ -18,6 +18,8 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
+    "TestExpedition",
+    "TestExpeditionLoad",
     "TestVaultDoor",
     "TestVault",
     "VaultPack",
@@ -30,6 +32,15 @@
     "CisternViews"
   ],
   "hill_only_ids": [
+    "expedition-offer",
+    "expedition-coffer",
+    "expedition-boss",
+    "expedition-stairs",
+    "expedition-stored",
+    "expedition-forge",
+    "expedition-improved",
+    "expedition-fallen",
+    "expedition-protected",
     "city-first-hill-plan",
     "city-west-track",
     "city-hill-bookmark",
@@ -59,6 +70,7 @@
     "galata-harbour"
   ],
   "hill_only_journeys": [
+    "first-hill-expedition",
     "first-hill-vault",
     "first-hill-trial",
     "first-hill-walk",
