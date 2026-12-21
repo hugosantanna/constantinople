@@ -2,9 +2,11 @@
 
 Leave the Senate, cross the square and walk south through both pairs of bronze doors. On the far side of the Chalke, look under the covered walk for the guard room with shields. Continue through the arch to the garden. Walk between the pool and the arbour, climb three shallow steps and pass through the five-arched front of the hall. Four more steps lead to the throne platform. Retrace the route through the garden and guard court to the square.
 
-The visit ends in the **upper palace**. The locations of the rooms, the view through the gate and the route taken by a visitor are interpretations. See [the evidence for the upper palace](HISTORICAL_SOURCES.md#inside-the-upper-palace--19-december-2026) and [the limits of the walk](EasternWalk.md#through-the-gate). The imperial harbour and the lower palace remain outside this model.
+This original visit ends in the **upper palace**. The locations of the rooms, the view through the gate and the route taken by a visitor are interpretations. See [the evidence for the upper palace](HISTORICAL_SOURCES.md#inside-the-upper-palace--19-december-2026) and [the limits of the earlier walk](EasternWalk.md#through-the-gate). The [First Hill expansion](EastGardens.md) continues through the lower palace to the harbour.
 
 ## How the branches meet
+
+The eight **PalaceFlight** views compare the two releases at the original positions, including an identical camera by day and at dusk. On First Hill, **UpperPalaceViews** adds forty cameras for the Tribunal, Nineteen Couches, Onopous and Daphne. Keep these sets separate so the original gate inspection and the palace survey both remain reproducible.
 
 On 19 December 2026, opening the gate on the household survey exposed 2,859 reachable boundary cells. Walking past the back wall led onto the unbuilt base plane. A temporary waiting court closed that gap on the Bronze Yard branch. Its office, tree and seats were invented for the game. Early films show this version.
 

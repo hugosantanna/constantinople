@@ -95,6 +95,7 @@ static bool ArchitecturalView(const FString& Route)
     return RegiaSky::Stills(Route)||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
+        Route==TEXT("UpperPalaceViews")||
         Route==TEXT("EastViews")||Route==TEXT("EastNight")||Route==TEXT("EastCourtViews")||
         Route==TEXT("EastHarbourViews")||Route==TEXT("EastHouseViews")||
         Route==TEXT("WestHillViews")||Route==TEXT("MarmaraViews")||Route==TEXT("BanquetViews")||

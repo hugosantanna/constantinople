@@ -11,6 +11,7 @@ import numpy as np
 
 import palace_life as cast
 import palace_routes as routes
+import palace_views
 import sight
 import stonework as sw
 
@@ -279,12 +280,25 @@ def inspect(scene,activity,folder):
     return result
 
 
+def cameras(folder):
+    base=read(folder/'PalaceFlight.json')['stops']
+    east=read(folder/'UpperPalaceViews.json')['stops']
+    assert base==palace_views.registered() and len(base)==8
+    assert base[0][1:6]==base[-1][1:6] and not base[0][8] and base[-1][8]
+    assert east==palace_views.shots()['stops'] and len(east)==40
+    assert all(len(row)==10 and row[7] and 45<=row[9]<=100 for row in base+east)
+    assert len({row[0] for row in base+east})==48 and sum(row[8] for row in east)==4
+    return dict(court=len(base),palace=len(east))
+
+
 def check():
     path=CAMPAIGN/'Scene'/'world.json'
     activity=CAMPAIGN/'Activity.json'
-    inputs=(path,activity,CAMPAIGN/'UpperPalace.json')
+    inputs=(path,activity,CAMPAIGN/'UpperPalace.json',
+            sw.TESTS/'PalaceFlight.json',sw.TESTS/'UpperPalaceViews.json')
     before={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs}
     result=inspect(read(path),read(activity),path.parent)
+    result['cameras']=cameras(sw.TESTS)
     result['terrain']=terrain(sw.ART/'Scene',path.parent)
     assert before=={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs}
     sw.emit(CAMPAIGN/'PalaceChecks.json',dict(inputs=before,checks=result))
