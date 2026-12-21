@@ -20,6 +20,36 @@
   "sha256": "17f794cf0380f04911b6f69f216bfa353e17ac236fa5b28c6e82f9509ec84c45"
  },
  {
+  "file": "District/Art/Folio/Bell.png",
+  "size": 3616562,
+  "sha256": "b193a7fdc5cd4697fc4e5645aa62e5bb2c276dd6d1a85a1670305e4f47798a6e"
+ },
+ {
+  "file": "District/Art/Folio/Catacomb.png",
+  "size": 3693978,
+  "sha256": "d1f1f371748479aaaa4175528fbe0ac16d3e8b41358db40fa5eecb9eadc8f303"
+ },
+ {
+  "file": "District/Art/Folio/Guard.png",
+  "size": 2810960,
+  "sha256": "0fd4b55a7f891e94ff99c64560ac48a58b659f3dd2e0c4d72761df91a95291cc"
+ },
+ {
+  "file": "District/Art/Folio/Knot.png",
+  "size": 4022014,
+  "sha256": "3016a0045ede0d19bf28691b24774b23dc749addfd9d4c55b4e94726c9101b10"
+ },
+ {
+  "file": "District/Art/Folio/Marmara.png",
+  "size": 4142188,
+  "sha256": "ee59a02b6ada0a56a48c55efd514463044ffbb4c88ab0f421fd6df31c1ae3834"
+ },
+ {
+  "file": "District/Art/Folio/Names.png",
+  "size": 3587017,
+  "sha256": "853ef50fcf6db5f358c1d2a0d1bc7ddafde9020ac945383be30ec6753e411541"
+ },
+ {
   "file": "District/Art/Inlays/Alexander/source.jpg",
   "size": 747860,
   "sha256": "4d6ed28cc65c47da8db30eada6c28eb0166e0aeceacf3533598c26f3b974f564"

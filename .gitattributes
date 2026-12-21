@@ -41,6 +41,7 @@ Constantinople1150/District/Art/Shared/Augustaion/Courser.npz filter=lfs diff=lf
 Constantinople1150/District/Art/Shared/Augustaion/JustinianRider.npz filter=lfs diff=lfs merge=lfs -text
 Constantinople1150/District/Art/PublicDomain/**/*.gltf text eol=lf
 Constantinople1150/District/Art/Original/*.png filter=lfs diff=lfs merge=lfs -text
+Constantinople1150/District/Art/Folio/*.png filter=lfs diff=lfs merge=lfs -text
 Constantinople1150/District/Art/Original/Studies/**/*.png filter=lfs diff=lfs merge=lfs -text
 Constantinople1150/District/Art/Shared/Props/props.json -text whitespace=cr-at-eol
 Constantinople1150/District/Art/Measures/*.gz binary
