@@ -2,6 +2,8 @@
 
 Follow [the checkout rules](../../AGENTS.md), [Unreal guidance](../AGENTS.md) and [the agent workflow](../Docs/AgentWorkflow.md). Start with [README](README.md) for the human review, [Design](Design.md) for the system and [Implementation](Implementation.md) for the native code.
 
+Before making design decisions, use `opengame-gui` to search for matching screens and inspect examples with `get_screen`. Follow [the reference and privacy guide](References.md) and record which interaction you adapted.
+
 ## Agree on a small assignment
 
 1. From the repository root run `git status --short --branch` and `.\Develop.cmd Sync -Worktrees`. Start a fresh branch and worktree at the agreed revision. Record your branch, variant ID, screen IDs, native files, input method and what the user should see. Coordinate shared headers, artwork recipes, fonts, focus routing and save changes.
