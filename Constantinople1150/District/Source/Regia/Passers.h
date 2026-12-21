@@ -150,6 +150,7 @@ class APassers : public AActor
     friend struct FArrivalScribe;
     friend class UBoukoleonFleet;
     friend struct FRide;
+    friend struct FEastWater;
     friend struct FValleyHomes;
 public:
     APassers();

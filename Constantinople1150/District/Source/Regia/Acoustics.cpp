@@ -117,6 +117,7 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     {
         for(const auto& Note:ApolloSounds)Read(Note.Key);
         Expected+=int32(UE_ARRAY_COUNT(ApolloSounds));
+        Expected+=East.Open(Read);
     }
     UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=%d"),Sounds.Num(),Expected);
     bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
@@ -265,6 +266,7 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
         if(IsValid(Beds[J]))Beds[J]->SetVolumeMultiplier(FMath::Max(.0001f,Level[J]));
     }
     int32 Active=0;
+    if(Mode->IsFirstHill())Active+=East.Listen(*this,P,Mix,Reservoir||Daphne>.12f);
     for(auto& Site:Sources)
     {
         const float D=FVector::Dist(Listener,Site.Location);

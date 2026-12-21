@@ -293,6 +293,11 @@ def build(world,homes,areas):
     import palace_life
     palace=palace_life.add(world,street.visits.visits,street.torches)
     street.records.extend(palace['residents'])
+    # New workers follow the established household indices and precede
+    # the single inspection export and final remap of the fishing cast.
+    import boukoleon_supplies, east_water
+    boukoleon_supplies.add(street)
+    east_water.build(world,street)
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),
