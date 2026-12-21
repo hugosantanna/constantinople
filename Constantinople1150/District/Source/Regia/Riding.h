@@ -55,6 +55,8 @@ struct FRide
     bool OnBoat()const{return State==EPart::Voyage;}
     bool InSaddle()const{return State==EPart::Up||State==EPart::Ride||State==EPart::Down;}
     bool Driving()const{return State!=EPart::Foot;}
+    // Both charts use the mounted road in original city centimetres.
+    const RegiaRide::FRoute* WayHome()const{return FirstCrossing&&!Driving()?&Data.Home:nullptr;}
     void Seat(UPoseableMeshComponent& Figure) const;
     FVector Fold(FVector P,int32 Index) const;
     void Pass(const struct FNeighbour& N,const FVector& Dir,float& SideOffset,float& Wanted,float& Priority) const;
@@ -77,6 +79,8 @@ private:
     int32 Side=1;
     bool Trial=false,FromQuay=false,Following=false,Cruise=false,Reining=false;
     bool Complete=false,Ready=false,WasShoulder=false,WasBody=false,UsingPad=false;
+    bool FirstCrossing=false,AtBakery=false,SaveBlocked=false;
+    float WelcomeHome=0.f;
     bool StopRequested=false,Free=false,Looking=false,CameraReady=false;
     TWeakObjectPtr<AVisitor> Rider;
     TWeakObjectPtr<UCapsuleComponent> Space[2];

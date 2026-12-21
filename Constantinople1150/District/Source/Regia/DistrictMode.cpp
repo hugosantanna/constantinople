@@ -818,9 +818,15 @@ void ADistrictMode::Tick(float Dt)
                 {
                     const TCHAR* Args=FCommandLine::Get();
                     const bool Arena=FParse::Param(Args,TEXT("RideTrial"));
-                    const bool Pier=!CryptHome&&!Arena&&(FParse::Param(Args,TEXT("RideHome"))||
-                        (!FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("HauntedLane"))&&
-                         !FParse::Param(Args,TEXT("CheckDoors"))));
+                    // Only the First Hill game introduces a fresh expedition resident by boat.
+                    // A busy, unreadable, recovered or returning profile stays in the loft.
+                    const bool FirstCrossing=CryptHome&&CryptHome->Run&&
+                        CryptHome->Run->Read().Revision==0&&FParse::Param(Args,TEXT("FirstHillGame"))&&
+                        !FParse::Param(Args,TEXT("RegiaOpening"));
+                    const bool Pier=!Arena&&(FirstCrossing||(!CryptHome&&
+                        (FParse::Param(Args,TEXT("RideHome"))||
+                         (!FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("HauntedLane"))&&
+                          !FParse::Param(Args,TEXT("CheckDoors"))))));
                     Ride=MakeShared<FRide>();
                     if(!Ride->Begin(*this,*V,*PC,Pier,Arena))
                     {
@@ -1124,6 +1130,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
         Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     Record+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
+    Record+=FString::Printf(TEXT("inspectionSeconds=%.3f\n"),Time);
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),SeenLandmarks.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
@@ -1476,10 +1483,15 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     const bool bGrounded=V->GetCharacterMovement()->IsMovingOnGround();
     LostGround=bGrounded?0.f:LostGround+Dt;
     if(!W.Teleport) MaxAirborne=FMath::Max(MaxAirborne,LostGround);
-    const float Limit=Test==TEXT("LaneWatch")?1490.f:700.f;
+    // The uncut church–arena return walks 2.08 km and settles at 173 stops.
+    // Give it room to finish without relaxing the stall, ground or fall checks.
+    const float Limit=Test==TEXT("LaneWatch")?1490.f:(Test==TEXT("PalaceRoundTrip")?900.f:700.f);
     if(Here.Z < RegiaGuide::BelowShore || Stall>3.f || LostGround>.48f || Time>Limit)
     {
-        Finish(false,FString::Printf(TEXT("Blocked toward %s at %s"),*W.Label,*Here.ToString()));
+        const TCHAR* Cause=Here.Z<RegiaGuide::BelowShore?TEXT("below shore"):
+            Stall>3.f?TEXT("no progress"):LostGround>.48f?TEXT("lost ground"):TEXT("inspection time limit");
+        Finish(false,FString::Printf(TEXT("%s toward %s at %s (%.2f of %.0f s, stalled %.2f s, airborne %.2f s)"),
+            Cause,*W.Label,*Here.ToString(),Time,Limit,Stall,LostGround));
         return;
     }
     // Close the distance at the head and foot of flights, including the

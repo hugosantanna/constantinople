@@ -1,5 +1,6 @@
 #include "Riding.h"
 #include "DistrictMode.h"
+#include "CryptResident.h"
 #include "Acoustics.h"
 #include "HarbourWater.h"
 #include "Passers.h"
@@ -41,6 +42,7 @@ bool FRide::Begin(ADistrictMode& M,AVisitor& V,APlayerController& PC,bool AtPier
     Rider=&V;
     Trial=AtArena;
     FromQuay=AtPier;
+    FirstCrossing=FromQuay&&M.CryptHome&&M.CryptHome->Run&&M.CryptHome->Run->Read().Revision==0;
     Following=AtPier||AtArena;
     Progress=AtPier?Data.Mount:0.;
     Foot=Following?Course().At(Progress):Data.Stall;
@@ -221,6 +223,7 @@ bool FRide::Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
     Obstruction=FMath::Max(0.f,Obstruction-Dt);
     Instruction=FMath::Max(0.f,Instruction-Dt);
     Arrival=FMath::Max(0.f,Arrival-Dt);
+    WelcomeHome=FMath::Max(0.f,WelcomeHome-Dt);
     if(Driving()&&PC.WasInputKeyJustPressed(EKeys::F12))M.Photograph();
     const bool Pad=PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
     const bool Use=Pad||PC.WasInputKeyJustPressed(EKeys::E);
@@ -250,6 +253,20 @@ bool FRide::Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
     if(State==EPart::Foot)
     {
         Free=Allowed(M,V);
+        // Reach the street door on foot or enter the loft. Riding past the
+        // building, flying overhead and quitting at sea never spend the arrival.
+        if(FirstCrossing&&M.CryptHome&&M.CryptHome->Run&&Free)
+        {
+            const bool Here=(FMath::Abs(Data.Door.Z-V.Feet.Z)<90.&&
+                FVector::DistSquared2D(Data.Door,V.Feet)<465.*465.)||FCryptResident::AtHome(V);
+            if(Here&&!AtBakery)
+            {
+                SaveBlocked=!M.CryptHome->Run->ArriveHome();
+                WelcomeHome=SaveBlocked?7.f:5.f;
+                FirstCrossing=SaveBlocked;
+            }
+            AtBakery=Here;
+        }
         Ready=Free&&FMath::Abs(V.Feet.Z-Foot.Z)<57.&&FVector::DistSquared2D(V.Feet,Foot)<235.*235.;
         if(!Ready||!Use)
         {

@@ -9,6 +9,15 @@ struct FCryptRun
     FCryptRun(const FCryptProfile& Profile,FWrite Save)
         : Home(Profile),Write(MoveTemp(Save)) {}
 
+    // Initialise the existing resident slots exactly once, without starting
+    // an expedition, spending a serial or awarding anything for travel.
+    bool ArriveHome()
+    {
+        if(Away())return false;
+        if(Home.Revision!=0)return true;
+        auto First=Home;
+        return Commit(First);
+    }
     const FCryptProfile& Read()const{return Home;}
     bool Depart();
     bool Secure(const FCryptSatchel& Pack);

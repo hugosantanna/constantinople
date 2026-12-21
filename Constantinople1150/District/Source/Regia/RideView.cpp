@@ -136,6 +136,14 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
         if(!Free)return false;
         if(Obstruction>0.f)
             Info=Text(TEXT("Leave room beside the saddle"),TEXT("Deixe espaço ao lado da sela"));
+        else if(WelcomeHome>0.f)
+        {
+            Place=Text(TEXT("Vines Lane  ·  The bakery"),TEXT("Rua das Vinhas  ·  A padaria"));
+            Info=SaveBlocked?
+                Text(TEXT("Could not save. Leave the doorway and return to retry."),
+                     TEXT("Falha ao salvar. Afaste-se da entrada e volte para tentar de novo.")):
+                Text(TEXT("Your room and chest are upstairs."),TEXT("Seu quarto e seu baú ficam no andar de cima."));
+        }
         else if(Complete&&Instruction>0.f)
             Place=Trial?Text(TEXT("Hippodrome  ·  Finish"),TEXT("Hipódromo  ·  Chegada")):
                         Text(TEXT("Home  ·  The bakery"),TEXT("Casa  ·  A padaria"));
@@ -147,8 +155,12 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
         }
         else if(FromQuay&&Following&&Instruction>0.f)
         {
-            Place=Text(TEXT("The ride home"),TEXT("A caminho de casa"));
-            Info=Text(TEXT("Approach the grey donkey"),TEXT("Aproxime-se do jumento cinzento"));
+            Place=FirstCrossing?Text(TEXT("The family bakery"),TEXT("A padaria da família")):
+                Text(TEXT("The ride home"),TEXT("A caminho de casa"));
+            Info=FirstCrossing?
+                Text(TEXT("Follow the gold dots on the map or ride the grey donkey"),
+                     TEXT("Siga os pontos dourados no mapa ou monte no jumento cinzento")):
+                Text(TEXT("Approach the grey donkey"),TEXT("Aproxime-se do jumento cinzento"));
         }
         else return false;
     }
@@ -205,5 +217,5 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
     };
     Band(Place,Info.IsEmpty()?53.f:100.f,1.29f,true);
     Band(Info,53.f,1.2f,false);
-    return Driving();
+    return Driving()||(State==EPart::Foot&&WelcomeHome>0.f);
 }

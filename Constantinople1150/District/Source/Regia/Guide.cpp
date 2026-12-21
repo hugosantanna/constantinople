@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "HillBoundary.h"
+#include "Riding.h"
 #include "VisitorDistricts.h"
 #include "VisitorPlaces.h"
 #include "HillInterior.h"
@@ -42,6 +43,33 @@ namespace RegiaGuide
         const double K=Local?HillLocalScale:HillMapScale;
         return FVector2D((Local?HillLocalX:HillMapX)+(HillCos*X-HillSin*Y)*K,
                          (Local?HillLocalY:HillMapY)+(HillSin*X+HillCos*Y)*K);
+    }
+    // A quiet trail from the quay to the bakery. Sample by travelled
+    // distance so a bend uses the same spacing as a straight street.
+    static void WayHome(ADistrictHUD& Hud,const FRide& Ride,const FVector& Feet,
+        float X,float Y,float Scale,float Unit,bool Local=false,float Left=0.f,float Top=0.f,float Span=0.f)
+    {
+        const auto* Road=Ride.WayHome();
+        if(!Road)return;
+        const double At=Road->Nearest(Feet);
+        // Keep the whole route on M when exploring off the road. Near it,
+        // clear the travelled portion so the small chart shows which way to go.
+        const double Begin=FVector::DistSquared(Feet,Road->At(At))<900.*900.?At:0.;
+        const double Step=Local?283.:695.;
+        const FLinearColor Ink(.012f,.024f,.026f,.93f),Gold(1.f,.62f,.156f);
+        for(double S=Road->Length();S>=Begin;S-=Step)
+        {
+            const FVector P=Road->At(S)*.01;
+            const FVector2D Pin=ProjectHill(P.X,P.Y,Local)-FVector2D(Left,Top);
+            const bool Home=S==Road->Length();
+            const float Margin=(Home?10.f:4.f)*Unit;
+            const float U=float(Pin.X)*Scale,V=float(Pin.Y)*Scale;
+            if(Local&&(U<Margin||V<Margin||U>Span*Scale-Margin||V>Span*Scale-Margin))continue;
+            const float D=(Home?8.f:2.33f)*Unit,T=D+1.56f*Unit;
+            Hud.DrawRect(Ink,X+U-T,Y+V-T,T*2,T*2);
+            Hud.DrawRect(Gold,X+U-D,Y+V-D,D*2,D*2);
+            if(Home)Hud.DrawRect(Ink,X+U-D*.5f,Y+V-D*.5f,D,D);
+        }
     }
     static bool HitVisit(int32 Index,float X,float Y,bool Home=false)
     {
@@ -832,6 +860,8 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
             const auto Player=QuestMap::Project(Mode->ReviewPosition(PlayerOwner->GetPawn()),Hill);
+            if(ResidentMap&&Mode->Ride&&!Mode->bFlying&&!Mode->BelowHill())
+                WayHome(*this,*Mode->Ride,Mode->ReviewPosition(PlayerOwner->GetPawn()),X,Y,K,K);
             if(Mode->Chapter&&!Mode->bFlying)
                 QuestMap::Draw(*this,*Canvas,*Mode,StoryGuide::Resolve(*Mode),Player,K,X,Y);
             const float U=float(Player.X),V=float(Player.Y),R=Hill?28.f:40.f;
@@ -1389,6 +1419,8 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
     else DrawTexture(UnderAbbey?AbbeyPlans[2].Get():Papers[Overview].Get(),X,Top,Side,Side,
                      Left/ChartWidth,Upper/ChartHeight,Span/ChartWidth,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
+    if(Hill&&Mode->Ride&&!Mode->bFlying&&!Below&&!UnderAbbey)
+        WayHome(*this,*Mode->Ride,P*100.,X,Top,R,A,true,Left,Upper,Span);
     for(int32 I=0;!Below&&!UnderAbbey&&I<SitesCount;I++)
     {
         const auto& D=Sites[I];

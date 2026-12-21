@@ -1,5 +1,6 @@
 # Drive the First Hill opening and the Hippodrome with actual visitor input.
-# Every run gets an isolated user directory and runs offscreen.
+# The label selects an isolated user directory. With -FirstHillGame, use
+# the same label for the first journey and StableRide on the next launch.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
@@ -7,6 +8,9 @@ param(
     [ValidateSet('RideHome','FastRide','WalkToBakery','RunToBakery','TrialRide','SteerRide','StableRide')]
     [string]$Route='RideHome',
     [ValidateRange(15,120)][int]$Fps=30,
+    [switch]$FirstHillGame,
+    [ValidateRange(800,3840)][int]$Width=1600,
+    [ValidateRange(600,2160)][int]$Height=900,
     [switch]$Photos,[switch]$Portuguese,[switch]$Pad
 )
 $ErrorActionPreference='Stop'
@@ -20,22 +24,36 @@ $exe=Join-Path $root 'Regia\Binaries\Win64\Regia-Win64-Shipping.exe'
 if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw "Missing $exe"}
 $district=Split-Path -Parent $PSScriptRoot
 $test=Join-Path $district "Checks\$Label"
+if($FirstHillGame){
+    if($Route -in 'TrialRide','SteerRide'){throw 'The arena has a separate start.'}
+    $lang=if($Portuguese){'PT'}else{'EN'}
+    $launcher=Join-Path (Split-Path -Parent $root) 'BellVault.ps1'
+    $plan=& $launcher -Windows $root -Profiles $test -Language $lang -FirstHillGame -DryRun
+    if(!$plan -or $plan.Executable -ine $exe -or $plan.Commit -cne $stamp.git_commit -or
+        $plan.UserDir -ine (Join-Path $test 'Resident') -or !$plan.Arguments.Contains('-FirstHillGame')){
+        throw 'Expected the current First Hill game in a private test profile.'
+    }
+    $test=$plan.UserDir
+}
 $target=Join-Path $test "Saved\DistrictReview\$Route"
 New-Item -ItemType Directory -Path $target -Force | Out-Null
-$flags=@('-unattended','-RenderOffscreen','-windowed','-ResX=1600','-ResY=900','-NoSplash',
-         '-NoPause',('-UserDir="'+$test+'"'),'-NoSound','-UseFixedTimeStep',"-fps=$Fps",
-         '-FirstHill','-NoYardSave','-RideCheck')
-switch($Route){
-    'TrialRide' {$flags+='-RideTrial'}
-    'SteerRide' {$flags+=@('-RideTrial','-RideSteer')}
-    'StableRide' {$flags+='-ManganaHome'}
-    'WalkToBakery' {$flags+=@('-RideHome','-WalkHome')}
-    'RunToBakery' {$flags+=@('-RideHome','-WalkHome','-RideFast')}
-    'FastRide' {$flags+=@('-RideHome','-RideFast')}
-    default {$flags+='-RideHome'}
+$flags=@('-unattended','-RenderOffscreen','-NoSplash','-NoPause','-NoSound',
+         '-UseFixedTimeStep',"-fps=$Fps",'-RideCheck')
+if($FirstHillGame){
+    $flags+=$plan.Arguments.Replace('-ResX=1600 -ResY=900',"-ResX=$Width -ResY=$Height")
+}else{
+    $flags+=@('-windowed',"-ResX=$Width","-ResY=$Height",('-UserDir="'+$test+'"'),'-FirstHill','-NoYardSave')
+    switch($Route){
+        'TrialRide' {$flags+='-RideTrial'}
+        'SteerRide' {$flags+=@('-RideTrial','-RideSteer')}
+        'StableRide' {$flags+='-ManganaHome'}
+        default {$flags+='-RideHome'}
+    }
+    if($Portuguese){$flags+='-PT'}
 }
+if($Route -in 'WalkToBakery','RunToBakery'){$flags+='-WalkHome'}
+if($Route -in 'FastRide','RunToBakery'){$flags+='-RideFast'}
 if($Photos){$flags+='-RidePhotos'}else{$flags+=@('-nullrhi','-corelimit=4')}
-if($Portuguese){$flags+='-PT'}
 if($Pad){$flags+='-RidePad'}
 $start=Get-Date
 Write-Output "Launching $Route in $Label"
@@ -53,6 +71,13 @@ if(!$record -or $record.LastWriteTime -lt $start){throw "No new receipt from $Ro
 $text=Get-Content -LiteralPath $record.FullName -Raw
 Write-Output $text
 if($p.ExitCode -ne 0 -or $text -notmatch '(?m)^passed=1\r?$'){throw "$Route failed in $Label"}
+if($FirstHillGame){
+    $boat=[int]($Route -ne 'StableRide')
+    if($text -notmatch '(?m)^firstHillGame=1\r?$' -or $text -notmatch "(?m)^arrivedByBoat=$boat\r?$" -or
+       $text -notmatch '(?m)^residentRevision=1\r?$' -or $text -notmatch '(?m)^serial=0\r?$'){
+        throw 'Missing arrival or resident receipt.'
+    }
+}
 if($Photos){
     $photosWritten=@(Get-ChildItem -LiteralPath $target -Filter '*.png' -File|Where-Object {
         $_.LastWriteTime -ge $start -and $_.Length -gt 16000

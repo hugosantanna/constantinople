@@ -49,9 +49,12 @@ bool FCryptRun::Verify(FString& Report)
         Disk=Proposed;
         return true;
     });
-    bool OK=!Run.Depart()&&!Run.Away()&&Run.Read()==Disk&&!Run.Change(1,false);
+    bool OK=!Run.ArriveHome()&&!Run.Depart()&&!Run.Away()&&Run.Read()==Disk&&!Run.Change(1,false);
     Writable=true;
-    OK&=Run.Depart()&&Run.Away()&&!Run.Depart()&&!Run.Change(1,false);
+    FCryptProfile First;
+    First.Revision=1;
+    OK&=Run.ArriveHome()&&Run.ArriveHome()&&Disk==First&&Run.Read()==First;
+    OK&=Run.Depart()&&Run.Away()&&!Run.ArriveHome()&&!Run.Depart()&&!Run.Change(1,false);
     auto Lost=Run.Start();
     OK&=CryptLoot::Collect(Lost,9,1,0,false);
     Run.Return();

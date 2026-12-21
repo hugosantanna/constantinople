@@ -1,6 +1,7 @@
 ﻿# BellVault.cmd starts a sword run. Try -Mode Pack -Weapon axe -Language PT.
 [CmdletBinding(PositionalBinding=$false)]
 param(
+    [switch]$FirstHillGame,
     [Alias('VaultMode')][ValidateSet('Passage','Solo','Pack')][string]$Mode='Passage',
     [Alias('VaultWeapon')][ValidateSet('sword','axe','longsword','mace','staff','spear','bow',
         'longbow','crossbow','emberblade','froststaff')][string]$Weapon='sword',
@@ -53,6 +54,16 @@ try {
     if($feature.git_commit -ne $build.git_commit -or $feature.shipping_sha256 -ne $build.shipping_sha256){
         throw (Get-BellVaultText 'BellVault.json belongs to a different build.' 'BellVault.json pertence a outra versão.')
     }
+    if($FirstHillGame){
+        if($FromHome -or $FromPier -or $RideTrial){
+            throw (Get-BellVaultText 'First Hill chooses the start from your save.' 'A Primeira Colina escolhe o início pelo seu progresso salvo.')
+        }
+        if($feature.first_hill_game -isnot [bool] -or !$feature.first_hill_game -or
+           $feature.riding -isnot [bool] -or !$feature.riding){
+            throw (Get-BellVaultText 'This build has no First Hill arrival.' 'Esta versão não inclui a chegada à Primeira Colina.')
+        }
+        $Expedition=$true
+    }
     if($Expedition){
         if($FromPier -or $RideTrial -or $PSBoundParameters.ContainsKey('Weapon') -or $PSBoundParameters.ContainsKey('Mode')){
             throw (Get-BellVaultText 'Select weapons at the home chest for expeditions.' 'Selecione as armas no baú de casa para expedições.')
@@ -90,7 +101,7 @@ try {
     $locale=if($pt){'PT'}else{'EN'}
     $Mode=switch($Mode){'Solo'{'Solo'} 'Pack'{'Pack'} 'Passage'{'Passage'}}
     $Weapon=$Weapon.ToLowerInvariant()
-    $entry=if($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
+    $entry=if($FirstHillGame){'-FirstHillGame'}elseif($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
     if($Expedition){
         $flags=@($entry,'-Expedition')
     }else{
@@ -110,7 +121,11 @@ try {
     if(!$Expedition -or !(Test-Path -LiteralPath $userDir -PathType Container)){
         New-Item -ItemType Directory -Path $userDir -ErrorAction Stop | Out-Null
     }
-    Write-Host (Get-BellVaultText 'Opening Bell Vault  |  Development build' 'Abrindo Bell Vault  |  Versão de desenvolvimento')
+    if($FirstHillGame){
+        Write-Host (Get-BellVaultText 'Opening First Hill  |  Development build' 'Abrindo Primeira Colina  |  Versão de desenvolvimento')
+    }else{
+        Write-Host (Get-BellVaultText 'Opening Bell Vault  |  Development build' 'Abrindo Bell Vault  |  Versão de desenvolvimento')
+    }
     Start-Process -FilePath $game -WorkingDirectory $folder.FullName -ArgumentList $flags
 }catch{
     $Host.UI.WriteErrorLine($_.Exception.Message)
