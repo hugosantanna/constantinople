@@ -6,6 +6,7 @@ PalaceSouth --retreat PalaceRetreat. Only disposable Yard groups are inputs.
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -84,11 +85,17 @@ def receipt(root, group, shot, route, retreat):
     actual, lines, slots = read_take(root / group, shot)
     require(actual == build and evidence['pass_lines'] == sum(s.startswith('PASS ') for s in lines),
             'Inconsistent build or pass count')
-    walk(lines, frames, route, shot == LOAD, retreat)
+    renderer = run.get('renderer')
+    iron = request.get('iron', False)
+    require(type(iron) is bool, 'Invalid interface request')
+    if iron or renderer is not None:
+        require(renderer in ('nullrhi', 'offscreen') and
+                request.get('logic_only') is (renderer == 'nullrhi'), 'Inconsistent renderer')
+    walk(lines, frames, route, shot == LOAD, retreat, renderer, iron)
     return build, slots
 
 
-def walk(lines, frames, route, loading, retreat):
+def walk(lines, frames, route, loading, retreat, renderer=None, iron=False):
     """Follow DaphneWalk.cpp in order, tying detail lines to their check frames."""
     # Ignore optional rendering and acoustics diagnostics. Reject extra,
     # repeated or contradictory expedition events even with a fresh digest.
@@ -96,11 +103,11 @@ def walk(lines, frames, route, loading, retreat):
     # The path sampler uses DaphneTrail::EStop, distinct from room IDs.
     destination = 5 if route.risk else 3
     sample = re.compile(fr'daphne path [0-9]{{1,4}} stop=[12{destination}] at=.+ target=.+ left=[0-9]+')
-    events = (line for line in lines if markers.match(line) and not sample.fullmatch(line))
+    events = deque(line for line in lines if markers.match(line) and not sample.fullmatch(line))
     frame = 0
 
     def expect(pattern):
-        matched = re.fullmatch(pattern, next(events, ''))
+        matched = re.fullmatch(pattern, events.popleft() if events else '')
         require(matched, f'Missing, repeated or unexpected event. Expected {pattern}')
         return matched
 
@@ -121,10 +128,33 @@ def walk(lines, frames, route, loading, retreat):
     step('equipped at home')
     step('palace stair')
     step('walked down to workshop')
+    # Older takes have no input label. Rendered Iron already exercised
+    # the pointer before the pilot started labelling the input device.
+    rendered = renderer == 'offscreen'
+    coffer = route.risk and not loading
+    labelled = bool(events and events[0].startswith('daphne winch input='))
+    if labelled:
+        require(renderer is not None, 'Winch input without renderer')
+        device = 'pad' if loading else 'pointer' if rendered and coffer else 'keyboard'
+        expect(f'daphne winch input={device} renderer={"rendered" if rendered else "null"}')
     at = step('winch unlatched')
     expect(f'daphne puzzle {at} {route.puzzle}')
+    old_clicks = events and re.fullmatch(r'PASS \d+ crypt pointer winch language', events[0])
+    pointer = coffer and rendered and (iron or labelled or bool(old_clicks))
+    if pointer:
+        step('pointer winch language')
+        step('pointer winch language')
+        step('right click frees cursor')
+        step('reopen winch with cursor')
+        step('pointer next lever')
+        step('pointer previous lever')
     step('winch balanced')
+    if pointer:
+        step('pointer selected without committing')
     step('route selected')
+    if pointer:
+        step('hover preserves chosen route', same_frame=True)
+        step('pointer confirm restores play')
     at = step('landmark on foot')
     expect(f'daphne landmark {at} room={route.landmark}')
     at = step('palace briefing and patrol')
@@ -155,7 +185,7 @@ def walk(lines, frames, route, loading, retreat):
     step('ready to leave again')
     expect('PASS expedition walk')
     expect('complete=1')
-    require(next(events, None) is None and lines[-1] == 'complete=1', 'Trailing expedition evidence')
+    require(not events and lines[-1] == 'complete=1', 'Trailing expedition evidence')
 
 
 def audit(west, south, retreat, yard=ROOT / 'Checks/Yard'):
