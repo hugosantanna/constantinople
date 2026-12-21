@@ -1,4 +1,5 @@
 #include "YardArms.h"
+#include "WaterfrontSkin.h"
 #include "Yard.h"
 #include "YardMenu.h"
 #include "InterfaceStyle.h"
@@ -254,7 +255,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         Gear("shield",Cover,Figure.Shield,!WornOnly);
         Gear("weapon",Weapon,Figure.Weapon,!WornOnly);
     }
-    const auto Head=Fighter.Gear.FindRef("head");
+    const FName Head=UWaterfrontSkin::Find(*Body)?NAME_None:Fighter.Gear.FindRef("head");
     const auto Torso=Fighter.Gear.FindRef("torso");
     const auto Hands=Fighter.Gear.FindRef("hands");
     const auto Legs=Fighter.Gear.FindRef("legs");
@@ -387,7 +388,11 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         const bool Monster=(Side==0&&Preview)||(Side==1&&Live);
         if(Hide||Monster)
         {
-            if(auto* Body=Figure.Body.Get())Body->SetVisibility(false);
+            if(auto* Body=Figure.Body.Get())
+            {
+                Body->SetVisibility(false);
+                UWaterfrontSkin::Show(*Body,false);
+            }
             if(auto* Key=Figure.Fill.Get())Key->SetVisibility(false);
             for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetVisibility(false);
             if(Monster&&!Excluded)
@@ -461,6 +466,7 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         if(Figure.VaultPlayer&&!Fighter.Menu&&Fighter.Action.Kind=="dodge")Cast.Wool.ready=false;
         else if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
         Body->RefreshBoneTransforms();
+        if(Side==0)UWaterfrontSkin::Fit(*Body);
         Dress(Cast,Figure,Fighter);
     }
 }
@@ -514,7 +520,11 @@ void FYardArms::Release()
     for(auto& Figure:Figures)
     {
         for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->DestroyComponent();
-        if(auto* Body=Figure.Body.Get())Body->DestroyComponent();
+        if(auto* Body=Figure.Body.Get())
+        {
+            UWaterfrontSkin::Release(*Body);
+            Body->DestroyComponent();
+        }
         if(auto* Key=Figure.Fill.Get())Key->DestroyComponent();
         Figure=FYardFigure();
     }
