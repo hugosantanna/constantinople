@@ -1,21 +1,16 @@
 // Member functions of RegiaYardUI::FPanel. The Wardrobe uses the live
 // fighter and existing object marks. No inventory art or figures are baked.
-    void Inlay(float X,float Y,float Width,float Height,bool Hot=false)
+    void ActiveRow(float X,float Y,float Width,float Height,bool Hot=false)
     {
-        // A single tapered ray, taken from the Warden's shield. The solid
-        // edge identifies the selection even if the tint is lost.
-        const auto C=Hot?Ivory:Gold;
-        Gradient(X,Y,Width,Height,Fade(C,Hot?.22f:.16f),Fade(C,0),true);
-        const float MidY=Y+Height*.5f;
-        Tri({X-1,Y+1},{X+4,MidY},{X-1,Y+Height-1},C);
-        Tri({X-1,MidY-9},{X+10,MidY},{X-1,MidY+9},C);
+        // One short stroke is still visible without colour.
+        Rect(X,Y+6,2.5f,Height-12,Hot?Light:Ivory);
+        if(Hot)Rect(X+3,Y,Width-3,Height,Fade(Ivory,.055f));
     }
 
     void FitKey(float X,float Y,const FString& Key,FTint Hue=Ivory)
     {
         const float Span=FMath::Max(25.f,Measure(Key,17.f)+12.f);
-        Rect(X-.5f*Span,Y-12,Span,24,Fade(Hue,.115f));
-        Mid(Key,X,Y,17.5f,Hue,Span-6);
+        Mid(Key,X,Y,17.5f,Hue,Span-4);
     }
 
     void FitLink(float X,float Y,float Size,const FString& Title,const FString& Key,
@@ -24,7 +19,7 @@
         const bool Hot=!Disabled&&Target(X,Y-20,Size,40,T);
         const float Cap=Key.IsEmpty()?0:FMath::Max(25.f,Measure(Key,17.f)+12.f);
         const auto Colour=Disabled?Fade(Mist,.58f):Hot?Light:Mark?Gold:Mist;
-        if(Cap>0)FitKey(X+Cap*.5f,Y,Key,Colour);
+        if(Cap>0)FitKey(X+Cap*.5f,Y,Key,Hot?Ivory:Smoke);
         const float Offset=Cap>0?Cap+9:0;
         Label(Title,X+Offset,Y,TypeSize,Colour,Size-Offset-2);
         if(Hot)Rect(X+Offset,Y+16,FMath::Min(Measure(Title,TypeSize),Size-Offset),1.6f,Light);
@@ -54,11 +49,11 @@
             const float Room=Step-Offset-12;
             const float Span=FMath::Min(Measure(Texts[J],TextSize),Room);
             const float U=A+.5f*(Step-Span-Offset);
-            if(Cue)FitKey(U+10,Y,Menu.Controller?FString(J==0?TEXT("LB"):TEXT("RB")):Number(J+1),Active?Gold:Smoke);
-            Label(Texts[J],U+Offset,Y,TextSize,Active||Hot?Ivory:Smoke,Room);
+            if(Cue)FitKey(U+10,Y,Menu.Controller?FString(J==0?TEXT("LB"):TEXT("RB")):Number(J+1),Smoke);
+            Label(Texts[J],U+Offset,Y,TextSize,Active||Hot?Light:Smoke,Room);
             if(Active||Hot)
             {
-                Rect(U+Offset,Y+22,Span,Active?2.f:1.f,Active?Gold:Ivory);
+                Rect(U+Offset,Y+19,Span,Active?1.8f:1.f,Ivory);
             }
             if(J==2&&Profile.Points>0&&Step>145)Label(TEXT("+")+Number(Profile.Points),U+Offset+Span+5,Y-8,16,Gold,26);
         }
@@ -124,8 +119,8 @@
             const float At=Start+Pitch*I,CY=At+.5f*Pitch;
             const bool Active=Part==Id;
             const bool Over=Target(X-9,At,Width+18,Pitch,{"socket",Id});
-            if(Active)Inlay(X-10,At+1,Width+8,Pitch-2,Over);
-            else if(Over)Gradient(X-9,At+1,Width+15,Pitch-2,Fade(Ivory,.13f),Fade(Ivory,0),true);
+            if(Active)ActiveRow(X-10,At+1,Width+8,Pitch-2,Over);
+            else if(Over)Rect(X-7,At+1,Width+6,Pitch-2,Fade(Ivory,.055f));
             const auto* Item=Game.Items.Find(Worn);
             if(Item)FMark(*this,X+29,CY,FMath::Min(48.f,Pitch-7)).Item(Worn,Id,Item->Type);
             else
@@ -140,15 +135,7 @@
             Label(Name(Game.Slots,Id),NX,CY-LineSpace,17.5f,Active?Gold:Smoke,Space*.68f);
             Label(Name(Game.Items,Worn),NX,CY+LineSpace,Pitch<54.f?21.f:23.5f,Item?Ivory:Smoke,Space);
             if(Removed)End(YARD("Will stow","Vai guardar"),EdgeX,CY-LineSpace,17.5f,Gold,Space*.41f);
-            if(Active&&!Menu.Market)
-            {
-                for(int32 Sign:{-1,1})
-                {
-                    const float V=CY+Sign*8;
-                    Line(EdgeX-14,V,EdgeX-9,V+Sign*4,Gold,1.8f);
-                    Line(EdgeX-4,V,EdgeX-9,V+Sign*4,Gold,1.8f);
-                }
-            }
+            if(Active&&!Menu.Market)End(TEXT("↑ ↓"),EdgeX,CY,17.5f,Smoke,32.f);
             if(Over&&!Active)
             {
                 Line(EdgeX-6,CY-5,EdgeX-1,CY,Light,1.6f);
@@ -297,18 +284,12 @@
     void FitControl(float X,float Y,float Span,const FString& NameText,const FString& Key,FTarget T,bool Danger=false)
     {
         const bool Hot=Target(X,Y-25,Span,50,T);
-        // The key is a small gold inlay. The taper points in the same
-        // direction as the selected slot, without covering the courtyard.
-        const auto Metal=Danger?Down:Hot?Ivory:Gold;
-        const auto Enamel=Danger?Pigment(0x612c2a):Hot?Pigment(0x31536a):Pigment(0x203c52);
-        const float Cap=FMath::Max(34.f,Measure(Key,19)+18.f);
-        Gradient(X,Y-25,Span,50,Enamel,Fade(Enamel,.23f),true);
-        for(int32 Sign:{-1,1})
-            Gradient(X,Y+Sign*24,Span,1.3f,Metal,Fade(Metal,.09f),true);
-        Rect(X,Y-24,Cap+8,48,Metal);
-        Tri({X+Cap+8,Y-24},{X+Cap+15,Y},{X+Cap+8,Y+24},Metal);
-        Mid(Key,X+6+Cap*.5f,Y,19,Ink,Cap-3);
-        Label(NameText,X+Cap+29,Y,24,Hot?Ivory:Metal,Span-Cap-34);
+        const auto Colour=Danger?Down:Hot?Light:Ivory;
+        const float Cap=FMath::Max(32.f,Measure(Key,19)+18.f);
+        if(Hot)Rect(X-8,Y-24,Span+8,48,Fade(Colour,.09f));
+        Rect(X,Y-15,Cap,30,Colour);
+        Mid(Key,X+Cap*.5f,Y,19,Ink,Cap-4);
+        Label(NameText,X+Cap+15,Y,24,Colour,Span-Cap-17);
     }
 
     void FitVerdict(const Wardrobe::FLayout& A)
@@ -491,8 +472,7 @@
         const float TextSize=A.Stacked?18.5f:20.f;
         // A single named row of compatible gear. The account stays on
         // screen through the transaction. Never draw empty item wells.
-        FMark(*this,M+12,Y+35,26).Coin();
-        Label(Number(Profile.Coins)+YARD(" coins"," moedas"),M+34,Y+34,22,Ivory,Start-M-43);
+        Label(Number(Profile.Coins)+YARD(" coins"," moedas"),M,Y+34,22,Ivory,Start-M-14);
         FitLink(M,Y+80,Start-M-15,Shop?YARD("My gear","Meus itens"):YARD("Merchant","Mercador"),
             Menu.Controller?TEXT("LT"):TEXT("Q"),{"market",NAME_None,Shop?0:1},Shop,false,TextSize);
         if(Groups)FitLink(M,Y+124,Start-M-15,YARD("Next type","Próximo tipo"),
@@ -516,18 +496,22 @@
             const float MarkW=FMath::Min(Pitch-4,105.f);
             if(Focus||Over)
             {
-                Gradient(CX-.5f*MarkW,Y+37,MarkW,99,Fade(Gold,0),Fade(Over?Ivory:Gold,.16f));
-                Rect(CX-.5f*MarkW,Y+135,MarkW,Focus?2.7f:1.f,Focus?Gold:Ivory);
-                if(Focus)Tri({CX-6,Y+143},{CX+6,Y+143},{CX,Y+136},Gold);
+                if(Over&&!Menu.Keyboard)Rect(CX-.5f*MarkW,Y+37,MarkW,98,Fade(Ivory,.07f));
+                Rect(CX-.39f*MarkW,Y+135,MarkW*.78f,Focus?2.5f:1.f,Focus?Ivory:Smoke);
             }
             const bool NameFits=Pitch>=130.f||Shop;
             const float Size=FMath::Min(NameFits&&ForSale?44.f:NameFits||ForSale?58.f:76.f,Pitch-9.f);
             FMark(*this,CX,Y+(NameFits&&ForSale?59:NameFits||ForSale?68:84),Size).Item(D.Id,D.Slot,D.Type);
-            if(Worn)Check(CX-MarkW*.37f,Y+50);
+            if(Worn)
+            {
+                const float CheckX=CX-MarkW*.37f;
+                Line(CheckX-5,Y+50,CheckX-1,Y+54,Mist,1.8f);
+                Line(CheckX-1,Y+54,CheckX+6,Y+46,Mist,1.8f);
+            }
             if(ForSale)
             {
-                FMark(*this,CX-21,Y+(NameFits?91:116),16).Coin();
-                Mid(Number(D.Price),CX+8,Y+(NameFits?91:116),18.5f,Profile.Coins>=D.Price?Gold:Down,Pitch-26);
+                Mid(Number(D.Price)+YARD(" coins"," moedas"),CX,Y+(NameFits?91:116),18.5f,
+                    Profile.Coins>=D.Price?Mist:Down,Pitch-7);
             }
             if(NameFits)Mid(D.Name(Portuguese),CX,Y+116,TextSize,Focus?Gold:Ivory,Pitch-9);
         }
@@ -552,7 +536,7 @@
                 const FString Title=Pointed?Name(Game.Items,UnderPointer):FString(Titles[Group]);
                 Mid(Title,Begin+.5f*Length,Y+21,TextSize,Pointed||Over?Light:Current?Gold:Mist,Length-14);
                 if(Over)Rect(Begin+10,Y+35,Length-20,1.3f,Gold);
-                if(First>0)Gradient(Begin,Y+13,1,112,Fade(Mist,.25f),Fade(Mist,0));
+                if(First>0)Rect(Begin,Y+51,1,68,Fade(Mist,.16f));
                 First=Tail;
             }
             return;

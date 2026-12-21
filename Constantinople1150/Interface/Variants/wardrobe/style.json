@@ -9,19 +9,19 @@
     "flower": false
   },
   "palette": {
-    "Ivory": "f6f0e3",
-    "Gold": "f3c77c",
-    "Honey": "d6ae70",
-    "Brass": "9d8259",
-    "Ink": "0b1115",
-    "Slate": "1b282d",
-    "Mist": "d6d5cb",
-    "Smoke": "b8bebc",
-    "Edge": "647070",
-    "Light": "fff5db",
-    "Up": "a4dfc4",
-    "Down": "ff9b84",
-    "Azure": "a6d5ed",
-    "Rose": "e07b6e"
+    "Ivory": "f1f0ea",
+    "Gold": "c2d0bf",
+    "Honey": "b3bdaf",
+    "Brass": "82897e",
+    "Ink": "111310",
+    "Slate": "242724",
+    "Mist": "d4d6d0",
+    "Smoke": "b1b6af",
+    "Edge": "696f69",
+    "Light": "ffffff",
+    "Up": "c0d2bd",
+    "Down": "dfab99",
+    "Azure": "b9cdd1",
+    "Rose": "c08776"
   }
 }

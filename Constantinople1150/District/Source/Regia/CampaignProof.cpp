@@ -2,6 +2,7 @@
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
+#include "InterfaceStyle.h"
 #include "YardJournal.h"
 #include "StreetTalk.h"
 #include "StoryGuide.h"
@@ -225,8 +226,13 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     }
     At(1034,EKeys::B);
     At(1044,EKeys::Four);
-    At(1054,EKeys::Gamepad_DPad_Right);
-    At(1061,EKeys::Gamepad_DPad_Right);
+    if(RegiaInterface::WardrobeActive())
+        At(1061,EKeys::Gamepad_DPad_Down);
+    else
+    {
+        At(1054,EKeys::Gamepad_DPad_Right);
+        At(1061,EKeys::Gamepad_DPad_Right);
+    }
     At(1068,EKeys::Gamepad_FaceButton_Bottom);
     if(F==1073)Check(G&&!G->Playback&&!G->SaveEnabled&&G->Page=="menu"&&G->Tab=="train"&&
         G->Profile.Mode=="drill"&&G->Profile.Build==J.Calling&&G->Profile.Gear.OrderIndependentCompareEqual(Mode.StreetGear),

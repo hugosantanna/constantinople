@@ -12,7 +12,7 @@
 
 namespace RegiaYardUI
 {
-// These are the unmodified variable fonts used by the walking guide. Their
+// These are the unmodified variable fonts used by the guide and yard. Their
 // individual OFL notices travel with the files. No generated font asset, OS
 // lookup or online fetch is needed. A minimal build uses the engine font.
 struct FGuideType
@@ -31,27 +31,43 @@ struct FGuideType
     };
 
     TSharedPtr<const FCompositeFont> Title,Body;
+    float TitleScale=1.16f,BodyScale=.92f;
     static TSharedPtr<const FCompositeFont> Open(const TCHAR* File,int32 NamedInstance)
     {
         const FString Path=FPaths::Combine(FPaths::ProjectDir(),TEXT("Art/Reference/Fonts"),File);
         if(!FPaths::FileExists(Path))return nullptr;
         const auto Face=MakeShared<FCompositeFont>(FName("Regular"),Path,EFontHinting::AutoLight,EFontLoadingPolicy::Stream);
         // The FreeType stream reads the named instance from bits 16..30 of
-        // the face index. Instance zero would give Extra Light and Light.
+        // the face index. Instance zero can give a very light default.
         Face->DefaultTypeface.Fonts[0].Font.SetSubFaceIndex(NamedInstance<<16);
         return Face;
     }
-    FGuideType()
+    explicit FGuideType(bool Wardrobe=false)
     {
         if(FParse::Param(FCommandLine::Get(),TEXT("YardSystemFont")))return;
+        if(Wardrobe)
+        {
+            // Commissioner has a taller cap height than the guide heading.
+            // Leave its flare, volume and slant axes at their neutral values.
+            const auto* Face=TEXT("Commissioner/Commissioner[FLAR,VOLM,slnt,wght].ttf");
+            Title=Open(Face,5); // Medium
+            Body=Open(Face,4);  // Regular
+            TitleScale=.78f;BodyScale=.88f;
+            return;
+        }
         Title=Open(TEXT("CormorantGaramond/CormorantGaramond[wght].ttf"),4); // SemiBold
         Body=Open(TEXT("SourceSans3/SourceSans3[wght].ttf"),4);              // Medium
     }
-    static const FGuideType* Get()
+    static const FGuideType* Get(bool Wardrobe=false)
     {
         if(!IsInGameThread()||!GEngine)return nullptr;
         const UFont* CacheOwner=GEngine->GetMediumFont();
         if(!CacheOwner||CacheOwner->FontCacheType!=EFontCacheType::Runtime)return nullptr;
+        if(Wardrobe)
+        {
+            static const FGuideType Study(true);
+            if(Study.Title.IsValid()&&Study.Body.IsValid())return &Study;
+        }
         static const FGuideType Faces;
         return Faces.Title.IsValid()&&Faces.Body.IsValid()?&Faces:nullptr;
     }
@@ -59,7 +75,7 @@ struct FGuideType
     // are points at 96 dpi. The baseline sizes are expressed in canvas units.
     float Points(float Pixels,bool Heading)const
     {
-        const float Em=FMath::RoundToFloat(Pixels*(Heading?1.16f:.92f));
+        const float Em=FMath::RoundToFloat(Pixels*(Heading?TitleScale:BodyScale));
         return .75f*FMath::Clamp(Em,10.f,96.f);
     }
     FSlateFontInfo Info(float PointsSize,bool Heading)const

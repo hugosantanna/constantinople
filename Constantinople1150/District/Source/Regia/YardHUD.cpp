@@ -624,7 +624,7 @@ struct FPanel : FPaint
     void Curtain()
     {
         // Match the journal and equipment sheets without adding font measurement to combat.
-        UseGuideType();
+        UseGuideType(WardrobeBout());
         const bool Pause=Game.Page=="pause";
         const bool Won=Game.Winner==0;
         const bool WrongMode=Pause&&(Game.Profile.Mode=="dummy"||Game.Hunting())&&

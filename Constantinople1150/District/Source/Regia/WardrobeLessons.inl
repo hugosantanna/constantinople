@@ -12,7 +12,7 @@
             const float Y=230+I++*82;
             const bool Hover=Target(M-8,Y-40,Span+8,80,{"pick",Id});
             const bool On=Menu.Selected==Id;
-            if(On)Inlay(M-8,Y-37,Span+8,74,Hover);
+            if(On)ActiveRow(M-8,Y-37,Span+8,74,Hover);
             else if(Hover)Rect(M,Y-37,Span,74,Fade(Ivory,.1f));
             FMark(*this,M+34,Y,60).Spell(Id);
             Label(Spell.Name(Portuguese),M+81,Y-13,25,On?Gold:Ivory,Span-89);
@@ -58,7 +58,7 @@
             const FName To=J==N?D->Id:J==Previous?Old:From;
             const float Y=567+54*J;
             const bool Hot=Target(X-6,Y-26,Span+6,52,{"slot",NAME_None,J});
-            if(J==N)Inlay(X-6,Y-24,Span+6,48,Hot);
+            if(J==N)ActiveRow(X-6,Y-24,Span+6,48,Hot);
             else if(Hot)Rect(X,Y-24,Span,48,Fade(Ivory,.10f));
             if(Pad)DPad(*this,J,X+24,Y,J==N?Gold:Mist);
             else FitKey(X+24,Y,Number(J+1),J==N?Gold:Mist);

@@ -1515,6 +1515,11 @@
   "sha256": "5bc699bb52978a11f9f529e19adfdc1ecdefbec7df51b4d29486c2bd48ec68b2"
  },
  {
+  "file": "District/Art/Reference/Fonts/Commissioner/Commissioner[FLAR,VOLM,slnt,wght].ttf",
+  "size": 728952,
+  "sha256": "866b403dd8ab4168858e1e8fca6485eea5c3ea7b99f7342039d083f28d561912"
+ },
+ {
   "file": "District/Art/Reference/Fonts/CormorantGaramond/CormorantGaramond-Italic[wght].ttf",
   "size": 715644,
   "sha256": "0f48ea6abb2084537854f7174c470991a463b13036309e3b50a81511611c530d"

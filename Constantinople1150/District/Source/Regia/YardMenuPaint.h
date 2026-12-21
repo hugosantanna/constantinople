@@ -76,16 +76,17 @@ struct FPaint
     UFont* Font;
     const float Scale,Left,Top;
     float LineHeight=16;
-    bool FineLines=false;
+    bool FineLines=false,QuietMarks=false;
     FCanvasTriangleItem Triangles;
     TArray<FLabel> Labels;
 #if REGIA_YARD_FONTS
     const FGuideType* Type=nullptr;
 #endif
-    void UseGuideType()
+    void UseGuideType(bool Wardrobe=false)
     {
+        QuietMarks=Wardrobe;
 #if REGIA_YARD_FONTS
-        Type=FGuideType::Get();
+        Type=FGuideType::Get(Wardrobe);
 #endif
     }
 

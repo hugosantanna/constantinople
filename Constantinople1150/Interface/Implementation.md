@@ -82,10 +82,11 @@ P.Flush();
 
 ### Fonts and language
 
-[YardMenuType.h](../District/Source/Regia/YardMenuType.h) opens the original variable faces using named instance 4 in each file. [Regia.Build.cs](../District/Source/Regia/Regia.Build.cs) enables `REGIA_YARD_FONTS`, links SlateCore and stages the two upright files and their SIL Open Font License 1.1 notices as UFS.
+[YardMenuType.h](../District/Source/Regia/YardMenuType.h) opens the guide faces using named instance 4 in each file. [Regia.Build.cs](../District/Source/Regia/Regia.Build.cs) enables `REGIA_YARD_FONTS`, links SlateCore and stages the two upright files and their SIL Open Font License 1.1 notices as UFS. The Wardrobe study uses Commissioner for its yard menus and bouts. It ships the original variable font and licence beside the loose interface art. Both measurements and drawing use the same named instances, 4 for Regular and 5 for Medium. If the file is missing the study falls back to the guide faces.
 
 | Family under `District/Art/Reference/Fonts` | Files and rights |
 | --- | --- |
+| Commissioner, Commissioner Project Authors | `Commissioner[FLAR,VOLM,slnt,wght].ttf` for Regular text and Medium headings. [Sources and hashes](../District/Art/Reference/Fonts/Commissioner/Source.txt) · [License](../District/Art/Reference/Fonts/Commissioner/OFL.txt) |
 | Cormorant Garamond, Cormorant Project Authors | `CormorantGaramond[wght].ttf` for SemiBold headings. The generator also has `CormorantGaramond-Italic[wght].ttf`. [Sources and hashes](../District/Art/Reference/Fonts/CormorantGaramond/Source.txt) · [License](../District/Art/Reference/Fonts/CormorantGaramond/OFL.txt) |
 | Source Sans 3, Adobe | `SourceSans3[wght].ttf` for Medium body text. [Sources and hashes](../District/Art/Reference/Fonts/SourceSans3/Source.txt) · [License](../District/Art/Reference/Fonts/SourceSans3/OFL.txt) |
 

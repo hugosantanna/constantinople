@@ -18,7 +18,7 @@
             const auto Weapon=B.Gear.FindRef("weapon");
             const float CY=237.f+J++*80.f;
             const bool Hover=Target(X-8,CY-39,Span+8,78,{"pick",Id});
-            if(Id==Menu.Selected)Inlay(X-8,CY-36,Span+8,72,Hover);
+            if(Id==Menu.Selected)ActiveRow(X-8,CY-36,Span+8,72,Hover);
             else if(Hover)Rect(X,CY-36,Span,72,Fade(Ivory,.1f));
             FMark(*this,X+34,CY,54).Item(Weapon);
             Label(B.Name(Portuguese),X+83,CY-12,25,Ivory,Span-107);
@@ -98,7 +98,7 @@
             const float Y=237+94*J;
             const bool Active=Profile.Mode==Modes[J];
             const bool Hot=!Profile.Locked&&Target(M-9,Y-43,Span+9,86,{"mode",Modes[J]});
-            if(Active)Inlay(M-9,Y-40,Span+9,80,Hot);
+            if(Active)ActiveRow(M-9,Y-40,Span+9,80,Hot);
             else if(Hot)Rect(M-9,Y-39,Span+9,78,Fade(Ivory,.12f));
             Label(Mode(Modes[J]),M+19,Y-14,26,Active?Gold:Ivory,Span-77);
             Label(Summary[J],M+19,Y+15,20,Mist,Span-25);

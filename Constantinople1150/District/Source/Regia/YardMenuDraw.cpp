@@ -34,7 +34,7 @@ struct FPanel final : FPaint
         W(Width),Half(W*.5f),Side(FMath::Clamp(W*.267f,354.f,453.f)),Inside(Side-44),
         L(Margin+22),R(W-Margin-Side+22),Middle(W-2*(Side+Margin))
     {
-        UseGuideType();
+        UseGuideType(RegiaInterface::WardrobeActive());
         FineLines=true;
         Menu.Controller=Game.UsingPad;
         if(Menu.Controller)Menu.Keyboard=true;

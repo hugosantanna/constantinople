@@ -10,7 +10,7 @@
         if(Loss>0)Rect(X+Fill,Y,FMath::Min(Length-Fill,Loss*Length),Tall,Fade(Gold,.85f));
         if(Fill>.1f)
         {
-            Gradient(X,Y,Fill,Tall,Mix(Colour,Ivory,.19f),Colour);
+            Rect(X,Y,Fill,Tall,Colour);
             Rect(X+Fill-1,Y-1,1.5f,Tall+2,Ivory);
         }
     }
@@ -19,13 +19,12 @@
     {
         if(Game.UsingPad&&I<4){DPad(*this,I,X,Y,Gold,25);return;}
         const auto S=Game.UsingPad?FString(I==4?TEXT("X"):TEXT("B")):FString::FromInt(I+1);
-        Rect(X-12,Y-12,24,24,Fade(Ivory,.15f));
-        Mid(S,X,Y,19.5f,Gold,21);
+        Mid(S,X,Y,19.5f,Ivory,22);
     }
 
     void WardrobeFight()
     {
-        UseGuideType();FineLines=true;
+        UseGuideType(true);FineLines=true;
         const bool Pad=Game.UsingPad;
         const float Mar=FMath::Clamp(.036f*W,36.f,79.f);
         const float Span=FMath::Clamp(W*.249f,327.f,392.f);
@@ -47,8 +46,8 @@
         const float LineX=MidX-208;
         Label(Trainer(),LineX,36,23,Ivory,318);
         End(Amount(Foe.HP),LineX+416,36,23,Ivory,89);
-        YardTrack(LineX,56,416,8,Blood,Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
-        if(Game.Profile.Mode!="dummy")YardTrack(LineX,69,416,3.5f,Leaf,Ratio(Foe.Stamina,Foe.Stats.Stamina));
+        YardTrack(LineX,56,416,7,Rose,Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
+        if(Game.Profile.Mode!="dummy")YardTrack(LineX,69,416,3.5f,Up,Ratio(Foe.Stamina,Foe.Stats.Stamina));
         if(YardHunt::Guardian(Foe.Creature))
         {
             Diamond(MidX,60,8,Ink);
@@ -86,7 +85,7 @@
         Effects(You,Mar,H-193,false);
         Label(T(TEXT("Health"),TEXT("Vida")),Mar,HP,21,Ivory,Span*.4f);
         End(Amount(You.HP),EdgeX,HP,23,Ivory,Span*.28f);
-        YardTrack(Mar,HP+16,Span,9,Blood,Ratio(You.HP,You.Stats.HP),RecentLoss(0));
+        YardTrack(Mar,HP+16,Span,7,Rose,Ratio(You.HP,You.Stats.HP),RecentLoss(0));
         Label(T(TEXT("Stamina"),TEXT("Vigor")),Mar,St,21,Broken&&Low?Down:Ivory,Span*.32f);
         if(Defend&&!WardrobeMelee())
         {
@@ -95,7 +94,7 @@
             Mid(State,Mar+Span*.54f,St,21.5f,Azure,Span*.49f);
         }
         End(Amount(You.Stamina),EdgeX,St,23,Low?Down:Ivory,Span*.19f);
-        YardTrack(Mar,St+16,Span,7,Leaf,Ratio(You.Stamina,You.Stats.Stamina));
+        YardTrack(Mar,St+16,Span,6,Up,Ratio(You.Stamina,You.Stats.Stamina));
 
         // One cooldown disables the whole set. The counts stay visible.
         const float Next=You.Cooldowns.FindRef("flask");
@@ -120,7 +119,7 @@
         const float RightX=W-Mar-Span;
         Label(TEXT("Mana"),RightX,HP,21,Ivory,Span*.48f);
         End(Amount(You.Mana),W-Mar,HP,23,Ivory,Span*.3f);
-        YardTrack(RightX,HP+16,Span,7,Water,Ratio(You.Mana,You.Stats.Mana));
+        YardTrack(RightX,HP+16,Span,6,Azure,Ratio(You.Mana,You.Stats.Mana));
         for(int32 I=0;I<3;++I)
         {
             if(!You.Spells.IsValidIndex(I))continue;
@@ -232,7 +231,7 @@
         if(Melee)
         {
             Diamond(X,Y+18,8,Ink);
-            if(Show&&(Raised||Ready))Star(X,Y+18,10,Azure);
+            if(Show&&(Raised||Ready))Disk(X,Y+18,6,Ivory,Ivory,14);
             else {Diamond(X,Y+18,6,Azure);Diamond(X,Y+18,4,Ink);}
         }
     }
@@ -267,7 +266,6 @@
         else if(Game.Profile.Mode!="dummy")
             End(FString::Printf(TEXT("%d   –   %d"),Game.Score[0],Game.Score[1]),EndX,Y+208,27,Tint,102);
         Rect(X,Y+242,Span,1,Fade(Ivory,.26f));
-        Rect(X,Y+241,55,2.5f,Tint);
         if(Pause)
         {
             FMark(*this,X+28,Y+298,53).Item(You.Weapon());
@@ -346,13 +344,12 @@
             const float V=Page.Top(I)+Page.Height*.5f;
             if(Pick)
             {
-                Gradient(A-5,V-29,B+11,58,Fade(Gold,.21f),Fade(Gold,0.f),true);
-                Tri({A-5,V-28},{A+1,V},{A-5,V+28},Gold);
-                Tri({A-5,V-9},{A+7,V},{A-5,V+9},Gold);
+                Rect(A-5,V-18,2.5f,36,Ivory);
+                Rect(A-2,V-27,B,54,Fade(Ivory,.055f));
             }
             const FString Key=Pick?FString(Pad?TEXT("A"):TEXT("Enter")):FString(Keys[I]);
-            Label(Captions[I],A+17,V,25,Pick?Gold:Ivory,B-(Key.IsEmpty()?24:95));
-            if(!Key.IsEmpty())End(Key,A+B-5,V,19.5f,Pick?Gold:Smoke,69);
+            Label(Captions[I],A+17,V,25,Pick?Light:Mist,B-(Key.IsEmpty()?24:95));
+            if(!Key.IsEmpty())End(Key,A+B-5,V,19.5f,Pick?Ivory:Smoke,69);
         }
         if(Pause&&Current==1)
             Paragraph(T(TEXT("Restarting ends this bout."),TEXT("Reiniciar encerra esta luta.")),A,Y+570,B,20,Gold,2);
