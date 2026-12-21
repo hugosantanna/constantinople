@@ -108,7 +108,17 @@ function Complete-YardRun([string]$HomeDir,[string]$Destination,$Run,$Timer,[str
         if(Test-Path -LiteralPath $result -PathType Leaf){
             $folder="Saved/DistrictReview/Yard/$($Run.group)/$($Run.shot)"
             # Editor builds can write to District/Saved instead of the profile.
-            if($Destination -ne (Join-Path $HomeDir $folder)){$folder='../../../../'+$folder}
+            $local=Join-Path $HomeDir $folder
+            if($Destination -ne $local){
+                $usual=[IO.Path]::GetFullPath((Join-Path $HomeDir "../../../../$folder"))
+                if($usual -eq [IO.Path]::GetFullPath($Destination)){$folder='../../../../'+$folder}
+                else{
+                    # A redirected editor profile may be on another volume.
+                    # Preserve the original and keep the receipt portable.
+                    [void][IO.Directory]::CreateDirectory($local)
+                    [IO.File]::Copy($result,(Join-Path $local 'result.txt'),$false)
+                }
+            }
             $e.result="$folder/result.txt"
             $e.result_sha256=Get-YardDigest $result
             $e.pass_lines=0
