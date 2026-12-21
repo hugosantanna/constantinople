@@ -140,6 +140,9 @@ def build():
     report['scenery']=scenery(SOURCE,world)
     import shore_fishing
     report['fishing']=shore_fishing.install(world,SOURCE)
+    # Keep the two donkey models adjacent to the household suffix.
+    import stable_horses
+    report['stallHorses']=stable_horses.install(world)
     import riding
     report['riding']=riding.install(world,SOURCE)
     import traveller_trial

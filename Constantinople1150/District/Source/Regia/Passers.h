@@ -203,6 +203,16 @@ private:
     UPROPERTY() TArray<uint8> ScenicCourses;
     UPROPERTY() TArray<uint8> RidingData;
     TSharedPtr<struct FRegiaScenic> Scenic;
+    struct FStableHorse
+    {
+        FTransform Site;
+        TWeakObjectPtr<UPoseableMeshComponent> Body;
+        int32 Model=INDEX_NONE;
+        float Next=-1.f;
+    };
+    TArray<FStableHorse> StableHorses;
+    void FindStableHorses();
+    void TickStableHorses(const FVector& Eye);
     void StartScenic();
     void TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVector& Eye,float Fov,
                     int32 Regular,float Dt,bool Aerial,bool Evening);

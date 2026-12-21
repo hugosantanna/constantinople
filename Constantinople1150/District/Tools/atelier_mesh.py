@@ -34,17 +34,18 @@ def planar(p,normal):
     return np.stack((u,v),axis=-1)
 
 
-def fix_corners(p,n,uv,rgba,f,proxy):
+def fix_corners(p,n,uv,rgba,f,proxy,*,min_area=1.e-8):
     """Only split corners on a folded sliver or collapsed texture chart.
 
     A tangential normal across the wrong side of a bevel can create a dark
     wedge. Preserve surface winding and all good split normals. The area
-    threshold here is exactly the one the Regia writer applies, in metres.
+    threshold defaults to the Regia writer's static mesh limit in metres.
+    The resident codec accepts smaller triangles at the ends of lashes.
     """
     xyz=p[f]
     cross=np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
     area=np.linalg.norm(cross,axis=1)
-    keep=area>1.e-8
+    keep=area>min_area
     skipped=int(len(f)-np.count_nonzero(keep))
     f=f[keep]
     # Indices already run clockwise in the reflected frame.

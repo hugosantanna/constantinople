@@ -374,6 +374,7 @@ void APassers::BeginPlay()
     bStudy=FParse::Param(FCommandLine::Get(),TEXT("StudyPeople"));
     bAudit=FParse::Param(FCommandLine::Get(),TEXT("CheckCrowd"));
     StartScenic();
+    FindStableHorses();
     if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>())
     {
         Mode->Pedestrians=this;
@@ -1306,6 +1307,7 @@ void APassers::Tick(float Dt)
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);
     if(!Frozen)Time+=Dt;
+    if(!StableHorses.IsEmpty())TickStableHorses(Eye);
     if(Active)Market(Mode,Walker,Dt);
     if(Active)SquarePlay(Walker,Evening,Dt);
     if(Mode)StreetScene(Mode,Eye,Active?Dt:0.f);

@@ -56,3 +56,29 @@ This development pass adds the buildings only to the First Hill cut. Coordinates
 A local grade in `stable_sites.py` levels a patch under the imperial yard and eases it back into the existing slope. Matching edges subdivide on both sides of UV seams. The terrain supplies collision and heights for nearby planting. The gate swings into the tack room. Its hinge and opening come from the Blender master. Only the moving game door carries the collision guard. Use E or the controller interact action. The mounted sign and the wall painting occupy the actual surface, with independent UV coordinates for their pigment and underlying texture.
 
 From District run `python -B Tools/hinged_doors_check.py` and `python -B -m unittest atelier_mesh_test surface_policy_test`. After baking, run `python -B Tools/stable_check.py` and `python -B Tools/hinged_doors_check.py --scene Checks/Campaign/Scene/world.json`. Recheck the actual placed meshes against resident traffic, walk and ride routes. Review `StableStudies` by daylight and at dusk. Run the package's `CheckDoors` ground test, the two riding routes and the regular First Hill walks before release. Floor clearance measured in a plan is only a preliminary check.
+
+## Palace horses · second sculpt
+
+[Editable Blender files and scripts](../District/Art/Shared/Stables/Horses) reproduce the bay and grey from [study 02](../District/Art/Original/Studies/Stables/02-Imperial-Horses.png). These are original animals for the stable scene, grade D. The imperial colour, breed, tack and individual markings are interpretations. The two donkeys keep their roles at the bakery and along the shore. There is no new riding or rental action.
+
+* The two closed body meshes have 244,394 triangles per animal with fittings and hair at master resolution. The game models use 84,880 each at close range. The resident codec supplies three more levels of detail. Keep the halters, split hair normals, hoof contact and vertex pigments intact.
+* Place the bay and grey in bays 1 and 3. The site transforms live on the two fixed collision shapes, separate from the animated bodies. The near camera brings the horses into view. Chewing, shallow breathing, ear movement, attention turns and tail swishes follow independent 29 s and 37 s clips. The existing crowd clock controls pauses. `stable_motion.py` maps the markers into a ten-joint animation rig. Avoid changing actor positions in a second place.
+* The lower detail levels split corner normals after reduction to keep the correct face on the two sides of a mane strand. The coat uses the short hide grain with fine fibre relief. Inspect eyes in shadow, the bay chest and red balance, and dapples on the grey in game. The painting has finer hair and the media differ.
+
+To rebuild, copy the Horses folder to a scratch location and run these commands from that copy. Set `$tools` to the absolute path of District/Tools before changing directory. Preserve both master files until the comparison has passed.
+
+```powershell
+foreach ($mode in 'master','game') {
+    blender --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python Source/horse_build.py -- $mode
+    if ($LASTEXITCODE) { throw 'Horse generation failed' }
+}
+foreach ($asset in 'Horse','Horse-Game') {
+    blender --background --factory-startup --disable-autoexec "$asset.blend" --threads 2 --python-exit-code 1 --python Source/horse_verify.py
+    if ($LASTEXITCODE) { throw 'Horse check failed' }
+    blender --background --factory-startup --disable-autoexec "$asset.blend" --threads 2 --python-exit-code 1 --python Source/horse_render.py -- "Renders/$asset" 12 pair_eye_level,bay_head,grey_head
+    if ($LASTEXITCODE) { throw 'Horse comparison failed' }
+}
+blender --background --factory-startup --disable-autoexec Horse-Game.blend --threads 2 --python-exit-code 1 --python "$tools/atelier_export.py" -- Horse-Game.npz --collection Bay --collection Grey
+```
+
+Require `VERIFY RESULT PASS` for each file and inspect the actual views. The collection names and two ground origins matter. After the First Hill bake run `python -B Tools/stable_horses_check.py` from District. It checks every animation key against the stall boundaries using a conservative bound per joint. Check the two mounted models still occupy the expected indices relative to the households using `shore_pack_check.py` and `riding_check.py`. Verify the stable actors in the Unreal log and inspect the Bay and Grey stops in StableStudies.

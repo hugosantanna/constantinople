@@ -2580,6 +2580,21 @@
   "sha256": "beba5c0d3fafcb161df3e423f12006668b3e1c9bd2b4f68f925f31707dff49d5"
  },
  {
+  "file": "District/Art/Shared/Stables/Horses/Horse-Game.blend",
+  "size": 5054729,
+  "sha256": "a639c00b394c4952bc8b101488bfe096c9977ae6c0141e011d4bfae835a82445"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Horses/Horse-Game.npz",
+  "size": 6625278,
+  "sha256": "2fc8a29175d2f039c405c1b40e55403599735cde11b2df5e32fc6418f8636371"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Horses/Horse.blend",
+  "size": 14219592,
+  "sha256": "7b1d3bc745e1d44e561898d8f7eacad08e778b5a1b9e580dd6cdc652e3da4b7b"
+ },
+ {
   "file": "District/Art/Shared/Stables/Imperial/Imperial.blend",
   "size": 11308614,
   "sha256": "a058a5b8bf4e886fea4e1046da76ff6c6a0b947c9bd4fea4db3cf0b03d7a1391"
