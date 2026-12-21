@@ -57,11 +57,15 @@ if ($LASTEXITCODE) { throw 'Actor review failed' }
 
 Use `Package.ps1` here for the standalone development build. Set `-Engine` to the engine root and `-Destination` to a fresh folder with space for the cook and staged game. The script checks both sets of linked objects, selects this one generated actor for cooking, and records the clean source revision. Keep generated assets and games local. In a clean checkout without the actor, the district keeps its existing player.
 
+For an existing generated actor from the same blend, set `REGIA_RELIGHT=1` for **one importer run only** to update the skin and hair. This replaces edits to those three generated materials and changes the streaming setting on the four face maps. Back up any custom work first. Clear the variable again after use.
+
 ## Review the same revision
 
 Open **Review.cmd** next to the packed file and expand **Portrait** in the Blender sidebar with N. Pick a fitted camera and raise Reference to compare the features. Use the ten face controls, the reset button and the idle or walk range. Save a copy of edits. Export the copy again to test a different geometry in Unreal.
 
 The gallery uses the original captures. It can run from disk. Its first tab offers a draggable comparison, zoom and reference download. The last tab shows the player in the real district. Create the gallery with the variables above after the editor check and a rendered `TravellerStreet` walk with `-Shoulder`. Set `$street` to that walk's capture directory and `$log` to its Unreal log.
+
+For the full district, run `python -B Tools/Waterfront/route.py` then supply `-RouteFolder Checks/Waterfront/Routes -Route TravellerStreet -Shoulder` to `Tools/PackagedTest.ps1`. This leaves the main review routes alone. Each stop moves directly to its camera mark. Use the normal Shoulder and AvatarRun routes to assess locomotion.
 
 ```powershell
 $render = @('-b','--factory-startup','--disable-autoexec','--python-exit-code','1',$path,'-P',"$tools/tour.py",'--')
