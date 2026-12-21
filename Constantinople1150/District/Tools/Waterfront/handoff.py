@@ -24,6 +24,32 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def face_motion(head,ranges,fps):
+    """Sample animated shape keys before rest-mesh subdivision drops actions."""
+    keys=head.data.shape_keys
+    anim=keys.animation_data
+    if not anim or not anim.action:
+        return {}
+    motion={}
+    names={k.path_from_id('value'):k.name for k in keys.key_blocks}
+    for layer in anim.action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                if bag.slot_handle!=anim.action_slot_handle:
+                    continue
+                for curve in bag.fcurves:
+                    if curve.data_path not in names:
+                        continue
+                    for take,(first,last) in ranges.items():
+                        values=[float(curve.evaluate(f)) for f in range(first,last+2)]
+                        active={j for i,v in enumerate(values) if abs(v)>.000001
+                                for j in (i-1,i,i+1) if 0<=j<len(values)}
+                        if active:
+                            motion.setdefault(take,{})[names[curve.data_path]]=[
+                                (i/fps,values[i]) for i in sorted(active|{0,len(values)-1})]
+    return motion
+
+
 def subdivide(obj):
     """Bake the same topology on every expression before writing FBX.
 
@@ -112,6 +138,8 @@ def export():
         raise RuntimeError('Open the packed study in a new background Blender')
     scene=bpy.context.scene
     rig=bpy.data.objects['Motion']
+    ranges=json.loads(scene['ranges'])
+    channels=face_motion(bpy.data.objects['Waterfront'],ranges,scene.render.fps)
     scene.frame_set(1)
     path=Path(bpy.data.filepath)
     label=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'Unreal'
@@ -203,7 +231,6 @@ def export():
     character_fbx(folder/'Waterfront.fbx',args)
     rig.data.pose_position='POSE'
     scene.use_preview_range=False
-    ranges=json.loads(scene['ranges'])
     args.update(object_types={'ARMATURE'},bake_anim=True,bake_anim_use_all_actions=False,
                 bake_anim_use_nla_strips=False,bake_anim_force_startend_keying=True,
                 bake_anim_use_all_bones=True,bake_anim_simplify_factor=0.)
@@ -216,7 +243,7 @@ def export():
         if 'FINISHED' not in result:
             raise RuntimeError('Animation export failed '+take)
     meta=dict(source=path.name,source_sha256=digest(path),bones=len(rig.data.bones),
-              ranges=ranges,fps=scene.render.fps,
+              ranges=ranges,fps=scene.render.fps,face_motion=channels,
               morphs=[k.name for k in list(bpy.data.objects['Waterfront'].data.shape_keys.key_blocks)[1:]],
               joints_cm={b.name:[float(b.head_local.x),-float(b.head_local.y),float(b.head_local.z)] for b in rig.data.bones},
               meshes=source_meshes,images=images,grooms=counts,

@@ -61,6 +61,24 @@ def load(filename,kind,options=None,factory=None,subfolder=''):
     return assets[0]
 
 
+def animate_face(clip,skeleton,tracks,morphs):
+    """Carry the sampled shape action across the armature-only FBX boundary."""
+    fn=u.AnimationLibrary
+    kind=u.RawCurveTrackTypes.RCT_FLOAT
+    for key,pairs in tracks.items():
+        require(key in morphs,key)
+        if not fn.does_curve_exist(clip,key,kind):
+            fn.add_curve(clip,key,kind,False)
+        if key not in map(str,fn.get_curve_meta_data_names(skeleton)):
+            fn.add_curve_meta_data(skeleton,key)
+        fn.set_curve_meta_data_morph_target(skeleton,key,True)
+        require(fn.get_curve_meta_data_morph_target(skeleton,key),key+' metadata')
+        times,values=zip(*pairs)
+        fn.add_float_curve_keys(clip,key,list(times),list(values))
+        require(max(abs(fn.get_float_value_at_time(clip,key,t)-v) for t,v in pairs)<.001,key+' samples')
+        log('Face curve',clip.get_name(),key,len(times),'keys')
+
+
 def character(meta):
     imp=setprops(u.FbxImportUI(),import_mesh=True,import_as_skeletal=True,
         import_textures=False,import_materials=False,import_animations=False,
@@ -101,14 +119,139 @@ def character(meta):
         seconds=clip.get_play_length()
         require(abs(seconds-(last+1-first)/meta['fps'])<.001,(name,seconds))
         require(clip.get_editor_property('skeleton')==skeleton,name+' skeleton')
+        if name in meta.get('face_motion',{}):
+            animate_face(clip,skeleton,meta['face_motion'][name],morphs)
         save(clip)
         clips[name]=clip
+    save(skeleton)
+    report['face_motion']={k:list(v) for k,v in meta.get('face_motion',{}).items()}
     report['seconds']={name:clip.get_play_length() for name,clip in clips.items()}
     log('Clips',report['seconds'])
     return mesh,clips
 
 
-def grooms(meta,mesh):
+def maps(meta):
+    textures={}
+    for name in sorted(meta['images'].values()):
+        texture=load('Textures/'+name,u.Texture2D,subfolder='/Textures')
+        key=Path(name).stem
+        kind='COLOR'
+        if key.endswith('_N'):
+            setprops(texture,compression_settings=u.TextureCompressionSettings.TC_NORMALMAP,
+                     srgb=False,flip_green_channel=False)
+            kind='NORMAL'
+        elif key.endswith('_M') or key in ('Height','Roughness'):
+            setprops(texture,compression_settings=u.TextureCompressionSettings.TC_MASKS,srgb=False)
+            kind='MASKS'
+        else:
+            setprops(texture,compression_settings=u.TextureCompressionSettings.TC_DEFAULT,srgb=True)
+        textures[key]=(save(texture),kind)
+    return textures
+
+
+def material(slot,textures):
+    obj=tools.create_asset('M_'+slot.replace(' ','_'),dest+'/Materials',u.Material,u.MaterialFactoryNew())
+    require(obj,'No material for '+slot)
+    def expr(kind,**settings):
+        node=edit.create_material_expression(obj,getattr(u,'MaterialExpression'+kind),-520,0)
+        require(node,kind)
+        if settings:
+            setprops(node,**settings)
+        return node
+    def connection(node):
+        if isinstance(node,tuple):
+            return node
+        if isinstance(node,(float,int)):
+            node=expr('Constant',r=float(node))
+        if isinstance(node,list):
+            node=expr('Constant3Vector',constant=u.LinearColor(*node,1.))
+        return node,''
+    def plug(node,prop):
+        node,pin=connection(node)
+        require(edit.connect_material_property(node,pin,getattr(u.MaterialProperty,'MP_'+prop)),slot+' '+prop)
+    def mul(a,b):
+        op=expr('Multiply')
+        for item,pin in [(a,'A'),(b,'B')]:
+            node,socket=connection(item)
+            require(edit.connect_material_expressions(node,socket,op,pin),slot+' '+pin)
+        return op
+    def tex(key):
+        asset,kind=textures[key]
+        return expr('TextureSample',texture=asset,sampler_type=getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+kind))
+    if slot in ('DarkHair','SilverHair'):
+        setprops(obj,shading_model=u.MaterialShadingModel.MSM_HAIR,two_sided=True)
+        edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_HAIR_STRANDS,True)
+        plug([.062,.026,.009] if slot=='DarkHair' else [.46,.346,.242],'BASE_COLOR')
+        plug(.345,'ROUGHNESS')
+        plug(.42,'SPECULAR')
+    else:
+        edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
+        edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_MORPH_TARGETS,True)
+        if slot in ('Brocade','Homespun','Cobbler'):
+            key='SkinHide' if slot=='Cobbler' else 'Kirtle'
+            setprops(obj,two_sided=True)
+            plug(mul(expr('VertexColor'),tex(key+'_C')),'BASE_COLOR')
+            plug(tex(key+'_N'),'NORMAL')
+            mask=tex(key+'_M')
+            plug((mask,'R'),'AMBIENT_OCCLUSION')
+            plug((mask,'G'),'ROUGHNESS')
+        elif slot=='Skin':
+            setprops(obj,shading_model=u.MaterialShadingModel.MSM_SUBSURFACE)
+            skin=tex('Face')
+            plug(skin,'BASE_COLOR')
+            plug((tex('Roughness'),'R'),'ROUGHNESS')
+            plug(mul(skin,[.92,.318,.21]),'SUBSURFACE_COLOR')
+            plug(.856,'OPACITY')
+            plug(.325,'SPECULAR')
+        elif slot in ('Hands','Nails','CopperThin'):
+            plug(expr('VertexColor'),'BASE_COLOR')
+            plug({'Hands':.54,'Nails':.33,'CopperThin':.365}[slot],'ROUGHNESS')
+            if slot=='CopperThin':
+                plug(.781,'METALLIC')
+        elif slot in ('Chestnut','Sclera'):
+            eye=tex('Chestnut_iris' if slot=='Chestnut' else 'Sclera_and_limbus')
+            plug(mul(eye,1.86) if slot=='Chestnut' else eye,'BASE_COLOR')
+            plug(mul(eye,.655 if slot=='Chestnut' else .092),'EMISSIVE_COLOR')
+            plug(.37 if slot=='Chestnut' else .24,'ROUGHNESS')
+            plug(.16,'SPECULAR')
+        elif slot=='Cornea':
+            setprops(obj,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
+                     translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            plug([.13,.11,.098],'BASE_COLOR')
+            plug(.064,'OPACITY')
+            plug(.035,'ROUGHNESS')
+            plug(.93,'SPECULAR')
+        else:
+            color={'Lash line':[.031,.009,.003],'Lower waterline':[.263,.082,.057],
+                   'Caruncle':[.258,.081,.058]}[slot]
+            plug(color,'BASE_COLOR')
+            plug(.473 if slot=='Lash line' else .18,'ROUGHNESS')
+    edit.layout_material_expressions(obj)
+    if '-nullrhi' not in u.SystemLibrary.get_command_line().lower():
+        edit.recompile_material(obj)
+    return save(obj)
+
+
+def surfaces(mesh,meta):
+    textures=maps(meta)
+    # Iteration over Unreal's reflected array returns copies of structs.
+    # Assign the updated copies back and re-read every material before saving.
+    slots=list(mesh.get_editor_property('materials'))
+    for slot in slots:
+        name=str(slot.material_slot_name)
+        log('Material',name)
+        slot.set_editor_property('material_interface',material(name,textures))
+    mesh.set_editor_property('materials',slots)
+    for slot in mesh.get_editor_property('materials'):
+        actual=slot.get_editor_property('material_interface')
+        require(actual and actual.get_path_name().startswith(dest+'/Materials/'),str(slot.material_slot_name))
+    save(mesh)
+    report['materials']=[str(s.material_slot_name) for s in slots]
+    report['textures']=list(textures)
+    return [material(name,textures) for name in ('DarkHair','SilverHair')]
+
+
+def grooms(meta,mesh,hair_materials):
     # Blender writes x,z,-y in metres. Apply scale first, then Unreal roll.
     # The FBX uses x,-y,z cm. A signed scale keeps left and right consistent.
     conversion=setprops(u.GroomConversionSettings(),scale=u.Vector(100,-100,100),rotation=u.Vector(90,0,0))
@@ -122,15 +265,62 @@ def grooms(meta,mesh):
         log('Groom',name,actual,'expected',count)
         require(actual==count,(name,actual,count))
         report['grooms'][name]=actual
+        color=hair_materials[int(name.endswith('_Silver'))]
+        materials=[setprops(u.HairGroupsMaterial(),slot_name=name,material=color)]
+        hair.set_editor_property('hair_groups_materials',materials)
+        rendering=list(hair.get_editor_property('hair_groups_rendering'))
+        for group in rendering:
+            # This slot is serialized but is not an editable Python
+            # property in 5.9. Preserve the rest of the import settings.
+            text=re.sub('MaterialSlotName="[^"]*"','MaterialSlotName="'+name+'"',group.export_text())
+            group.import_text(text)
+            require(('MaterialSlotName="'+name+'"') in group.export_text(),name+' slot')
+        hair.set_editor_property('hair_groups_rendering',rendering)
+        require(hair.get_editor_property('hair_groups_materials')[0].get_editor_property('material')==color,name+' material')
         save(hair)
         binding=None
         if install:
             binding=u.GroomLibrary.create_new_groom_binding_asset_with_path(
                 dest+'/Grooms/'+name+'_Binding',hair,mesh,32)
             require(binding,name+' binding')
+            require(binding.get_editor_property('target_skeletal_mesh')==mesh,name+' target')
+            require(binding.get_editor_property('groom')==hair,name+' source')
             save(binding)
         groups[name]=(hair,binding)
     return groups
+
+
+def assemble(mesh,clips,groups):
+    # Keep an ordinary actor blueprint separate from the live player and AI.
+    # Groom components inherit motion from a single skinned parent.
+    factory=setprops(u.BlueprintFactory(),parent_class=u.Actor)
+    bp=tools.create_asset('BP_Waterfront',dest,u.Blueprint,factory)
+    require(bp,'Blueprint creation')
+    api=u.get_engine_subsystem(u.SubobjectDataSubsystem)
+    util=u.SubobjectDataBlueprintFunctionLibrary
+    handles=api.k2_gather_subobject_data_for_blueprint(bp)
+    def part(parent,name,kind):
+        params=setprops(u.AddNewSubobjectParams(),parent_handle=parent,new_class=kind,blueprint_context=bp)
+        handle,reason=api.add_new_subobject(params)
+        require(not str(reason),reason)
+        require(api.rename_subobject(handle,name),name)
+        obj=util.get_object_for_blueprint(util.get_data(handle),bp)
+        require(isinstance(obj,kind),name+' component')
+        return handle,obj
+    root,body=part(handles[0],'Resident',u.SkeletalMeshComponent)
+    body.set_skeletal_mesh_asset(mesh)
+    single=setprops(u.SingleAnimationPlayData(),anim_to_play=clips['Idle'],saved_looping=True,saved_playing=True)
+    setprops(body,animation_mode=u.AnimationMode.ANIMATION_SINGLE_NODE,animation_data=single)
+    for name,(hair,binding) in groups.items():
+        _,obj=part(root,name,u.GroomComponent)
+        obj.set_groom_asset(hair)
+        obj.set_binding_asset(binding)
+        obj.set_material(0,hair.get_editor_property('hair_groups_materials')[0].get_editor_property('material'))
+    u.BlueprintEditorLibrary.compile_blueprint(bp)
+    save(bp)
+    report['actor']=bp.get_path_name()
+    log('Assembled',report['actor'])
+    return bp
 
 
 def run():
@@ -140,7 +330,10 @@ def run():
         require(hashlib.sha256((source/file).read_bytes()).hexdigest()==expected,file)
     log('Import',label,'install',install)
     mesh,clips=character(meta)
-    groups=grooms(meta,mesh)
+    hair_materials=surfaces(mesh,meta)
+    groups=grooms(meta,mesh,hair_materials)
+    if install:
+        assemble(mesh,clips,groups)
     report['source_sha256']=meta['source_sha256']
     out=project/'Saved'/'Waterfront'
     out.mkdir(exist_ok=True)
