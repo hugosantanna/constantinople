@@ -4,12 +4,14 @@
 def build(world):
     import monastery_garden
     import east_magnaura, east_peristyle, east_sigma, east_orchards, east_nea, east_gold, east_loggia
+    import east_watch
     monastery_garden.plants()
     districts=(east_magnaura, east_peristyle, east_sigma, east_orchards, east_nea, east_gold,
-               east_loggia)
+               east_loggia, east_watch)
     return {m.__name__.removeprefix('east_'):m.build(world) for m in districts}
 
 
 def populate(world,street):
-    import east_magnaura
+    import east_magnaura, east_households
     east_magnaura.add(world,street)
+    east_households.build(world,street)
