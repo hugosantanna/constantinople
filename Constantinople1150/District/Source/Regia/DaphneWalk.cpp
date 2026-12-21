@@ -23,7 +23,7 @@ struct FCryptResident::FPalaceReplay
     FVector Last=FVector::ZeroVector;
     int32 Ready=0,Wait=0,Next=0,Cleared=0,Offer=0,Result=0,Back=0,Panel=0;
     double Metres=0.;
-    bool Start=false,Moving=false,Rich=false,Retreat=false,Record=false,Done=false;
+    bool Start=false,Moving=false,Rich=false,Retreat=false,Record=false,Done=false,Carry=false;
     bool SawStair=false,SawWorkshop=false,SawWinch=false,SawGoal=false,Returned=false;
 };
 
@@ -43,15 +43,31 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
     if(!Run||!Palace){if(!F)Check(false,TEXT("palace profile readable"));return;}
     auto& P=*Palace;
     const auto& Home=Run->Read();
+    constexpr int32 Rime=10; // Version-one rack. Two presses up from the longsword.
+    const auto Balance=[&](const TCHAR* Stage)
+    {
+        Log+=FString::Printf(TEXT("daphne carry %s weapon=%s rank=%d iron=%d silver=%d amber=%d bells=%d\n"),
+            Stage,*CryptLoot::Weapon(Home.Equipped).ToString(),Home.Ranks[Home.Equipped],
+            Home.Chest.Iron,Home.Chest.Silver,Home.Chest.Amber,Home.Chest.Trophies);
+    };
     const auto Feet=V.GetActorLocation()-FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     if(!F)
     {
         T.Before=Home;
         T.Rich=FParse::Param(FCommandLine::Get(),TEXT("DaphneRisk"));
         T.Retreat=FParse::Param(FCommandLine::Get(),TEXT("DaphneRetreat"));
+        T.Carry=FParse::Param(FCommandLine::Get(),TEXT("DaphneCarry"));
         T.Record=FParse::Param(FCommandLine::Get(),TEXT("ExpeditionAudio"));
         Check(AtHome(V)&&!M.Yard&&!M.Chapter&&!M.Journal&&!M.SessionOutfit,TEXT("resident upstairs"));
-        if(Load)Check(Home.Returns==1&&Home.BestFloor==1&&Home.Equipped==1&&Home.Receipt==Home.Chest&&
+        if(T.Carry)
+        {
+            Check(Load&&Seed==1150&&!T.Rich&&!T.Retreat&&Home.Serial==1&&Home.LastDeposit==1&&
+                Home.Returns==1&&Home.BestFloor==2&&Home.Equipped==1&&Home.Ranks[1]==2&&
+                Home.Ranks[4]==1&&!Home.Ranks[Rime]&&Home.Chest==FCryptLoot{3,9,2,1}&&
+                Home.Receipt==FCryptLoot{4,9,2,1},TEXT("bell vault chest reloaded"));
+            Balance(TEXT("loaded"));
+        }
+        else if(Load)Check(Home.Returns==1&&Home.BestFloor==1&&Home.Equipped==1&&Home.Receipt==Home.Chest&&
             !Home.Chest.Empty()&&Home.Chest.Iron==(T.Rich?2:1)&&Home.Chest.Amber==int32(T.Rich),TEXT("palace chest reloaded"));
         else Check(Home==FCryptProfile{},TEXT("fresh chest"));
         FString Why;
@@ -92,11 +108,39 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
     const FKey Right=Load?EKeys::Gamepad_DPad_Right:EKeys::Right;
     const FKey Menu=Load?EKeys::Gamepad_Special_Right:EKeys::Escape;
     const FKey Go=Load?EKeys::Gamepad_FaceButton_Top:EKeys::F;
+    const int32 Kit=T.Carry?Rime:1;
     if(F==5)Tap(ChestKey);
     if(F==12)Check(Chest.Open&&Chest.Pad==Load&&Chest.Selected==Home.Equipped,TEXT("home chest available"));
     if(F==16&&!Load)Tap(EKeys::Down);
     if(F==22&&!Load)Tap(EKeys::Enter);
-    if(F==29)Check(Chest.Open&&Home.Equipped==1,TEXT("equipped at home"));
+    if(T.Carry&&(F==14||F==18))Tap(EKeys::Gamepad_DPad_Up);
+    if(T.Carry&&F==22)
+    {
+        const bool Ready=!Log.Contains(TEXT("FAILED"))&&Chest.Open&&Chest.Pad&&Chest.Selected==Rime&&
+            CryptLoot::Weapon(Rime)=="froststaff"&&
+            Home==T.Before&&CryptLoot::Cost(Home,Rime)==FCryptLoot{2,3,1,0}&&CryptLoot::CanImprove(Home,Rime);
+        Check(Ready,TEXT("guardian bell permits rime"));
+        if(Ready)Tap(Go);
+    }
+    if(T.Carry&&F==26)
+    {
+        const bool Paid=Chest.Open&&Chest.Selected==Rime&&Home.Equipped==1&&Home.Ranks[Rime]==1&&
+            Home.Chest==FCryptLoot{1,6,1,1}&&Home.Receipt==T.Before.Receipt&&Home.Revision==T.Before.Revision+1;
+        Check(Paid,TEXT("rime forged without spending bell"));
+        if(Paid)Tap(Action);
+    }
+    if(F==29)
+    {
+        Check(Chest.Open&&Home.Equipped==Kit,TEXT("equipped at home"));
+        if(T.Carry)
+        {
+            FCryptProfile Saved;
+            Check(CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home&&Home.Revision==T.Before.Revision+2&&
+                Home.Ranks[1]==2&&Home.Ranks[4]==1&&Home.Receipt==T.Before.Receipt,TEXT("rime equipped and saved"));
+            Balance(TEXT("equipped"));
+            T.Before=Home; // Losing the next satchel must preserve this exact loadout.
+        }
+    }
     if(F==36)Tap(Back);
     Shortcut(F-50);
     if(F<62||T.Done)return;
@@ -110,7 +154,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
             T.Ready=F;
             const auto Room=FCryptChoice::PalaceEntrance(P.Winch.Seed,T.Rich).Room;
             Check(T.SawStair&&T.SawWorkshop&&T.SawWinch&&T.SawGoal&&T.Metres>42.&&
-                S.Expedition&&S.Phase==EDelvePhase::Ready&&G->Fighters[0].Weapon()=="longsword"&&
+                S.Expedition&&S.Phase==EDelvePhase::Ready&&G->Fighters[0].Weapon()==(T.Carry?"froststaff":"longsword")&&
                 S.Pack.PalaceSeed==uint32(Seed)&&S.Pack.TreasureEntry==T.Rich&&S.Room.Seed==Room.Seed&&
                 S.Room.Treasure==T.Rich&&S.Alive==(T.Rich?3:1)&&!G->SaveEnabled&&Run->Away()&&
                 Home.Serial==T.Before.Serial+1,TEXT("palace briefing and patrol"));
@@ -154,6 +198,8 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
             {
                 T.Offer=F;
                 ++T.Cleared;
+                if(T.Carry)Check(G->Fighters[0].Weapon()=="froststaff"&&S.Damage>0&&D->Foes.Num()==1&&
+                    D->Foes[0].Body.Creature=="sentinel"&&D->Foes[0].Body.HP<=0,TEXT("rime cleared west patrol"));
                 Check(!Run->Secured()&&Home.Chest==T.Before.Chest&&S.Pack.Carried.Iron==(T.Rich?2:1)&&
                     S.Pack.Carried==FCryptChoice::PalaceEntrance(P.Winch.Seed,T.Rich).Reward&&
                     S.Pack.Carried.Amber==int32(T.Rich)&&S.Kills==(T.Rich?3:1),TEXT("room loot at risk"));
@@ -199,8 +245,15 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         if(At==77)
         {
             FCryptProfile Saved;
-            Check(Chest.Open&&Chest.Pad==Load&&Chest.Selected==1&&CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home&&
-                Home.Equipped==1&&Home.Serial==T.Before.Serial+1,TEXT("workshop chest saved"));
+            Check(Chest.Open&&Chest.Pad==Load&&Chest.Selected==Kit&&CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home&&
+                Home.Equipped==Kit&&Home.Serial==T.Before.Serial+1,TEXT("workshop chest saved"));
+            if(T.Carry)
+            {
+                auto Expected=T.Before;
+                ++Expected.Serial;++Expected.Revision; // Only departure writes after equipping.
+                Check(Saved==Expected,TEXT("rime and bell kept after death"));
+                Balance(TEXT("home"));
+            }
             if(T.Retreat||Load)
                 Check(Home.Chest==T.Before.Chest&&Home.Receipt==T.Before.Receipt&&Home.Returns==T.Before.Returns&&
                     Home.LastDeposit==T.Before.LastDeposit&&Home.BestFloor==T.Before.BestFloor,
@@ -208,9 +261,9 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         }
         // The rich patrol alone pays the material price of the Staff of
         // Rime. Trying the locked action must leave both chest slots alone.
-        if(At==100||At==105)Tap(Load?EKeys::Gamepad_DPad_Up:EKeys::Up);
-        if(At==112)Tap(Go);
-        if(At==118)
+        if(!T.Carry&&(At==100||At==105))Tap(Load?EKeys::Gamepad_DPad_Up:EKeys::Up);
+        if(!T.Carry&&At==112)Tap(Go);
+        if(!T.Carry&&At==118)
         {
             FCryptProfile Saved;
             Check(Chest.Open&&CryptLoot::Weapon(Chest.Selected)=="froststaff"&&

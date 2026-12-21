@@ -35,7 +35,7 @@ param(
     [switch]$ExpeditionAudio,
     [switch]$CryptDeep,
     [ValidateRange(1,2147483647)][int]$DaphneSeed,
-    [switch]$DaphneRisk,[switch]$DaphneRetreat,
+    [switch]$DaphneRisk,[switch]$DaphneRetreat,[switch]$DaphneCarry,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -64,6 +64,9 @@ if($CryptDeep){
 }
 if($DaphneSeed -and (!$expedition -or $ExpeditionWalk)){
     throw 'Use DaphneSeed with a First Hill TestExpedition or TestExpeditionLoad, without ExpeditionWalk.'
+}
+if($DaphneCarry -and ($Shot -ne 'TestExpeditionLoad' -or $DaphneSeed -ne 1150 -or $DaphneRisk -or $DaphneRetreat)){
+    throw 'Use DaphneCarry only with TestExpeditionLoad -DaphneSeed 1150 on the west route.'
 }
 if(($DaphneRisk -or $DaphneRetreat) -and !$DaphneSeed){throw 'Specify the palace seed for these options.'}
 if($DaphneRetreat -and $Shot -eq 'TestExpeditionLoad'){throw 'The palace reload test always checks loss by defeat.'}
@@ -222,6 +225,7 @@ if($CryptDeep){$flags+='-CryptDeep'}
 if($DaphneSeed){$flags+="-DaphneSeed=$DaphneSeed"}
 if($DaphneRisk){$flags+='-DaphneRisk'}
 if($DaphneRetreat){$flags+='-DaphneRetreat'}
+if($DaphneCarry){$flags+='-DaphneCarry'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -259,7 +263,12 @@ if($Shot -eq 'TestExpeditionLoad'){
         throw 'TestExpeditionLoad requires a successful TestExpedition in this group.'
     }
     if($previous.request.crypt_deep){throw 'The four-guardian take is standalone. Reload a standard expedition group.'}
-    if([int]$previous.request.daphne_seed -ne $DaphneSeed -or
+    if($DaphneCarry){
+        if(!$previous.request -or $previous.request.expedition_walk -or $previous.request.daphne_seed -or
+           $previous.request.daphne_risk -or $previous.request.daphne_retreat -or $previous.request.daphne_carry){
+            throw 'DaphneCarry requires the ordinary Bell Vault shortcut TestExpedition in this group.'
+        }
+    }elseif([int]$previous.request.daphne_seed -ne $DaphneSeed -or
        [bool]$previous.request.daphne_risk -ne [bool]$DaphneRisk -or $previous.request.daphne_retreat){
         throw 'Reload must match the expedition seed, route and successful bank.'
     }
@@ -296,6 +305,7 @@ $run=[ordered]@{
         expedition_audio=[bool]$ExpeditionAudio
         crypt_deep=[bool]$CryptDeep
         daphne_seed=$DaphneSeed;daphne_risk=[bool]$DaphneRisk;daphne_retreat=[bool]$DaphneRetreat
+        daphne_carry=[bool]$DaphneCarry
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -392,7 +402,18 @@ if($Shot -eq 'Check'){
                 'palace stair','walked down to workshop','winch unlatched','winch balanced','route selected',
                 'landmark on foot','palace briefing and patrol','map before descent','workshop pause','first encounter',
                 'room loot at risk','safe workshop landing','loft after expedition','workshop chest saved','ready to leave again')
-            if($Shot -eq 'TestExpeditionLoad'){
+            if($DaphneCarry){
+                $expected+=@('bell vault chest reloaded','guardian bell permits rime','rime forged without spending bell',
+                    'rime equipped and saved','rime cleared west patrol','lost satchel','chest protected after death',
+                    'rime and bell kept after death')
+                $before='weapon=longsword rank=2 iron=3 silver=9 amber=2 bells=1'
+                $after='weapon=froststaff rank=1 iron=1 silver=6 amber=1 bells=1'
+                if($proof -notcontains 'daphne seed=1150 rich=0 retreat=0 load=1' -or
+                   (($proof -match '^daphne carry ') -join '|') -ne "daphne carry loaded $before|daphne carry equipped $after|daphne carry home $after" -or
+                   (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -ne '2'){
+                    throw 'Check the imported Bell Vault chest, staff purchase, west bell and balance after defeat.'
+                }
+            }elseif($Shot -eq 'TestExpeditionLoad'){
                 $expected+=@('palace chest reloaded','lost satchel','chest protected after death')
             }elseif($DaphneRetreat){
                 $expected+=@('fresh chest','retreat confirmation','chest protected after retreat')
