@@ -82,7 +82,7 @@ Keep English and Brazilian Portuguese beside each other in the owning generator 
 
 ## First Hill
 
-**[Daphne](../Docs/DaphneExpeditions.md)** follows `first-hill-daphne`. [DaphneVisit](../District/Source/Regia/DaphneVisit.cpp) handles the J shortcut, workshop and return landing. [DaphneTrail](../District/Source/Regia/DaphneTrail.cpp) supplies the bearing. [DaphnePanel](../District/Source/Regia/DaphnePanel.cpp) draws `daphne-winch` and `daphne-routes` from the same [weights and clues](../District/Source/Regia/DaphneWinch.h) that [DaphneWalk](../District/Source/Regia/DaphneWalk.cpp) exercises.
+**[Daphne](../Docs/DaphneExpeditions.md)** follows `first-hill-daphne`. [DaphneVisit](../District/Source/Regia/DaphneVisit.cpp) handles the J shortcut, workshop and return landing. [DaphneTrail](../District/Source/Regia/DaphneTrail.cpp) supplies the bearing and the walk shown by [DaphneInset](../District/Source/Regia/DaphneInset.inl). The blue triangle follows the camera. The diamond marks the destination. [Guide](../District/Source/Regia/Guide.cpp) keeps the street chart orientation and restores it when the resident leaves the walk. [CryptMap](../District/Source/Regia/CryptMap.cpp) names the chosen landmark in the first chamber and the room theme thereafter. [DaphnePanel](../District/Source/Regia/DaphnePanel.cpp) draws `daphne-winch` and `daphne-routes` from the same [weights and clues](../District/Source/Regia/DaphneWinch.h) that [DaphneWalk](../District/Source/Regia/DaphneWalk.cpp) exercises.
 
 | Atlas shot | Yard take | Landmark and patrol | Reward |
 | --- | --- | --- | --- |

@@ -5,10 +5,12 @@
     "pt": "Escada sob Dafne",
     "purpose": "Find the way from the palace stair to the leather workshop.",
     "open": "Use seed 1150. In the loft equip the longsword, close the chest and press J or hold RB and press D-pad up.",
-    "check": "The guide names Daphne workshop. Its arrow should lead down the stair and the remaining distance should fall as you descend.",
+    "check": "Check the Palace of Daphne inset and its highlighted path to the workshop. The arrow turns with the camera. Remaining distance should fall as you descend.",
     "sources": [
       "DaphneVisit.cpp",
       "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
@@ -25,6 +27,8 @@
     "sources": [
       "DaphneVisit.cpp",
       "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
       "CryptResident.cpp"
     ],
     "shot": "DaphneWatchers",
@@ -75,6 +79,8 @@
     "sources": [
       "DaphneVisit.cpp",
       "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
@@ -105,10 +111,12 @@
     "pt": "A fechadura de bronze",
     "purpose": "Trace the second choice to a different encounter entrance.",
     "open": "Follow the south route past the weapon rack to the coffer with iron bands and a bronze lock.",
-    "check": "At the bronze lock the action changes to Face the patrol. The retreat hint remains available. Confirm that Hook and bow opens with three foes.",
+    "check": "At the bronze lock the action changes to Face the patrol. The retreat hint remains available. Confirm that Hook and bow opens with three foes and that Tab names the Coffer in the first room.",
     "sources": [
       "DaphneVisit.cpp",
       "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
@@ -124,6 +132,8 @@
     "check": "Check the safe workshop landing. The prompt offers a new descent and J for the home chest. The route panel and combat HUD have closed.",
     "sources": [
       "DaphneVisit.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
       "CryptResident.cpp",
       "DelveExpedition.cpp",
       "DaphneWalk.cpp"
