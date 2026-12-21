@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/World.h"
+#include "HAL/PlatformProcess.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
@@ -55,10 +56,20 @@ private:
     void Mark(int32 Stage)
     {
         if (Stage <= Last || Ticket.IsEmpty()) return;
-        Last = Stage;
-        FFileHelper::SaveStringToFile(Ticket + TEXT(" ") + FString::FromInt(Stage),
-            *(FPaths::ProjectSavedDir() / TEXT("PalaceStart.txt")),
-            FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        const FString Record=Ticket+TEXT(" ")+FString::FromInt(Stage);
+        const FString Path=FPaths::ProjectSavedDir()/TEXT("PalaceStart.txt");
+        // A later milestone supersedes a missed progress update. Only
+        // completion needs a second chance if the file was briefly busy.
+        const int32 Attempts=Stage==6?3:1;
+        for(int32 Attempt=0;Attempt<Attempts;++Attempt)
+        {
+            if(Attempt)FPlatformProcess::SleepNoStats(.004f);
+            if(FFileHelper::SaveStringToFile(Record,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+            {
+                Last=Stage;
+                return;
+            }
+        }
     }
 
     void Map(const FString& Name) { if (Name.Contains(TEXT("/OldCity/FirstHill"))) Mark(2); }

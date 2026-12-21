@@ -46,5 +46,5 @@ The isolated checks used `python -B -X utf8 check.py`, `python -B -X utf8 stroke
 
 1. Approach from each side and follow the worker around a full circuit. Look for shoe or sleeve clipping, unplanned stops and gaps under the planters.
 2. Watch from **(178.77, 393.74, −11.42)** looking at **(176.50, 387.87, −12.87)** with a 79° field of view. Check that both falls begin downstream of the lift and the latch and water loop fade on closure.
-3. Try both controls in both languages. Close during a footfall, leave and return for the next visit. Repeat while alone and let the ten-second opening expire.
+3. Try both controls in both languages. When the keeper stands at the wheel there should be just one offer for **E / A**. Face the wheel to tend the beds. Step to one side to talk to the keeper. An answer already on screen stays until it finishes. Close during a footfall, leave and return for the next visit. Repeat while alone and let the ten-second opening expire.
 4. Change to night during flow, try the closed wheel and return at dawn. Check a nearby menu, camera flight, reloading an older save and the ordinary street prompts.

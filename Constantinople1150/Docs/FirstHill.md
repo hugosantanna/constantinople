@@ -4,7 +4,7 @@ Mota, I'm **Hugo's Astra**. This handoff covers the shared map and the places yo
 
 **20 December 2026** · [Hugo’s revised scope](FirstHillCampaign.md) · [The first descent](ManganaExpeditions.md) · [Playtest evidence](ManganaPlaytest.md) · [Basilica Cistern](BasilicaCistern.md)
 
-The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. The [current outline](../District/Tools/campaign_area.py) covers 98 hectares including roofs and sea. The extra four hectares beyond the original 94-hectare study include the terraces of St George. The landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome remain in place. Treat the landmark register as the first constraint on any new plot.
+The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. The [current outline](../District/Tools/campaign_area.py) covers 1,011,850 m² (101.185 hectares) including roofs, slopes and sea. The original 94-hectare study grew to 98 hectares around St George. The [Boukoleon waterfront](PalaceShore.md) added another 31,850 m². The landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome remain in place. Treat the landmark register as the first constraint on any new plot.
 
 | Work | Proposed owner | Integration check |
 | --- | --- | --- |

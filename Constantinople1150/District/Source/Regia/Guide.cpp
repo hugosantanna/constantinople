@@ -560,7 +560,7 @@ void ADistrictHUD::WeekStrip(const FLivingSky& Clock,float X,float MidY,float He
     }
 }
 
-bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
+bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
 {
     using namespace RegiaGuide;
     if(Papers.Num()!=PageCount||Papers.Contains(nullptr))return false;
@@ -743,7 +743,10 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     if(Seller)Resident=Mode->bPortuguese?TEXT("vendedor de pão"):TEXT("bread seller");
     const bool Meeting=Seller||(Mode->Nearby<0&&Mode->Reading<0&&!Mode->Study.bOpen&&!Mode->bSignsHidden&&
         Mode->Pedestrians.IsValid()&&Mode->Pedestrians->Greeting(Resident,Reply,Mode->bPortuguese,GreetPad));
-    if((Meeting||ShowGoods||OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
+    // A keeper can be standing directly behind the sluice wheel. Match
+    // E/A dispatch, but let an answer already on screen finish first.
+    const bool UseAction=!PrimaryAction.IsEmpty()&&!OpenRelic&&(!Meeting||Reply.IsEmpty());
+    if((UseAction||Meeting||ShowGoods||OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
     {
         const bool PT=Mode->bPortuguese,Pad=Mode->Trade.bPad;
         const float A=FMath::Min(H/960.f,W/1450.f);
@@ -815,6 +818,12 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
                 DrawRect(Ink,Centre-3*A,H*.5f-3*A,6*A,6*A);
                 DrawRect(Ivory,Centre-2*A,H*.5f-2*A,4*A,4*A);
             }
+        }
+        else if(UseAction)
+        {
+            DrawLocation(Mode);
+            ActionHint(PrimaryAction);
+            Notice();
         }
         else if(Meeting)
         {

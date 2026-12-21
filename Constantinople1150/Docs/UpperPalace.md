@@ -2,7 +2,7 @@
 
 For Mota’s procedural dungeon work, see [the asset guide and proposed first run](DaphneExpeditions.md) and the [12-room reference](Daphne1150.json).
 
-The four Windows development walks in `UpperPalace/Walk East Gardens` start on foot in the fruit garden, the Tribunal, the old Daphne wing or the imperial harbour. Each has a separate temporary profile. The [loading bar](../District/Tools/PalaceLoading/README.md) closes at engine initialization. The older three bookmarks under `UpperPalace/Play` still use **F9** on foot with the map closed.
+The Windows shortcuts in **UpperPalace/Play East Gardens** launch the packaged game. **UpperPalace/Walk East Gardens** is the heavier local editor edition with an optional private portrait. Both sets start on foot in the fruit garden, the Tribunal, the old Daphne wing or the imperial harbour. Each has a separate temporary profile. The [loading bar](../District/Tools/PalaceLoading/README.md) closes at engine initialization. The older three bookmarks under **UpperPalace/Play** still use **F9** on foot with the map closed.
 
 This is a First Hill development overlay. A visit starts in the existing palace guard court. Cross the little gate at the garden end of its west wall, then turn into the Tribunal. Listen for the fountain. The desks face a busy court during the day. At dusk the clerks leave, two lights move along the portico and office steps, and the garden patrol remains.
 
@@ -26,7 +26,7 @@ At the bottom of the first stairs the raised path through the reservoir branches
 
 Stand on the floor facing a bowl, within two metres, with empty hands. Press **E** or the **bottom face button**. Play low, middle, high. A flame appears for each correct note. A wrong note clears the phrase, and a fresh low note can start it again immediately. The answering kithara starts after 0.43 seconds. The gate starts moving 1.24 seconds into the chord and takes 2.45 seconds to rise. The release works with sound muted.
 
-Cross to the west stair to return to the dial room. The entry stair remains usable throughout. Each release lasts for the current visit to the map. The build writes no new save fields and advances no quests. Mota owns the campaign and dialogue.
+Cross to the west stair to return to the dial room. The entry stair remains usable throughout. Each release lasts for the current visit to the map. The Daphne puzzle adds no save fields and advances no quests. An **F5** bookmark also remembers the [lunar day](LunarSky.md) in this visit’s profile. Mota owns the campaign and its dialogue.
 
 | Anchor | District X, Y, Z in metres |
 | --- | --- |

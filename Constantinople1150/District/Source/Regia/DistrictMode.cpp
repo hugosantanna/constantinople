@@ -1615,22 +1615,22 @@ void ADistrictHUD::DrawHUD()
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(Mode->RoomVisit&&!Mode->bMap&&!Mode->bOptions&&!Mode->bHelp&&!Mode->bFlying&&
        Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
+    FString PrimaryAction;
     if(PlayerOwner)
         if(const auto* V=Cast<AVisitor>(PlayerOwner->GetPawn()))
         {
             if(Mode->ByBed(*V)&&!Mode->bSignsHidden)
-                ActionHint(FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
-                           Mode->Celestial.Weekday(1));
+                PrimaryAction=FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
+                              Mode->Celestial.Weekday(1);
             else if(!Mode->bSignsHidden)
             {
-                FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
-                if(DoorHint.IsEmpty()&&Mode->Vintage)DoorHint=Mode->Vintage->Hint(*Mode,*V);
-                if(DoorHint.IsEmpty()&&Mode->EastWater)DoorHint=Mode->EastWater->Hint(*Mode,*V);
-                if(!DoorHint.IsEmpty())ActionHint(DoorHint);
-                else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+                if(Mode->Hinges)PrimaryAction=Mode->Hinges->GetHint(*Mode,*V);
+                if(PrimaryAction.IsEmpty()&&Mode->Vintage)PrimaryAction=Mode->Vintage->Hint(*Mode,*V);
+                if(PrimaryAction.IsEmpty()&&Mode->EastWater)PrimaryAction=Mode->EastWater->Hint(*Mode,*V);
+                if(PrimaryAction.IsEmpty())FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
             }
         }
-    if(DrawGuide(Mode))
+    if(DrawGuide(Mode,PrimaryAction))
     {
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
            Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
@@ -1646,6 +1646,7 @@ void ADistrictHUD::DrawHUD()
         return;
     }
     const bool PT=Mode->bPortuguese;
+    if(!PrimaryAction.IsEmpty())ActionHint(PrimaryAction);
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);
     auto* Font=GEngine->GetMediumFont();
     if(!Font)return;

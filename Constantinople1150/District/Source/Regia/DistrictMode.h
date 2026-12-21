@@ -394,7 +394,7 @@ public:
 private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> AbbeyPlans;
-    bool DrawGuide(ADistrictMode* Mode);
+    bool DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction);
     void DayName(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void DrawStudy(ADistrictMode* Mode);
