@@ -19,7 +19,7 @@ AXLE = (-1.052, .248, 1.408)
 LIFT = .2208
 WHEEL = .136
 STOP = 14.
-WARD = 'East Gardens'
+WARD = 'Garden sluice'
 TASK = 'open the sluice and inspect both beds'
 
 

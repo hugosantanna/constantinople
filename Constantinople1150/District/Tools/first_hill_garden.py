@@ -247,6 +247,10 @@ def build(world):
     orchard()
     houses()
     placed=Counter(a[0] for a in sw.chunks[start:])
+    # Distinguish pots set directly on the walking surface from the same
+    # kit on a window sill, a solid plinth or a built-in garden bed.
+    world['gardenThresholds']=[a[:8] for a in sw.chunks[start:]
+                               if a[0][len(PREFIX):] in (*POTS,'grape')]
     return dict(placements=dict(placed),models=len(placed),
                 plants=sum(n for k,n in placed.items() if not k.endswith('Body')),
                 triangles=sum(sw.mesh_records[k]['triangles'] for k in placed))

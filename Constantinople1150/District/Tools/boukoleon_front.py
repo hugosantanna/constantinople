@@ -121,19 +121,37 @@ def templates():
     q.mesh.save(False)
 
 
+def service_bay(p):
+    # The service way falls on the joint of two eight-metre bays (-70, -62).
+    # Keep its four-metre opening clear up to the marble gate lintel.
+    x=-66.
+    for s in (-1,1):
+        v=x+s*5.
+        p.box('PalatineBond',v,.189,QUAY-.016,6.,.402,9.432,c=.79)
+        dress(p,v,.396,QUAY,5.989,1.798,4,.992,.147,tint=.845)
+        for h in (3.211,6.409):
+            p.box('PalatineVein',v,.426,h,6.,.268,.156,.016,c=.815)
+        marble_grille(p,v+.128*s,.396,4.05,1.217,1.785)
+        p.box('PalatineBlock',v+2.29*s,.478,QUAY,1.,.375,6.538,.017,c=.767)
+        p.box('PalatineVein',v+2.29*s,.517,QUAY,.978,.492,.469,.011,c=.854)
+    p.box('PalatineBond',x,.223,7.607,4.009,.457,3.219,c=.801)
+    for j in (-1,0,1):
+        p.box('PalatineBlock',x+1.289*j,.539,8.016,1.279,.227,1.28,.031,c=.89)
+        p.rod('Verde' if j else 'Porphyry',(x+1.289*j,.648,8.656),
+              (x+1.289*j,.718,8.656),.511,n=32)
+        p.rod('PalatineVein',(x+1.289*j,.713,8.656),(x+1.289*j,.75,8.656),.427,n=32)
+    frieze(p,x,.525,9.652,15.98,.436,.867)
+    p.box('PalatineVein',x,.395,10.389,16.,.882,.418,.019,c=.86)
+
+
 def base(p,q,side):
     # The west service passage owns its four-metre slot from foundation to gallery.
     for x1,x2 in ([(5.,130.)] if side>0 else [(-130.,-68.),(-64.,-5.)]):
         floor(p,q,x1,x2,-30.,0.,GALLERY,'PalatineVein',-5.13)
+    if side<0:service_bay(p)
     for i in range(15):
         x=(14.+8*i)*side
-        if x==-66.:
-            for s in (-1,1):
-                p.box('PalatineBond',x+3*s,.245,1.41,2.,.527,9.389,c=.79)
-                dress(p,x+3*s,.511,QUAY,1.979,1.793,4,.74,.159,tint=.78)
-            p.box('PalatineBond',x,.291,7.67,4.09,.627,3.181,c=.798)
-            p.box('PalatineVein',x,.46,10.372,8,.986,.531,.019,c=.871)
-            continue
+        if x in (-70.,-62.):continue
         p.instance('FH_BoukoleonGranary'+str((i*2+side)%3),x,0,0)
     if side<0:receiver(p)
     # A single shallow proxy honours the projection of the piers below the balcony.
