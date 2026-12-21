@@ -1326,7 +1326,7 @@ struct FPanel final : FPaint
     void Tree(FName Id,float X,float Width)
     {
         const bool Fitted=RegiaInterface::WardrobeActive();
-        const FTint C=Folio::Iron()?Ivory:SchoolColor(Id);
+        const FTint C=Fitted||Folio::Iron()?Ivory:SchoolColor(Id);
         const float Dist=Width*.234f;
         TArray<FNode,TInlineAllocator<5>> Nodes;
         int32 Order=0,Known=0;
@@ -1341,26 +1341,26 @@ struct FPanel final : FPaint
             if(Learned)++Known;
             Nodes.Add(FNode{&Talent,X+Sign*Dist,292.f+(Talent.Tier-1)*160.f,Learned,Ready});
         }
-        Disk(X,444,Width*.47f,Fade(C,.052f),Fade(C,0),16,1.44f);
-        const FString Legend=School(Id).ToUpper()+TEXT("   ·   ")+Number(Known)+TEXT("/")+Number(Nodes.Num());
+        if(!Fitted)Disk(X,444,Width*.47f,Fade(C,.052f),Fade(C,0),16,1.44f);
+        const FString Legend=(Fitted?School(Id):School(Id).ToUpper())+TEXT("   ·   ")+Number(Known)+TEXT("/")+Number(Nodes.Num());
         const float Caption=FMath::Min(Measure(Legend,23),Width-69);
         const bool Badge=Folio::On()&&Folio::Roundel(*this,Id,X-Caption*.5f-6,203,38);
         Mid(Legend,X+(Badge?24.f:0),203,23,C,Width-(Badge?69:20));
-        Rule(X-Width*.41f,227,Width*.82f,Fade(C,.55f));
+        if(!Fitted)Rule(X-Width*.41f,227,Width*.82f,Fade(C,.55f));
         for(const auto& N:Nodes)
         {
             const auto* From=Nodes.FindByPredicate([&N](const FNode& A){return A.Talent->Id==N.Talent->Parent;});
             if(!From)continue;
-            const FTint Path=Fitted?(N.Learned?Up:From->Learned?Gold:Edge):
+            const FTint Path=Fitted?(N.Learned?Ivory:From->Learned?Smoke:Fade(Edge,.69f)):
                 Folio::Iron()?(N.Learned?Pigment(0xe4523f):From->Learned?Folio::Foil:Edge):
                 Fade(C,N.Learned?.92f:From->Learned?.51f:.19f);
-            const float Thickness=N.Learned?3.2f:1.8f;
+            const float Thickness=Fitted?(N.Learned?2.f:1.f):N.Learned?3.2f:1.8f;
             const float Joint=N.Y-(Folio::On()?68.f:75.f);
             // Route the connector clear of both lines of the parent's name.
             Line(From->X,From->Y+(Folio::On()?80.f:69.f),From->X,Joint,Path,Thickness);
             Line(From->X,Joint,N.X,Joint,Path,Thickness);
             Line(N.X,Joint,N.X,N.Y-(Folio::On()?57.f:45.f),Path,Thickness);
-            Diamond(N.X,Joint,4,Path);
+            if(!Fitted)Diamond(N.X,Joint,4,Path);
         }
         for(const auto& N:Nodes)
         {
@@ -1370,11 +1370,17 @@ struct FPanel final : FPaint
             const bool Hot=Target(A,B,Wide,Tall,{"pick",Key});
             if(Fitted)
             {
-                if(Active||Hot)
-                {
-                    Gradient(A,B,Wide,Tall,Fade(Ink,0),Fade(Hot?Ivory:Gold,.12f));
-                    Rect(A,B+Tall-2,Wide,2,Hot?Ivory:Gold);
-                }
+                // The path ends at the symbol. Bright strokes mark a
+                // learned node, a small lock explains an unmet requirement.
+                const float CX=N.X,CY=N.Y;
+                if(Active||Hot)Rect(A+2,B+5,Wide-4,Tall-9,Fade(Ivory,Active?.088f:.05f));
+                if(Active)Rect(A+2,B+Tall-4,Wide-4,2,Ivory);
+                FMark(*this,CX,CY-6.f,55.f).Talent(Key);
+                if(!N.Ready&&!N.Learned)Rect(CX-29,CY-35,58,58,Fade(Ink,.44f));
+                SkillState(CX+32,CY+11,N.Learned,N.Ready);
+                const auto TextColour=Active||Hot?Light:N.Learned?Ivory:N.Ready?Mist:Smoke;
+                Mid(N.Talent->Name(Portuguese),CX,CY+41,20.5f,TextColour,Wide-9);
+                continue;
             }
             else if(Folio::Iron())
             {
@@ -1396,11 +1402,11 @@ struct FPanel final : FPaint
             }
             const auto Colour=Active||Hot?Light:N.Learned?C:N.Ready?Mist:Smoke;
             const float X0=N.X,Y0=N.Y-(Folio::On()?8.f:0.f);
-            if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(Fitted?Gold:Folio::Iron()?Folio::Wax:C,Active?.27f:.15f),Fade(C,0),18);
+            if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(Folio::Iron()?Folio::Wax:C,Active?.27f:.15f),Fade(C,0),18);
             Disk(X0,Y0,40,Slate,Ink,12);
             const auto Rim=Folio::On()?(N.Learned?Up:N.Ready?Gold:Smoke):N.Learned?C:Fade(Colour,.76f);
             Arc(X0,Y0,40,0,360,Rim,N.Learned?3.4f:1.5f,Folio::On()?32:12);
-            if((Active||Hot)&&Folio::Iron()&&!Fitted)Arc(X0,Y0,44,0,360,Hot?Light:Folio::Wax,2.2f,40);
+            if((Active||Hot)&&Folio::Iron())Arc(X0,Y0,44,0,360,Hot?Light:Folio::Wax,2.2f,40);
             else if(Active||Hot)
             {
                 for(int32 I=0;I<4;++I)Arc(X0,Y0,46,I*90.f-31,I*90.f+31,Gold,2.1f,6);
@@ -1425,19 +1431,21 @@ struct FPanel final : FPaint
     }
     void Talents()
     {
+        const bool Fitted=RegiaInterface::WardrobeActive();
         const float Panel=W-3*Margin-Side;
         const float Span=(Panel-24)/3;
         Label(YARD("Talents","Talentos"),L,141,32,Ivory,Span);
         const float EndX=Margin+Panel-23;
         const auto Units=Profile.Points==1?YARD(" unspent point"," ponto disponível"):YARD(" unspent points"," pontos disponíveis");
         End(Number(Profile.Points)+Units,EndX,141,22,Gold,Span);
-        for(int32 I=0;I<5;++I)
+        if(!Fitted)for(int32 I=0;I<5;++I)
         {
             const float X=Margin+Panel*.5f+(I-2)*26;
             Diamond(X,141,8,Gold);
             if(I>=Profile.Points)Diamond(X,141,6,Ink);
         }
-        Rule(L,173,Panel-44,Brass);
+        if(Fitted)Rect(L,173,Panel-44,1,Fade(Mist,.22f));
+        else Rule(L,173,Panel-44,Brass);
         const FName Ids[]={"steel","wind","veil"};
         for(int32 I=0;I<3;++I)
         {
@@ -1449,7 +1457,8 @@ struct FPanel final : FPaint
             }
             Tree(Ids[I],A+Span*.5f,Span);
         }
-        Rule(L,703,Panel-44);
+        if(Fitted)Rect(L,703,Panel-44,1,Fade(Mist,.22f));
+        else Rule(L,703,Panel-44);
         const float A=Margin+Panel*.5f;
         if(Game.Feedback>0&&!Game.Notice.IsEmpty())Mid(Game.Notice,A,746,20,Gold,Panel-75);
         else
@@ -1458,7 +1467,8 @@ struct FPanel final : FPaint
             for(int32 I=0;I<3;++I)
             {
                 const float X=A+(I-1)*Span*.70f;
-                if(I==0)Check(X-59,746);
+                if(Fitted)SkillState(X-59,746,I==0,I==1);
+                else if(I==0)Check(X-59,746);
                 else Arc(X-59,746,8,0,360,I==1?Gold:Smoke,2,12);
                 Mid(Notes[I],X+12,746,18,Mist,Span*.54f);
             }

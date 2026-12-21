@@ -22,6 +22,19 @@
         Mid(S,X,Y,19.5f,Ivory,22);
     }
 
+    // Place digits on fixed centres. A change from 110 to 109 should
+    // not shift the leading 1 of the readout.
+    void BoutNumber(const FString& Value,float Right,float Y,FTint Shade)
+    {
+        float X=Right;
+        for(int32 I=Value.Len()-1;I>=0;--I)
+        {
+            const float Step=Value[I]==TEXT(':')?7.f:13.6f;
+            Mid(Value.Mid(I,1),X-Step*.5f,Y,23,Shade,Step);
+            X-=Step;
+        }
+    }
+
     void WardrobeFight()
     {
         UseGuideType(true);FineLines=true;
@@ -45,9 +58,9 @@
 
         const float LineX=MidX-208;
         Label(Trainer(),LineX,36,23,Ivory,318);
-        End(Amount(Foe.HP),LineX+416,36,23,Ivory,89);
+        BoutNumber(Amount(Foe.HP),LineX+416,36,Ivory);
         YardTrack(LineX,56,416,7,Rose,Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
-        if(Game.Profile.Mode!="dummy")YardTrack(LineX,69,416,3.5f,Up,Ratio(Foe.Stamina,Foe.Stats.Stamina));
+        if(Game.Profile.Mode!="dummy")YardTrack(LineX,69,416,3.5f,Mist,Ratio(Foe.Stamina,Foe.Stats.Stamina));
         if(YardHunt::Guardian(Foe.Creature))
         {
             Diamond(MidX,60,8,Ink);
@@ -79,22 +92,21 @@
 
         const float HP=H-152,St=H-100,Base=H-42;
         const float EdgeX=Mar+Span;
-        const bool Broken=You.Action.Kind=="break"||You.Action.Kind=="stagger";
         const bool Defend=You.Guarding;
         const bool Low=You.Stamina<You.Stats.Cost;
         Effects(You,Mar,H-193,false);
         Label(T(TEXT("Health"),TEXT("Vida")),Mar,HP,21,Ivory,Span*.4f);
-        End(Amount(You.HP),EdgeX,HP,23,Ivory,Span*.28f);
+        BoutNumber(Amount(You.HP),EdgeX,HP,Ivory);
         YardTrack(Mar,HP+16,Span,7,Rose,Ratio(You.HP,You.Stats.HP),RecentLoss(0));
-        Label(T(TEXT("Stamina"),TEXT("Vigor")),Mar,St,21,Broken&&Low?Down:Ivory,Span*.32f);
+        Label(T(TEXT("Stamina"),TEXT("Vigor")),Mar,St,21,Ivory,Span*.32f);
         if(Defend&&!WardrobeMelee())
         {
             const auto State=You.GuardWindow>0?T(TEXT("Parrying"),TEXT("Aparando")):
                 T(TEXT("Guard"),TEXT("Guarda"));
             Mid(State,Mar+Span*.54f,St,21.5f,Azure,Span*.49f);
         }
-        End(Amount(You.Stamina),EdgeX,St,23,Low?Down:Ivory,Span*.19f);
-        YardTrack(Mar,St+16,Span,6,Up,Ratio(You.Stamina,You.Stats.Stamina));
+        BoutNumber(Amount(You.Stamina),EdgeX,St,Ivory);
+        YardTrack(Mar,St+16,Span,6,Low?Down:Mist,Ratio(You.Stamina,You.Stats.Stamina));
 
         // One cooldown disables the whole set. The counts stay visible.
         const float Next=You.Cooldowns.FindRef("flask");
@@ -118,7 +130,7 @@
 
         const float RightX=W-Mar-Span;
         Label(TEXT("Mana"),RightX,HP,21,Ivory,Span*.48f);
-        End(Amount(You.Mana),W-Mar,HP,23,Ivory,Span*.3f);
+        BoutNumber(Amount(You.Mana),W-Mar,HP,Ivory);
         YardTrack(RightX,HP+16,Span,6,Azure,Ratio(You.Mana,You.Stats.Mana));
         for(int32 I=0;I<3;++I)
         {
@@ -256,8 +268,8 @@
         const auto Heading=Pause?T(TEXT("Paused"),TEXT("Pausa")):
             Draw?T(TEXT("Draw"),TEXT("Empate")):Won?T(TEXT("Victory"),TEXT("Vitória")):T(TEXT("Defeat"),TEXT("Derrota"));
         const auto Time=FString::Printf(TEXT("%d:%02d"),int32(Game.FightSeconds)/60,int32(Game.FightSeconds)%60);
-        Label(Title(),X,Y+78,23,Gold,Span-110);
-        End(Time,EndX,Y+78,22,Mist,105);
+        Label(Title(),X,Y+78,20,Mist,Span-110);
+        BoutNumber(Time,EndX,Y+78,Mist);
         Label(Heading,X,Y+141,62,Ivory,Span);
         const auto Against=Game.Profile.Mode=="dummy"?Trainer():T(TEXT("Against   "),TEXT("Contra   "))+Trainer();
         Label(Against,X,Y+208,23,Mist,Span-110);

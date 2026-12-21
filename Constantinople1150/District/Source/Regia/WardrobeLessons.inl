@@ -78,6 +78,25 @@
             YARD("A D   Turn      W S   Zoom","A D   Girar      W S   Zoom"),Half,851,20,Mist,Centre);
     }
 
+    void SkillState(float X,float Y,bool Learned,bool Ready)
+    {
+        if(Learned)
+        {
+            Line(X-6,Y,X-2,Y+4,Ivory,2.2f);
+            Line(X-2,Y+4,X+6,Y-5,Ivory,2.2f);
+        }
+        else if(Ready)
+        {
+            Line(X-6,Y,X+6,Y,Ivory,1.8f);
+            Line(X,Y-6,X,Y+6,Ivory,1.8f);
+        }
+        else
+        {
+            Arc(X,Y-1,4,180,360,Smoke,1.6f,8);
+            Rect(X-5,Y-1,10,8,Smoke);
+        }
+    }
+
     void SkillNote(const FYardTalent& Skill,const FYardTalent* Parent,const FName* Child)
     {
         const bool Known=Profile.Talents.Contains(Skill.Id);

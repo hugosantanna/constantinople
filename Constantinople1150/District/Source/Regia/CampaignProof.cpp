@@ -273,7 +273,13 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         // inventory, apply it, then verify it again after returning to town.
         const auto Reward=J.Reward();
         if(!Reward.IsNone()&&G->Profile.Owned.Contains(Reward)&&G->Profile.Gear.FindRef("charm")!=Reward)
-            Press(G->Fighters[0].Gear.FindRef("charm")==Reward?EKeys::Gamepad_FaceButton_Left:EKeys::Gamepad_DPad_Down);
+        {
+            // From the weapon, wrap up to charms once. Left and right
+            // visit choices for that slot without changing the other gear.
+            if(G->Fighters[0].Gear.FindRef("charm")==Reward)Press(EKeys::Gamepad_FaceButton_Left);
+            else if(RegiaInterface::WardrobeActive())Press(F==1720?EKeys::Gamepad_DPad_Up:EKeys::Gamepad_DPad_Right);
+            else Press(EKeys::Gamepad_DPad_Down);
+        }
     }
     if(F==1816)Check(G&&!G->SaveEnabled&&G->Profile.Owned.Contains(J.Reward())&&
         G->Profile.Gear.FindRef("charm")==J.Reward(),TEXT("equipped the awarded seal from inventory"));

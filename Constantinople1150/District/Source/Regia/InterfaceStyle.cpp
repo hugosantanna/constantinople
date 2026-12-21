@@ -11,7 +11,7 @@ static bool bWardrobe=false;
 
 const TCHAR* WardrobeStyle()
 {
-    return TEXT("f1f0eac2d0bfb3bdaf82897e111310242724d4d6d0b1b6af696f69ffffffc0d2bddfab99b9cdd1c08776006400");
+    return TEXT("eeede7e6e6dfcac8c093938b131311252522c9c7c0a6a59f62625cffffffb7d6b3db987ea8c7d4ce7f6c006400");
 }
 bool WardrobeActive(){return bWardrobe;}
 

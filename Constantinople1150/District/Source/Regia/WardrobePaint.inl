@@ -4,7 +4,7 @@
     {
         // One short stroke is still visible without colour.
         Rect(X,Y+6,2.5f,Height-12,Hot?Light:Ivory);
-        if(Hot)Rect(X+3,Y,Width-3,Height,Fade(Ivory,.055f));
+        Rect(X+3,Y,Width-3,Height,Fade(Ivory,Hot?.095f:.064f));
     }
 
     void FitKey(float X,float Y,const FString& Key,FTint Hue=Ivory)
@@ -44,9 +44,9 @@
             const float A=X+Step*J;
             const bool Hot=Target(A,Y-24,Step,50,{"tab",Tabs[J]});
             const float TextSize=Small?20.f:23.f;
-            const bool Cue=!Menu.Controller||J==0||J==3;
+            const bool Cue=Menu.Controller?(J==0||J==3):!Small;
             const float Offset=Cue?30.f:0.f;
-            const float Room=Step-Offset-12;
+            const float Room=Step-Offset-(Small?7.f:12.f);
             const float Span=FMath::Min(Measure(Texts[J],TextSize),Room);
             const float U=A+.5f*(Step-Span-Offset);
             if(Cue)FitKey(U+10,Y,Menu.Controller?FString(J==0?TEXT("LB"):TEXT("RB")):Number(J+1),Smoke);
@@ -132,9 +132,10 @@
             const float NX=X+66;
             const float Space=Width-69;
             const float LineSpace=FMath::Min(Pitch*.207f,12.f);
-            Label(Name(Game.Slots,Id),NX,CY-LineSpace,17.5f,Active?Gold:Smoke,Space*.68f);
-            Label(Name(Game.Items,Worn),NX,CY+LineSpace,Pitch<54.f?21.f:23.5f,Item?Ivory:Smoke,Space);
-            if(Removed)End(YARD("Will stow","Vai guardar"),EdgeX,CY-LineSpace,17.5f,Gold,Space*.41f);
+            Label(Name(Game.Slots,Id),NX,CY-LineSpace,17.5f,Active?Ivory:Smoke,Space*.68f);
+            Label(Name(Game.Items,Worn),NX,CY+LineSpace,Pitch<54.f?21.f:23.5f,
+                Removed||!Item?Smoke:Active?Light:Mist,Space-(Active&&!Menu.Market?30.f:0.f));
+            if(Removed)End(YARD("Will stow","Vai guardar"),EdgeX,CY-LineSpace,17.5f,Down,Space*.41f);
             if(Active&&!Menu.Market)End(TEXT("↑ ↓"),EdgeX,CY,17.5f,Smoke,32.f);
             if(Over&&!Active)
             {
@@ -202,7 +203,7 @@
                 Line(U-4,Y+Tip*.55f,U,Y-Tip*.55f,Colour,1.8f);
                 Line(U+4,Y+Tip*.55f,U,Y-Tip*.55f,Colour,1.8f);
             }
-            End(To,EdgeX,Y,Body,Colour,Width*.252f);
+            End(To,EdgeX,Y,Body,Ivory,Width*.252f);
         };
         auto Block=[&](){Pair(YARD("Block","Bloqueio"),Now.Block*100,After.Block*100,0,TEXT("%"));};
         auto Armour=[&](){Pair(YARD("Armour","Armadura"),Now.Armor,After.Armor);};
@@ -289,7 +290,7 @@
         if(Hot)Rect(X-8,Y-24,Span+8,48,Fade(Colour,.09f));
         Rect(X,Y-15,Cap,30,Colour);
         Mid(Key,X+Cap*.5f,Y,19,Ink,Cap-4);
-        Label(NameText,X+Cap+15,Y,24,Colour,Span-Cap-17);
+        Label(NameText,X+Cap+15,Y,25,Colour,Span-Cap-17);
     }
 
     void FitVerdict(const Wardrobe::FLayout& A)
@@ -573,7 +574,7 @@
         if(FMath::Abs(From.Y-To.Y)<10||FMath::Max(From.Y,To.Y)>A.Divider()-100)return;
         const auto Mark=[&](float Radius,bool Proposed)
         {
-            const auto Colour=Proposed?Gold:Ivory;
+            const auto Colour=Proposed?Light:Smoke;
             for(int32 Sign:{-1,1})
             {
                 FPoint Last=At(Radius,0);
@@ -592,8 +593,7 @@
                         {
                             Labelled=true;
                             const float X=Next.X,Y=Next.Y;
-                            Diamond(X,Y,6,Ink);
-                            Diamond(X,Y,4,Colour);
+                            Line(X,Y-4,X,Y+4,Colour,Proposed?2.2f:1.4f);
                             if(Sign==(Proposed?1:-1))
                             {
                                 const auto Value=Number(Radius*.01f,2)+TEXT(" m");

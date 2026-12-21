@@ -230,8 +230,8 @@ struct FPaint
 #if REGIA_YARD_FONTS
         if(Type)
         {
-            const bool Heading=Size>=29;
-            return float(Type->Extent(S,Type->Points(Size*Scale,Heading),Heading).X)/Scale;
+            const auto Face=Type->SizeAt(Size,Scale);
+            return float(Type->Extent(S,Face.Points,Face.Strong).X)/Scale;
         }
 #endif
         float W=0,H=0;
@@ -245,12 +245,11 @@ struct FPaint
 #if REGIA_YARD_FONTS
         if(Type)
         {
-            const bool Heading=Size>=29;
-            const float Points=Type->Points(Size*Scale,Heading);
-            const auto Dim=Type->Extent(S,Points,Heading);
+            const auto Face=Type->SizeAt(Size,Scale);
+            const auto Dim=Type->Extent(S,Face.Points,Face.Strong);
             const float Fit=Max>0&&Dim.X>Max*Scale?(Max*Scale/float(Dim.X)):1.f;
             Labels.Add(FLabel{S,C,FMath::RoundToFloat(Left+X*Scale-float(Dim.X)*Align*Fit),
-                FMath::RoundToFloat(Top+Y*Scale-.5f*float(Dim.Y)*Fit),Points,Fit,Heading});
+                FMath::RoundToFloat(Top+Y*Scale-.5f*float(Dim.Y)*Fit),Face.Points,Fit,Face.Strong});
             return;
         }
 #endif

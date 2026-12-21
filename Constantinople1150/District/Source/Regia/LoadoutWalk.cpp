@@ -145,9 +145,13 @@ struct FLoadoutProbe
         {
             // First exercise the shortcut twice, then click twice at the
             // original link. Neither should activate the separate refund.
-            Key(565,EKeys::Delete);Key(567,EKeys::Delete);
-            if(F==566)Notes+=M->Confirm.Op=="reset"?
+            // Input is consumed after this callback. Observe the prompt
+            // on the following rendered tick before sending the second tap.
+            Key(552,EKeys::Delete);Key(556,EKeys::Delete);
+            if(F==554)Notes+=M->Confirm.Op=="reset"?
                 TEXT("PASS talent refund shortcut\n"):TEXT("FAILED talent refund shortcut\n");
+            if(F==560)Notes+=M->Confirm.Op.IsNone()?
+                TEXT("PASS repeated refund shortcut cancels\n"):TEXT("FAILED repeated refund shortcut cancels\n");
             if(F==605)
             {
                 const auto* R=M->Hits.FindByPredicate([](const FYardMenu::FHit& Hit){return Hit.Target.Op=="reset";});

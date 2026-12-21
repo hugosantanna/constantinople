@@ -31,7 +31,7 @@ struct FGuideType
     };
 
     TSharedPtr<const FCompositeFont> Title,Body;
-    float TitleScale=1.16f,BodyScale=.92f;
+    bool StudyFace=false;
     static TSharedPtr<const FCompositeFont> Open(const TCHAR* File,int32 NamedInstance)
     {
         const FString Path=FPaths::Combine(FPaths::ProjectDir(),TEXT("Art/Reference/Fonts"),File);
@@ -52,7 +52,7 @@ struct FGuideType
             const auto* Face=TEXT("Commissioner/Commissioner[FLAR,VOLM,slnt,wght].ttf");
             Title=Open(Face,5); // Medium
             Body=Open(Face,4);  // Regular
-            TitleScale=.78f;BodyScale=.88f;
+            StudyFace=true;
             return;
         }
         Title=Open(TEXT("CormorantGaramond/CormorantGaramond[wght].ttf"),4); // SemiBold
@@ -73,10 +73,23 @@ struct FGuideType
     }
     // Keep a small number of raster sizes in Slate's glyph cache. Font sizes
     // are points at 96 dpi. The baseline sizes are expressed in canvas units.
-    float Points(float Pixels,bool Heading)const
+    struct FSize
     {
-        const float Em=FMath::RoundToFloat(Pixels*(Heading?TitleScale:BodyScale));
-        return .75f*FMath::Clamp(Em,10.f,96.f);
+        float Points;
+        bool Strong;
+    };
+    FSize SizeAt(float DesignSize,float Scale)const
+    {
+        // Choose one of four sizes before scaling the viewport. The smallest
+        // labels get the extra weight of Medium against the moving scene.
+        if(StudyFace)
+        {
+            const float Tier=DesignSize>=29.f?32.f:DesignSize>=24.5f?24.f:DesignSize>=20.5f?20.f:16.f;
+            return {.75f*FMath::Clamp(FMath::RoundToFloat(Tier*Scale),10.f,96.f),Tier!=20.f};
+        }
+        const bool Heading=DesignSize>=29;
+        const float Em=FMath::RoundToFloat(DesignSize*Scale*(Heading?1.16f:.92f));
+        return {.75f*FMath::Clamp(Em,10.f,96.f),Heading};
     }
     FSlateFontInfo Info(float PointsSize,bool Heading)const
     {
