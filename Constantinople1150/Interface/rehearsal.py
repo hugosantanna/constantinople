@@ -12,6 +12,7 @@ import sys
 import uuid
 
 from catalogue import DISTRICT, TOOLS, WORK, LANGS, digest, read, require, save
+import daphne
 import steps
 import map_scope
 
@@ -52,14 +53,19 @@ def pack(windows):
 
 
 def command(job, windows, group, style, lang, size, *, level="HagiaSophia"):
-    shot = "TestSteps" if job.get("steps") else safe_name(job["shot"])
+    virtual = safe_name(job["shot"])
+    shot = "TestSteps" if job.get("steps") else daphne.native(virtual)
     args = [shell(), "-NoProfile", "-NonInteractive", "-File", str(TOOLS / "Yard.ps1"),
             "-Windows", str(windows.resolve()), "-Group", safe_name(group), "-Shot", shot,
             "-Frames", str(job["frames"]),
             "-Style", style["wire"], "-Width", str(size[0]), "-Height", str(size[1])]
     require(lang in LANGS, "Use en or pt-BR")
+    if virtual in daphne.ROUTES:
+        require(level == "FirstHill" and shot == "TestExpedition" and job["samples"],
+                "Use the First Hill palace route with selected frames")
+        args.extend(daphne.flags(virtual))
     if job.get("logic_only"):
-        require(shot == "TestExpedition" and level == "FirstHill" and not job["samples"],
+        require(virtual == "TestExpedition" and level == "FirstHill" and not job["samples"],
                 "Only an expedition setup can run without images")
         args.append("-LogicOnly")
     else:
@@ -87,8 +93,7 @@ def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None, 
     """Trust only the freshly verified packaged take, never a matching filename."""
     virtual = safe_name(shot)
     require(bool(recipe) == virtual.startswith(steps.PREFIX), "Identify the exact rehearsal for this take")
-    if recipe:
-        shot = "TestSteps"
+    shot = "TestSteps" if recipe else daphne.native(virtual)
     base = safe_path(yard, safe_name(group), safe_name(shot))
     run = read(safe_path(base, "run.json"))
     stamp, req, evidence = run["build"], run["request"], run["evidence"]
@@ -120,6 +125,13 @@ def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None, 
                 and stamp["git_commit"] == expected["commit"] and stamp["shipping_sha256"] == expected["binary"],
                 f"Requested frames, resolution or build changed during {shot}")
     hashes = evidence.get("image_sha256")
+    if virtual in daphne.ROUTES:
+        require(actual == "FirstHill" and hashes, f"Missing First Hill image receipts for {virtual}")
+        palace = daphne.verify(virtual, req, lines)
+    elif shot in ("TestExpedition", "TestExpeditionLoad"):
+        require(not any(req.get(k) for k in ("daphne_seed", "daphne_risk", "daphne_retreat", "expedition_walk"))
+                and not any(s.startswith("daphne seed=") for s in lines),
+                "Keep the Bell Vault shortcut separate from other expedition routes")
     if recipe:
         probes = [f"PASS rehearsal frame={at} {state}" for at, state in recipe["checks"]]
         require(hashes and req["steps"] == recipe["steps"]
@@ -142,6 +154,8 @@ def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None, 
                 proof=evidence["result_sha256"], captured=run["finished_utc"], images={})
     if recipe:
         info["steps_sha256"] = steps.identity(recipe["steps"])
+    if virtual in daphne.ROUTES:
+        info["daphne"] = palace
     if shot == "Collection":
         info["pieces"] = collection_ids(lines, req["frames"])
     return info, files
@@ -161,8 +175,14 @@ def collection_ids(lines, frames):
     return order
 
 
-def record(group, shot, style, lang, *, yard=YARD, library=TAKES, expected=None, recipe=None, level=None):
+def record(group, shot, style, lang, *, yard=YARD, library=TAKES, expected=None, recipe=None, level=None,
+           screens=None):
     info, files = inspect(group, shot, style, lang, yard, expected=expected, recipe=recipe, level=level)
+    if shot in daphne.ROUTES:
+        selected = {frame: screens[str(frame)] for frame in files if screens and str(frame) in screens}
+        require(selected, f"No assigned frames found for {shot}")
+        for frame, screen in selected.items():
+            require(daphne.matches(info, screen, frame), f"Check the native timing for {screen} at frame {frame}")
     return store_take(info, files, library)
 
 
@@ -275,6 +295,10 @@ def collect(system, styles, folders, size, *, revision=None, binary=None):
                 continue
             if binary and meta["binary"] != binary:
                 continue
+            if shot in daphne.ROUTES and shot not in system.get("daphne", {}):
+                continue
+            if "daphne" in meta and shot not in daphne.ROUTES:
+                continue
             if shot == "Collection" and system.get("pieces") and meta.get("pieces") != system["pieces"]:
                 continue
             if shot.startswith(steps.PREFIX):
@@ -292,6 +316,8 @@ def collect(system, styles, folders, size, *, revision=None, binary=None):
             for index, sha in meta["images"].items():
                 require(SHA.fullmatch(sha) and (SAFE.fullmatch(index) if walk else re.fullmatch(r"[0-9]{1,4}", index)),
                         "Invalid frame digest")
+                if shot in daphne.ROUTES and not daphne.matches(meta, system["daphne"][shot].get(index), int(index)):
+                    continue
                 slot = key, lang, shot, index if walk else int(index)
                 if slot not in chosen or captured > chosen[slot][0]:
                     path = safe_path(manifest.parent, sha + ".png")
@@ -350,7 +376,9 @@ def capture(jobs, args, styles):
                 if shot == "TestExpeditionLoad" and group + "/TestExpedition" in failures:
                     continue
                 code = job.get("steps")
-                folder = label(variant, lang) if code else group
+                # Each palace walk writes TestExpedition in Yard. Keep its saves
+                # and screenshots out of the Bell Vault and the other seed.
+                folder = label(variant, lang) if code or shot in daphne.ROUTES else group
                 detail = "prepare home chest" if job.get("logic_only") else f"{len(job['samples'])} frames"
                 print(f"{folder}  {shot}  {detail}", flush=True)
                 result = subprocess.run(command(job, args.windows, folder, style, lang, args.size, level=args.level),
@@ -364,13 +392,15 @@ def capture(jobs, args, styles):
                     if code:
                         checks = [entry.split(".", 1) for entry in code.split("@")[2].split("_")]
                         recipe = dict(steps=code, checks=checks)
-                    count = record(folder, shot, style, lang, expected=expected, recipe=recipe, level=args.level)
+                    count = record(folder, shot, style, lang, expected=expected, recipe=recipe, level=args.level,
+                                   screens=job.get("screens"))
                     require(count == len(job["samples"]), "Incomplete capture")
                 except (ValueError, OSError, KeyError) as error:
                     print(error, file=sys.stderr)
                     failures.append(folder + "/" + shot)
                     # Avoid retrying preflight failures while a player is active.
-                    if not (YARD / folder / ("TestSteps" if code else shot) / "run.json").is_file() or not args.keep_going:
+                    native = "TestSteps" if code else daphne.native(shot)
+                    if not (YARD / folder / native / "run.json").is_file() or not args.keep_going:
                         raise
     require(not failures, f"Inspect these failed runs {', '.join(failures)}")
 

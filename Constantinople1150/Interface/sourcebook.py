@@ -182,7 +182,8 @@ def optional_inputs(root, rows, scoped):
             yield REGIA / name
     if not scoped or "YardMenu.cpp" in sources:
         yield REGIA / "Yard.cpp"
-    expedition = any(row["id"].startswith("expedition-") for row in rows)
+    palace = any(row["id"].startswith("daphne-") for row in rows)
+    expedition = palace or any(row["id"].startswith("expedition-") for row in rows)
     if not scoped or expedition or any(source.startswith("Delve") for source in sources):
         for unit in ("Delve", "DelveWalk", "DelveStage", "DelveDoor", "DelveMotion", "DelvePlayer",
                      "DelveStrike", "DelveEnemies", "DelveSound", "DelveFX", "DelveMarks", "DelveHUD",
@@ -209,6 +210,15 @@ def optional_inputs(root, rows, scoped):
         yield TOOLS / "home_check.py"
         yield TOOLS / "CryptExpedition.cmd"
         yield TOOLS / "BellVault.cmd"
+    if not scoped or palace:
+        for unit in ("DaphneVisit", "DaphneTrail", "DaphnePanel", "DaphneWalk", "DaphneSound", "DaphneMechanisms"):
+            yield REGIA / (unit + ".cpp")
+        yield REGIA / "DaphneWinch.h"
+        for recipe in ("palace_workshop", "palace_deposits", "palace_guardians", "palace_vaults", "palace_routes"):
+            yield TOOLS / (recipe + ".py")
+        yield UI.parent / "Docs/DaphneExpeditions.md"
+        yield UI.parent / "Docs/Daphne1150.json"
+        yield UI.parent / "Docs/UpperPalace.md"
     if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):
         for name in ("FirstHill.md", "FirstHillCampaign.md", "BasilicaCistern.md"):
             yield UI.parent / "Docs" / name
@@ -234,7 +244,7 @@ def optional_inputs(root, rows, scoped):
                 yield REGIA / (unit + ".cpp")
     for name in ("Design.md", "Implementation.md", "Rehearsals/README.md", "system.json", "stops.json",
                  "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py", "pieces.py",
-                 "maps.json", "map_scope.py",
+                 "maps.json", "map_scope.py", "daphne.py",
                  "Viewer/index.html", "Viewer/review.js", "Viewer/review.css",
                  "Viewer/region.js", "Viewer/region.css",
                  "Viewer/palette.js", "Viewer/palette.css", "feedback.py", "illustrate.py"):

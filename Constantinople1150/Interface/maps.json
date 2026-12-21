@@ -32,6 +32,15 @@
     "CisternViews"
   ],
   "hill_only_ids": [
+    "daphne-stair",
+    "daphne-workshop",
+    "daphne-winch",
+    "daphne-routes",
+    "daphne-watchers",
+    "daphne-risk",
+    "daphne-coffer",
+    "daphne-landing",
+    "daphne-deposit",
     "city-first-hill-plan",
     "city-west-track",
     "city-hill-bookmark",
@@ -61,6 +70,7 @@
     "galata-harbour"
   ],
   "hill_only_journeys": [
+    "first-hill-daphne",
     "first-hill-expedition",
     "first-hill-vault",
     "first-hill-trial",

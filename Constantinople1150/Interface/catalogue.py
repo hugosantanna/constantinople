@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 
+import daphne
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DISTRICT = HERE.parent / "District"
@@ -162,10 +164,15 @@ def catalogue():
     require(all(ID.fullmatch(area) for area in families), "Check family IDs")
     dirs = {p.stem for p in (HERE / "Screens").glob("*.json")}
     require(dirs == set(families), f"Check screen families {sorted(dirs ^ set(families))}")
-    runner = (TOOLS / "Yard.ps1").read_text("utf-8-sig").split("[string]$Shot=", 1)[0]
+    yard = (TOOLS / "Yard.ps1").read_text("utf-8-sig")
+    runner = yard.split("[string]$Shot=", 1)[0]
     for shot, frames in system["shots"].items():
-        require(re.fullmatch("[A-Za-z0-9]+", shot) and f"'{shot}'" in runner and shot not in ("Check", "TestSteps")
+        require(re.fullmatch("[A-Za-z0-9]+", shot) and f"'{daphne.native(shot)}'" in runner and shot not in ("Check", "TestSteps")
                 and type(frames) is int and 1 <= frames <= 5400, f"Invalid Yard route {shot}")
+        if shot in daphne.ROUTES:
+            require("[int]$DaphneSeed" in yard and "[switch]$DaphneRisk" in yard and 600 <= frames <= 3600,
+                    f"Check palace flags and duration for {shot}")
+    system["daphne"] = {}
     seen = set()
     rows = []
     for area in families:
@@ -174,6 +181,14 @@ def catalogue():
         require(isinstance(items, list) and items, f"Empty screen family {area}")
         for row in items:
             check_screen(row, system, seen)
+            if row["shot"] in daphne.ROUTES or row["id"] in daphne.STOPS:
+                key, shot = row["id"], row["shot"]
+                require(key in daphne.STOPS and shot in (None, daphne.STOPS[key][0]), f"Wrong palace route for {key}")
+                if shot:
+                    assigned = system["daphne"].setdefault(shot, {})
+                    frame = str(row["frame"])
+                    require(frame not in assigned, f"Repeated palace frame for {key}")
+                    assigned[frame] = key
             rows.append(dict(row, area=area))
     stops = read(HERE / "stops.json")
     require(set(stops) <= seen, "An inspection stop has no matching screen")
@@ -332,5 +347,9 @@ def plan(system, rows, *, area=None, shots=None, ids=None):
             job["logic_only"] = True
         if shot in system.get("rehearsals", {}):
             job["steps"] = system["rehearsals"][shot]["steps"]
+        if shot in daphne.ROUTES:
+            job["native"] = daphne.native(shot)
+            job["flags"] = daphne.flags(shot)
+            job["screens"] = {str(n): system["daphne"][shot][str(n)] for n in job["samples"]}
         jobs.append(job)
     return jobs
