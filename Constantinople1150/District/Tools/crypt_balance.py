@@ -176,8 +176,8 @@ def summarize(rows, totals):
                 rank4_minus_rank1=dict(matched_clears=len(matched), **delta))
 
 
-def read(*, name=None, result=None, root=ROOT):
-    crypt = None
+def load(*, name=None, result=None, root=ROOT):
+    run = crypt = None
     if name is not None:
         if not GROUP.fullmatch(name):
             raise ValueError('Use a Yard group name without path separators.')
@@ -194,8 +194,64 @@ def read(*, name=None, result=None, root=ROOT):
         crypt = run['crypt']
     else:
         data = result.read_bytes()
-    summary = summarize(*parse(data.decode('utf-8-sig'), crypt))
-    return dict(group=name, receipt_verified=crypt is not None, **summary)
+    rows, totals = parse(data.decode('utf-8-sig'), crypt)
+    return rows, totals, run
+
+
+def compare(before, after):
+    """Keep early defeats in the denominator. Match only rooms both trials reached."""
+    def trials(report):
+        rows, _, run = report
+        build = run.get('build')
+        if not isinstance(build, dict):
+            raise ValueError('Missing editor identity for comparison.')
+        hashes = tuple(build.get(k) for k in ('executable_sha256', 'editor_module_sha256'))
+        if any(not isinstance(h, str) or len(h) != 64 or any(c not in '0123456789abcdef' for c in h)
+               for h in hashes):
+            raise ValueError('Invalid editor hashes for comparison.')
+        return hashes, {k: list(group) for k, group in groupby(rows, TRIAL)}
+
+    old_build, old = trials(before)
+    new_build, new = trials(after)
+    if old_build != new_build:
+        raise ValueError('Compare pilots on the same Unreal editor and game module.')
+    old_plan, new_plan = (report[2]['crypt'] for report in (before, after))
+    if old.keys() != new.keys() or old_plan['floors'] != new_plan['floors']:
+        raise ValueError('Compare the same seeds, weapons, routes, ranks and target floor.')
+    if before[0][0]['pilot'] != after[0][0]['pilot'] and old_plan['delay'] != new_plan['delay']:
+        raise ValueError('Change the pilot or input delay separately.')
+
+    # Entry HP and flasks can diverge. The door, layout and enemies must match.
+    draw = itemgetter('floor', 'room', 'roomSeed', 'layout', 'station', 'treasure', 'boss',
+                      'kind', 'foes', 'enemyHP', 'enemyPower')
+    groups = defaultdict(list)
+    for key, current in new.items():
+        previous = old[key]
+        for a, b in zip(previous, current):
+            if draw(a) != draw(b):
+                raise ValueError(f"Changed encounter in {key}, floor {a['floor']} room {a['room']}")
+        was, now = previous[-1]['stage'] == 'bank', current[-1]['stage'] == 'bank'
+        observations = dict(runs=1, shared_rooms=min(len(previous), len(current)),
+                            before=int(was), after=int(now), gained=int(now and not was),
+                            lost=int(was and not now))
+        weapon, route = current[0]['weapon'], current[0]['route']
+        family = 'bows' if weapon in ('bow', 'longbow', 'crossbow') else 'other'
+        for label in ('all', route, family, weapon, f"rank_{current[0]['rank']}"):
+            groups[label].append(observations)
+
+    return dict(group=before[2]['group'], pilot=before[0][0]['pilot'], delay=old_plan['delay'],
+                groups={label: {k: sum(row[k] for row in batch) for k in batch[0]}
+                        for label, batch in sorted(groups.items())})
+
+
+def read(*, name=None, result=None, root=ROOT, against=None):
+    if against is not None and name is None:
+        raise ValueError('Use two named receipts for a paired comparison.')
+    report = load(name=name, result=result, root=root)
+    summary = summarize(*report[:2])
+    if against is not None:
+        summary['comparison'] = compare(load(name=against, root=root), report)
+    return dict(group=name, receipt_verified=report[2] is not None, **summary)
 
 
 def describe(summary):
@@ -222,6 +278,13 @@ def describe(summary):
               f"{d['seconds']:+.2f} s, {d['pressure']:+.2f} s under pressure, {d['loss']:+.1f} HP lost.")
     else:
         print('No matched clears at both ranks.')
+    if 'comparison' in summary:
+        ref = summary['comparison']
+        print(f"Deposits compared with {ref['group']}   pilot {ref['pilot']}   delay {ref['delay']}")
+        print('Group            Runs  Shared rooms  Before  After  Gained  Lost')
+        for group, values in ref['groups'].items():
+            print(f"{group:<16}{values['runs']:5} {values['shared_rooms']:13} {values['before']:7} "
+                  f"{values['after']:6} {values['gained']:7} {values['lost']:5}")
 
 
 def main():
@@ -229,10 +292,11 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--name', help='Yard group with a CryptBalance receipt.')
     source.add_argument('--result', type=Path, help='Detached result.txt, checked without a receipt.')
+    parser.add_argument('--against', help='Compare with a named run on the same build and rooms.')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     try:
-        summary = read(name=args.name, result=args.result)
+        summary = read(name=args.name, result=args.result, against=args.against)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:

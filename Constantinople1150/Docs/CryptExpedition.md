@@ -106,6 +106,18 @@ $trial = @{ Engine=$engine; CryptBalance=$true; CryptSeeds=3; CryptFloors=5; Cry
 
 Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation. The pilot is recorded in the receipt. Alternate runs also name it in the native report. Reports from before this option use the baseline.
 
+To compare paired outcomes, run the following commands from the checkout root.
+
+~~~powershell
+$read = '.\Constantinople1150\District\Tools\crypt_balance.py'
+python -B -X utf8 $read --name LateWithGuard --against BeforeLate
+python -B -X utf8 $read --name LateWithoutRetreat --against BeforeLate --json
+~~~
+
+**Gained** counts departures that died in the reference run and banked in the new run. **Lost** counts the reverse. **Shared rooms** includes only chambers both pilots reached. The totals still include every departure, even when one pilot fell in the first room. The three bow weapons share one row. The eight remaining weapons include both staves.
+
+Use two named results from the same editor and Regia module. Hold the requested floor, weapons, departure numbers, routes and ranks fixed. Vary the pilot or the delay one at a time. The reader rejects different encounter rolls on shared rooms. For separate builds use individual summaries and record both source revisions.
+
 Each **crypt balance** row records one room. Health and flasks are sampled just before using the exit. This includes any drink started while a killing shot was still in flight. Compare the same departure, route, weapon, rank and depth before and after a change. A normal defeat is a result. A blocked route, failed deposit, invalid transition or stalled fight fails the batch. The **CryptBalance** subfolder keeps these receipts separate from **VaultOnly** practice checks.
 
 Use **-CryptFirstSeed** to repeat one particular departure, **-CryptWeapons sword+longsword** to focus on starters, and **-CryptDelay 0**, **4** or **8** for frames of simulated input delay at 30 Hz. The delay affects the combat pilot alone. A pilot success rate cannot establish how an encounter feels on a physical controller.
