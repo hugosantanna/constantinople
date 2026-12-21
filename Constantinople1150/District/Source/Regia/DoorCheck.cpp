@@ -27,7 +27,7 @@ namespace RegiaDoorCheck
         FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("result.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
 
-    enum EEntrance {Church,Shop,Home,Cell,Street};
+    enum EEntrance {Church,Shop,Home,Cell,Street,Tack};
     enum ECue {Close,ClosePad,Open,OpenPad,Obstruct,Resume,Shelter,WalkOut,Barred,Dawn};
     struct FStep
     {
@@ -56,13 +56,15 @@ namespace RegiaDoorCheck
         {Cell,47.,Barred,TEXT("barred on the gallery side")},
         {Cell,193.,Dawn,TEXT("open the cells at dawn")},
         {Street,181.,Close,TEXT("close the ground-floor workshop")},
-        {Street,-112.,OpenPad,TEXT("reopen the workshop from behind the door")}
+        {Street,-112.,OpenPad,TEXT("reopen the workshop from behind the door")},
+        {Tack,-134.,Close,TEXT("shut the tack room from the court")},
+        {Tack,-134.,OpenPad,TEXT("open the tack room into the stable")}
     };
 }
 
 struct FRegiaDoors::FCheck
 {
-    int32 Actors[5]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
+    int32 Actors[6]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
     int32 Step=0,Frames=0,HoldFrames=0,Sent=0,Received=0,Target=INDEX_NONE;
     float Time=0.f,Stopped=-1.f;
     FKey Held;
@@ -113,7 +115,7 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                 FirstHillFrontages::Entrances,Doors.Num()));
         M.bHoldTime=true;
         M.SetStreetHour(false,false);
-        int32 Homes=0,Cells=0,Shops=0;
+        int32 Homes=0,Cells=0,Shops=0,TackCount=0;
         for(int32 I=0;I<Doors.Num();++I)
         {
             const FDoor& D=Doors[I];
@@ -122,6 +124,12 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                 if(!D.Leaves[L].Part.IsValid())return Fail(TEXT("missing actor"));
             if(D.bDomestic)
             {
+                if(D.Leaves[0].Part->ActorHasTag(TEXT("TackLatch")))
+                {
+                    ++TackCount;
+                    P.Actors[Tack]=I;
+                    continue;
+                }
                 if(D.Leaves[0].Part->ActorHasTag(TEXT("CellLatch")))
                 {
                     ++Cells;
@@ -152,9 +160,10 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
             }
         }
         if(Homes!=FirstHillFrontages::AbbeyHomes||Cells!=FirstHillFrontages::MonasteryCells||
+           TackCount!=FirstHillFrontages::TackRooms||P.Actors[Tack]<0||
            Shops!=FirstHillFrontages::StreetDoors||P.Actors[Church]<0||P.Actors[Shop]<0)
-            return Fail(*FString::Printf(TEXT("wrong door tags, homes=%d cells=%d street=%d church=%d bakery=%d"),
-                Homes,Cells,Shops,int32(P.Actors[Church]>=0),int32(P.Actors[Shop]>=0)));
+            return Fail(*FString::Printf(TEXT("wrong door tags, homes=%d cells=%d street=%d tack=%d church=%d bakery=%d"),
+                Homes,Cells,Shops,TackCount,int32(P.Actors[Church]>=0),int32(P.Actors[Shop]>=0)));
         P.bStarted=true;
     }
     const int32 Target=P.Actors[Step.Entrance];

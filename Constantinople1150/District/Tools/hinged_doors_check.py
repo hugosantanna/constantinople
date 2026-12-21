@@ -27,7 +27,7 @@ def mounts():
         span, depth, height, sill, arc, seconds = [float(v.rstrip('f')) for v in values.split(',')]
         assert seconds > 0. and 0. < abs(arc) < 180.
         specs[name] = (span*.01, depth*.01, height*.01, sill*.01, arc, domestic == 'true')
-    assert len(specs) == 7
+    assert len(specs) == 8
     return specs
 
 
@@ -51,6 +51,8 @@ def fixture():
     for plot in PLOTS:
         if plot.opening in ('room','home'):
             at(plot.frame(), homes[plot.finish]['door'], -.62,.076,0.,static=False,style='StreetLatch')
+    from stable_parts import PALACE, finishes, source, tack_door
+    tack_door(source(PALACE), finishes({'materials': {}}))
     return dict(actors=sw.chunks, meshes=sw.mesh_records)
 
 
@@ -73,12 +75,13 @@ def check_frontages(world):
     landing = sum(r[0] == 'FH_BoukoleonStoreBlind' and r[-1] == 'QuayBlind' for r in actors)
     bread = sum(r[0] == 'FH_PalaceRationBlind' and r[-1] == 'QuayBlind' for r in actors)
     expected = dict(AbbeyHomes=street['AbbeyLatch'], MonasteryCells=street['CellLatch'],
+                    TackRooms=street['TackLatch'],
                     QuayRooms=street['StreetLatch']-types['room'], EastRooms=types['room'],
                     QuayCounters=street['QuayBlind']-types['counter']-landing-bread,
                     EastCounters=types['counter'], BoukoleonCounters=landing,
                     KitchenCounters=bread)
     assert native == expected, ('First Hill frontage counts need review', native, expected)
-    print('First Hill', 2+sum(street[t] for t in ('AbbeyLatch', 'CellLatch', 'StreetLatch')),
+    print('First Hill', 2+sum(street[t] for t in ('AbbeyLatch', 'CellLatch', 'StreetLatch', 'TackLatch')),
           'entrances and', len(blinds), 'counter pairs')
 
 
@@ -86,7 +89,8 @@ def audit(world):
     specs = mounts()
     moving = [r for r in world['actors'] if r[-1] in specs]
     rooms = world.get('eastHouseholds', {}).get('types', {}).get('room', 0)
-    assert len(moving) == 27+rooms, [(r[0], r[-1]) for r in moving]
+    assert len(moving) == 28+rooms, [(r[0], r[-1]) for r in moving]
+    assert sum(r[-1]=='TackLatch' for r in moving) == 1
     assert {r[-1] for r in moving} == set(specs)
     homes = [r for r in moving if r[-1] == 'AbbeyLatch']
     assert sorted(Counter(r[0] for r in homes).values()) == [1, 1, 1, 2, 2, 2]
@@ -118,8 +122,8 @@ def audit(world):
             singles.append(clear)
         else:
             pairs.append((style, seam, along, clear))
-    assert len(singles) == 23+rooms and len(pairs) == 4
-    print('%d houses, %d cells and %d street doors (%d east), minimum opening %.3f m' %
+    assert len(singles) == 24+rooms and len(pairs) == 4
+    print('%d houses, %d cells, %d street doors (%d east) and one tack room, minimum opening %.3f m' %
           (len(homes), len(cells), len(shops), rooms, min(singles)))
     for first, second, required in (('GeorgeNorth', 'GeorgeSouth', 3.), ('BakeLeft', 'BakeRight', 1.6)):
         (_, a, u, left), (_, b, v, right) = [r for r in pairs if r[0] in (first, second)]

@@ -9,12 +9,13 @@ namespace FirstHillFrontages
     constexpr int MonasteryCells=6;
     constexpr int QuayRooms=8;
     constexpr int EastRooms=19;
+    constexpr int TackRooms=1;
     constexpr int QuayCounters=8;
     constexpr int EastCounters=11;
     constexpr int BoukoleonCounters=1;
     constexpr int KitchenCounters=1;
 
     constexpr int StreetDoors=QuayRooms+EastRooms;
-    constexpr int Entrances=2+AbbeyHomes+MonasteryCells+StreetDoors;
+    constexpr int Entrances=2+AbbeyHomes+MonasteryCells+StreetDoors+TackRooms;
     constexpr int Counters=QuayCounters+EastCounters+BoukoleonCounters+KitchenCounters;
 }

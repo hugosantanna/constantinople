@@ -41,3 +41,18 @@ blender --background --factory-startup --disable-autoexec "$asset.blend" --threa
 Inspect the new images against the drawings. When accepting changes, update the selected master and export together. A new Blender save can change the file fingerprint even with identical geometry. Run `python -B Tools/atelier_mesh_test.py` from District. The test verifies the saved master hash, totals, scale, protected door pivot, material attribution, normals, index range and single reflection to game coordinates. The transfer corrects normals locally at folded corners and reconstructs UVs on collapsed charts. It discards triangles only below the city writer's area threshold. Preserve untouched normals on adjoining faces.
 
 The CLI verification of the three masters passed. Two exports from the same saved files matched byte for byte. The architectural review used the measured drawings, walking views, rear walls, a stall and the tack-room entrance. The tests above cover the source transfer. Game contact, access, animals, lighting, performance and final blending require separate checks.
+
+## First Hill assembly
+
+This development pass adds the buildings only to the First Hill cut. Coordinates below are game metres, with north along negative Y. The three plots and their final grades are artistic placements. The imperial accommodation in this playable district does not identify the excavated location of an imperial stable.
+
+| Use | Centre X, Y, elevation | Rotation | Finish |
+| --- | --- | ---: | --- |
+| Palace horses | 229.7762, 476.138, −25.25 | −48° | Dressed stone and chestnut, coloured wool, iron hinges |
+| Mangana landing | `shore(27.75, 4.06)`, −30.991 | `shore_plan.YAW` | Rough timber, flax, water-worn rails |
+| Market stop | −90, −160, −0.69 | 144° | Canvas on peeled poles |
+| Bakery shed | Existing building and riding trigger | Existing | Painted wall donkey and bread sign |
+
+A local grade in `stable_sites.py` levels a patch under the imperial yard and eases it back into the existing slope. Matching edges subdivide on both sides of UV seams. The terrain supplies collision and heights for nearby planting. The gate swings into the tack room. Its hinge and opening come from the Blender master. Only the moving game door carries the collision guard. Use E or the controller interact action. The mounted sign and the wall painting occupy the actual surface, with independent UV coordinates for their pigment and underlying texture.
+
+From District run `python -B Tools/hinged_doors_check.py` and `python -B -m unittest atelier_mesh_test surface_policy_test`. After baking, run `python -B Tools/stable_check.py` and `python -B Tools/hinged_doors_check.py --scene Checks/Campaign/Scene/world.json`. Recheck the actual placed meshes against resident traffic, walk and ride routes. Review `StableStudies` by daylight and at dusk. Run the package's `CheckDoors` ground test, the two riding routes and the regular First Hill walks before release. Floor clearance measured in a plan is only a preliminary check.

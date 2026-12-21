@@ -157,6 +157,8 @@ def build():
     report['garden']=first_hill_garden.build(world)
     report['horizon']=first_hill_horizon.build(world)
     report['westCoast']=west_coast.build(world)
+    import stable_parts
+    report['stables']=stable_parts.build(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
@@ -189,6 +191,8 @@ def build():
     guide(world)
     from street_review import views as street_views
     street_views()
+    from stable_views import views as stable_views
+    sw.inspection('StableStudies',stable_views())
     sw.emit(DEST/'world.json',world)
     sw.emit(DEST.parent/'Cut.json',report)
     print(json.dumps(report,ensure_ascii=False,indent=1))

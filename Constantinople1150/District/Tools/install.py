@@ -148,6 +148,7 @@ for recipe in world['materials'].values():
         texture(recipe['marine']['distance'],'Masks')
         if recipe['marine'].get('outer'):texture(recipe['marine']['outer'],'Masks')
     if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
+    if recipe.get('stableInk'):texture(recipe['stableInk'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
         texture('Visage_M','Masks')
@@ -266,6 +267,17 @@ def makeparent(label,r):
         if not offering and not r.get('laneWear'):plug((mask,'R'),'AMBIENT_OCCLUSION')
         rough=mul((mask,'G'),rough)
         metal=mul((mask,'B'),metal)
+    if r.get('stableInk'):
+        # Flat painted marks share the relief of the wood and lime behind
+        # them. The figure has its own colour, aged by the underlying grain.
+        coords=expr('TextureCoordinate',0,coordinate_index=1)
+        ink=sample('Color','StableInk',r['stableInk'],coords)
+        wear=op('Saturate',add(.73,mul((color,'R'),.49,4),5),col=6)
+        mix=expr('LinearInterpolate',7)
+        wire(base,mix,'A')
+        wire(mul(ink,v,4),mix,'B')
+        wire(mul((ink,'A'),wear,6),mix,'Alpha')
+        base=mix
     if offering:
         import donor_field
         base,normal,rough,metal=donor_field.build(globals(),r,v)
@@ -521,6 +533,9 @@ def use(name,r):
     if r.get('mosaic'):
         label+='_Mosaic02'
         sig+='-coverage02'
+    if r.get('stableInk'):
+        label+='_StableInk01'
+        sig+='-stableink01'
     if r.get('drawing'):
         label+='_Survey02'
         sig+='-survey02'
@@ -545,7 +560,8 @@ def use(name,r):
     if mi and cache.get(key)==sig and not SURFACES:return mi
     if not mi:mi=factory.create_asset('MI_'+name,matfolder.rstrip('/'),u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew())
     edit.set_material_instance_parent(mi,parents[label])
-    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay')]:
+    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay'),
+                        ('stableInk','StableInk')]:
         if field in r:req(edit.set_material_instance_texture_parameter_value(mi,title,textures[r[field]]),title)
     req(edit.set_material_instance_vector_parameter_value(mi,'Pigment',C(*r['color'],1.)),'pigment')
     if r.get('thin'):req(edit.set_material_instance_scalar_parameter_value(mi,'Clarity',float(r.get('opacity',.34))),'clarity')
