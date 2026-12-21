@@ -84,7 +84,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
 
     // The first map stop is also the SignSophia position in Plaques.json.
     Tap(149,EKeys::M);
-    Check(168,!Chapter.Pad&&Tracked&&Day,TEXT("city map highlights the well"));
+    Check(168,!Chapter.Pad&&Tracked&&Day&&(F!=168||VerifyFieldControls(Notes)),TEXT("city map highlights the well"));
     Tap(174,EKeys::One);
     if(F>=178&&F<202&&Street)Aim(-33.,-23.3);
     Check(204,Street&&Mode.MapIndex==0&&Mode.Nearby==0&&Mode.ArrivalFade<=0.f,

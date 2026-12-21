@@ -1,0 +1,99 @@
+    // The right page is a real reading order. Preserve the list, quick keys
+    // and compare against the spell currently occupying the chosen binding.
+    void Lesson(const FYardItem& D,const FString& LineText,bool Talent)
+    {
+        const float X=R+.5f*Inside;
+        Mid(LineText,X,139,19,Folio::Rubric,Inside-6);
+        const float Y=222;
+        Folio::Band(*this,R,Y,Inside,Folio::Ruling,.91f);
+        Disk(X,Y,66,Folio::Indigo,Ink,44);
+        Arc(X,Y,63,0,360,Folio::Foil,1.5f,48);
+        if(Talent)FMark(*this,X,Y,104).Talent(D.Id);
+        else FMark(*this,X,Y,116).Spell(D.Id);
+        Mid(D.Name(Portuguese),X,313,38,Folio::Script,Inside-8);
+        Folio::TextBlock(*this,D.Description(Portuguese),R+2,338,Inside-4,70,21,Folio::Sepia,.5f);
+        Rule(R,416,Inside,Folio::Ruling);
+    }
+    void Incantation(const FYardItem& D)
+    {
+        Lesson(D,Element(D.Type).ToUpper(),false);
+        const bool Refuge=Profile.Talents.Contains("refuge");
+        const float X=R+.5f*Inside;
+        const int32 N=Menu.SpellSlot;
+        const bool Filled=Profile.Spells.IsValidIndex(N);
+        const FName Old=Filled?Profile.Spells[N]:NAME_None;
+        const int32 Previous=Profile.Spells.IndexOfByKey(D.Id);
+        const bool Already=Old==D.Id,Swap=Previous!=INDEX_NONE&&!Already;
+        const auto Stat=[&](int32 I,const FString& Title,const FString& LineText)
+        {
+            const float Y=440+32*I;
+            if(I==2)Rect(R,Y-16,Inside,32,Fade(Folio::Sepia,.082f));
+            Label(Title,R+6,Y,20,Folio::Sepia,Inside*.63f);
+            End(LineText,R+Inside-6,Y,22,Folio::Script,Inside*.31f);
+        };
+        Stat(0,YARD("Mana cost","Custo de mana"),Number(D.Cost));
+        Stat(1,YARD("Cooldown","Recarga"),Number(D.Cooldown,1)+TEXT(" s"));
+        if(D.Heal>0)Stat(2,YARD("Healing","Cura"),Number(D.Heal*Now.SpellPower+(Refuge?12:0),1));
+        else if(D.Ward>0)Stat(2,YARD("Duration","Duração"),Number(D.Ward+(Refuge?2:0))+TEXT(" s"));
+        else Stat(2,YARD("Base damage","Dano base"),Number(D.Damage*Now.SpellPower,1));
+        const auto Bind=[&](int32 J)
+        {
+            return Menu.Controller?Direction(J):FString(YARD("Key ","Tecla "))+Number(J+1);
+        };
+        Mid(Menu.Controller?YARD("Choose a direction","Escolha uma direção"):
+            YARD("Choose a battle key","Escolha uma tecla de combate"),X,548,19,Folio::Rubric,Inside);
+        const float Step=(Inside+8)/3;
+        for(int32 J=0;J<3;++J)
+        {
+            const float U=R+J*Step;
+            Button(U,569,Step-8,43,Bind(J),{"slot",NAME_None,J},J==N);
+        }
+        const auto OldName=Name(Game.Spells,Old);
+        const FString From=Bind(N)+TEXT("    ·    ")+OldName;
+        Mid(From,X,639,20,Folio::Script,Inside-4);
+        const auto Hint=Profile.Locked?FString(YARD("Spells locked during the bout","Feitiços bloqueados na luta")):
+            Already?FString(Menu.Controller?YARD("Choose another direction","Escolha outra direção"):YARD("Choose another key to move it","Escolha outra tecla para mover")):
+            Swap?OldName+YARD(" moves to "," vai para ")+Bind(Previous):
+                FString(YARD("Replaces this spell","Substitui este feitiço"));
+        Mid(Hint,X,667,19,Folio::Rubric,Inside-4);
+        const auto Action=Already?FString(YARD("Assigned","Atribuído")):
+            Prompt(Swap?YARD("Swap spells","Trocar feitiços"):YARD("Assign spell","Atribuir feitiço"));
+        Button(R,698,Inside,55,Action,{"action",NAME_None},false,true,Already||!Filled||Profile.Locked);
+    }
+
+    void TrainingNote(const FYardTalent& Skill,const FYardTalent* Parent,const FName* Child)
+    {
+        Lesson(Skill,School(Skill.School).ToUpper()+YARD("   /   TIER ","   /   NÍVEL ")+Number(Skill.Tier),true);
+        const bool Known=Profile.Talents.Contains(Skill.Id);
+        const bool NeedsParent=Parent&&!Profile.Talents.Contains(Parent->Id);
+        const float X=R+Inside*.5f;
+        if(Parent)
+        {
+            Mid(NeedsParent?YARD("REQUIRED FIRST","REQUISITO"):YARD("REQUIREMENT MET","REQUISITO CUMPRIDO"),
+                X,441,18,NeedsParent?Folio::Rubric:Folio::Verdigris,Inside);
+            Button(R+10,462,Inside-20,44,Parent->Name(Portuguese),{"pick",Parent->Id,1});
+        }
+        else Mid(YARD("First talent in this school","Primeiro talento desta escola"),X,470,21,Folio::Script,Inside);
+        FString Hint=Known?YARD("Learned   ·   1 point","Aprendido   ·   1 ponto"):YARD("Cost   ·   1 point","Custo   ·   1 ponto");
+        if(Child)
+        {
+            if(const auto* D=Game.Talents.Find(*Child))Hint=YARD("Refund first   ·   ","Devolva antes   ·   ")+D->Name(Portuguese);
+        }
+        else if(NeedsParent)Hint=YARD("Learn the previous talent first","Aprenda o talento anterior");
+        else if(!Known&&!Profile.Points)Hint=YARD("No points available","Sem pontos disponíveis");
+        if(Profile.Locked)Hint=YARD("Talents locked during the bout","Talentos bloqueados na luta");
+        const bool Can=Trying&&!Profile.Locked;
+        Folio::TextBlock(*this,Hint,R+6,511,Inside-12,52,21,Can?Folio::Script:Folio::Rubric,.5f);
+        const auto After=Profile.Points+(Known?1:-1);
+        if(Can)Mid(FString(YARD("Unspent after    ","Saldo de pontos    "))+Number(After),
+            X,578,20,Folio::Verdigris,Inside);
+        const FTarget Reset{"reset",NAME_None};
+        const bool Confirming=Menu.Confirm==Reset;
+        Button(R,600,Inside,53,Prompt(Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento")),
+            {"action",NAME_None},false,!Confirming,!Can);
+        Rule(R,670,Inside,Folio::Ruling);
+        Button(R,688,Inside,46,Confirming?YARD("Refund all points?","Devolver todos os pontos?"):YARD("Reset talents","Zerar talentos"),
+            Reset,Confirming,false,Profile.Talents.IsEmpty()||Profile.Locked);
+        Mid(Confirming?YARD("Removes every learned talent","Remove todos os talentos aprendidos"):
+            YARD("Refunds are free","Devolução sem custo"),X,755,18,Confirming?Folio::Rubric:Folio::Sepia,Inside);
+    }

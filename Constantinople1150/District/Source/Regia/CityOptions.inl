@@ -152,7 +152,7 @@ static void Draw(AHUD& HUD,UCanvas& Canvas,ADistrictMode& M)
     Folio::Book(P,0,0,780,992);
     Folio::Bookmark(P,39,-3,47,92,Folio::Wax);
     Folio::Seal(P,62.5f,49,28);
-    P.Label(SET_CITY("City settings","Opções da cidade"),108,46,47,Ivory,452);
+    P.Label(SET_CITY("City settings","Opções da cidade"),108,38,42,Ivory,452);
     const bool Error=M.OptionsWrite==EOptionsWrite::Failed;
     const bool Restored=M.Message==ENotice::Reset&&M.NoticeSeconds>0;
     const auto Status=Error?SET_CITY("Not saved   ·   Changes apply this session","Falha ao salvar   ·   Só nesta sessão"):

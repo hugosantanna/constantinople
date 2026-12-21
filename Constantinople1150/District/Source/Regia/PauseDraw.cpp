@@ -676,7 +676,9 @@ struct FMenu final : FPaint
         const float Y=L.Narrow?(Combat?645:138):164;
         const float Step=L.Narrow?44.f:47.f;
         const float Keys=X+.609f*W,Pad=X+.88f*W;
-        Label(Combat?PAUSE_TX("Combat","Combate"):PAUSE_TX("Exploration","Exploração"),X,Y,30,Gold,W*.411f);
+        const bool Home=Folio::On()&&!View.Expedition&&(View.HasChest||View.ChestUnavailable);
+        Label(!Combat?PAUSE_TX("Exploration","Exploração"):Home?PAUSE_TX("Home & travel","Casa e viagens"):
+            PAUSE_TX("Combat","Combate"),X,Y,30,Gold,W*.411f);
         Mid(PAUSE_TX("Keys / mouse","Teclas / mouse"),Keys,Y,21,View.Pad?Ash:Gold,W*.295f);
         Mid(PAUSE_TX("Gamepad","Controle"),Pad,Y,21,View.Pad?Gold:Ash,W*.214f);
         Line(X,Y+25,X+W,Y+25,Bronze);

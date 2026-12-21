@@ -114,7 +114,7 @@ struct FPanel final : FPaint
         const bool Hover=!Disabled&&Target(X,Y,Width,H,T);
         if(Folio::On())
         {
-            const bool Pale=X>=R-2&&Y>=PanelTop&&Y+H<=Bottom&&Menu.Tab=="gear";
+            const bool Pale=X>=R-2&&Y>=PanelTop&&Y+H<=Bottom&&Menu.Tab!="train";
             const auto C=Folio::Button(*this,X,Y,Width,H,Hover,!Disabled,Bright||Active,Pale);
             Mid(S,X+.5f*Width,Y+.5f*H,Bright?22.f:H>43?20.f:19.f,C,Width-(Bright||Active?20.f:12.f));
             return;
@@ -142,7 +142,7 @@ struct FPanel final : FPaint
         if(Folio::On())
         {
             Folio::Book(*this,X,PanelTop,Width,Height);
-            if(X>=R-22.1f&&Menu.Tab=="gear")
+            if(X>=R-22.1f&&Menu.Tab!="train")
                 Folio::Leaf(*this,X+7,PanelTop+6,Width-13,Height-12);
             return;
         }
@@ -191,8 +191,18 @@ struct FPanel final : FPaint
     // Inspecting equipment during a bout edits the next loadout. The
     // pause screen still owns the fighter and resources from this bout.
     bool MidBout()const{return Game.HasKept&&Game.FromMenu!="result";}
+    FString OpponentText()const
+    {
+        const auto* Q=Game.Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
+        return Game.Crossing()?FString(YARD("The Last Crossing","A Última Travessia")):
+            Q?Q->Name(Portuguese):Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
+            Profile.Mode=="drill"?FString(YARD("Warden counters","Contra-ataques do guardião")):
+                Class(Profile.Trainer)+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds);
+    }
+    #include "FolioTall.inl"
     void Header()
     {
+        if(Spare()>0.f){TwoRows();return;}
         const bool Book=Folio::On();
         if(Book)
         {
@@ -268,9 +278,8 @@ struct FPanel final : FPaint
         if(Index==2)return YARD("Right","Direita");
         return YARD("Down","Baixo");
     }
-    void Resource(float X,float Width,int32 Index,const FString& Title,FName Stock,float Value,float Rate,float Candidate,FTint C)
+    void Resource(float X,float Width,int32 Index,const FString& Title,FName Stock,float Value,float Rate,float Candidate,FTint C,float Y=847.f)
     {
-        const float Y=847;
         FMark(*this,X+18,Y+4,39).Flask(Stock);
         const float A=X+44,Room=Width-54;
         Label(Title,A,Y-16,19.5f,Ivory,Room*.53f);
@@ -288,6 +297,7 @@ struct FPanel final : FPaint
     }
     void Footer()
     {
+        if(Spare()>0.f){TwoBands();return;}
         if(Folio::On())
         {
             Gradient(0,802,W,98,Folio::Indigo,Pigment(0x0c1126));
@@ -314,11 +324,7 @@ struct FPanel final : FPaint
             Folio::Border(*this,B,811,Settings,80,Hover?Gold:Fade(Brass,.65f));
         }
         Mid(Mode(Profile.Mode)+TEXT("   /   ")+Name(Game.Difficulties,Profile.Difficulty),B+Settings*.5f,835,21,Hover?Light:Gold,Settings-12);
-        const auto* Q=Game.Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
-        const FString Match=Game.Crossing()?FString(YARD("The Last Crossing","A Última Travessia")):
-            Q?Q->Name(Portuguese):Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
-            Profile.Mode=="drill"?FString(YARD("Warden counters","Contra-ataques do guardião")):
-                Class(Profile.Trainer)+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds);
+        const FString Match=OpponentText();
         Mid(Match,B+Settings*.5f,864,18,Mist,Settings-12);
         if(Hover)HotRule(B+16,882,Settings-32);
         const bool Restart=Profile.Locked||MidBout();
@@ -1009,6 +1015,7 @@ struct FPanel final : FPaint
             }
         }
     }
+    #include "FolioLessons.inl"
     void Spellbook()
     {
         Label(YARD("Spellbook","Grimório"),L,141,32,Ivory,Inside*.74f);
@@ -1038,6 +1045,7 @@ struct FPanel final : FPaint
         End(TEXT("+")+Number(Now.ManaRegen,1)+TEXT(" /s"),L+Inside,753,20,Azure,Inside*.29f);
         const auto* D=Game.Spells.Find(Menu.Selected);
         if(!D)return;
+        if(Folio::On()){Incantation(*D);return;}
         const float X=R+Inside*.5f;
         Mid(Element(D->Type).ToUpper(),X,135,19,Azure,Inside);
         Insignia(D->Id,217,Azure);
@@ -1118,7 +1126,7 @@ struct FPanel final : FPaint
         const float Width=FMath::Min(Middle-30,548.f);
         Plate(Half-Width*.5f,640,Width,87,Edge,Ink,10);
         const float X=Half-Width*.5f+45;
-        FMark(*this,X,683,65).Item(B->Gear.FindRef("weapon"));
+        if(!Folio::On()||!Folio::Roundel(*this,B->Id,X,683,65))FMark(*this,X,683,65).Item(B->Gear.FindRef("weapon"));
         Label(B->Name(Portuguese),X+47,660,21,Gold,Width-114);
         Paragraph(B->Description(Portuguese),X+47,684,Width-111,17.5f,Mist,2);
     }
@@ -1134,7 +1142,7 @@ struct FPanel final : FPaint
             const float Y=178+I*71;
             const bool Lit=Choice(Id,Y,71);
             const auto Arm=B->Gear.FindRef("weapon");
-            FMark(*this,L+30,Y+35,58).Item(Arm);
+            if(!Folio::On()||!Folio::Roundel(*this,B->Id,L+30,Y+35,58))FMark(*this,L+30,Y+35,58).Item(Arm);
             Label(B->Name(Portuguese),L+67,Y+23,23,Lit?Gold:Ivory,Inside-96);
             Label(Name(Game.Items,Arm),L+67,Y+49,18.5f,Mist,Inside-95);
             if(Profile.Build==Id)Check(L+Inside-10,Y+35);
@@ -1277,6 +1285,15 @@ struct FPanel final : FPaint
             const FName Key=N.Talent->Id;
             const bool Active=Menu.Selected==Key;
             const bool Hot=Target(N.X-Dist+3,N.Y-46,2*Dist-6,111,{"pick",Key});
+            if(Folio::On())
+            {
+                if(Active||Hot)
+                {
+                    Rect(N.X-Dist+3,N.Y-46,2*Dist-6,111,Fade(Folio::Lapis,.6f));
+                    Folio::Border(*this,N.X-Dist+3,N.Y-46,2*Dist-6,111,Hot?Light:Folio::Foil,1.35f);
+                }
+                else Folio::Border(*this,N.X-Dist+3,N.Y-46,2*Dist-6,111,Fade(C,.18f));
+            }
             const auto Colour=Active||Hot?Light:N.Learned?C:N.Ready?Mist:Smoke;
             const auto X0=N.X,Y0=N.Y;
             if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(C,Active?.27f:.15f),Fade(C,0),18);
@@ -1351,6 +1368,7 @@ struct FPanel final : FPaint
             const auto* D=Game.Talents.Find(Key);
             return D&&D->Parent==T->Id;
         });
+        if(Folio::On()){TrainingNote(*T,Parent,Child);return;}
         const bool Known=Profile.Talents.Contains(T->Id);
         const bool NeedsParent=Parent&&!Profile.Talents.Contains(Parent->Id);
         const float X=R+Inside*.5f;
@@ -1407,7 +1425,8 @@ void FYardMenu::Draw(AHUD& HUD,UCanvas& Surface,FYard& Game)
 {
     if(!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||Surface.SizeX<=0||Surface.SizeY<=0)return;
     if(Tab!=Game.Tab)Switch(Game,Game.Tab);
-    Scale=FMath::Min(Surface.SizeY/900.f,Surface.SizeX/1240.f);
+    const bool Tall=RegiaYardUI::Folio::On()&&Surface.SizeX<1.045f*Surface.SizeY;
+    Scale=FMath::Min(Surface.SizeY/900.f,Surface.SizeX/(Tall?1160.f:1240.f));
     const float Width=FMath::Min(1800.f,Surface.SizeX/Scale);
     OffsetX=.5f*(Surface.SizeX-Width*Scale);
     OffsetY=.5f*(Surface.SizeY-900*Scale);

@@ -13,14 +13,14 @@ using FTextureHandle=TStrongObjectPtr<UTexture2D>;
 
 // Lazy, bounded game-thread cache shared across map changes. This also works
 // in the editor and from the installed package without an asset registry scan.
-UTexture2D* Illustration(EPlate Id)
+UTexture2D* Illustration(EPlate Id,float Diameter=0.f)
 {
     static constexpr const TCHAR* Names[]={
         TEXT("Marmara"),TEXT("Guard"),TEXT("Catacomb"),TEXT("Bell"),TEXT("Knot"),TEXT("Names"),
         TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores")
     };
     static_assert(UE_ARRAY_COUNT(Names)==int32(EPlate::Count));
-    struct FPage { FTextureHandle Image; bool Tried=false; };
+    struct FPage { FTextureHandle Image,Small,Medium; bool Tried=false; };
     static FPage Pages[UE_ARRAY_COUNT(Names)];
     const int32 I=int32(Id);
     if(I>=int32(EPlate::Count))return nullptr;
@@ -40,15 +40,30 @@ UTexture2D* Illustration(EPlate Id)
         const float Factor=FMath::Min(1.f,960.f/FMath::Max(Image.SizeX,Image.SizeY));
         FImageCore::ResizeImageInPlace(Image,FMath::Max(1,FMath::RoundToInt(Factor*Image.SizeX)),
             FMath::Max(1,FMath::RoundToInt(Factor*Image.SizeY)),ERawImageFormat::BGRA8,EGammaSpace::sRGB);
-        Page.Image.Reset(UTexture2D::CreateTransientFromImage(&Image));
-        if(UTexture2D* Sheet=Page.Image.Get())
+        const auto Make=[&](FTextureHandle& Destination)
         {
-            Sheet->Filter=TF_Bilinear;
-            Sheet->AddressX=TA_Clamp;
-            Sheet->AddressY=TA_Clamp;
-            Sheet->UpdateResource();
+            Destination.Reset(UTexture2D::CreateTransientFromImage(&Image));
+            if(UTexture2D* Sheet=Destination.Get())
+            {
+                Sheet->Filter=TF_Bilinear;
+                Sheet->AddressX=TA_Clamp;
+                Sheet->AddressY=TA_Clamp;
+                Sheet->UpdateResource();
+            }
+        };
+        Make(Page.Image);
+        if(I>=int32(EPlate::Trades))
+        {
+            // Canvas uses a single bilinear sample. Pre-filter the painted
+            // hatch marks to the size of a badge, a socket and a list icon.
+            FImageCore::ResizeImageInPlace(Image,384,256,ERawImageFormat::BGRA8,EGammaSpace::sRGB);
+            Make(Page.Medium);
+            FImageCore::ResizeImageInPlace(Image,162,108,ERawImageFormat::BGRA8,EGammaSpace::sRGB);
+            Make(Page.Small);
         }
     }
+    if(Diameter>0.f&&Diameter<55.f&&Page.Small.IsValid())return Page.Small.Get();
+    if(Diameter>0.f&&Diameter<134.f&&Page.Medium.IsValid())return Page.Medium.Get();
     return Page.Image.Get();
 }
 
@@ -177,7 +192,7 @@ bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
     for(const auto& Figure:Figures)
         if(Figure.Id==Subject){Mark=&Figure;break;}
     if(!Mark)return false;
-    UTexture2D* Image=Illustration(Mark->Plate);
+    UTexture2D* Image=Illustration(Mark->Plate,Diameter*P.Scale);
     if(!Image||!Image->GetResource())return false;
     P.FlushGeometry();
     const int32 N=Diameter>85.f?48:28;

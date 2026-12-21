@@ -24,6 +24,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "UnrealClient.h"
+#include "InterfaceWalk.h"
 #include "CityOptions.inl"
 
 namespace RegiaGuide
@@ -128,8 +129,11 @@ namespace RegiaGuide::QuestMap
         if(Travel)
         {
             const float Row=329.f+49.f*Goal.Stop;
-            P.Line(556,Row-14,556,Row+14,Brass,1.4f);
-            StoryHUD::Seal(P,Goal,578,Row,34);
+            if(!Folio::On())
+            {
+                P.Line(556,Row-14,556,Row+14,Brass,1.4f);
+                StoryHUD::Seal(P,Goal,578,Row,34);
+            }
             const FPoint Pin=PinAt(Goal.Stop,Hill),Mark=Anchor(Player,Goal.Stop,Hill);
             const FPoint Unit=(Mark-Pin).GetSafeNormal();
             const FPoint Start=Pin+Unit*(Hill?24.:21.),End=Mark-Unit*17.;
@@ -153,7 +157,13 @@ namespace RegiaGuide::QuestMap
         const float L=Hill?834.f:1518.f,Top=Hill?37.f:880.f;
         const float W=Hill?432.f:458.f,Height=Hill?188.f:232.f;
         P.Cut(L-3,Top-2,W+6,Height+7,Fade(Ink,.42f),Fade(Ink,.83f),14);
-        P.Plate(L,Top,W,Height,Brass,PanelTint(0x102326,Slate),12,1.6f);
+        if(Folio::On())
+        {
+            P.Gradient(L,Top,W,Height,Folio::Indigo,Pigment(0x0a1123));
+            Folio::Border(P,L,Top,W,Height,Folio::Foil,1.8f);
+            P.Rect(L,Top,5,Height,Goal.Side?Azure:Folio::Wax);
+        }
+        else P.Plate(L,Top,W,Height,Brass,PanelTint(0x102326,Slate),12,1.6f);
         P.Gradient(L+12,Top+2,W-24,40,Fade(Rim,.09f),Fade(Rim,0));
         const float Heading=Top+(Hill?22.f:27.f);
         StoryHUD::Seal(P,Goal,L+29,Heading,34);
@@ -200,6 +210,84 @@ namespace RegiaGuide::QuestMap
         P.Flush();
     }
 }
+
+#include "FolioMap.inl"
+
+// TestInterface calls this once. Exercise the real layout functions and
+// affine inverses after each resize without visiting a stop or writing a save.
+bool InterfaceWalk::VerifyFieldControls(FString& Notes)
+{
+    namespace Sheet=RegiaGuide::FieldMap;
+    namespace Panel=RegiaGuide::CityOptions;
+    if(!RegiaYardUI::Folio::On())return true;
+    const FIntPoint Sizes[]={{640,360},{800,600},{960,1080},{1024,768},{1152,900},{1170,900},
+        {1280,720},{1366,768},{1440,900},{1680,1050},{1920,1080},{2560,1080},{3840,2160}};
+    int32 Checks=0,Misses=0;
+    for(const auto Size:Sizes)
+    {
+        const float W=Size.X,H=Size.Y;
+        auto Expect=[&](bool OK)
+        {
+            ++Checks;
+            if(!OK&&++Misses<5)Notes+=FString::Printf(TEXT("field control %d missed at %dx%d\n"),Checks,Size.X,Size.Y);
+        };
+        for(int32 Kind=0;Kind<3;++Kind)
+        {
+            const Sheet::FPlan Plan(W,H,Kind>0,Kind>1);
+            auto Match=[&](float X,float Y,int32 Id)
+            {
+                const float PX=Plan.X+Plan.K*X,PY=Plan.Y+Plan.K*Y;
+                Expect(PX>=0&&PX<W&&PY>=0&&PY<H&&Plan.Pick(PX,PY)==Id);
+            };
+            auto Box=[&](Sheet::FBox B,int32 Id)
+            {
+                Match(B.X+B.W*.5f,B.MidY(),Id);
+                Match(B.X+1,B.Y+1,Id);
+                Match(B.X+B.W-1,B.Y+B.H-1,Id);
+            };
+            for(int32 I=0;I<RegiaGuide::PlaceCount;++I)
+            {
+                Box(Plan.Row(I),I);
+                const auto Spot=RegiaGuide::QuestMap::PinAt(I,Plan.Hill);
+                Match(Spot.X,Spot.Y,I);
+            }
+            Box(Plan.Footer(true),Sheet::Language);
+            Box(Plan.Footer(false),Sheet::Close);
+            for(int32 I=0;I<(Plan.Hill?3:2);++I)
+            {
+                Box(Plan.Visit(I),Sheet::Grove+I);
+                const auto Spot=Plan.Special(I);
+                if(Plan.Hill||!I)Match(Spot.X,Spot.Y,Sheet::Grove+I);
+            }
+            Expect(Plan.Pick(-1,-1)==INDEX_NONE&&Plan.Pick(W+1,H+1)==INDEX_NONE);
+        }
+        const Panel::FLayout Layout(W,H);
+        auto Check=[&](Panel::FBox B,int32 Id,int32 Step=0)
+        {
+            for(float D:{.04f,.5f,.96f})
+            {
+                const float X=Layout.L+Layout.K*(B.X+D*B.W);
+                const float Y=Layout.T+Layout.K*(B.Y+D*B.H);
+                const Panel::FControl Hit=Layout.Pick(X,Y);
+                Expect(X>=0&&Y>=0&&X<W&&Y<H&&Hit.Id==Id&&Hit.Step==Step);
+            }
+        };
+        for(int32 I=0;I<Panel::Rows;++I)
+        {
+            const auto B=Layout.Row(I);
+            Check({B.X,B.Y,406,B.H},I);
+            for(int32 D:{-1,1})Check(Layout.Arrow(I,D),I,D);
+        }
+        for(int32 I=0;I<3;++I)Check(Layout.Title(I),Panel::Camera+I);
+        for(int32 N:{int32(Panel::Reset),int32(Panel::Close),int32(Panel::Language)})Check(Layout.Footer(N),N);
+        Check(Layout.Track(),Panel::Gauge);
+        for(int32 I=0;I<=55;++I)
+            Expect(FMath::RoundToInt(Layout.Fraction(Layout.L+Layout.K*(64.f+651.f*I/55))*55)==I);
+    }
+    Notes+=FString::Printf(TEXT("Folio map and settings regions %d checks, %d missed\n"),Checks,Misses);
+    return Misses==0;
+}
+
 
 bool ADistrictMode::FindLanding(AVisitor* V,const FVector& Base,bool Evening,FVector& Foot,double MaxRadius) const
 {
@@ -285,7 +373,8 @@ void ADistrictMode::UpdateCursor(APlayerController* PC)
 bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
 {
     auto Press=[PC](const FKey& K){return PC->WasInputKeyJustPressed(K);};
-    if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right))
+    if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
+        (bMap&&RegiaYardUI::Folio::On()&&Press(EKeys::RightMouseButton)))
     {
         if(bMap||bHelp||bOptions){bMap=bHelp=bOptions=false;Intro=0;}
         return true;
@@ -491,48 +580,79 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         const bool Select=Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom);
         if(Hover&&W>0&&H>0&&(Click||(!Next&&!Prev&&!Select)))
         {
-            const float A=FMath::Min(W/2048.f,H/1152.f);
-            const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
-            const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV,bManganaHome):
-                ((U>=1572&&U<1976&&VV>=463&&VV<641)||
-                 FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
-            if(Click&&RoomVisit&&RegiaGuide::HitVisit(2,U,VV))
+            if(RegiaYardUI::Folio::On())
             {
-                if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
-                return true;
-            }
-            if(Click&&Grove)
-            {
-                ToGrove();
-                return true;
-            }
-            if(Click&&(bFirstHill?RegiaGuide::HitVisit(1,U,VV):(U>=1496&&U<1976&&VV>=666&&VV<864)))
-            {
-                ToLandmark();
-                return true;
-            }
-            int32 Candidate=INDEX_NONE;
-            if(U>=50&&U<602&&VV>=304&&VV<304+49*N)Candidate=FMath::FloorToInt((VV-304)/49);
-            for(int32 I=0;I<N;I++)
-            {
-                const auto Pin=RegiaGuide::QuestMap::PinAt(I,bFirstHill);
-                if((Pin-FVector2D(U,VV)).SizeSquared()<(bFirstHill?729.:1024.))Candidate=I;
-            }
-            if(Candidate==INDEX_NONE&&Chapter&&!bFlying)
-            {
-                const auto Goal=StoryGuide::Resolve(*this);
-                if(RegiaGuide::QuestMap::HasStop(Goal))
+                namespace Field=RegiaGuide::FieldMap;
+                const Field::FPlan Plan(W,H,bFirstHill,bManganaHome);
+                const int32 Hit=Plan.Pick(MouseX,MouseY);
+                if(Click&&Hit==Field::Cistern&&RoomVisit)
                 {
-                    const auto Player=RegiaGuide::QuestMap::Project(ReviewPosition(V),bFirstHill);
-                    const auto Mark=RegiaGuide::QuestMap::Anchor(Player,Goal.Stop,bFirstHill);
-                    if((Mark-FVector2D(U,VV)).SizeSquared()<23.*23.)Candidate=Goal.Stop;
+                    if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+                    return true;
                 }
+                if(Click&&Hit==Field::Grove){ToGrove();return true;}
+                if(Click&&Hit==Field::Landmark){ToLandmark();return true;}
+                if(Click&&Hit==Field::Close){bMap=false;return true;}
+                if(Click&&Hit==Field::Language){bPortuguese=!bPortuguese;SavePreferences();return true;}
+                int32 Candidate=Hit>=0&&Hit<N?Hit:INDEX_NONE;
+                if(Hit==INDEX_NONE&&Chapter&&!bFlying)
+                {
+                    const auto Goal=StoryGuide::Resolve(*this);
+                    if(RegiaGuide::QuestMap::HasStop(Goal))
+                    {
+                        const auto Player=RegiaGuide::QuestMap::Project(ReviewPosition(V),bFirstHill);
+                        const auto Mark=RegiaGuide::QuestMap::Anchor(Player,Goal.Stop,bFirstHill);
+                        const FVector2D Local((MouseX-Plan.X)/Plan.K,(MouseY-Plan.Y)/Plan.K);
+                        if((Mark-Local).SizeSquared()<23.*23.)Candidate=Goal.Stop;
+                    }
+                }
+                if(Candidate!=INDEX_NONE){bMapPad=true;MapIndex=Candidate;if(Click)To=Candidate;}
             }
-            if(Candidate!=INDEX_NONE){bMapPad=true;MapIndex=Candidate;if(Click)To=Candidate;}
-            if(Click&&VV>1034&&VV<1091)
+            else
             {
-                if(U>51&&U<277)bMap=false;
-                if(U>=277&&U<511){bPortuguese=!bPortuguese;SavePreferences();}
+                const float A=FMath::Min(W/2048.f,H/1152.f);
+                const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
+                const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV,bManganaHome):
+                    ((U>=1572&&U<1976&&VV>=463&&VV<641)||
+                     FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
+                if(Click&&RoomVisit&&RegiaGuide::HitVisit(2,U,VV))
+                {
+                    if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+                    return true;
+                }
+                if(Click&&Grove)
+                {
+                    ToGrove();
+                    return true;
+                }
+                if(Click&&(bFirstHill?RegiaGuide::HitVisit(1,U,VV):(U>=1496&&U<1976&&VV>=666&&VV<864)))
+                {
+                    ToLandmark();
+                    return true;
+                }
+                int32 Candidate=INDEX_NONE;
+                if(U>=50&&U<602&&VV>=304&&VV<304+49*N)Candidate=FMath::FloorToInt((VV-304)/49);
+                for(int32 I=0;I<N;I++)
+                {
+                    const auto Pin=RegiaGuide::QuestMap::PinAt(I,bFirstHill);
+                    if((Pin-FVector2D(U,VV)).SizeSquared()<(bFirstHill?729.:1024.))Candidate=I;
+                }
+                if(Candidate==INDEX_NONE&&Chapter&&!bFlying)
+                {
+                    const auto Goal=StoryGuide::Resolve(*this);
+                    if(RegiaGuide::QuestMap::HasStop(Goal))
+                    {
+                        const auto Player=RegiaGuide::QuestMap::Project(ReviewPosition(V),bFirstHill);
+                        const auto Mark=RegiaGuide::QuestMap::Anchor(Player,Goal.Stop,bFirstHill);
+                        if((Mark-FVector2D(U,VV)).SizeSquared()<23.*23.)Candidate=Goal.Stop;
+                    }
+                }
+                if(Candidate!=INDEX_NONE){bMapPad=true;MapIndex=Candidate;if(Click)To=Candidate;}
+                if(Click&&VV>1034&&VV<1091)
+                {
+                    if(U>51&&U<277)bMap=false;
+                    if(U>=277&&U<511){bPortuguese=!bPortuguese;SavePreferences();}
+                }
             }
         }
         for(int32 I=0;I<N;++I)if(Press(Main[I])||Press(Num[I]))To=I;
@@ -753,6 +873,40 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         DrawRect(Styled?RegiaYardUI::Ink:FLinearColor(.006f,.016f,.018f),0,0,W,H);
         const bool ResidentMap=Mode->IsManganaHome()&&AbbeyPlans.Num()==3&&!AbbeyPlans.Contains(nullptr);
         auto* Sheet=ResidentMap?AbbeyPlans[Mode->bPortuguese?1:0].Get():Papers[Mode->bPortuguese?MapPT:Map].Get();
+        if(RegiaYardUI::Folio::On()&&GEngine&&GEngine->GetMediumFont()&&K>0)
+        {
+            using namespace RegiaYardUI;
+            const FieldMap::FPlan Plan(W,H,Mode->IsFirstHill(),ResidentMap);
+            const float Unit=Plan.K;
+            // Crop just the old legend. Measured shorelines, routes and north
+            // continue to come from the actual package's district survey.
+            DrawTexture(Sheet,Plan.X+650*Unit,Plan.Y,1398*Unit,1152*Unit,650.f/2048,0,1398.f/2048,1);
+            const FStoryGoal Goal=Mode->Chapter&&!Mode->bFlying?StoryGuide::Resolve(*Mode):FStoryGoal{};
+            float PX=0,PY=0;
+            const int32 Hot=PlayerOwner&&PlayerOwner->GetMousePosition(PX,PY)?Plan.Pick(PX,PY):INDEX_NONE;
+            FPaint Plate(*this,*Canvas,Unit,Plan.X,Plan.Y);
+            Plate.UseGuideType();
+            FieldMap::Index(Plate,Plan,*Mode,Goal,Hot);
+            FieldMap::Markers(Plate,Plan,*Mode,Hot);
+            Plate.Flush();
+            if(Plan.Hill)
+            {
+                const auto D=Plan.Date();
+                DayName(Mode->Celestial,Plan.X+D.X*Unit,Plan.Y+D.MidY()*Unit,31*Unit,D.W*Unit,1.f);
+            }
+            if(PlayerOwner&&PlayerOwner->GetPawn())
+            {
+                const auto Player=QuestMap::Project(Mode->ReviewPosition(PlayerOwner->GetPawn()),Plan.Hill);
+                if(!Goal.Title.IsEmpty())QuestMap::Draw(*this,*Canvas,*Mode,Goal,Player,Unit,Plan.X,Plan.Y);
+                const float U=float(Player.X),V=float(Player.Y),R=Plan.Hill?28.f:40.f;
+                const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)+(Plan.Hill?33.5f:0.f);
+                if(U>=650&&U<=2048&&V>=0&&V<=1152)
+                    DrawTexture(Papers[Here],Plan.X+(U-R)*Unit,Plan.Y+(V-R)*Unit,2*R*Unit,2*R*Unit,
+                        0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
+            }
+            Notice();
+            return true;
+        }
         DrawTexture(Sheet,X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();
         if(Hill&&GEngine&&GEngine->GetMediumFont())
