@@ -95,6 +95,7 @@ static bool ArchitecturalView(const FString& Route)
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("EastViews")||Route==TEXT("EastNight")||Route==TEXT("EastCourtViews")||
         Route==TEXT("EastHarbourViews")||Route==TEXT("EastHouseViews")||
+        Route==TEXT("EastHomes")||Route==TEXT("EastHours")||Route==TEXT("EastRooms")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
         Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
         Route==TEXT("WingViews")||Route==TEXT("WingDusk")||
@@ -1403,6 +1404,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if(Pedestrians->Greet(false))++ReadChecks;
     }
     if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
+    if(Test==TEXT("SluiceWalk")&&(!EastWater||!EastWater->Review(*this,*V,Leg)))
+    {Finish(false,TEXT("Sluice check failed at ")+W.Label);return;}
     if(!bGrounded)return;
     if(Test==TEXT("ShoreHours"))
     {

@@ -13,6 +13,7 @@ struct FEastWater
     bool Init(ADistrictMode& Mode);
     void Tick(ADistrictMode& Mode,const AVisitor& Visitor,float Dt);
     bool Action(ADistrictMode& Mode,const AVisitor& Visitor);
+    bool Review(ADistrictMode& Mode,const AVisitor& Visitor,int32 Stop);
     FString Hint(const ADistrictMode& Mode,const AVisitor& Visitor)const;
 
 private:

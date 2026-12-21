@@ -140,6 +140,7 @@ public:
     TSharedPtr<struct FCryptResident> CryptHome;
     friend struct FCryptResident;
     friend struct FRegiaDoors;
+    friend struct FEastWater;
     bool BelowHill() const;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;

@@ -4,6 +4,7 @@ import boukoleon_ships
 import boukoleon_front
 import boukoleon_supplies
 import boukoleon_stair
+import east_seabirds
 from marmara_site import station
 
 
@@ -14,4 +15,5 @@ def build(world):
     with station('ServiceGate') as (p,q):
         boukoleon_stair.service(p,q)
     return dict(harbour=boukoleon_quay.build(),fleet=boukoleon_ships.build(world),
-                supplies=boukoleon_supplies.build(world),front=boukoleon_front.build())
+                supplies=boukoleon_supplies.build(world),front=boukoleon_front.build(),
+                gulls=east_seabirds.build(world))
