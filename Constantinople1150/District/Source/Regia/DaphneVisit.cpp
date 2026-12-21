@@ -83,7 +83,9 @@ bool FDaphneVisit::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,int
         const bool PadBack=Press(EKeys::Gamepad_FaceButton_Right);
         const bool Click=Press(EKeys::LeftMouseButton),Cancel=Press(EKeys::RightMouseButton);
         float X=0,Y=0;
-        const bool Mouse=PC.GetMousePosition(X,Y);
+        const bool Probe=M.bFilm&&M.FilmShot=="TestExpedition"&&WalkPointer.X>=0.;
+        const bool Mouse=Probe||PC.GetMousePosition(X,Y);
+        if(Probe){X=float(WalkPointer.X);Y=float(WalkPointer.Y);}
         const bool Moved=Mouse&&LastPointer.X>=0&&FVector2D::DistSquared(LastPointer,FVector2D(X,Y))>1.;
         const bool Keys=Press(EKeys::Left)||Press(EKeys::Right)||Press(EKeys::Enter)||Use||Press(EKeys::P);
         if(Left||Right||PadOK||PadBack)Pad=true;

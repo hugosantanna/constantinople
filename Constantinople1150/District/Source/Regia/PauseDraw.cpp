@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "Folio.h"
 #include "InterfaceStyle.h"
 #include "YardMenuArt.h"
 
@@ -27,13 +28,26 @@ struct FLayout
         W(Narrow?760.f:Guide?1350.f:1224.f),
         H(Narrow?(Guide?1340.f:1060.f):(Guide?886.f:832.f)),
         K(FMath::Min(Width/W,Height/H)),OX((Width-W*K)*.5f),OY((Height-H*K)*.5f),
-        X(Narrow?62.f:Spread?554.f:76.f),Span(W-X-(Narrow?62.f:76.f)){}
+        X(Narrow?62.f:Spread?554.f:Folio::On()&&Page==1?55.f:76.f),
+        Span(Folio::On()&&Page==1&&!Narrow?688.f:W-X-(Narrow?62.f:76.f)){}
+
+    FBox Section(int32 I)const
+    {
+        return {X,Narrow?(I?402.f:99.f):(I?382.f:112.f),Span,36.f};
+    }
 
     int32 Rows()const{return Page==0?5:Page==1?7:Guide?1:2;}
     FBox Box(int32 I)const
     {
         if(Page==0)return {X,(Narrow?329.f:249.f)+I*(Narrow?99.f:81.f)+(I>=3?12:0),
                            Span,Narrow?85.f:68.f};
+        if(Folio::On()&&Page==1)
+        {
+            if(I<5)return {X,(Narrow?144.f:155.f)+I*(Narrow?87.f:75.f)+(I>=3?(Narrow?41.f:49.f):0.f),
+                           Span,Narrow?80.f:68.f};
+            const float Room=(Span-18)*.5f;
+            return {X+(I==5?0.f:Room+18),Narrow?813.f:612.f,Room,Narrow?73.f:65.f};
+        }
         if(Page==1&&I<5)return {X,(Narrow?176.f:158.f)+I*(Narrow?121.f:81.f),
                                  Span,Narrow?111.f:72.f};
         if(Guide)return {X+Span*.5f-150,H-194,300,62};
@@ -44,6 +58,8 @@ struct FLayout
     FBox Track(int32 I)const
     {
         const FBox B=Box(I);
+        if(Folio::On())return Narrow?FBox{B.X+34,B.Y+42,B.W-68,34}:
+            FBox{B.X+322,B.Y+11,B.W-436,B.H-22};
         return Narrow?FBox{B.X+34,B.Y+55,B.W-68,48}:
             FBox{B.X+B.W*.455f,B.Y,B.W*.395f,B.H};
     }
@@ -225,8 +241,234 @@ struct FMenu final : FPaint
         Cut(X+S,Y+S,W-2*S,H-2*S,TopFill,BaseFill,Radius-StrokeScale);
     }
 
+    void IlluminatedFrame()
+    {
+        Folio::Shade(*this,.54f);
+        Folio::Book(*this,22,22,L.W-44,L.H-44);
+        if(L.Spread)
+        {
+            const auto Subject=(View.Expedition||View.Cistern)?Folio::EPlate::Catacomb:Folio::EPlate::Marmara;
+            const float X=33,Y=33,W=L.Narrow?L.W-66:466,H=L.Narrow?121:L.H-66;
+            Folio::Print(*this,Subject,X,Y,W,H,.5f,L.Narrow?.33f:.5f);
+            Gradient(X,Y+H*(L.Narrow?0:.6f),W,H*(L.Narrow?1:.4f),Fade(Ink,L.Narrow?.35f:0.f),Fade(Ink,.98f));
+            Folio::Border(*this,X+6,Y+6,W-12,H-12,Fade(Gold,.82f),1.3f);
+            Mid(PAUSE_TX("Constantinople","Constantinopla"),X+W*.5f,Y+H-(L.Narrow?77:111),46,Ivory,W-50);
+            Mid(TEXT("1 1 5 0"),X+W*.5f,Y+H-(L.Narrow?32:55),22,Gold,W-90);
+            if(!L.Narrow)
+            {
+                Rect(512,65,1,L.H-130,Edge);
+                for(float A:{.18f,.5f,.82f})Diamond(512,L.H*A,4,Brass,2);
+                Folio::Seal(*this,507,109,27);
+            }
+            return;
+        }
+        if(L.Guide)
+        {
+            Folio::Seal(*this,86,81,33);
+            Folio::Band(*this,137,116,L.W-209,Brass,.86f);
+            if(!L.Narrow)
+            {
+                const float Room=(L.Span-44)*.5f;
+                for(float A:{L.X,L.X+Room+44})Rect(A-11,139,Room+22,525,Fade(Ink,.5f));
+            }
+        }
+    }
+
+    void FolioAction(int32 Id,const FString& Text,bool Alert)
+    {
+        const FBox B=L.Box(Id);
+        const bool Locked=L.Page==0&&Id==3&&!View.CanLeave;
+        const bool Hot=Id==View.Row&&!Locked;
+        if(L.Page==0)
+        {
+            const FTint C=Locked?Smoke:Hot?Folio::Script:Ivory;
+            if(Hot)
+            {
+                Gradient(B.X,B.Y,B.W,B.H,Folio::Paper,Pigment(0xe7c998),true);
+                Rect(B.X,B.Y,6,B.H,Folio::Wax);
+                Folio::Pointer(*this,B.X+B.W-26,B.CY(),Folio::Rubric,7);
+            }
+            else Folio::Row(*this,B.X,B.Y,B.W,B.H,false,false);
+            Icon(Id,B.X+43,B.CY(),Locked?Smoke:Hot?Folio::Rubric:Gold,Locked);
+            Label(Text,B.X+89,B.CY(),L.Narrow?36:33,C,B.W-136);
+        }
+        else
+        {
+            const FTint C=Folio::Button(*this,B.X,B.Y,B.W,B.H,Hot,true,Alert&&Hot);
+            if(Hot)Folio::Pointer(*this,B.X+22,B.CY(),Alert?Light:Folio::Rubric,5);
+            Mid(Text,B.CX()+4,B.CY(),L.Page==1?25:30,C,B.W-57);
+        }
+    }
+
+    FString SettingName(int32 Id)const
+    {
+        switch(Id)
+        {
+        case 0:return PAUSE_TX("Mouse sensitivity","Sensibilidade do mouse");
+        case 1:return PAUSE_TX("Invert mouse Y","Inverter eixo Y do mouse");
+        case 2:return PAUSE_TX("Keyboard & stick speed","Giro com teclado e analógico");
+        case 3:return PAUSE_TX("Master volume","Volume geral");
+        case 4:return PAUSE_TX("Field of view","Campo de visão");
+        case 5:return PAUSE_TX("Restore defaults","Restaurar padrões");
+        default:return PAUSE_TX("Back","Voltar");
+        }
+    }
+    FString SettingHelp()const
+    {
+        switch(View.Row)
+        {
+        case 0:return PAUSE_TX("Turn farther with the same hand movement. Lower it for finer aim. The stick has its own speed.",
+            "Gire mais com o mesmo movimento da mão. Reduza para mirar com precisão. O analógico tem ajuste próprio.");
+        case 1:return View.Invert?PAUSE_TX("Moving the mouse forward looks down. Turn this off to look up instead.",
+            "Mover o mouse para a frente faz olhar para baixo. Desative para olhar para cima."):
+            PAUSE_TX("Moving the mouse forward looks up. Invert this axis to look down instead.",
+            "Mover o mouse para a frente faz olhar para cima. Inverta o eixo para olhar para baixo.");
+        case 2:return PAUSE_TX("Adjust how fast the camera turns with the keys or right stick. Mouse sensitivity stays the same.",
+            "Ajuste o giro da câmera com as teclas ou o analógico direito. A sensibilidade do mouse não muda.");
+        case 3:return PAUSE_TX("Adjust all game sounds together. At zero the game is silent.",
+            "Ajuste todos os sons do jogo de uma vez. Em zero, o jogo fica em silêncio.");
+        case 4:return PAUSE_TX("A wider view reveals more on either side. A narrower view brings the centre closer.",
+            "Um campo maior mostra mais nas laterais. Um campo menor aproxima o centro.");
+        case 5:return PAUSE_TX("Reset only these five controls. The other city settings and your language stay as they are.",
+            "Redefina só estes cinco ajustes. O idioma e as demais opções da cidade não mudam.");
+        default:return PAUSE_TX("Return to the pause menu. Your current settings remain active.",
+            "Volte à pausa. Os ajustes atuais continuam ativos.");
+        }
+    }
+
+    void Demonstration(float X,float Y,float R)
+    {
+        // Diagrams reflect the actual discrete value. No dummy switches.
+        const auto Tone=Folio::Rubric,Quiet=Folio::Sepia;
+        if(View.Row==3)
+        {
+            for(int32 I=0;I<10;++I)
+            {
+                const float H=R*(.22f+.09f*I);
+                Rect(X-R+I*R*.2f,Y+.57f*R-H,.135f*R,H,View.Volume>10*I?Tone:Folio::Ruling);
+            }
+        }
+        else if(View.Row==4)
+        {
+            const float A=View.Lens*.5f;
+            const float DX=R*FMath::Sin(FMath::DegreesToRadians(A)),DY=R*FMath::Cos(FMath::DegreesToRadians(A));
+            Y+=R*.5f;
+            Tri({X,Y},{X-DX,Y-DY},{X+DX,Y-DY},Fade(Folio::Wax,.24f));
+            Arc(X,Y,R,-144,-36,Folio::Ruling,2,32);
+            Arc(X,Y,R,-90-A,-90+A,Tone,4,32);
+            for(float Side:{-1.f,1.f})Line(X,Y,X+Side*DX,Y-DY,Tone,2);
+            Disk(X,Y,R*.11f,Gold,Tone);
+        }
+        else if(View.Row==1)
+        {
+            const float D=View.Invert?1.f:-1.f;
+            Arc(X,Y,.56f*R,0,360,Folio::Ruling,1.8f);
+            Line(X,Y-D*.55f*R,X,Y+D*.52f*R,Tone,3);
+            Tri({X,Y+D*.8f*R},{X-.20f*R,Y+D*.38f*R},{X+.20f*R,Y+D*.38f*R},Tone);
+            for(float Side:{-1.f,1.f})Diamond(X+Side*R*.56f,Y,.066f*R,Quiet);
+        }
+        else if(View.Row==0||View.Row==2)
+        {
+            const float T=View.Row==0?(View.Mouse-25)/275.f:(View.Stick-40)/180.f;
+            const float Angle=180.f+180.f*T;
+            Y+=.42f*R;
+            Arc(X,Y,R,180,360,Folio::Ruling,1.6f,40);
+            Arc(X,Y,R,180,Angle,Tone,4,40);
+            for(int32 I=0;I<=12;++I)
+            {
+                const float A=PI*(1+I/12.f);
+                const float U=R*FMath::Cos(A),V=R*FMath::Sin(A);
+                Line(X+U*.81f,Y+V*.81f,X+U*.94f,Y+V*.94f,Quiet,I%3?1:2);
+            }
+            const float Dir=FMath::DegreesToRadians(Angle);
+            Line(X,Y,X+R*.8f*FMath::Cos(Dir),Y+R*.8f*FMath::Sin(Dir),Tone,3.5f);
+            Disk(X,Y,.092f*R,Light,Tone);
+        }
+        else Folio::Seal(*this,X,Y,.67f*R);
+    }
+
+    void FolioSettings()
+    {
+        Label(PAUSE_TX("Controls & settings","Controles e ajustes"),L.X-2,L.Narrow?63:77,
+            L.Narrow?39:44,Ivory,L.Span*.75f);
+        const auto Key=View.Pad?TEXT("LB / RB"):TEXT("Tab");
+        End(FString(Key)+PAUSE_TX("  ·  Group","  ·  Grupo"),L.X+L.Span,L.Narrow?64:81,18,Gold,L.Span*.23f);
+        for(int32 I:{0,3})
+        {
+            const auto Section=L.Section(I);
+            const bool Active=View.Row>=I&&View.Row<(I?5:3);
+            Rect(Section.X,Section.CY()+13,Section.W,1,Active?Brass:Edge);
+            if(Active)Diamond(Section.X+6,Section.CY()-3,4,Gold,1.4f);
+            Label(I?PAUSE_TX("II   SOUND & VIEW","II   SOM E VISÃO"):PAUSE_TX("I   LOOK CONTROLS","I   CÂMERA"),
+                Section.X+18,Section.CY()-3,18,Active?Gold:Mist,Section.W-38);
+        }
+        const int32 Values[]={View.Mouse,int32(View.Invert),View.Stick,View.Volume,View.Lens};
+        const float Minima[]={25,0,40,0,65},Maxima[]={300,1,220,100,103};
+        const auto Reading=[&](int32 I)->FString
+        {
+            if(I==1)return View.Invert?PAUSE_TX("On","Sim"):PAUSE_TX("Off","Não");
+            if(I>=5)return FString();
+            return FString::FromInt(Values[I])+(I==4?TEXT("°"):TEXT("%"));
+        };
+        for(int32 I=0;I<5;++I)
+        {
+            const auto B=L.Box(I),T=L.Track(I);
+            const float Y=L.Narrow&&I!=1?B.Y+22:B.CY();
+            const bool Active=View.Row==I;
+            const auto C=Folio::Row(*this,B.X,B.Y,B.W,B.H,Active,false);
+            if(Active)Folio::Pointer(*this,B.X+19,Y,Gold,4.5f);
+            Label(SettingName(I),B.X+34,Y,L.Narrow?24:22.5f,C,L.Narrow?B.W-166:T.X-B.X-58);
+            End(Reading(I),B.X+B.W-14,Y,24,Active?Light:Ivory,81);
+            if(I==1)
+            {
+                const float A=B.X+B.W-167;
+                Folio::Border(*this,A,Y-14,73,28,View.Invert?Gold:Mist,1.6f);
+                Rect(A+(View.Invert?44:4),Y-10,25,20,View.Invert?Light:Smoke);
+                continue;
+            }
+            const float T01=FMath::Clamp((Values[I]-Minima[I])/(Maxima[I]-Minima[I]),0.f,1.f);
+            const float Stop=T.X+T.W*T01;
+            Rect(T.X,T.CY()-2,T.W,4,Rail);
+            Gradient(T.X,T.CY()-3,T.W*T01,6,Brass,Gold,true);
+            for(int32 J=0;J<=4;++J)
+            {
+                const float U=T.X+J*T.W*.25f;
+                Rect(U-1,T.CY()-6,2,12,U<=Stop?Gold:Smoke);
+            }
+            Disk(Stop,T.CY(),12,Active?Folio::Wax:Slate,Ink);
+            Arc(Stop,T.CY(),11,0,360,Active?Light:Gold,2);
+            Diamond(Stop,T.CY(),4,Light);
+        }
+        const float X=L.Narrow?L.X:L.X+L.Span+39.f;
+        const float Y=L.Narrow?633.f:46.f;
+        const float W=L.Narrow?L.Span:L.W-X-47,H=L.Narrow?164.f:631.f;
+        Folio::Leaf(*this,X,Y,W,H,!L.Narrow);
+        const int32 Active=View.Row;
+        if(L.Narrow)
+        {
+            Demonstration(X+83,Y+78,51);
+            Label(SettingName(Active),X+169,Y+32,24,Folio::Rubric,W-193);
+            Folio::TextBlock(*this,SettingHelp(),X+169,Y+55,W-193,H-68,21,Folio::Script,0,true);
+        }
+        else
+        {
+            const float U=X+W*.5f;
+            Mid(SettingName(Active),U,Y+56,34,Folio::Script,W-55);
+            Folio::Band(*this,X+45,Y+96,W-90,Folio::Sepia,.89f);
+            Demonstration(U,Y+202,92);
+            if(Active<5)Mid(Reading(Active),U,Y+303,43,Folio::Rubric,W-63);
+            Folio::TextBlock(*this,SettingHelp(),X+38,Y+346,W-76,134,23,Folio::Script,.5f,true);
+            Rect(X+39,Y+502,W-78,1,Folio::Ruling);
+            Folio::TextBlock(*this,PAUSE_TX("Restore defaults changes only the five controls on this page.",
+                  "Restaurar padrões afeta apenas os cinco ajustes desta página."),X+38,Y+523,W-76,80,20,Folio::Sepia,.5f);
+        }
+        Button(5,PAUSE_TX("Reset these five","Redefinir os cinco"));
+        Button(6,SettingName(6));
+    }
+
     void Frame()
     {
+        if(Folio::On()){IlluminatedFrame();return;}
         Rect(-Left/Scale,-Top/Scale,Surface.SizeX/Scale,Surface.SizeY/Scale,Fade(Deep,.68f));
         Cut(14,21,L.W-28,L.H-32,Fade(Deep,.6f),Fade(Deep,.75f),25);
         Rim(23,23,L.W-46,L.H-46,Reed,Bronze,Pool,Deep,19);
@@ -304,6 +546,7 @@ struct FMenu final : FPaint
 
     void Button(int32 Id,const FString& Text,bool Alert=false)
     {
+        if(Folio::On()){FolioAction(Id,Text,Alert);return;}
         const FBox B=L.Box(Id);
         const bool Main=L.Page==0,Locked=Main&&Id==3&&!View.CanLeave;
         const bool Hot=View.Row==Id&&!Locked;
@@ -414,6 +657,7 @@ struct FMenu final : FPaint
 
     void Settings()
     {
+        if(Folio::On()){FolioSettings();return;}
         Mid(PAUSE_TX("Controls & settings","Controles e ajustes"),Centre,89,45,Ivory,L.Span-40);
         FlowerRule(L.X,131,L.Span);
         Setting(0,PAUSE_TX("Mouse sensitivity","Sensibilidade do mouse"),View.Mouse,25,300);
@@ -590,7 +834,16 @@ struct FMenu final : FPaint
     {
         const bool Pad=View.Pad;
         const bool Slider=L.Page==1&&View.Row<5&&View.Row!=1;
-        if(View.SaveError)
+        if(Folio::On()&&L.Page==1)
+        {
+            const auto State=View.Pending?
+                PAUSE_TX("Release to save","Solte para salvar"):View.SaveError?
+                PAUSE_TX("Save failed. Changes apply to this session only.","Falha ao salvar. Ajustes válidos só nesta sessão."):
+                View.Saved?PAUSE_TX("Settings saved","Ajustes salvos"):
+                PAUSE_TX("Changes save automatically","Os ajustes são salvos automaticamente");
+            Mid(State,Centre,L.H-114,21,View.Pending?Gold:View.SaveError?Down:View.Saved?Up:Gold,L.Span-12);
+        }
+        else if(View.SaveError)
         {
             const float Y=L.H-111;
             Cut(L.X,Y-16,L.Span,32,Garnet,Garnet,6);
@@ -648,6 +901,8 @@ int32 FRegiaPauseView::Hit(int32 Width,int32 Height,float X,float Y,float& Fract
     if(Width<=0||Height<=0||Page<0||Page>4)return INDEX_NONE;
     const RegiaPauseArt::FLayout L(Width,Height,Page);
     const float U=(X-L.OX)/L.K,V=(Y-L.OY)/L.K;
+    if(Page==1&&RegiaYardUI::Folio::On())
+        for(int32 I:{0,3})if(L.Section(I).Has(U,V))return I;
     for(int32 I=0;I<L.Rows();++I)
     {
         if(!L.Box(I).Has(U,V))continue;

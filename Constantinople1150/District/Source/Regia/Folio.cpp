@@ -206,8 +206,10 @@ FTint Row(FPaint& P,float X,float Y,float W,float H,bool Selected,bool Hover,boo
     const FTint C=Pale?Rubric:Gold;
     if(Selected||Hover)
     {
-        const FTint A=Pale?Rubric:Paper;
-        P.Gradient(X,Y,W,H,Fade(A,Selected?.22f:.13f),Fade(A,Selected?.1f:.055f),true);
+        if(Pale)
+            P.Gradient(X,Y,W,H,Fade(Rubric,Selected?.22f:.13f),Fade(Rubric,Selected?.1f:.055f),true);
+        else
+            P.Gradient(X,Y,W,H,Selected?Pigment(0x394f77):Lapis,Selected?Pigment(0x253a62):Indigo,true);
         P.Rect(X,Y,Selected?5:2,H,Selected?Wax:C);
         if(Hover)Border(P,X,Y,W,H,Fade(C,.9f));
     }

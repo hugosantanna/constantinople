@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "InterfaceStyle.h"
 #include "Delve.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
@@ -60,6 +61,8 @@ void FRegiaPause::Commit(ADistrictMode& Mode)
     if(!Dirty)return;
     View.SaveError=!Mode.SavePreferences();
     Dirty=View.SaveError;
+    View.Pending=false;
+    View.Saved=!Dirty;
 }
 
 void FRegiaPause::Change(ADistrictMode& Mode,AVisitor& Visitor,int32 Delta,float Fraction)
@@ -91,7 +94,7 @@ void FRegiaPause::Change(ADistrictMode& Mode,AVisitor& Visitor,int32 Delta,float
     if(!Changed)return;
     if(Before.Values[RegiaGuide::Volume]!=Pref.Values[RegiaGuide::Volume]||
        Before.Values[RegiaGuide::Lens]!=Pref.Values[RegiaGuide::Lens])Mode.ApplyPreferences(&Visitor);
-    Dirty=true;
+    Dirty=true;View.Pending=Dragging;View.Saved=false;
     Pull(Mode);
     if(!Dragging)Commit(Mode);
 }
@@ -152,6 +155,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
            (Mode.Yard&&(Mode.Yard->Gallery||Mode.Yard->Review||Mode.Yard->Page!="arena"))))
             return false;
         View=FRegiaPauseView{};
+        View.SaveError=Dirty;
         View.Pad=Menu;View.PT=Mode.Yard?Mode.Yard->Portuguese:Mode.bPortuguese;
         if(Mode.Yard&&!Landing)Mode.Yard->Input[0]=FYardIntent{};
         if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
@@ -226,6 +230,17 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         }
         else if(W>0&&H>0)Change(Mode,Visitor,0,View.FractionForDrag(W,H,X,DragRow));
         return true;
+    }
+    if(RegiaInterface::FolioActive()&&View.Page==1)
+    {
+        const bool Shoulder=Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_RightShoulder);
+        if(Shoulder||Press(EKeys::Tab))
+        {
+            View.Pad=Shoulder;
+            if(PC.bShowMouseCursor==Shoulder)RegiaPause::Cursor(PC,!Shoulder);
+            View.Row=View.Row<3?3:0;
+            return true;
+        }
     }
     if(Hit!=INDEX_NONE&&(Click||Moved||Wheel)&&!View.Pad)View.Row=Hit;
     if(Vertical)Navigate(Vertical>0?1:-1);

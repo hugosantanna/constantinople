@@ -1,5 +1,6 @@
 #include "YardJournal.h"
 #include "YardMenuArt.h"
+#include "Folio.h"
 
 // An invented pocket journal for the visitor. The square remains visible to
 // the left. All copy, decisions and the irreversible story state live in the
@@ -349,8 +350,90 @@ struct FFolio final : FPaint,FJournalLayout
             Label(Entry.Confirm?REGIA_NOTE("Seal choice","Selar opção"):REGIA_NOTE("Confirm","Confirmar"),U+(Pad?38:93),V,18.5f,Light,Pad?77.f:88.f);
         }
     }
+    void LinenNote()
+    {
+        // A witness statement sewn into the player's darker field book.
+        // Keep the street at left and reserve the full line for the clue.
+        Gradient(X-200,0,200,H,Fade(Folio::Indigo,0),Fade(Folio::Indigo,.45f),true);
+        Folio::Book(*this,X,Y,Wide,Tall);
+        const float PrintX=X+10,PrintY=Y+10,PrintW=Wide-20;
+        Folio::Print(*this,Folio::EPlate::Knot,PrintX,PrintY,PrintW,133,.5f,.5f);
+        Gradient(PrintX,PrintY,PrintW,133,Folio::Indigo,Fade(Folio::Indigo,.12f),true);
+        Gradient(PrintX,PrintY+72,PrintW,61,Fade(Folio::Indigo,0),Fade(Folio::Indigo,.82f));
+        Rect(PrintX,PrintY+132,PrintW,1,Brass);
+        Label(Entry.Stage==5?REGIA_NOTE("VERDICT","VEREDITO"):
+            Entry.Stage>=6?REGIA_NOTE("PROLOGUE COMPLETE","PRÓLOGO CONCLUÍDO"):
+            REGIA_NOTE("WITNESS BOOK","LIVRO DE RELATOS"),A,Y+37,17.5f,Gold,Space-162);
+        Label(Entry.Title,A,Y+77,46,Ivory,Space-175);
+        Label(Entry.Chapter,A,Y+118,22,Ivory,Space-171);
+        if(Entry.Stage>=6&&!Entry.Reward().IsNone())
+        {
+            const float M=A+Space-61;
+            Disk(M,Y+64,45,Folio::Indigo,Folio::Indigo,32);
+            FMark(*this,M,Y+64,87).Seal(Entry.Reward());
+            const FString Path=Entry.Path==1?REGIA_NOTE("Balance seal","Selo da balança"):REGIA_NOTE("Knot seal","Selo do nó");
+            Rect(M-78,Y+105,156,29,Folio::Rubric);
+            Mid(Path,M,Y+119,18,Ivory,144);
+        }
+        ThreadLine();
+        const float TopY=Y+217,Height=Count?211.f:238.f;
+        Folio::Leaf(*this,X+21,TopY,Wide-41,Height);
+        const bool Spoken=!Entry.Voice.IsEmpty()||!Entry.Line.IsEmpty();
+        const FString Aside=Entry.FirstThought(PT);
+        const float Bottom=TopY+Height-(Aside.IsEmpty()?9:39);
+        if(Spoken)
+        {
+            Label(Entry.Voice.ToUpper(),A+5,TopY+22,18.5f,Folio::Rubric,Space-12);
+            Rect(A+6,TopY+40,3,56,Folio::Lapis);
+            const FString Speech=Entry.Line.IsEmpty()?FString():TEXT("“")+Entry.Line+TEXT("”");
+            Folio::TextBlock(*this,Speech,A+25,TopY+34,Space-32,72,22.5f,Folio::Script);
+        }
+        const float BodyY=TopY+(Spoken?108:12);
+        Folio::TextBlock(*this,Entry.Body,A+5,BodyY,Space-12,Bottom-BodyY,Spoken?20.f:22.f,Folio::Sepia);
+        if(!Aside.IsEmpty())
+        {
+            Diamond(A+9,Bottom+14,4,Folio::Rubric);
+            Label(Aside,A+24,Bottom+14,19,Folio::Rubric,Space-29);
+        }
+
+        const float RuleY=TopY+Height+10;
+        Folio::Bookmark(*this,A-2,RuleY,43,72,Folio::Wax);
+        Knot(A+19,RuleY+26,16);
+        Label(Entry.Stage>=6?REGIA_NOTE("OUTCOME","DESFECHO"):REGIA_NOTE("NEXT STEP","PRÓXIMO PASSO"),
+            A+55,RuleY+13,17.5f,Gold,Space-57);
+        Folio::TextBlock(*this,Entry.Goal,A+55,RuleY+23,Space-56,54,22,Ivory);
+        Folio::TextBlock(*this,Entry.Hint,A+55,RuleY+80,Space-56,57,19.5f,Ice);
+        if(Count>0)
+        {
+            const float Y0=ChoiceTop();
+            const float Width=ChoiceWidth();
+            if(Entry.Confirm)Mid(REGIA_NOTE("Confirm your verdict","Confirme seu veredito"),A+.5f*Space,Y0-20,19,Gold,Space);
+            for(int32 I=0;I<Count;++I)
+            {
+                const bool Selected=Entry.Focus==I;
+                const float U=ChoiceLeft(I);
+                Folio::Row(*this,U,Y0,Width,ChoiceHeight,Selected,false);
+                Folio::Border(*this,U,Y0,Width,ChoiceHeight,Selected?Gold:Brass,Selected?2:1);
+                const FString KeyName=Entry.Pad?FString(Count==1?TEXT("A"):I==0?TEXT("<"):TEXT(">")):FString::FromInt(I+1);
+                Proof(U+32,Y0+35,18,Selected);
+                Mid(KeyName,U+32,Y0+35,19,Ivory,25);
+                Folio::TextBlock(*this,Entry.Choices[I],U+61,Y0+8,Width-74,53,22,Selected?Gold:Ivory);
+                Rect(U+16,Y0+68,Width-32,1,Fade(Brass,.75f));
+                if(Entry.Details.IsValidIndex(I))
+                {
+                    const bool Verdict=Entry.Stage==5&&Count==2;
+                    if(Verdict)FMark(*this,U+37,Y0+108,56).Seal(I?"knot":"balance");
+                    const float Inset=Verdict?70.f:16.f;
+                    Folio::TextBlock(*this,Entry.Details[I],U+Inset,Y0+74,Width-Inset-13,66,19,Ivory);
+                }
+            }
+        }
+        Controls();
+        Flush();
+    }
     void Page()
     {
+        if(Folio::On()){LinenNote();return;}
         Stitch();
         Cover();
         ThreadLine();
@@ -367,10 +450,20 @@ struct FFolio final : FPaint,FJournalLayout
         const float Out=FMath::SmoothStep(0.f,.48f,Remaining);
         const float Width=FMath::Min(W*.38f,520.f);
         const float U=W-Width-34+16*(1-In),V=48;
-        Cut(U-2,V+3,Width+4,118,Fade(Bound,.51f),Fade(Bound,.68f),14);
-        Cut(U,V,Width,116,Fade(Thread,.87f),Fade(Brass,.87f),12);
-        Cut(U+1.3f,V+1.3f,Width-2.6f,113.4f,Velvet,Indigo,11);
-        Closure(U+52,V+57,37);
+        if(Folio::On())
+        {
+            Gradient(U,V,Width,116,Folio::Indigo,Fade(Folio::Indigo,.91f),true);
+            Rect(U,V,Width,2,Gold);
+            Folio::Bookmark(*this,U+21,V,62,98,Folio::Wax);
+            Knot(U+52,V+40,24);
+        }
+        else
+        {
+            Cut(U-2,V+3,Width+4,118,Fade(Bound,.51f),Fade(Bound,.68f),14);
+            Cut(U,V,Width,116,Fade(Thread,.87f),Fade(Brass,.87f),12);
+            Cut(U+1.3f,V+1.3f,Width-2.6f,113.4f,Velvet,Indigo,11);
+            Closure(U+52,V+57,37);
+        }
         const auto Title=Entry.Chapter.IsEmpty()?Entry.Title:Entry.Chapter;
         const float Button=Entry.Pad?75.f:30.f;
         Label(Title,U+106,V+27,22,Gold,Width-141-Button);
