@@ -12,7 +12,7 @@ The station, plants and mechanism are original procedural geometry in [east_wate
 
 ## Try it on foot
 
-The station origin is **(176.50, 386.00, −13.60)** in the city metre grid. Stand at **(174.90, 385.18, −13.60)**, feet on the terrace, and turn towards the wheel at yaw 62°. The worker can stand beside you at **(174.79, 386.10, −13.60)**. Use the existing **E / A** action.
+The station origin is **(176.50, 386.00, −13.60)** in the city metre grid. Stand at **(174.90, 385.18, −13.60)**, feet on the terrace, and turn towards the wheel at yaw 62°. The worker can stand beside you at **(174.76, 386.10, −13.60)**. Use the existing **E / A** action.
 
 | Situation | English | Português brasileiro |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ python -B -X utf8 Tools/east_water_check.py
 
 An optional argument selects another campaign Scene folder. The check reads the baked meshes, material records, pivots, fixed collision and packed resident. It checks only this station’s collision boxes. The surrounding terrain and neighbours need the combined map.
 
-The isolated bake passed with 11 actors, eight movable pieces and 28,584 triangles including 96 collision triangles. The nearest approach of the route centre to the fixed proxy was 50.3 cm. That leaves 1.3 cm after a conservative 31 cm radius and the full 18 cm sidestep. A separate sweep of 187 positions of the baked teeth found 1.96 to 3.66 mm clearance. Both lower runnels connected to the inlet in plan. A timing model at 30, 60 and 120 frames per second put the first water into the beds at about 1.65 seconds and full reach at about 2.8 seconds.
+The isolated bake passed with 11 actors, eight movable pieces and 28,584 triangles including 96 collision triangles. The original treadle left 50.3 cm to the spindle. The combined district checks require more than 52 cm. Moving the treadle 3 cm west and extending the iron tab by the same distance keeps its contact with the plunger. The new clearance measures 53.3 cm, leaving 4.3 cm beyond the 31 cm body radius and 18 cm sidestep. A separate sweep of 187 positions of the baked teeth found 1.96 to 3.66 mm clearance. Both lower runnels connected to the inlet in plan. A timing model at 30, 60 and 120 frames per second put the first water into the beds at about 1.65 seconds and full reach at about 2.8 seconds.
 
 The isolated checks used `python -B -X utf8 check.py`, `python -B -X utf8 stroke.py` and `python -B -X utf8 timing.py` in the private work folder `Campaign94/UpperPalace/Marmara/Irrigation`. The contact views there are software checks of the mesh on sample paving. Native gameplay and the complete terrace remain to be checked in the integrated build.
 
