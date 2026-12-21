@@ -162,8 +162,8 @@ def grip(variant, lod):
         (.445,16.05),(.466,16.2),(.471,15.78),(.478,16.43),(.482,18.35),
         (.489,19.11),(.501,19.42),(.513,19.11),(.520,18.25),(.524,16.33),
         (.531,16.0),(.539,16.75),(.578,16.73),(.70,16.5),(.819,16.21),
-        (.888,16.45),(.923,16.8),(.942,16.94),(.953,17.08),(.958,16.69),
-        (.965,17.49),(.976,18.1),(.988,17.2),(1.,13.45)]
+        (.888,16.45),(.923,16.8),(.942,16.94),(.953,17.),(.958,17.05),
+        (.965,17.1),(.976,17.05),(.988,16.3),(1.,13.45)]
     indices = (range(len(dims)), (0,2,4,6,8,10,12,14,16,18,20,22,24,26,29,31,33),
                (0,3,8,12,16,20,24,29,33))[lod]
     first, end = HEEL[variant]+25., 67.
@@ -187,48 +187,73 @@ def grip(variant, lod):
 
 def guard(lod):
     m = Part('02 · Faceted crossguard')
-    # Width along the guard, underside, crest, front depth. The guard is
-    # one closed solid with a shallow central peak and faceted flared tips.
-    shape = [(0,56.4,81.6,17.9),(.8,56.6,81.55,17.78),(2.8,57.2,81.5,17.5),
-             (10,59.9,81.2,15.58),(20,63.1,81.1,12.32),(30,65.8,80.9,9.0),
-             (41,67.8,80.22,7.82),(60,69.7,79.85,6.72),(79,70.53,79.47,6.12),
-             (99,70.68,79.62,5.95),(111,70.35,79.9,6.16),(119,69.64,80.5,6.5),
-             (125,68.69,81.8,7.28),(130,67.12,83.4,8.31),(135.8,64.1,85.9,9.3),
-             (137.1,63.9,86.1,9.43),(137.65,64.4,85.6,8.85)]
-    indexes = (range(len(shape)),(0,2,4,6,8,10,12,14,16),(0,4,7,10,12,16))[lod]
+    # Distance along the guard, handle side, long front arris, blade side and
+    # half depth. The arris dips towards the hand to meet the central peak.
+    shape = [(0,57.2,67.9,81.9,18.2),(.7,57.42,67.96,81.85,18.08),
+             (5,59.0,68.3,81.45,16.95),(11,61.15,68.95,80.95,15.15),
+             (20,64.1,70.2,80.45,12.3),(30,66.5,71.45,80.15,9.35),
+             (41,68.35,72.45,79.95,7.82),(60,69.85,73.35,79.75,6.72),
+             (79,70.53,73.9,79.47,6.12),(99,70.68,74.4,79.62,5.95),
+             (111,70.35,74.65,79.9,6.16),(119,69.64,74.75,80.5,6.5),
+             (125,68.69,74.85,81.8,7.28),(130,67.12,74.95,83.4,8.31),
+             (135.8,64.1,75.,85.9,9.3),(137.1,63.9,75.,86.1,9.43),
+             (137.65,64.4,75.,85.6,8.85)]
+    indexes = (range(len(shape)),(0,3,5,7,9,11,13,15,16),(0,5,9,12,16))[lod]
     rows = [shape[i] for i in indexes]
-    rows = [(-y,a,b,c) for y,a,b,c in rows[:0:-1]] + rows
-    # CCW about +Y in the (Z,X) plane. Narrow transition faces round the arrises.
-    quarter = [(1.,0.),(.983,.105),(.84,.36),(.16,.96)]
-    if lod: quarter = [(1.,0.),(.88,.32)] if lod==1 else [(1.,0.)]
-    pts = []
-    for k in range(4):
-        for u,v in quarter:
-            pts.append([(u,v),(-v,u),(-u,-v),(v,-u)][k])
-    n=len(pts)
-    for j,(y,low,high,depth) in enumerate(rows):
+    rows = [(-r[0],)+r[1:] for r in rows[:0:-1]] + rows
+
+    def toward(a, b, distance):
+        k = distance/hypot(b[0]-a[0],b[1]-a[1])
+        return mix(a[0],b[0],k),mix(a[1],b[1],k)
+
+    # Sections run from blade side over the front to handle side, then back.
+    # Atlas stations keep the worn arrises at .25 and .75 in every LOD.
+    stations = [0.,.112,.128,.238,.25,.262,.372,.388] if not lod else [0.,.12,.25,.38]
+    stations += [v+.5 for v in stations]
+    n = len(stations)
+    stations.append(1.)
+    # Broad facets stay flat across their width. Hidden seats stay smooth.
+    hard = (1,2,3,5,6,7,9,10,11,13,14,15) if not lod else (1,2,3,5,6,7)
+    for j,(y,low,ridge,high,depth) in enumerate(rows):
         t = (y+137.65)/275.3
-        middle = (low+high)*.5
-        flare = smooth((abs(y)-116.)/19.)
-        section=[]
-        for u,v in pts:
-            # Broad dressed faces narrow to a diamond at each terminal.
-            a = mix(1.58,1.06,flare)
-            f = (abs(u)**a + abs(v)**a)**(-1./a)
-            section.append((depth*v*f, u*f*(high-low)*.5))
-        # The central arris stops inside each tip. The last two planes
-        # meet on a diagonal mitre, visible from both broad faces.
+        arm = smooth(abs(y)/34.)
+        flare = smooth((abs(y)-104.)/26.)
+        # Broad seats at the centre narrow to hexagonal arms, then to a near
+        # diamond at each terminal. Corners remain outside the diamond.
+        inset = mix(mix(.04,.20,arm),.475,flare)
+        blade_x = depth*mix(mix(.66,.70,arm),.52,flare)
+        hand_x = depth*mix(mix(.90,.70,arm),.52,flare)
+        front = depth,ridge
+        blade_side = blade_x,mix(high,ridge,inset)
+        hand_side = hand_x,mix(low,ridge,inset)
+        if lod:
+            half = [(0.,high),blade_side,front,hand_side]
+        else:
+            a, b = toward(front,blade_side,.62),toward(front,hand_side,.62)
+            chord = mix(a[0],b[0],(ridge-a[1])/(b[1]-a[1]))
+            half = [(0.,high),toward(blade_side,(0.,high),.45),
+                    toward(blade_side,front,.45),a,(mix(chord,depth,.5),ridge),b,
+                    toward(hand_side,front,.45),toward(hand_side,(0.,low),.45)]
+        section = half+[(0.,low)]+[(-x,z) for x,z in half[:0:-1]]
+        # The last two planes meet on a diagonal mitre at each terminal.
         bevel = (1. if y>0. else -1.)*10.2*smooth((abs(y)-110.)/27.65)
-        ring=[m.vertex((x,y-bevel*abs(x/depth),middle+z)) for x,z in section]
+        ring = [m.vertex((x,y-bevel*abs(x/depth),z)) for x,z in section]
         if j:
             def uv(i):
-                return [rect(QUILLONS,v,k/n) for k,v in
+                return [rect(QUILLONS,v,stations[k]) for k,v in
                         [(i,prev),(i+1,prev),(i+1,t),(i,t)]]
-            hard = range(0,n,max(n//4,1))
             m.strip(last,ring,uv,hard)
+        # A fine worn band across the peak, or one arris at lower detail.
+        if abs(y)==(0. if lod else .7):
+            m.crease_ring(ring)
         if not j or j==len(rows)-1:
-            u = 2820 if not j else 3370
-            m.cap(ring,(0,y,middle),(u,3740),[(u+z*19,3740+x*19) for x,z in section], not j)
+            u, middle = (2820 if not j else 3370),(low+high)*.5
+            m.cap(ring,(0.,y,middle),(u,3740),
+                  [(u+(z-middle)*19,3740+x*19) for x,z in section],not j)
+            # Keep the front and back planes of the mitre separate.
+            centre = len(m.vertices)-1
+            m.crease(centre,ring[0])
+            m.crease(centre,ring[n//2])
         last,prev = ring,t
     return m
 
@@ -242,6 +267,7 @@ def wheel(variant, lod):
     profile = [(0.,30.5),(6.3,30.5),(7.65,30.46),(8.1,30.33),(8.5,30.02),
                (13.7,23.4),(14.0,22.93),(14.15,22.3),(14.15,20.1),(14.04,19.7)]
     subset = (range(len(profile)),(0,2,4,6,8,9),(0,2,6,9))[lod]
+    worn=[profile[i] for i in ((1,4,5,7),(2,4,6),(2,6))[lod]]
     half=[profile[i] for i in subset]
     rows=[(-x,r) for x,r in half[:0:-1]]+half
     distance=[0.]
@@ -256,8 +282,9 @@ def wheel(variant, lod):
         t=distance[j]/distance[-1]
         if j:
             m.strip(last,ring,lambda i:ring_uv(WHEEL,i,n,prev,t))
-        if not j or j==len(rows)-1:
+        if (abs(x),r) in worn or not j or j==len(rows)-1:
             m.crease_ring(ring)
+        if not j or j==len(rows)-1:
             ends.append(ring)
         last, prev = ring,t
     # The first and final circular steps stay recessed in the steel rim.
@@ -279,7 +306,7 @@ def wheel(variant, lod):
             ring=[]
             for a in phase:
                 t=max(0.,min(1.,(r-3.08)/13.07))
-                spread=max(0.,sin(pi*t))**.8 * 3.58
+                spread=max(0.,sin(pi*t))**.90 * (2.58+.38*t)
                 arc=abs((a+pi/8.)%(pi/4.)-pi/8.)*r
                 petal=smooth((spread-arc+.33)/.78)*(.39+.42*sin(t*pi))
                 if not 0.<t<1. or lod==2: petal=0.

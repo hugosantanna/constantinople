@@ -93,10 +93,23 @@ def part_object(part, mat, collection, suffix):
     return obj
 
 
-def stone(collection):
-    # Lightly sloped resting surface, behind the sword in the +X views.
+def stone(collection,parts):
+    # Set the stone tangent to the sword in two places. Find a supporting
+    # plane with contacts either side of a point just ahead of the guard.
+    pts = [(v.co.x,v.co.z) for o in parts.objects for v in o.data.vertices]
+    low, high = -.06, .06
+    for _ in range(28):
+        slope = (low+high)*.5
+        _, contact = min((x-slope*z,z) for x,z in pts)
+        if contact < .17:
+            low = slope
+        else:
+            high = slope
+    offset = min(x-slope*z for x,z in pts)-.000015
+    contacts = [z for x,z in pts if x-(offset+slope*z)<.00003]
+    assert max(contacts)-min(contacts)>.8
     mesh=bpy.data.meshes.new('Honed limestone')
-    mesh.from_pydata([(-.0196+.017*z,y,z) for y,z in [(-10,-10),(10,-10),(10,10),(-10,10)]],
+    mesh.from_pydata([(offset+slope*z,y,z) for y,z in [(-10,-10),(10,-10),(10,10),(-10,10)]],
                      [],[(0,1,2,3)])
     obj=bpy.data.objects.new('Honed limestone',mesh)
     collection.objects.link(obj)
@@ -123,9 +136,9 @@ def stone(collection):
     tree.links.new(fine,mix.inputs[2])
     ramp=node(tree,'ShaderNodeValToRGB',(-420,465))
     ramp.color_ramp.elements[0].position=.22
-    ramp.color_ramp.elements[0].color=(.096,.072,.060,1.)
+    ramp.color_ramp.elements[0].color=(.105,.09,.077,1.)
     ramp.color_ramp.elements[1].position=.79
-    ramp.color_ramp.elements[1].color=(.286,.248,.205,1.)
+    ramp.color_ramp.elements[1].color=(.34,.305,.263,1.)
     tree.links.new(mix.outputs[0],ramp.inputs['Fac'])
     tree.links.new(ramp.outputs[0],shader.inputs['Base Color'])
     bump=node(tree,'ShaderNodeBump',(-410,-40))
@@ -240,7 +253,7 @@ def setup_scene(scene,variant,mat):
     marks.hide_render=marks.hide_viewport=True
     stage=group('05 · Photographic studio')
     stage.hide_select=True
-    stone(stage)
+    stone(stage,high)
     lighting(scene,stage)
     cameras=group('06 · Views')
     heel=shape.HEEL[variant]*.001
@@ -250,7 +263,7 @@ def setup_scene(scene,variant,mat):
     # All frame markers are still views of the same unmoving meshes.
     shots=[
         ('From pommel',(.86,-.24,-.87),32.,(0,0,centre-.172),1.88,1.04*length,False),
-        ('Hilt',(1.,.16,-.42),-32.,(0,0,midpoint+.022),.86,(.545 if variant=='Regia' else .440),False),
+        ('Hilt',(.92,.34,-.72),-36.,(0,0,midpoint+.022),.79,(.545 if variant=='Regia' else .440),False),
         ('Rosette',(1.,-.27,-.39),-31.,(0,0,heel+.014),.327,.147,False),
         ('Front',(1.,0,0),0.,(0,0,centre),2.1,1.07*length,True),
         ('Edge',(.156,-1.,0.),0.,(0,0,centre),6.2,1.07*length,True),

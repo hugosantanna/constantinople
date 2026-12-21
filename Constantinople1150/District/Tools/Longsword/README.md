@@ -11,7 +11,7 @@ The camera projections disagree slightly. The long view governs the taper, the h
 
 The grip origin is the right palm. The point is at +105.2 cm on Z. The guard spans 27.53 cm on Y and the flats face ±X. Apply the existing game roll only at runtime. The long grip fits the palm centres from `YardPose.cpp`. The short grip needs a different trailing hand pose. Neither scene changes the live weapon built in `YardForge.cpp`.
 
-One 4096² UV atlas serves both lengths and all three detail levels. The full, medium and distant meshes contain 14,288, 4,696 and 1,504 triangles respectively. Each export has one material slot. Only the texture for base colour uses sRGB. The packed ORM channels are ambient occlusion, roughness and metallic, in that order. Use the DirectX tangent normal in Unreal and the OpenGL normal in Blender and glTF.
+One 4096² UV atlas serves both lengths and all three detail levels. The full, medium and distant meshes contain 14,288, 4,696 and 1,560 triangles respectively. Each export has one material slot. Only the texture for base colour uses sRGB. The packed ORM channels are ambient occlusion, roughness and metallic, in that order. Use the DirectX tangent normal in Unreal and the OpenGL normal in Blender and glTF.
 
 ## Regeneration
 
