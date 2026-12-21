@@ -143,6 +143,38 @@
     "frame": null
   },
   {
+    "id": "daphne-home-controls",
+    "title": "Travel shortcuts at home",
+    "pt": "Atalhos de viagem em casa",
+    "purpose": "Find both routes from the loft after the Coffer deposit.",
+    "open": "Close the home chest. Press Esc or Menu and choose Key guide.",
+    "check": "The guide shows the home chest and both shortcuts. Bell Vault uses Y or View then RB. Daphne uses J or RB held with D-pad up. Check that the guide has switched back from combat to city controls.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "DaphneVisit.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-home-quit",
+    "title": "What quitting saves",
+    "pt": "O que fica salvo ao sair",
+    "purpose": "Check what the resident keeps and what resets on quitting.",
+    "open": "Go back from the key guide and choose Quit game in the loft. Stop at the confirmation.",
+    "check": "Cancel has initial focus. The chest, weapon and upgrades stay saved. The workshop winch resets. Cancel and resume, then check that the same deposit is still in the chest.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "CryptStore.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "expedition-loft",
     "title": "The chest in the loft",
     "pt": "O baú no sótão",
