@@ -204,10 +204,24 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
                     Home.LastDeposit==T.Before.LastDeposit&&Home.BestFloor==T.Before.BestFloor,
                     T.Retreat?TEXT("chest protected after retreat"):TEXT("chest protected after death"));
         }
-        if(At==98)Tap(Back);
-        if(At==105)
+        // Visit the two city pages that describe the expedition. Cancel the
+        // quit confirmation and prove that the same resident can walk again.
+        if(At==98||At==149||At==189||At==197)Tap(Back);
+        if(At==105)Tap(Menu);
+        if(At==114||At==120||At==157)Tap(Load?EKeys::Gamepad_DPad_Down:EKeys::Down);
+        if(At==127||At==163)Tap(Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
+        if(At==135||At==175)
         {
-            T.Done=T.Returned&&AtHome(V)&&!MenuOpen()&&!M.PauseMenu->Open&&!M.Yard;
+            const auto& Panel=M.PauseMenu->View;
+            Check(M.PauseMenu->Open&&Panel.HasChest&&!Panel.Expedition&&!Panel.CanLeave&&
+                Panel.Pad==Load&&Panel.Page==(At==135?2:3)&&Panel.Row==0,
+                At==135?TEXT("home travel controls"):TEXT("home quit confirmation"));
+        }
+        if(At==206)
+        {
+            FCryptProfile Saved;
+            T.Done=T.Returned&&AtHome(V)&&!MenuOpen()&&!M.PauseMenu->Open&&!M.Yard&&
+                CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home;
             Check(T.Done,TEXT("ready to leave again"));
         }
         return;

@@ -61,7 +61,8 @@ def take(root, group, shot, risk, retreat=False):
                     'PASS 1377 crypt workshop chest saved'])
     if loading or retreat:
         records.append('PASS 1377 crypt chest protected after ' + ('death' if loading else 'retreat'))
-    records.extend(['PASS 1405 crypt ready to leave again', 'PASS expedition walk', 'mixed=0', 'complete=1'])
+    records.extend(['PASS 1435 crypt home travel controls', 'PASS 1475 crypt home quit confirmation',
+                    'PASS 1506 crypt ready to leave again', 'PASS expedition walk', 'mixed=0', 'complete=1'])
     report = folder / result
     report.parent.mkdir(parents=True)
     proof = ('\r\n'.join(records) + '\r\n').encode('utf-8-sig')

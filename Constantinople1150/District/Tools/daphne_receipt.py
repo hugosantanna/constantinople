@@ -149,6 +149,8 @@ def walk(lines, frames, route, loading, retreat):
     step('workshop chest saved')
     if retreat or loading:
         step('chest protected after retreat' if retreat else 'chest protected after death', same_frame=True)
+    step('home travel controls')
+    step('home quit confirmation')
     step('ready to leave again')
     expect('PASS expedition walk')
     expect('complete=1')

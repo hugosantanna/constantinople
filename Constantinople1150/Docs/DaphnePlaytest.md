@@ -58,7 +58,7 @@ $walk.DaphneSeed = 1151
 .\Tools\Yard.ps1 @walk -Group PalaceRetreat -Shot TestExpedition -DaphneRisk -DaphneRetreat
 ~~~
 
-The pilot equips the longsword upstairs and uses the same shortcut, steering targets and input queue as a player. It solves the puzzle from the visible weight values and walks to the chosen landmark. The deposit test takes the first available stairs. The reload test clears one room and takes the bell, then stops defending so the next encounter can kill the resident. The retreat test abandons a full satchel after the first clear. Each test checks the landing and reopens the chest upstairs. Use **-ExpeditionAudio** to record the native combat track and cue counts.
+The pilot equips the longsword upstairs and uses the same shortcut, steering targets and input queue as a player. It solves the puzzle from the visible weight values and walks to the chosen landmark. The deposit test takes the first available stairs. The reload test clears one room and takes the bell, then stops defending so the next encounter can kill the resident. The retreat test abandons a full satchel after the first clear. Each test checks the landing, reopens the chest upstairs, inspects the travel controls and cancels the quit confirmation. It rereads the saved chest before finishing. Use **-ExpeditionAudio** to record the native combat track and cue counts.
 
 The first visit uses keyboard actions. On reload the pilot submits simulated controller buttons for the chest, both shortcuts, winch, route selection, map, pause, combat start, bell and return. Movement between landmarks still uses steering and a held W key. The encounters use the combat pilot. This exercises the input bindings without measuring a physical controller or human timing.
 
