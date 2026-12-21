@@ -3,9 +3,12 @@
 
 namespace
 {
-    // Furthest contact from planted feet, measured at the canine and pole
-    // tip respectively. A longer attack has to cover the rest on the floor.
-    float PlantedReach(bool Dog){return Dog?152.f:185.f;}
+    // A running attack must cover all distance beyond the planted
+    // forepaws, mace or pole on the floor. Its tip cannot track a dodge.
+    float PlantedReach(const FYardFighter& F)
+    {
+        return F.Creature=="hound"?152.f:F.Creature=="sentinel"?F.Stats.Reach:185.f;
+    }
 
     bool RingsBell(const FDelveView& V,const FDelveFoe& E)
     {
@@ -22,7 +25,7 @@ namespace
     }
     float ToContact(const FYardFighter& F,FName Kind,int32 Wind)
     {
-        const float Base=Kind=="storm"?1.07f:Kind=="arrow"?.82f:Kind=="lunge"?.66f:
+        const float Base=Kind=="storm"?1.07f:Kind=="arrow"?.82f:Kind=="lunge"?(F.Creature=="sentinel"?.87f:.66f):
             Kind=="slam"?.83f:F.Creature=="hound"?.43f:.51f;
         return Base*(F.AwakenedAt>=0?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Wind*WindScale;
     }
@@ -72,11 +75,17 @@ void FDelve::Warn(FDelveFoe& E,FName Kind)
         F.Stats.Reach+(Slam?37.f:0.f);
     if(Lunge)
     {
-        const float Planted=PlantedReach(Dog);
+        const bool Rush=V.Expedition&&W.Boss&&F.Creature=="sentinel";
+        if(Rush)
+        {
+            W.Reach=452.f;
+            Hint(TEXT("Shield rush  ·  Step to one side"),TEXT("Investida com escudo  ·  Saia da frente"),.96f);
+        }
+        const float Planted=PlantedReach(F);
         const float Gap=FVector::Dist2D(F.Feet,H.Feet);
         // Leave room for the forepaws or forward grip. Commit to the line
         // now. A retreat after this point cannot increase the run-up.
-        const float Travel=FMath::Clamp(Gap-(Dog?141.f:170.f),0.f,W.Reach-Planted);
+        const float Travel=FMath::Clamp(Gap-(Dog?141.f:Rush?135.f:170.f),0.f,W.Reach-Planted);
         const float Limit=DelveGround::WallTime(V.Centre,F.Feet,F.Feet+W.Aim*Travel,W.Radius,V.Room.Layout);
         E.RunUp=Travel*FMath::Clamp(Limit,0.f,1.f);
         W.Reach=Planted+E.RunUp;
@@ -99,11 +108,13 @@ void FDelve::LungeStep(FDelveFoe& E,float Dt)
     auto& W=E.Info;
     const bool Dog=F.Creature=="hound";
     const auto& A=F.Action;
-    // Transfer weight after the crouch, then settle before the jaw closes.
+    // The heavier two-step rush launches earlier than the shorter pounce.
+    // Leave time to plant the forward leg before the mace lands.
     // Integrate by endpoints so the distance is independent of warning time.
     auto Travel=[&](float Elapsed)
     {
-        const float T=FMath::Clamp((Elapsed/A.Contact-.48f)/.48f,0.f,1.f);
+        const float StartFraction=F.Creature=="sentinel"?.29f:.48f;
+        const float T=FMath::Clamp((Elapsed/A.Contact-StartFraction)/(.96f-StartFraction),0.f,1.f);
         return E.RunUp*T*T*(3.f-2.f*T);
     };
     const float Covered=Travel(A.Elapsed+Dt);
@@ -114,7 +125,7 @@ void FDelve::LungeStep(FDelveFoe& E,float Dt)
     // Stop the tip at the advertised front. If stone or a body prevented
     // the wind-up, do not stretch the weapon to make up the lost distance.
     const float Front=FVector::DotProduct(E.LungeEnd-F.Feet,W.Aim);
-    W.Reach=FMath::Clamp(Front,0.f,PlantedReach(Dog)+(E.RunUp-Covered));
+    W.Reach=FMath::Clamp(Front,0.f,PlantedReach(F)+(E.RunUp-Covered));
 }
 
 void FDelve::Resolve(FDelveFoe& E)
@@ -133,7 +144,7 @@ void FDelve::Resolve(FDelveFoe& E)
     {
         const bool Awake=F.AwakenedAt>=0;
         if(F.Creature=="ferryman")E.Recovery=Lunge&&Awake?.45f:1.24f;
-        if(F.Creature=="sentinel")E.Recovery=Awake&&!Slam?.41f:1.51f;
+        if(F.Creature=="sentinel")E.Recovery=Awake&&!Slam&&!Lunge?.41f:1.51f;
     }
     if(Kind=="arrow")
     {
@@ -248,7 +259,10 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     const bool CanCast=Bell&&(E.Pattern%3==0||Gap>567);
     // A hook ends about 170 cm away. At that distance the Ferryman
     // follows with a close strike instead of another stationary lunge.
-    const bool Thrust=(Dog||F.Creature=="ferryman")&&Gap>(Hook?208:165)&&Gap<(Dog?264:318);
+    // The Sentinel used to chase a backpedalling archer forever. The rush
+    // commits to the line shown on the floor and leaves him open if it misses.
+    const bool Rush=Bulwark&&Gap>245&&Gap<438;
+    const bool Thrust=Rush||((Dog||F.Creature=="ferryman")&&Gap>(Hook?208:165)&&Gap<(Dog?264:318));
     // An archer at a side entrance can be inside the Yard's 1450 cm bow
     // reach but beyond its 1030 cm firing distance here. Keep closing.
     const bool Close=!(V.Expedition&&Bow)&&Gap<F.Stats.Reach*(Dog?.80f:.89f);
@@ -285,7 +299,7 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
             return;
         }
     }
-    F.Guarding=Shield&&(!Bulwark||F.AwakenedAt<0)&&Gap<268&&E.Recovery>.36f&&E.Flinch<=0&&Sight;
+    F.Guarding=Shield&&(!Bulwark||F.AwakenedAt<0)&&Gap<(Bulwark?630:268)&&E.Recovery>.36f&&E.Flinch<=0&&Sight;
     F.GuardTime=F.Guarding?F.GuardTime+Dt:0.f;
     const FVector Across(-Toward.Y,Toward.X,0);
     const float Side=W.Id%2?-1.f:1.f;

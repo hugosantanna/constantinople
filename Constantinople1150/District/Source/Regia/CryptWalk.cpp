@@ -3,6 +3,8 @@
 #include "Components/CapsuleComponent.h"
 #include "CryptStore.h"
 #include "Delve.h"
+#include "YardAudio.h"
+#include "Misc/ScopeExit.h"
 #include "DelveDoor.h"
 #include "DistrictMode.h"
 #include "PauseMenu.h"
@@ -17,10 +19,13 @@ struct FCryptResident::FReplay
 {
     FCryptProfile Before;
     FKey Release;
+    TSharedPtr<FYardAudio> Track;
+    bool Record=false;
     int32 Cleared=0,Wait=0,ChoiceAt=0,Result=0,Home=0;
     int32 StreetFrames=0;
     double Travel=0;
     FVector Last=FVector::ZeroVector;
+    int32 Prize=INDEX_NONE;
     bool Done=false,Sprint=false,Gap=false,Foot=false;
 };
 
@@ -33,6 +38,14 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     if(!Replay)Replay=MakeShared<FReplay>();
     auto& T=*Replay;
     auto& Log=M.FilmNotes;
+    if(!F)T.Record=FParse::Param(FCommandLine::Get(),TEXT("ExpeditionAudio"));
+    // The vault exists for only the middle of a take. Keep its dry recorder
+    // until the last frame so the export aligns even after returning home.
+    if(T.Record&&!T.Track&&M.Yard)T.Track=M.Yard->Audio;
+    ON_SCOPE_EXIT
+    {
+        if(T.Track)T.Track->Capture(M.FilmFrame,M.FilmLength,M.FilmFolder);
+    };
     const auto Check=[&](bool OK,const TCHAR* Action)
     {
         Log+=FString::Printf(TEXT("%s %d crypt %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),M.FilmFrame,Action);
@@ -56,6 +69,13 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
         T.Before=Profile;
         Check(AtHome(V)&&!M.Yard&&!M.Journal&&!M.Chapter&&!M.Arrival&&!M.SessionOutfit&&M.StreetGear.IsEmpty(),
             TEXT("resident upstairs"));
+        if(Loading)
+        {
+            int32 Owned=0;
+            for(int32 I=2;I<FCryptProfile::WeaponCount;++I)
+                if(Profile.Ranks[I]){++Owned;T.Prize=I;}
+            Check(Owned==1&&Profile.Ranks[T.Prize]==1,TEXT("saved boss weapon"));
+        }
         if(Loading)Check(Profile.Returns==1&&Profile.BestFloor>=2&&Profile.Equipped==1&&
             Profile.Ranks[1]==2&&Profile.Chest.Trophies==1&&!Profile.Receipt.Empty(),TEXT("saved rank and trophies"));
         else Check(Profile==FCryptProfile{},TEXT("fresh chest"));
@@ -155,7 +175,8 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
                 if(Loading)Check(S.Phase==EDelvePhase::Fallen&&!S.Pack.Carried.Empty()&&T.Cleared==1&&
                     !Run->Secured()&&Profile.Chest==T.Before.Chest,TEXT("lost satchel"));
                 else Check(S.Phase==EDelvePhase::Won&&Profile.BestFloor==2&&Profile.Chest==S.Pack.Carried&&
-                    Profile.Chest.Trophies==1&&T.Cleared>=3&&Run->Secured(),TEXT("banked at stairs"));
+                    Profile.Chest.Trophies==1&&T.Cleared>=3&&Run->Secured()&&T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&
+                    Profile.Ranks[T.Prize]==1&&Profile.Equipped==1,TEXT("banked at stairs"));
             }
             if(F==T.Result+39)Tap(EKeys::F);
             return;
@@ -173,6 +194,14 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
                     M.FilmFrame,S.Room.Depth,S.Room.Index,S.Room.Count,S.Room.Layout,S.Room.Theme,int32(S.Room.Boss),
                     int32(S.Room.Treasure),S.Kills,Game->Fighters[0].HP,S.Pack.Carried.Iron,S.Pack.Carried.Silver,
                     S.Pack.Carried.Amber,S.Pack.Carried.Trophies);
+                if(S.Room.Boss)
+                {
+                    T.Prize=S.Pack.LastWeapon;
+                    Check(T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&
+                        CryptLoot::FoundWeapon(S.Pack,T.Prize)&&!Profile.Ranks[T.Prize],TEXT("boss weapon at risk"));
+                    if(T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount)
+                        Log+=FString::Printf(TEXT("crypt drop %d weapon=%s\n"),M.FilmFrame,*CryptLoot::Weapon(T.Prize).ToString());
+                }
                 Check(!S.Found.Empty()&&S.Pack.Deepest==S.Room.Depth&&S.Pack.LastSlot==S.Room.Index&&
                     Profile.Chest==T.Before.Chest&&S.Room.Treasure==(!Loading&&S.Room.Depth==1&&S.Room.Index==1),
                     TEXT("room loot at risk"));
@@ -208,13 +237,14 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     if(At==12)Check(AtHome(V)&&!M.bGroveReturn&&!M.Yard&&!Run->Away()&&!PC.bShowMouseCursor,
         TEXT("loft after expedition"));
     if(At==20)Tap(EKeys::I);
-    if(At==29)Check(Chest.Open&&Chest.Selected==1,TEXT("inspect home chest"));
+    if(At==29)Check(Chest.Open&&Chest.Selected==1&&T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&
+        Profile.Ranks[T.Prize]==1&&(Loading?Chest.NewWeapons==0:Chest.NewWeapons==(1u<<T.Prize)),TEXT("inspect home chest"));
     if(At==49&&!Loading)Tap(EKeys::F);
     if(At==62)
     {
         FCryptProfile Saved;
         Check(CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Profile==Saved&&Saved.Returns==1&&
-            Saved.Ranks[1]==2&&Saved.Equipped==1&&Saved.Chest.Iron+1==Saved.Receipt.Iron&&
+            Saved.Ranks[1]==2&&T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&Saved.Ranks[T.Prize]==1&&Saved.Equipped==1&&Saved.Chest.Iron+1==Saved.Receipt.Iron&&
             (!Loading||(Saved.Chest==T.Before.Chest&&Saved.Receipt==T.Before.Receipt&&Saved.Serial==T.Before.Serial+1)),
             Loading?TEXT("chest protected after death"):TEXT("forge paid once"));
     }

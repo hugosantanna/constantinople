@@ -28,6 +28,10 @@ struct FCryptSatchel
 {
     FCryptLoot Carried;
     int32 Serial=0,Deepest=0,LastSlot=INDEX_NONE;
+    // Rack bits fixed at departure, then discoveries carried at risk.
+    uint32 LockedMask=0,FoundMask=0;
+    int32 LastWeapon=INDEX_NONE; // only the most recently cleared room
+    bool operator==(const FCryptSatchel&)const=default;
 };
 
 namespace CryptLoot
@@ -41,6 +45,9 @@ namespace CryptLoot
     bool Collect(FCryptSatchel& Bag,uint32 Seed,int32 Floor,int32 Slot,bool Boss,
         bool Treasure=false,FCryptLoot* Found=nullptr);
     bool Deposit(FCryptProfile& Home,FCryptSatchel& Bag);
+    int32 DropCount(const FCryptSatchel& Bag);
+    bool FoundWeapon(const FCryptSatchel& Bag,int32 Index);
+    FString WeaponSummary(const FCryptSatchel& Bag,bool PT);
 
     FName Weapon(int32 Index);
     bool Equip(FCryptProfile& Home,int32 Index);

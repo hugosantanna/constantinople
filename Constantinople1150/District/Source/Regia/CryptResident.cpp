@@ -65,6 +65,8 @@ FString FCryptResident::Notice(bool PT)const
     case EMessage::Lost:
         return PT?TEXT("De volta sem saque. Seu baú está a salvo."):TEXT("Returned empty-handed. Your chest is safe.");
     case EMessage::Secured:
+        if(Chest.NewWeapons)return PT?TEXT("Nova arma no baú. Abra para equipar."):
+            TEXT("New weapon stored. Open your chest to equip it.");
         return PT?TEXT("Saque guardado. Abra o baú para melhorar suas armas."):
             TEXT("Loot stored. Open the chest to improve your weapons.");
     case EMessage::Equipped:
@@ -90,6 +92,7 @@ bool FCryptResident::Depart()
 void FCryptResident::Return(ADistrictMode& M,AVisitor& V,APlayerController& PC)
 {
     if(!Run||!Run->Away())return;
+    Chest.NewWeapons=Run->Secured()?Run->Start().FoundMask:0;
     Tell(Run->Secured()?EMessage::Secured:EMessage::Lost);
     Run->Return();
     if(!M.StartAtHome(&V,&PC))M.Notify(RegiaGuide::ENotice::Blocked);
@@ -141,7 +144,11 @@ bool FCryptResident::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,f
     {
         const bool Improve=Action==Command::Improve;
         if(!Run->Change(Chest.Selected,Improve))Tell(EMessage::WriteFailure);
-        else Tell(Improve?EMessage::Improved:EMessage::Equipped);
+        else
+        {
+            Chest.NewWeapons&=~(1u<<Chest.Selected);
+            Tell(Improve?EMessage::Improved:EMessage::Equipped);
+        }
     }
     return true;
 }

@@ -44,7 +44,10 @@ void FDelvePanel::CryptSummary(float X,float Y,float Span)
     };
     Stat(0,T(TEXT("Time"),TEXT("Tempo")),Time());
     Stat(1,T(TEXT("Kills"),TEXT("Abates")),FString::FromInt(V.Kills));
-    Stat(2,T(TEXT("Damage"),TEXT("Dano")),Amount(V.Damage));
+    const int32 Finds=CryptLoot::DropCount(V.Pack);
+    if(Finds)
+        Stat(2,T(TEXT("Weapons"),TEXT("Armas")),Finds==1?CryptLoot::WeaponSummary(V.Pack,PT):FString::FromInt(Finds));
+    else Stat(2,T(TEXT("Damage"),TEXT("Dano")),Amount(V.Damage));
     Rule(X+23,Y+221,Span-46);
     Mid(Won?T(TEXT("Improve your weapons at the chest upstairs."),
         TEXT("Melhore as armas no baú no andar de cima.")):
@@ -61,6 +64,14 @@ void FDelvePanel::CryptStatus()
     const bool Choosing=V.Phase==EDelvePhase::Offer;
     Plate(X,Y,336,Height,Choosing?Brass:Edge,Back,11);
     Label(Location(),A,Row-Step,V.Compact?18:20,Ivory,205);
+    const int32 Finds=CryptLoot::DropCount(V.Pack);
+    if(Finds)
+    {
+        const float PrizeY=Y+Height+4;
+        Plate(X,PrizeY,336,32,Edge,Back,7);
+        Label(T(TEXT("Weapons"),TEXT("Armas")),A,PrizeY+16,18,Mist,83);
+        End(Finds==1?CryptLoot::WeaponSummary(V.Pack,PT):FString::FromInt(Finds),B,PrizeY+16,19,Gold,213);
+    }
     if(Choosing)
     {
         FMark(*this,B-39,Row-Step,25).Flask("red");
@@ -129,6 +140,9 @@ void FDelvePanel::CryptOffer()
         Mid(Text,Centre,TopEdge+19,20,Tone,650);
         TopEdge+=44;
     };
+    if(V.Pack.LastWeapon!=INDEX_NONE)
+        Notice(FString::Printf(TEXT("%s   ·   %s   ·   %s"),T(TEXT("Weapon found"),TEXT("Arma encontrada")),
+            *CryptLoot::Label(V.Pack.LastWeapon,PT),T(TEXT("Take the stairs to keep it"),TEXT("Suba a escada para guardar"))),Gold);
     if(V.SaveFailed)
         Notice(T(TEXT("Could not save. Your finds are still at risk. Retry at the stairs."),
             TEXT("Falha ao salvar. Os achados ainda estão em risco. Tente de novo na escada.")),Down);

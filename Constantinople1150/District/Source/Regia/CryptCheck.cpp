@@ -75,6 +75,7 @@ bool FDelve::VerifyExpedition(FString& Report)
                 const auto Selected=DelveHUD::Pick(State,1160,760,Id==1?201:Id==2?959:580,717);
                 Expect((Selected=="go")==(Station==Id),Name+TEXT(" only the nearby door can be clicked"));
             }
+            const auto Claim=State.Pack;
             const auto Before=State.Pack.Carried;
             const auto Room=State.Room;
             const int32 Flasks=State.Flasks;
@@ -84,7 +85,9 @@ bool FDelve::VerifyExpedition(FString& Report)
                 Writable=false;
                 D.Play(Intent,1.f/30);
                 Expect(State.Phase==EDelvePhase::Offer&&State.SaveFailed&&State.Pack.Carried==Before&&
-                    !Home->Secured()&&Disk.Chest.Empty(),Name+TEXT(" retry failed extraction"));
+                    !Home->Secured()&&Disk.Chest.Empty()&&Claim==State.Pack,Name+TEXT(" retry failed extraction"));
+                for(int32 I=2;I<FCryptProfile::WeaponCount;++I)
+                    if(CryptLoot::FoundWeapon(Claim,I))Expect(!Disk.Ranks[I],Name+TEXT(" no free unlock on write error"));
                 FailedWrite=Writable=true;
                 continue;
             }
@@ -106,6 +109,10 @@ bool FDelve::VerifyExpedition(FString& Report)
             Disk.Chest==State.Pack.Carried&&Disk.Receipt==Disk.Chest&&FailedWrite&&
             (!Starter||(Disk.BestFloor==2&&Disk.Chest.Trophies==1&&Disk.Chest.Amber>=(Risk?2:1))),
             Name+TEXT(" carry loot back to the loft"));
+        Expect(CryptLoot::DropCount(State.Pack)==int32(Starter)&&Disk.Equipped==Kit&&
+            Home->Start()==State.Pack,Name+TEXT(" weapon receipt follows extraction"));
+        for(int32 I=2;I<FCryptProfile::WeaponCount;++I)
+            if(CryptLoot::FoundWeapon(State.Pack,I))Expect(Disk.Ranks[I]==1,Name+TEXT(" banked weapon ready"));
         Home->Return();
         if(Kit!=0)continue;
         const bool Started=Home->Change(0,true)&&Home->Depart();

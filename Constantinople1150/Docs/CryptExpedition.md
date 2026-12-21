@@ -20,9 +20,13 @@ Your character lives above the bakery on Vines Lane. A fictional dungeon opens o
 | Bell on the right | Next chamber | Recover 15% of maximum health. Your satchel stays at risk. |
 | Coffer in the middle | Guarded treasure | A harder encounter, extra iron, silver and amber. No heal on entry. |
 
-Each floor has two or three chambers. The last contains a guardian. Descending after a guardian gives one extra flask on either route. Trophy bells stay in the chest as a record of your victories. The next expedition starts on floor one with your saved weapon and a new layout.
+Each floor has two or three chambers. The last contains a guardian. The Keeper’s bell rings twice after half health. Stay inside its second ring or get clear of it. Sidestep the Ferryman’s hook and expect a follow-up. Against the Sentinel, leave the marked lane when it rushes, then punish the recovery. It trades the raised shield for a double strike at half health. Descending after a guardian gives one extra flask on either route. Trophy bells stay in the chest as a record of your victories.
 
-Death, quitting during a descent, or abandoning the fight loses all **unbanked** valuables. The chest, weapon ranks and equipped choice survive. The stairs finish the save before the success screen. If a write fails, keep the game open and retry at the stairs. An unfinished descent does not resume after exiting.
+**Guardians can drop a weapon.** Each one favors a weapon you have yet to unlock. The first floor favors melee, the second bows and crossbows, and the third and deeper floors enchanted weapons. If that group is complete, the guardian draws from the other unowned weapons. The coffer and bell previews use the same roll as the fight. A prize travels in the satchel until you take the stairs. Back home, look for **New** beside the weapon and use **Enter** to equip it. There are no duplicates or automatic weapon swaps. When you own the whole rack, guardians still pay materials and bells.
+
+The next expedition starts on floor one with your saved weapon and a new layout.
+
+Death, quitting during a descent, or abandoning the fight loses all **unbanked** valuables. The chest, weapon ranks and equipped choice survive. The stairs finish the save before the success screen. An unlocked weapon and its materials use the same verified deposit. If a write fails, keep the game open and retry at the stairs. An unfinished descent does not resume after exiting.
 
 ### Controls
 
@@ -69,6 +73,8 @@ $group = 'Expedition' + (Get-Date -Format yyyyMMddHHmmss)
 TestExpedition walks from the house via the shortcut and the final approach, equips a longsword, takes the treasure route, clears a boss, enters floor two, deposits and upgrades. TestExpeditionLoad copies just the two test slots from that successful take into a new review profile. It checks the saved weapon and chest, earns new loot and dies in the next fight. The controller injects ordinary keys into the street and the menus. A combat pilot issues movement, aim and attack orders. It cannot measure physical input latency.
 
 To check the whole 283 m walk add **-ExpeditionWalk** to the first take above. The longer take uses the street guide for steering, ordinary movement keys and physical stairs. Use the normal shortcut for the [interface gallery](../Interface/README.md#review-the-expedition-and-its-saved-chest) so the frame numbers line up. The walking guide can recover from small deviations along the surveyed path. It hides far from the route and does not plan a path from every street in the city.
+
+Add **-ExpeditionAudio** to either test to render the vault effects to **Yard.wav** with a frame ledger in **Yard.tsv**. This writes a 32 kHz stereo track from the game’s own sound events, including silent time before and after combat. It works headlessly and never records the computer’s microphone or speakers. The check counts one bag per unhurried clear, every bell and coffer decision, and the single deposit on the winning take.
 
 For images omit **-LogicOnly**. Use **-Samples** for a few specific frames, **-Portuguese** for the alternate language, and **-YardRoot** for a recording drive. Keep the same root and group for both takes. Check the **crypt room** and **crypt choice** events in result.txt alongside the actual images. A successful build alone says nothing about a reachable door or a readable price.
 

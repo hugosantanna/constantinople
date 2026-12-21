@@ -24,7 +24,10 @@ bool FCryptRun::Secure(const FCryptSatchel& Pack)
     if(!Away()||Secured()||Pack.Serial!=Ticket.Serial)return false;
     auto Copy=Home;
     auto Bag=Pack;
-    return CryptLoot::Deposit(Copy,Bag)&&Commit(Copy);
+    if(!CryptLoot::Deposit(Copy,Bag)||!Commit(Copy))return false;
+    // Leave the receipt with the street owner until it closes the visit.
+    Ticket=Pack;
+    return true;
 }
 
 bool FCryptRun::Change(int32 Weapon,bool Improve)

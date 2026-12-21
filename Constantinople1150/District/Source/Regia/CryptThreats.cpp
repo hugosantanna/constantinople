@@ -233,6 +233,21 @@ bool CryptThreats::Verify(FString& Report)
         H.Effects.FindRef("silence")==0&&WaitFor("lunge",240)&&
         FVector::Dist2D(Hook.Body.Feet,H.Feet)>208,
         TEXT("Ferryman hooks, strikes and backs out for the next hook"));
+    auto& Charge=Duel(2,2,398);
+    const auto Before=Charge.Body.Feet;
+    const auto Health=H.HP;
+    const bool Tell=WaitFor("lunge",1)&&Charge.Body.Action.Contact>.8f&&Charge.RunUp>200.f;
+    const auto Aim=Charge.Info.Aim;
+    const float Reach=Charge.Info.Reach;
+    H.Feet.Y+=220.;
+    Check(Tell&&WaitFor(NAME_None,168)&&H.HP==Health&&Charge.Recovery>1.f&&
+        FVector::Dist2D(Charge.Body.Feet,Before)>200.&&Charge.Info.Aim==Aim&&
+        FVector::Dist2D(Charge.Body.Feet,Before)+Charge.Info.Reach<=Reach+.1f,
+        TEXT("Sentinel rush commits to a visible lane and misses a sidestep"));
+    auto& Centre=Duel(2,2,398);
+    const float Planted=H.HP;
+    Check(WaitFor("lunge",1)&&WaitFor(NAME_None,168)&&H.HP<Planted&&Centre.Recovery>1.f,
+        TEXT("Sentinel closes on a stationary target"));
     auto& Shield=Duel(2,2,135);
     Shield.Recovery=1;
     Check(WaitFor(NAME_None,1)&&Shield.Body.Guarding,TEXT("Sentinel braces"));

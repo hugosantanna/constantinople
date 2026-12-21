@@ -120,7 +120,7 @@ struct FPanel final : FPaint
         Diamond(X,Y+3,1.7f,Ink,1.5f);
     }
 
-    void Weapons()
+    void Weapons(uint32 NewWeapons)
     {
         const float Right=L.Margin+L.ListW;
         Label(T(TEXT("Weapons"),TEXT("Armas")),L.Margin,148,31,Ivory,128);
@@ -144,6 +144,8 @@ struct FPanel final : FPaint
             Label(CryptLoot::Label(I,PT),B.X+49,B.CY(),22,On?Ink:Rank?Ivory:Mist,B.W-135);
             if(Held)End(T(TEXT("Equipped"),TEXT("Em uso")),Right-11,B.CY(),18,On?Ink:Up,68);
             else if(!Rank)Lock(Right-24,B.CY(),On?Ink:Mist);
+            else if(Rank==1&&(NewWeapons&(1u<<I)))
+                End(T(TEXT("New"),TEXT("Nova")),Right-11,B.CY(),18,On?Ink:Light,68);
             else for(int32 N=0;N<FCryptProfile::MaxRank;++N)
             {
                 const float X=Right-17-14*(FCryptProfile::MaxRank-1-N);
@@ -326,7 +328,7 @@ void FCryptChest::Draw(AHUD& Hud,UCanvas& Canvas,const FCryptProfile& Home,bool 
     const FLayout Layout(Canvas.SizeX,Canvas.SizeY);
     FPanel Panel(Hud,Canvas,Layout,Home,Selected,Hover,PT,Pad);
     Panel.Heading();
-    Panel.Weapons();
+    Panel.Weapons(NewWeapons);
     Panel.Preview();
     Panel.Materials();
     Panel.Actions(Notice);

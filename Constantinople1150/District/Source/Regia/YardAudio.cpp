@@ -181,6 +181,10 @@ static FCue Cue(const FYardEvent& E)
     if(K=="start") return {.94f,.197f,5};
     if(K=="win") return {1.98f,.235f,9};
     if(K=="lose") return {1.48f,.213f,9};
+    if(K=="crypt_pack")return {.47f,.085f,1};
+    if(K=="crypt_bank")return {.63f,.124f,4};
+    if(K=="crypt_bell")return {.73f,.092f,2};
+    if(K=="crypt_coffer")return {.39f,.101f,2};
     if(K=="fitting")return Fitting(E.Resource)?FCue{.356f,.079f,1}:FCue{};
     if(K=="equip") return {.55f,.154f,2};
     if(K=="learn") return {.92f,.128f,3};
@@ -2364,9 +2368,78 @@ class FTake
         }
     }
 
+    // One gesture per expedition receipt, regardless of the number of
+    // finds. The small hand bell is deliberately unlike the Keeper's toll.
+    void CryptGoods()
+    {
+        const float Pitch=Vary(.043f);
+        if(E.Kind=="crypt_bell")
+        {
+            Leather(.002f,.153f,-.11f,.76f);
+            Rub(.042f,.039f,325,3460,.17f,.08f,.064f);
+            Ring(.042f,264*Pitch,.092f,.028f,.06f);
+            Ring(.043f,519*Pitch,.096f,.122f,.03f,.0021f);
+            Ring(.043f,526*Pitch,.057f,.094f,-.21f,.0027f);
+            Ring(.043f,1147*Pitch,.087f,.115f,.13f);
+            Ring(.043f,1591*Pitch,-.073f,.071f,-.06f);
+            Ring(.043f,2643*Pitch,.037f,.029f,.16f);
+            return;
+        }
+        if(E.Kind=="crypt_pack")
+        {
+            // A soft fold catches the first piece. A few loose edges
+            // touch, then the last bead or the heavier trophy settles.
+            Leather(.002f,.369f,-.08f,1.08f);
+            Rub(.048f,.086f,157,1268,.34f,-.13f,.09f);
+            Ring(.049f,326*Pitch,.097f,.023f,-.12f);
+            Scatter(.059f,.171f,.01f,.45f,9,.73f);
+            for(int32 I=0;I<2;++I)
+            {
+                const float At=.073f+I*.074f*Vary(.29f),P=I?.17f:-.16f;
+                const float Edge=(I?1911.f:1518.f)*Vary();
+                Click(At,P,.37f);
+                Ring(At,Edge,.083f,.044f,P);
+                Ring(At,Edge*1.83f,-.047f,.029f,P-.11f);
+                Ring(At+.026f,Edge*.99f,.021f,.021f,P+.06f);
+            }
+            if(!E.Resource.IsNone())
+            {
+                const bool HeavyFind=E.Resource=="trophy";
+                Rub(.228f,.047f,233,2590,.22f,.09f,.049f);
+                Ring(.228f,(HeavyFind?387:782)*Pitch,.086f,.019f,.08f);
+                Ring(.228f,(HeavyFind?957:1823)*Pitch,.045f,HeavyFind?.041f:.01f,-.09f);
+            }
+            return;
+        }
+
+        // At the coffer, withdraw a bolt and lift the wooden lid. At
+        // the stairs, set down the bag before the lock slides home.
+        const bool Bank=E.Kind=="crypt_bank";
+        const float Wood=Bank?.072f:.153f,Lock=Bank?.319f:.014f;
+        if(Bank)
+        {
+            Leather(.002f,.312f,.04f,1.75f);
+            Scatter(.085f,.106f,-.07f,.64f,7,.71f);
+        }
+        Rub(Wood,.139f,103,1170,.59f,.06f,.083f);
+        Ring(Wood,173*Pitch,.159f,.042f,.02f,.0019f);
+        Ring(Wood,389*Pitch,-.123f,.029f,-.14f);
+        Ring(Wood,694*Pitch,.093f,.022f,.11f);
+        Ring(Wood+.034f,317*Pitch,.062f,.038f,-.12f,.004f);
+        Rub(Wood+.043f,.082f,183,2350,.172f,-.03f,.065f);
+        const float Slide=Bank?.173f:.024f;
+        Arc(Slide,.148f,784,368,.25f,Bank?-.18f:.11f,Bank?.09f:-.12f,Bank?.81f:.26f);
+        Rub(Slide,.144f,750,3665,.13f,-.06f,Bank?.8f:.21f);
+        Click(Lock,.14f,.65f);
+        Ring(Lock,645*Pitch,.119f,.024f,.1f);
+        Ring(Lock,1467*Pitch,.092f,.041f,-.07f);
+        Click(Lock+.052f*Vary(.22f),.08f,.43f);
+    }
+
     void Action()
     {
         const auto K=E.Kind;
+        if(K=="crypt_pack"||K=="crypt_bank"||K=="crypt_bell"||K=="crypt_coffer"){CryptGoods();return;}
         if(K=="dodge"&&E.Resource=="vault_roll"){VaultRoll();return;}
         if(VaultBeat(E.Resource))
         {
@@ -2805,7 +2878,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         Playing.RemoveAtSwap(Cheapest,1,EAllowShrinking::No);
     }
     TArray<int16> PCM;
-    const uint32 Variant=Kind=="fitting"?FittingSerial++:Serial++;
+    const uint32 Variant=(Kind=="fitting"||Kind=="crypt_pack")?FittingSerial++:Serial++;
     if(!Render(Event,Variant,PCM))return;
     if(bRecording)
     {

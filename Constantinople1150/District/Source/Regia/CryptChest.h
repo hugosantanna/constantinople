@@ -14,6 +14,7 @@ struct FCryptChest
 {
     bool Open=false,Pad=false;
     int32 Selected=0;
+    uint32 NewWeapons=0; // most recent successful return in this session
 
     void Show(const FCryptProfile& Home);
     void Close();

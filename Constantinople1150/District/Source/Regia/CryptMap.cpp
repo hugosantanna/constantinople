@@ -197,8 +197,11 @@ struct FPage final : FPaint
         Plate(X,Y,Span,Narrow?238:117,Clear&&V.Near==1?Light:Edge,Ink,11);
         DelveHUD::StationSign(*this,1,X+33,Y+34,45);
         Label(T(TEXT("Stairs · Return home"),TEXT("Escada · Voltar para casa")),X+64,Y+32,27,Azure,Span-82);
-        const auto Action=V.SaveFailed?T(TEXT("Save failed. Retry at the stairs."),TEXT("Falha ao salvar. Tente de novo na escada.")):
-            T(TEXT("Store your finds in the home chest."),TEXT("Guarde os achados no baú de casa."));
+        const int32 Finds=CryptLoot::DropCount(V.Pack);
+        FString Action=T(TEXT("Store your finds in the home chest."),TEXT("Guarde os achados no baú de casa."));
+        if(Finds)Action=FString::Printf(TEXT("%s  ·  %s"),T(TEXT("Weapons"),TEXT("Armas")),
+            Finds<=2?*CryptLoot::WeaponSummary(V.Pack,PT):*FString::FromInt(Finds));
+        if(V.SaveFailed)Action=T(TEXT("Save failed. Retry at the stairs."),TEXT("Falha ao salvar. Tente de novo na escada."));
         Paragraph(Action,X+(Narrow?19:64),Y+(Narrow?75:62),Span-(Narrow?38:82),20,V.SaveFailed?Down:Ivory,2);
         const float Row=Y+(Narrow?130:93);
         Label(T(TEXT("Satchel at risk"),TEXT("Bolsa em risco")),X+19,Row,19,Gold,143);
@@ -213,7 +216,7 @@ struct FPage final : FPaint
         else End(Goods,X+Span-20,Row,21,Ivory,Span-192);
     }
 
-    FString Reward(const FCryptRoom& Next)const
+    FString Reward(const FCryptRoom& Next,FString& Weapon)const
     {
         // Preview with the normal award rules on a disposable satchel.
         // During a fight the current room's victory is still pending.
@@ -222,6 +225,7 @@ struct FPage final : FPaint
         if(!Clear&&!CryptLoot::Collect(Bag,Here.Seed,Here.Depth,Here.Index,Here.Boss,Here.Treasure))return {};
         FCryptLoot Finds;
         if(!CryptLoot::Collect(Bag,Next.Seed,Next.Depth,Next.Index,Next.Boss,Next.Treasure,&Finds))return {};
+        if(Bag.LastWeapon!=INDEX_NONE)Weapon=CryptLoot::Label(Bag.LastWeapon,PT);
         return CryptLoot::Summary(Finds,PT);
     }
 
@@ -249,9 +253,12 @@ struct FPage final : FPaint
             Mid(Life,CX,Y+247,20,Up,Span-18);
         }
         Rule(X+10,Y+268,Span-20,Edge);
-        Mid(Coffer?T(TEXT("Extra loot on victory"),TEXT("Saque extra ao vencer")):
+        FString Weapon;
+        const auto Materials=Reward(Room,Weapon);
+        if(!Weapon.IsEmpty())Mid(TEXT("+ ")+Weapon,CX,Y+287,19,Light,Span-20);
+        else Mid(Coffer?T(TEXT("Extra loot on victory"),TEXT("Saque extra ao vencer")):
             T(TEXT("Loot on victory"),TEXT("Saque ao vencer")),CX,Y+287,18,Tint,Span-20);
-        Mid(Reward(Room),CX,Y+314,20,Ivory,Span-20);
+        Mid(Materials,CX,Y+314,20,Ivory,Span-20);
     }
 
     void Routes()

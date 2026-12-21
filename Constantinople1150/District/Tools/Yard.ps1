@@ -32,6 +32,7 @@ param(
     [switch]$VaultBind,
     [switch]$VaultCloseView,
     [switch]$ExpeditionWalk,
+    [switch]$ExpeditionAudio,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -51,6 +52,7 @@ if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
 $expedition=$Shot -in 'TestExpedition','TestExpeditionLoad'
+if($ExpeditionAudio -and !$expedition){throw 'ExpeditionAudio requires an expedition take.'}
 if($ExpeditionWalk){
     if(!$expedition){throw 'Use ExpeditionWalk with TestExpedition or TestExpeditionLoad.'}
     if($Frames -eq 1){$Frames=3600}
@@ -200,6 +202,7 @@ if($VaultForce){$flags+='-VaultForce'}
 if($VaultBind){$flags+='-VaultBind'}
 if($VaultCloseView){$flags+='-VaultCloseView'}
 if($ExpeditionWalk){$flags+='-ExpeditionWalk'}
+if($ExpeditionAudio){$flags+='-ExpeditionAudio'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -266,6 +269,7 @@ $run=[ordered]@{
         vault_bind=[bool]$VaultBind
         vault_close_view=[bool]$VaultCloseView
         expedition_walk=[bool]$ExpeditionWalk
+        expedition_audio=[bool]$ExpeditionAudio
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -362,15 +366,35 @@ if($Shot -eq 'Check'){
             'map before descent','preview doors safely','resume at doors','use physical chest')
         if($ExpeditionWalk){$expected+='loft to crypt without shortcut'}else{$expected+='south wing'}
         if($Shot -eq 'TestExpeditionLoad'){
-            $expected+=@('saved rank and trophies','lost satchel','chest protected after death')
+            $expected+=@('saved rank and trophies','saved boss weapon','lost satchel','chest protected after death')
         }else{
-            $expected+=@('banked at stairs','forge paid once')
+            $expected+=@('boss weapon at risk','banked at stairs','forge paid once')
             if(!($proof -match '^crypt room \d+ floor=1 .*boss=1 ') -or
                !($proof -match '^crypt room \d+ floor=1 .*treasure=1 ') -or
                !($proof -match '^crypt room \d+ floor=2 ') -or
                (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -notmatch '^3,(2,)+1$'){
                 throw 'Check the coffer, guardian, next floor and stairs in the expedition report.'
             }
+        }
+        if($ExpeditionAudio){
+            $failure='expedition audio'
+            $wave=Get-Item -LiteralPath "$dest/Yard.wav"
+            $events=@(Import-Csv -LiteralPath "$dest/Yard.tsv" -Delimiter ([char]9))
+            if($wave.Length -ne 44+4*[Math]::Round($Frames*32000.0/30.0)){
+                throw 'The vault audio is shorter or longer than the review.'
+            }
+            # One pickup per unhurried clear, one sound per onward choice.
+            # A death is never entitled to a deposit cue.
+            $counts=@{crypt_pack=@($proof -match '^crypt room ').Count
+                crypt_bell=@($proof -match '^crypt choice .+ station=2$').Count
+                crypt_coffer=@($proof -match '^crypt choice .+ station=3$').Count
+                crypt_bank=@($proof -match '^crypt choice .+ station=1$').Count}
+            foreach($kind in $counts.Keys){
+                $seen=@($events|Where-Object {$_.kind -eq $kind}).Count
+                if($seen -ne $counts[$kind]){throw "Expected $($counts[$kind]) $kind sounds. Heard $seen."}
+            }
+            $run.evidence.crypt_sound=$counts
+            $run.evidence.crypt_wave_sha256=(Get-FileHash -LiteralPath $wave.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         }
         foreach($action in $expected){
             if(!($proof -match ('^PASS \d+ crypt '+[regex]::Escape($action)+'$'))){throw "Missing expedition action $action"}
