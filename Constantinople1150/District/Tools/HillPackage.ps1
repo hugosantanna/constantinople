@@ -73,6 +73,18 @@ function New-FirstHillPackageSource {
     foreach($cue in 'ClayBreak','Discovery','WaterEntry','Tap_clay','Tap_cloth','Tap_food','Tap_metal','Tap_wicker','Tap_wood'){
         $sounds[$cue]=$true
     }
+    # palace_lyre.py generates the four Apollo cues during First Hill assembly.
+    foreach($cue in 'ApolloLow','ApolloMid','ApolloHigh','ApolloChord'){
+        $sounds[$cue]=$true
+    }
+    foreach($key in $sounds.Keys){
+        $record=$stamps.sounds.$key
+        $wav=Join-Path $Source "Art/Sound/$key.wav"
+        if(!$record -or !$record.asset -or !(Test-Path -LiteralPath $wav -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $wav -Algorithm SHA256).Hash -ne $record.source){
+            throw "Sound $key is missing or changed. Import -FirstHill again before cooking."
+        }
+    }
     foreach($file in Get-ChildItem -LiteralPath (Join-Path $Source 'Content/Soundscapes') -Filter '*.uasset' -File){
         if(!$sounds.ContainsKey($file.BaseName)){$omit+=$file.Name}
     }
@@ -95,5 +107,12 @@ function New-FirstHillPackageSource {
     }
     $saved=Get-ChildItem -LiteralPath (Join-Path $dest 'Content/Soundscapes') -Filter '*.uasset' -File
     if(@($saved).Count -ne $sounds.Count){throw 'Check the sound inventory before packaging.'}
+    foreach($file in $saved){
+        $key=$file.BaseName
+        if(!$sounds.ContainsKey($key) -or
+            (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $stamps.sounds.$key.asset){
+            throw "Unexpected or stale staged sound $key. Import -FirstHill again."
+        }
+    }
     Write-Host "Staged First Hill with $($sounds.Count) sound assets in $dest"
 }

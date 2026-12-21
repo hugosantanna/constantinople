@@ -13,7 +13,7 @@ from shapely.geometry import Point,Polygon
 
 from campaign import DEST,SOURCE
 from campaign_area import REGION,AREA
-from campaign_mesh import load,SOLID
+from campaign_mesh import load,SOLID,SERVICE
 from campaign_plan import read
 
 # The legacy register also describes archaeological areas whose surviving
@@ -27,7 +27,7 @@ COMPONENTS={
     'imperial-court':('CourtsOfPalace','CourtOfAudience'),
     'regia':('Regia_Kerb',),
     'senate':('GreatSenate','CouncilChamber','SixColumns'),
-    'palace':('PalaceEnclosure','PalaceAvenue'),
+    'palace':('PalaceEnclosure','PalaceEnclosureCollision','PalaceAvenue'),
     'zeuxippos':('ZeuxipposWest','BathPavement'),
     'basilica':('BasilicaApron',),
     'sea-road':('CisternGarden',),
@@ -92,6 +92,22 @@ def service_plots(scene,registry,plots):
     return dict(frontages=len(shells),nearest=name,margin=round(gap,4),corridors=sorted(corridors))
 
 
+def verify_postern(key,current,a,b):
+    """The side gate is the only cut permitted in the two enclosing walls."""
+    from campaign_mesh import opening
+    from mason import Frame
+    assert b['proxy']==a['proxy'] and b['collision']==a['collision']
+    assert a['materials']==b['materials'],key
+    before,faces=load(SOURCE/(key+'.regia'))
+    after,actual=load(DEST/(current+'.regia'))
+    # Keep the survey box here independent of open_bay. Moving or widening
+    # the aperture must fail, even if the original mesh still exists.
+    expected,wanted=opening(before,faces,Frame(None,20.492,241.54,-.343,90.),1.41,.92,.92,.50,3.257)
+    assert np.array_equal(expected,after) and np.array_equal(wanted,actual),current
+    assert len(after)>len(before) and np.array_equal(before,after[:len(before)])
+    assert 'Collision' not in key or b['proxy']
+
+
 def landmarks(scene):
     base=(SOURCE/'world.json').read_bytes()
     assert hashlib.sha256(base).hexdigest()==scene['campaign']['source']
@@ -102,11 +118,13 @@ def landmarks(scene):
     for site,components in COMPONENTS.items():
         summary[site]=[]
         for key in components:
-            current='FH_'+key if key in SOLID or key=='Landing' else key
+            current='FH_'+key if key in SOLID or key in SERVICE or key=='Landing' else key
             if key==HOST:current=SHELL
             assert actual[current] and old[key]==actual[current],(site,current,'placement')
             a,b=original['meshes'][key],scene['meshes'][current]
-            if key in SOLID:
+            if key in SERVICE:
+                verify_postern(key,current,a,b)
+            elif key in SOLID:
                 # These originally scenic buildings gain a walkable body.
                 # Check the actual vertices, UVs, colours, faces and slots.
                 v0,t0=load(SOURCE/(key+'.regia'))

@@ -426,7 +426,9 @@ void APassers::Pose(FNeighbour& N,float Distance)
             auto* District=GetWorld()->GetAuthGameMode<ADistrictMode>();
             if(District&&District->Trade.HideStock())Local.SetScale3D(FVector3f(.0001f));
         }
-        if(I==Rig.BasketLoad&&!N.bLoaded)Local.SetScale3D(FVector3f(.0001f));
+        // The shared Wayfarer rig carries a trade prop for the player.
+        // A street actor never carries that prop in its resting bind pose.
+        if(I==Rig.Held||(I==Rig.BasketLoad&&!N.bLoaded))Local.SetScale3D(FVector3f(.0001f));
         Body->BoneSpaceTransforms[I]=FTransform(Local);
     }
     if(N.bTorchBearer)

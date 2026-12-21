@@ -64,13 +64,25 @@ def asset(source,dest):
 def stamp(source):
     return str(source.stat().st_mtime_ns)+'_'+str(source.stat().st_size)
 info('building '+str(len(models))+' models')
+def sound_hash(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+# Keep the actual imported bytes paired with the source. A re-synthesised
+# sound can have the same name, byte length and timestamp as an earlier take.
+sound_records={}
 for f in sorted((root/'Art'/'Sound').glob('*.wav')):
     key='/Game/Soundscapes/'+f.stem
-    if cache.get(key)==stamp(f) and lib.does_asset_exist(key):continue
-    wave=asset(f,'/Game/Soundscapes')
-    if f.stem.startswith('Air') or f.stem.startswith('Loop'):wave.set_editor_property('looping',True)
-    save(wave)
-    cache[key]=stamp(f)
+    dest=root/'Content'/'Soundscapes'/(f.stem+'.uasset')
+    source_hash=sound_hash(f)
+    record=dict(source=source_hash,asset=sound_hash(dest) if dest.is_file() else None)
+    if not record['asset'] or cache.get(key)!=record or not lib.does_asset_exist(key):
+        wave=asset(f,'/Game/Soundscapes')
+        if f.stem.startswith('Air') or f.stem.startswith('Loop'):wave.set_editor_property('looping',True)
+        save(wave)
+        req(sound_hash(f)==source_hash,'Sound changed during import: '+f.name)
+        record['asset']=sound_hash(dest)
+        cache[key]=record
+    sound_records[f.stem]=record
 savecache()
 guide_files=sorted((root/'Art'/'Guide').glob('*.png'))
 if first_hill:
@@ -728,6 +740,6 @@ if first_hill:
                   scene=checksum(layout/'world.json'),base=world['campaign']['source'],
                   interiors={k:dict(map=checksum(root/'Content'/'OldCity'/(k+'.umap')),
                                     scene=checksum(layout/(k+'.json'))) for k in rooms},
-                  guide={f.stem:checksum(f) for f in pages})
+                  guide={f.stem:checksum(f) for f in pages},sounds=sound_records)
     (layout.parent/'Imported.json').write_text(json.dumps(metadata,indent=1),encoding='utf8')
 info('level saved '+target)

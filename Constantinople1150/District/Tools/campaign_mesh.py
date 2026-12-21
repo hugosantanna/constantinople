@@ -14,6 +14,10 @@ WATER = {'Propontis','GoldenHorn','SouthSea'}
 OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision',
             'SeaGrade07', 'SeaGrade07Collision','LowerWharf','LowerWharfCollision'}
 OPENINGS.update(name+suffix for name in GRADES for suffix in ('','Collision'))
+# Preserve the full-city precinct. Only the First Hill cut has the side
+# passage leading from the active court to the Tribunal.
+SERVICE = {'PalaceEnclosure', 'PalaceEnclosureCollision'}
+OPENINGS.update(SERVICE)
 BATCHES = GROUND | WATER | OPENINGS | {'PebbleBed','TideStones'}
 
 def planes(rim=RIM):
@@ -99,6 +103,10 @@ def open_bay(v,f,name):
     from mason import Frame
     from shore_plan import shore,HIGH,YAW
     from lanes import streetFrame
+    if name in SERVICE:
+        # South of the last office, between its back wall and the return.
+        # The visible reveal and sleeve are part of the new passage.
+        return opening(v,f,Frame(None,20.492,241.54,-.343,90.),1.41,.92,.92,.50,3.257)
     if name.startswith(GRADES):
         return street_floor(v,f,name)
     if name.startswith('SeaGrade07'):
@@ -158,6 +166,9 @@ def rebuild(source,name,rec):
     if name in ('Slopes','QuarterLanes'):
         from monastery_site import excavate
         v,f=excavate(v,f,opening)
+    if name=='Peninsula':
+        from palace_ground import excavate as palace_wells
+        v,f=palace_wells(v,f,opening)
     if name in OPENINGS:
         v,f=open_bay(v,f,name)
     if not len(f):

@@ -38,6 +38,11 @@ Constantinople1150/District/Art/Sound/Tap_*.wav
 Constantinople1150/District/Art/Sound/ClayBreak.wav
 Constantinople1150/District/Art/Sound/WaterEntry.wav
 Constantinople1150/District/Art/Sound/Discovery.wav
+# Four original kithara and bowl sounds synthesized by palace_lyre.py.
+Constantinople1150/District/Art/Sound/ApolloLow.wav
+Constantinople1150/District/Art/Sound/ApolloMid.wav
+Constantinople1150/District/Art/Sound/ApolloHigh.wav
+Constantinople1150/District/Art/Sound/ApolloChord.wav
 Constantinople1150/District/Art/Masters/
 Constantinople1150/District/Binaries/
 Constantinople1150/District/Build/
