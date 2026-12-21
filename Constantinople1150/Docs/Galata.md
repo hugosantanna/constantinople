@@ -1,5 +1,8 @@
 # Across the Golden Horn
 
+**Galata drawings · 21 December 2026**
+The [woodland, Spring Lane and harbour studies](../District/Art/Original/Studies/Galata/README.md) now include the [interactive approach plan](../District/Art/Original/Studies/Galata/Site/Galata.html). All three designs have approval for Blender modeling. The approach is a proposed addition in the full city and is still separate from the existing comparison view.
+
 **Development walk, 19 December 2026**
 
 Use `Yard.ps1 -Shot TestGalata` to exercise the transition from the map. During the comparison, `B`, `F6` and `J` must leave the camera alone. The exercise toggles the later tower, checks that the player returns to the same spot and then opens the yard and journal on foot. `JointWalk.ps1 -Suite Shore` also checks all five cameras with and without the later tower and revisits them at dusk.
