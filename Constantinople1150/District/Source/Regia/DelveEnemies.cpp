@@ -7,6 +7,11 @@ namespace
     // tip respectively. A longer attack has to cover the rest on the floor.
     float PlantedReach(bool Dog){return Dog?152.f:185.f;}
 
+    bool RingsBell(const FDelveView& V,const FDelveFoe& E)
+    {
+        return E.Info.Boss&&(!V.Expedition||E.Body.Creature=="keeper");
+    }
+
     constexpr float ShaftSpeed=885.f;
     // Preview and resolution must price the same wind-up, including
     // staggered warnings from a second attacker across the room.
@@ -122,6 +127,14 @@ void FDelve::Resolve(FDelveFoe& E)
     W.Threat=NAME_None;
     E.Recovery=(Boss?F.AwakenedAt>=0?.63f:.89f:Kind=="arrow"?2.32f:
         F.Creature=="hound"?1.17f:1.41f)+.062f*((E.Pattern+W.Id)%4);
+    // Leave a punishable pause after each pair. The next stroke still
+    // needs a full tell, sight, range and an unstaggered attacker.
+    if(V.Expedition&&Boss)
+    {
+        const bool Awake=F.AwakenedAt>=0;
+        if(F.Creature=="ferryman")E.Recovery=Lunge&&Awake?.45f:1.24f;
+        if(F.Creature=="sentinel")E.Recovery=Awake&&!Slam?.41f:1.51f;
+    }
     if(Kind=="arrow")
     {
         Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,ShaftSpeed,F.Stats.Damage*F.Action.Power,ArrowSize);
@@ -133,7 +146,7 @@ void FDelve::Resolve(FDelveFoe& E)
         if(InField(V.Centre,W,H.Feet))
             Hurt(E,"shock",F.Stats.Damage*F.Action.Power*(Storm?1.13f:.92f),true,true,
                 (H.Feet-W.Target).GetSafeNormal2D(),Kind);
-        if(Storm&&Boss&&F.AwakenedAt>=0&&H.HP>0)E.EchoDelay=.16f;
+        if(Storm&&RingsBell(V,E)&&F.AwakenedAt>=0&&H.HP>0)E.EchoDelay=.16f;
         return;
     }
     const FName Type=F.Creature=="ferryman"?FName("pierce"):
@@ -151,7 +164,7 @@ void FDelve::Resolve(FDelveFoe& E)
     }
     if(Land)Hurt(E,Type,F.Stats.Damage*F.Action.Power*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge,
         false,FVector::ZeroVector,Kind);
-    if(Slam&&Boss&&F.AwakenedAt>=0&&F.Action.Kind!="stagger"&&H.HP>0)
+    if(Slam&&RingsBell(V,E)&&F.AwakenedAt>=0&&F.Action.Kind!="stagger"&&H.HP>0)
     {
         E.EchoDelay=.16f;
     }
@@ -180,13 +193,26 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
         return;
     }
     if(G.Clock-F.LastHurt>1.2f)F.Poise=FMath::Max(0.f,F.Poise-Dt*23);
+    const bool Bell=RingsBell(V,E);
+    const bool Hook=V.Expedition&&W.Boss&&F.Creature=="ferryman";
+    const bool Bulwark=V.Expedition&&W.Boss&&F.Creature=="sentinel";
     if(W.Boss&&F.AwakenedAt<0&&F.HP<=F.Stats.HP*.5f)
     {
         F.AwakenedAt=G.Clock;
         F.Stats.Move*=1.21f;F.Stats.Damage*=1.14f;F.Stats.Armor*=.72f;
-        E.Pattern=1;
-        Pulse("ring",NAME_None,W.Id,0,F.Feet,0,F.Facing(),330);
-        Hint(TEXT("The cracked bell rings twice"),TEXT("O sino rachado toca duas vezes"),1.54f);
+        E.Pattern=Bulwark?0:1;
+        if(Bell)
+        {
+            Pulse("ring",NAME_None,W.Id,0,F.Feet,0,F.Facing(),330);
+            Hint(TEXT("The cracked bell rings twice"),TEXT("O sino rachado toca duas vezes"),1.54f);
+        }
+        else if(Bulwark)
+        {
+            F.Guarding=false;F.GuardTime=0;
+            Hint(TEXT("Shield down. Watch for two blows"),TEXT("Escudo baixo. Cuidado com o golpe duplo"),1.86f);
+        }
+        else if(Hook)
+            Hint(TEXT("Sidestep the hook and the next blow"),TEXT("Desvie do gancho e do próximo golpe"),1.86f);
     }
     const bool Bow=F.Creature=="archer",Dog=F.Creature=="hound",Shield=F.Creature=="sentinel";
     if(E.EchoDelay>0)
@@ -219,15 +245,20 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     const float Gap=FVector::Dist2D(H.Feet,F.Feet);
     F.Yaw=FMath::FixedTurn(F.Yaw,float(Toward.Rotation().Yaw),Dt*(Dog?545.f:380.f));
     const bool Sight=DelveGround::Clear(V.Centre,F.Feet,H.Feet,Bow?10:4);
-    const bool CanCast=W.Boss&&(E.Pattern%3==0||Gap>567);
-    const bool Thrust=(Dog||F.Creature=="ferryman")&&Gap>165&&Gap<(Dog?264:318);
-    const bool Close=Gap<F.Stats.Reach*(Dog?.80f:.89f);
+    const bool CanCast=Bell&&(E.Pattern%3==0||Gap>567);
+    // A hook ends about 170 cm away. At that distance the Ferryman
+    // follows with a close strike instead of another stationary lunge.
+    const bool Thrust=(Dog||F.Creature=="ferryman")&&Gap>(Hook?208:165)&&Gap<(Dog?264:318);
+    // An archer at a side entrance can be inside the Yard's 1450 cm bow
+    // reach but beyond its 1030 cm firing distance here. Keep closing.
+    const bool Close=!(V.Expedition&&Bow)&&Gap<F.Stats.Reach*(Dog?.80f:.89f);
     // Limit overlapping committed attacks. Other enemies can still flank
     // while the player reads the next danger. Never stack two arrow warnings.
     bool Turn=true;
     if(Sight&&E.Recovery<=0&&(Bow?Gap<1030:Close||CanCast||Thrust))
     {
         const FName Next=Bow?"arrow":CanCast?"storm":Thrust?"lunge":
+            Bulwark&&F.AwakenedAt>=0&&E.Pattern%2==0?"cut":
             !Dog&&(E.Pattern%2==1||Shield)?"slam":"cut";
         const float Arrival=ToContact(F,Next,Tune.Wind)+
             (Bow?FMath::Max(0.f,Gap-HeroSize-ArrowSize)/ShaftSpeed:0.f);
@@ -254,7 +285,7 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
             return;
         }
     }
-    F.Guarding=Shield&&Gap<268&&E.Recovery>.36f&&E.Flinch<=0&&Sight;
+    F.Guarding=Shield&&(!Bulwark||F.AwakenedAt<0)&&Gap<268&&E.Recovery>.36f&&E.Flinch<=0&&Sight;
     F.GuardTime=F.Guarding?F.GuardTime+Dt:0.f;
     const FVector Across(-Toward.Y,Toward.X,0);
     const float Side=W.Id%2?-1.f:1.f;
@@ -262,7 +293,14 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     // restore sight before retreating. The flanking goal is inside the room.
     FVector Goal=H.Feet;
     float Rate=F.Stats.Move*.93f;
-    if(Bow&&Sight&&Gap<856)
+    if(Hook&&Sight&&Gap<290&&E.Pattern>0&&E.Recovery>.15f&&E.Flinch<=0)
+    {
+        // Back out to spear range between hooks. Pinning him against a
+        // wall denies this retreat, so he must fight at close quarters.
+        Goal=H.Feet-Toward*290+Across*(E.Pattern%2?74.:-74.);
+        Rate*=.84f;
+    }
+    else if(Bow&&Sight&&Gap<856)
     {
         if(Gap<445)Goal=F.Feet-Toward*192+Across*Side*125;
         else if(E.Recovery>.66f){Goal=F.Feet+Across*Side*158;Rate*=.51f;}
@@ -428,7 +466,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     H.Impulse+=Dir*(Heavy?481.f:174.f);
     if(F.Creature=="hound")H.Mana=FMath::Max(0.f,H.Mana-6.f);
     if(F.Creature=="ferryman"&&Heavy)H.Impulse=-Dir*1390.f;
-    if(E.Info.Boss&&Heavy&&!Circle)
+    if(RingsBell(V,E)&&Heavy&&!Circle)
     {
         H.Effects.Add("silence",1.38f);
         Hint(TEXT("Silenced by the bell"),TEXT("O sino silenciou você"),1.37f);
