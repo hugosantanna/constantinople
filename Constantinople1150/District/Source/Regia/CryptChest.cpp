@@ -121,7 +121,9 @@ struct FPanel final : FPaint
             const int32 Level=Home.Ranks[I];
             const float CY=B.CY();
             const FTint TextColor=Folio::Row(*this,B.X,B.Y,B.W,B.H,Selected,Hover==I);
-            FMark(*this,B.X+26,CY,34).Item(CryptLoot::Weapon(I));
+            const FName Rack=CryptLoot::Weapon(I);
+            if(Rack!="sword"||!Folio::Roundel(*this,"swordkite",B.X+26,CY,34))
+                FMark(*this,B.X+26,CY,34).Item(Rack);
             const bool Fresh=Level==1&&(NewWeapons&(1u<<I));
             const float Tag=InHand?(PT?59.f:77.f):Fresh?52.f:Level?58.f:33.f;
             Label(CryptLoot::Label(I,PT),B.X+49,CY,22,!Selected&&!Level?Mist:TextColor,B.W-51-Tag);
@@ -140,8 +142,11 @@ struct FPanel final : FPaint
         Disk(X+Radius,109,Radius+3,Folio::Script,Folio::Indigo,52);
         Arc(X+Radius,109,Radius-2,0,360,Gold,1.65f,54);
         Arc(X+Radius,109,Radius-7,0,360,Edge,1,54);
-        FMark(*this,X+Radius,109,1.63f*Radius).Item(Id);
-        if(Id=="sword")FMark(*this,X+Radius*1.42f,124,Radius).Shield("kite");
+        if(!Folio::Roundel(*this,Id=="sword"?FName("swordkite"):Id,X+Radius,109,1.81f*Radius))
+        {
+            FMark(*this,X+Radius,109,1.63f*Radius).Item(Id);
+            if(Id=="sword")FMark(*this,X+Radius*1.42f,124,Radius).Shield("kite");
+        }
         const FString Badge=Held?T(TEXT("EQUIPPED"),TEXT("EM USO")):
             Rank?T(TEXT("PREVIEW"),TEXT("PRÉVIA")):T(TEXT("LOCKED"),TEXT("BLOQUEADA"));
         Label(Badge,NameX,56,19,Folio::Rubric,Space*.50f);
@@ -200,9 +205,10 @@ struct FPanel final : FPaint
         End(T(TEXT("Stored"),TEXT("Guardado")),A,366,18,Folio::Sepia,.22f*R);
         End(T(TEXT("Cost"),TEXT("Custo")),B,366,18,Folio::Sepia,.16f*R);
         End(T(TEXT("After"),TEXT("Saldo")),X+R-5,366,18,Folio::Sepia,.275f*R);
-        const auto Stock=[&](float Y,const TCHAR* What,int32 Have,int32 Spend)
+        const auto Stock=[&](FName Icon,float Y,const TCHAR* What,int32 Have,int32 Spend)
         {
-            Label(What,X+5,Y,22,Folio::Script,.22f*R);
+            const float Added=R>=422&&Folio::Roundel(*this,Icon,X+17,Y,29)?32.f:0.f;
+            Label(What,X+5+Added,Y,22,Folio::Script,.22f*R-Added);
             End(Num(Have),A,Y,22,Folio::Script,.22f*R);
             End(Full?FString(TEXT("—")):Num(Spend),B,Y,22,Spend?Folio::Rubric:Folio::Sepia,.16f*R);
             const int32 Rest=Have-Spend;
@@ -211,16 +217,17 @@ struct FPanel final : FPaint
                 Rest<0?Folio::Rubric:Spend?Folio::Verdigris:Folio::Sepia,.275f*R);
             Rect(X,Y+18,R,1,Folio::Ruling);
         };
-        Stock(402,T(TEXT("Iron"),TEXT("Ferro")),Home.Chest.Iron,Price.Iron);
-        Stock(442,T(TEXT("Silver"),TEXT("Prata")),Home.Chest.Silver,Price.Silver);
-        Stock(482,T(TEXT("Amber"),TEXT("Âmbar")),Home.Chest.Amber,Price.Amber);
+        Stock("ingot",402,T(TEXT("Iron"),TEXT("Ferro")),Home.Chest.Iron,Price.Iron);
+        Stock("silver",442,T(TEXT("Silver"),TEXT("Prata")),Home.Chest.Silver,Price.Silver);
+        Stock("amber",482,T(TEXT("Amber"),TEXT("Âmbar")),Home.Chest.Amber,Price.Amber);
 
         const auto Metric=[&](int32 I,const TCHAR* Title,int32 N)
         {
             const float U=X+(I+.5f)*R/3;
             if(I)Rect(X+I*R/3,516,1,48,Folio::Ruling);
             Mid(Title,U,525,18,Folio::Sepia,R/3-14);
-            Mid(Num(N),U,553,24,Folio::Script,R/3-14);
+            const bool BellMark=I==2&&Folio::Roundel(*this,"trophy",U-17,552,25);
+            Mid(Num(N),U+(BellMark?13:0),553,24,Folio::Script,R/3-(BellMark?56:14));
         };
         Metric(0,T(TEXT("Deepest floor"),TEXT("Andar mais fundo")),Home.BestFloor);
         Metric(1,T(TEXT("Safe returns"),TEXT("Retornos")),Home.Returns);

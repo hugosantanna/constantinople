@@ -417,6 +417,24 @@ struct FBook final : FPaint
         if(State.Step>=LastStep)return LEDGER("Upper Lykos Valley","Alto vale do Lico");
         return LEDGER("Saint Thekla’s   ·   Crypt","Santa Tecla   ·   Cripta");
     }
+    FString NextTask()const
+    {
+        if(Locked(Quest))return LEDGER("Before you can begin","Antes de começar");
+        if(Done(Quest)==Total(Quest))return LEDGER("Resolution","Desfecho");
+        if(Quest==Main)return ChapterStory::Title(State.Step,PT);
+        if(Quest==Knot)return Journal.Chapter.IsEmpty()?FString(LEDGER("Next step","Próximo passo")):Journal.Chapter;
+        if(State.Step==1)return LEDGER("Reach Saint Thekla’s","Chegue a Santa Tecla");
+        if(State.Step==2)return LEDGER("Defend the nave","Defenda a nave");
+        const int32 Count=Done(Side);
+        if(Count==2)
+        {
+            for(int32 I=0;I<3;++I)if(!(State.Rescued&(1<<I)))
+                return FString(LEDGER("Recover the name of ","Recupere o nome de "))+ChapterStory::NameTag(I,PT);
+        }
+        return Count==0?LEDGER("Find the three shrouds","Encontre as três mortalhas"):
+            LEDGER("Two names remain","Faltam dois nomes");
+    }
+
     void Illumination()
     {
         const auto Subject=Quest==Knot?Folio::EPlate::Knot:Quest==Side?Folio::EPlate::Names:Folio::EPlate::Bell;
@@ -425,7 +443,8 @@ struct FBook final : FPaint
         const bool Sealed=Locked(Quest);
         const bool Following=Quest==Current;
         const auto Status=Sealed?LEDGER("LOCKED","BLOQUEADA"):Finished?LEDGER("OUTCOME","DESFECHO"):
-            Following?LEDGER("TRACKED","EM FOCO"):LEDGER("AVAILABLE","DISPONÍVEL");
+            Following?LEDGER("TRACKED","EM FOCO"):Done(Quest)>0?LEDGER("IN PROGRESS","EM ANDAMENTO"):
+            LEDGER("AVAILABLE","DISPONÍVEL");
         const auto Kind=Quest==Knot?LEDGER("PROLOGUE","PRÓLOGO"):Quest==Side?LEDGER("OPTIONAL","OPCIONAL"):
             LEDGER("MAIN QUEST","MISSÃO PRINCIPAL");
         Rect(A,Y+11,Span,183,Folio::Indigo);
@@ -438,9 +457,7 @@ struct FBook final : FPaint
         Label(FString(Kind)+TEXT("     ·     ")+Status,X+79,Y+46,18,Light,W-85);
         Label(Title(Quest),X,Y+121,49,Ivory,W);
         Label(Dest(),X+2,Y+168,21,Gold,W-4);
-        const FString Caption=Sealed?LEDGER("Before you can begin","Antes de começar"):
-            Finished?LEDGER("Resolution","Desfecho"):Quest==Main?ChapterStory::Title(State.Step,PT):
-            Quest==Knot&&!Journal.Chapter.IsEmpty()?Journal.Chapter:Title(Quest);
+        const FString Caption=NextTask();
         Label(Caption,X,Y+224,30,Folio::Rubric,W-8);
         Folio::TextBlock(*this,Objective(Quest),X,Y+244,W,58,21,Folio::Script);
     }

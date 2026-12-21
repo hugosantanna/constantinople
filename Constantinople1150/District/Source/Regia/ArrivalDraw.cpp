@@ -1,6 +1,7 @@
 #include "ArrivalDraw.h"
 #include "Yard.h"
 #include "YardMenuArt.h"
+#include "Folio.h"
 
 // This fictional exchange introduces the existing Blue Knot journal. No
 // equipment, purchase, journal progress or saved identity is changed by Draw.
@@ -141,6 +142,19 @@ struct FRegister final : FPaint
                 const FString& Title,bool Primary=false)
     {
         const bool Over=Hot(Id,X,Y,Wide,Tall);
+        if(Folio::On())
+        {
+            const FTint Dye=Folio::Button(*this,X,Y,Wide,Tall,Over,true,Primary);
+            const float Prefix=FMath::Max(29.f,Measure(Key,17.f)+14.f);
+            const float Size=Tall>50?23.f:20.f;
+            const float LabelW=FMath::Min(Wide-Prefix-34.f,Measure(Title,Size));
+            const float Start=X+(Wide-Prefix-10.f-LabelW)*.5f;
+            const float Baseline=Y+Tall*.5f;
+            Folio::Border(*this,Start,Baseline-14,Prefix,28,Fade(Dye,.72f));
+            Mid(Key,Start+.5f*Prefix,Baseline,17,Dye,Prefix-6);
+            Label(Title,Start+Prefix+10,Baseline,Size,Dye,LabelW);
+            return;
+        }
         const auto Accent=Primary?Deep:Over?Light:Gold;
         const auto Fill=Primary?Mix(Gold,Honey,Over?0.f:.36f):Over?Sea:Fade(Deep,.96f);
         const float Radius=7.f;
@@ -169,6 +183,11 @@ struct FRegister final : FPaint
             Arc(U,V,45,11,169,Fade(Gold,A),1.1f,24);
             for(float D:{-45.f,45.f})Diamond(U+D,V,3.1f,Fade(Gold,A));
             Sail(U,V,1.03f,A);
+            if(Folio::On())
+            {
+                Rect(U+68,V+22,100,3,Fade(Folio::Wax,A));
+                Rect(U+168,V+23,218,1,Fade(Gold,A*.7f));
+            }
             Label(QUAY("Constantinople","Constantinopla"),U+68,V-11,64,Fade(Ivory,A),W*.61f);
             Label(QUAY("MANGANA QUAY    ·    1150","CAIS DE MANGANA    ·    1150"),U+70,V+41,22,Fade(Gold,A),W*.55f);
         }
@@ -176,8 +195,107 @@ struct FRegister final : FPaint
             QUAY("Skip voyage","Pular viagem"));
     }
 
+    void Registry(bool Welcome,const FAnswer& Person,bool Existing)
+    {
+        Shade(false,374.f,.9f);
+        const float BW=FMath::Min(1186.f,W-96),X=Centre-.5f*BW,Y=647;
+        const float Art=172,ActionW=232,LineX=X+Art+36,Room=BW-Art-ActionW-98;
+        Folio::Book(*this,X,Y,BW,211);
+        Folio::Print(*this,Welcome?Folio::EPlate::Knot:Folio::EPlate::Marmara,
+            X+10,Y+10,Art,191,.5f,Welcome?.5f:.65f);
+        Folio::Border(*this,X+10,Y+10,Art,191,BrassEdge);
+        Folio::Bookmark(*this,X+24,Y-3,30,52,Folio::Wax);
+        Folio::Seal(*this,X+Art+10,Y+151,25);
+        Label(QUAY("MANGANA   /   QUAY CLERK","MANGANA   /   ESCRIVÃO DO CAIS"),LineX,Y+33,18,Gold,Room);
+        if(Welcome)
+        {
+            const FString Reply=Existing?
+                QUAY("I've seen that blue knot before. Safe roads, friend.","Já vi esse nó azul antes. Boa viagem, amigo."):
+                (PT?Person.ClerkPT:Person.Clerk);
+            Label(Reply,LineX,Y+78,34,Ivory,Room);
+            if(!Existing)
+                Folio::TextBlock(*this,QUAY("A scrap of linen bound in blue thread waits for you on the quay.",
+                    "Um retalho de linho amarrado com fio azul espera por você no cais."),
+                    LineX,Y+105,Room,47,22,Paper);
+            Label(Pad?QUAY("RB + L3    The Blue Knot          L3    The Bronze Yard",
+                           "RB + L3    O nó azul          L3    Pátio de Bronze"):
+                      QUAY("J    The Blue Knot          B    The Bronze Yard","J    O nó azul          B    Pátio de Bronze"),
+                LineX,Y+175,20,Thread,Room);
+        }
+        else
+        {
+            Folio::TextBlock(*this,Existing?
+                QUAY("I know that face. Remind me what to put in the register.",
+                     "Conheço esse rosto. O que ponho no registro desta vez?"):
+                QUAY("Someone paid your passage. They left the name blank.",
+                     "Alguém pagou sua passagem. Deixou o nome em branco."),
+                LineX,Y+54,Room,56,25,Paper);
+            Label(QUAY("Who are you?","Quem é você?"),LineX,Y+148,57,Ivory,Room);
+        }
+        const float U=X+BW-ActionW-24;
+        Action(6,U,Y+120,ActionW,63,Pad?TEXT("A"):TEXT("Enter"),
+            Welcome?QUAY("Step ashore","Desembarcar"):QUAY("Answer","Responder"),true);
+    }
+
+    void Testimony(int32 Index,bool Existing)
+    {
+        const auto& Person=Manifest[Index];
+        const float Origin=W-Margin-Leaf;
+        const float X=Origin+29,Span=Leaf-53;
+        Folio::Leaf(*this,Origin,104,Leaf,672);
+        Folio::Bookmark(*this,X+Span-37,100,33,67,Folio::Wax);
+        Folio::Seal(*this,X+Span-20.5f,142,19);
+        Label(QUAY("Your answer","Sua resposta"),X,143,34,Folio::Rubric,Span-56);
+        const FString Speech=FString(TEXT("“"))+(PT?Person.ReplyPT:Person.Reply)+TEXT("”");
+        Folio::TextBlock(*this,Speech,X,172,Span,115,23,Folio::Script);
+        Rule(X,301,Span,Folio::Ruling);
+        const auto& Player=Game.Fighters[0];
+        const auto& S=Player.Stats;
+        const float Quarter=Span*.25f;
+        const auto Value=[&](int32 At,const TCHAR* Term,float Amount,FTint Color)
+        {
+            const float U=X+Quarter*(At+.5f);
+            if(At)Rect(U-Quarter*.5f,318,1,50,Folio::Ruling);
+            Mid(FString::FromInt(FMath::RoundToInt(Amount)),U,331,34,Color,Quarter-8);
+            Mid(Term,U,363,18,Folio::Sepia,Quarter-4);
+        };
+        Value(0,QUAY("Health","Vida"),S.HP,Folio::Rubric);
+        Value(1,TEXT("Mana"),S.Mana,Folio::Lapis);
+        Value(2,QUAY("Stamina","Vigor"),S.Stamina,Folio::Verdigris);
+        Value(3,QUAY("Armour","Armadura"),S.Armor,Folio::Sepia);
+        Rule(X,387,Span,Folio::Ruling);
+        const auto Piece=[&](float V,FName Id)
+        {
+            if(const auto* Item=Game.Items.Find(Id))
+            {
+                FMark(*this,X+23,V,46).Item(Id,Item->Slot,Item->Type);
+                Label(Item->Name(PT),X+57,V,22,Folio::Script,Span-58);
+            }
+        };
+        Piece(421,Player.Weapon());
+        Piece(476,Player.Shield().IsNone()?Player.Gear.FindRef("torso"):Player.Shield());
+        Caption(QUAY("SPELLS","FEITIÇOS"),X+.5f*Span,524,18,Span,Folio::Rubric);
+        for(int32 I=0;I<3&&I<Player.Spells.Num();++I)
+        {
+            const float Cell=Span/3.f,U=X+(I+.5f)*Cell;
+            const FName Id=Player.Spells[I];
+            FMark(*this,U,572,54).Spell(Id);
+            if(const auto* Art=Game.Spells.Find(Id))
+                Folio::TextBlock(*this,Art->Name(PT),U-.5f*Cell+2,606,Cell-4,45,19,Folio::Script,.5f,false);
+        }
+        Rule(X,661,Span,Folio::Ruling);
+        const auto* Build=Game.Builds.Find(FArrivalDraw::Builds()[Index]);
+        if(Existing)
+            Folio::TextBlock(*this,QUAY("Changing your calling replaces equipped gear, spells and talents. You keep your belongings.",
+                "Trocar de ofício muda o equipamento, os feitiços e os talentos em uso. Você mantém seus itens."),
+                X,669,Span,93,20,Folio::Rubric);
+        else if(Build)
+            Folio::TextBlock(*this,Build->Description(PT),X,669,Span,93,20,Folio::Sepia);
+    }
+
     void Conversation(bool Welcome,const FAnswer& Person,bool Existing)
     {
+        if(Folio::On()){Registry(Welcome,Person,Existing);return;}
         Shade(false,386.f,1.f);
         const float Full=W+2.f*Left/Scale;
         Gradient(-Left/Scale,505.f,Full,200.f,Fade(Deep,0),Fade(Deep,.85f));
@@ -244,7 +362,8 @@ struct FRegister final : FPaint
     void List(int32 Selected)
     {
         const float X=Margin;
-        LeafFrame(X,true);
+        if(Folio::On())Folio::Book(*this,X,104,Leaf,672);
+        else LeafFrame(X,true);
         Label(QUAY("Calling","Ofício"),X+24,143,31,Ivory,Leaf-185);
         const float Nav=X+Leaf-33;
         if(Pad)
@@ -261,7 +380,8 @@ struct FRegister final : FPaint
             const float RowWidth=Leaf-38;
             const bool Active=I==Selected;
             const bool Over=Hot(I,X+16,Y-43,RowWidth,86);
-            if(Active||Over)
+            if(Folio::On())Folio::Row(*this,X+16,Y-43,RowWidth,86,Active,Over);
+            else if(Active||Over)
             {
                 const auto Tint=Active?Gold:Paper;
                 const auto Body=Active?Pigment(0x47392a):Sea;
@@ -281,12 +401,14 @@ struct FRegister final : FPaint
                 // Use the kite as the Warden's badge, so the first two
                 // entries have distinct silhouettes even without colour.
                 const auto GearId=Role->Gear.FindRef(Role->Id=="warden"?"shield":"weapon");
-                FMark(*this,CX,Y,49).Item(GearId);
+                if(!Folio::On()||!Folio::Roundel(*this,Role->Id,CX,Y,63))
+                    FMark(*this,CX,Y,49).Item(GearId);
                 Label(Role->Name(PT),X+111,Y-13,30,Active?Light:Ivory,Leaf-146);
             }
             Label(PT?Person.TradePT:Person.Trade,X+111,Y+18,20,Active?Gold:Paper,Leaf-146);
         }
-        FlowerRule(X+32,759,Leaf-64);
+        if(Folio::On())Folio::Band(*this,X+32,759,Leaf-64,Folio::Foil,.77f);
+        else FlowerRule(X+32,759,Leaf-64);
     }
 
     void Choice(int32 Index,bool Existing)
@@ -377,9 +499,11 @@ struct FRegister final : FPaint
         {
             const float U=Centre+D*FMath::Min(145.f,Room*.5f-29.f),V=840.f;
             const bool Over=Hot(D<0?9:10,U-27,V-27,54,54);
-            Plate(U-26,V-25,52,50,Over?Ivory:BrassEdge,Over?Sea:Deep);
-            Line(U-4*D,V-9,U+5*D,V,Gold,2.3f);
-            Line(U-4*D,V+9,U+5*D,V,Gold,2.3f);
+            FTint Tone=Gold;
+            if(Folio::On())Tone=Folio::Button(*this,U-27,V-27,54,54,Over);
+            else Plate(U-26,V-25,52,50,Over?Ivory:BrassEdge,Over?Sea:Deep);
+            Line(U-4*D,V-9,U+5*D,V,Tone,2.3f);
+            Line(U-4*D,V+9,U+5*D,V,Tone,2.3f);
         }
         Mid(Pad?QUAY("Right stick    Turn","Analógico dir.    Girar"):
                 QUAY("Left / Right    Turn","Esq. / Dir.    Girar"),Centre,840,20,Ivory,FMath::Min(213.f,Room-125.f));
@@ -395,7 +519,8 @@ struct FRegister final : FPaint
         Caption(TEXT("MANGANA    ·    1150"),Centre,23,17,410,Gold);
         Mid(QUAY("Choose your character","Escolha seu personagem"),Centre,64,42,Ivory,W-178.f);
         List(Index);
-        Choice(Index,Existing);
+        if(Folio::On())Testimony(Index,Existing);
+        else Choice(Index,Existing);
         Controls(Existing);
     }
 };

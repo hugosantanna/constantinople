@@ -24,6 +24,34 @@ class FolioContract(unittest.TestCase):
             self.assertIn("[switch]$Folio", commands)
             self.assertIn("if($Folio){$flags+='-RegiaFolio'}", commands)
 
+    def test_roundels_cover_the_live_equipment_spells_and_callings(self):
+        source = DISTRICT / "Source/Regia"
+        kit = (source / "YardKit.cpp").read_text("utf8")
+        people = (source / "ArrivalDraw.cpp").read_text("utf8")
+        code = (source / "Folio.cpp").read_text("utf8")
+        manifest = people.split("FAnswer Manifest[]={", 1)[1].split("};", 1)[0]
+        roles = set(re.findall(r'^\s*\{TEXT\("(\w+)"\)', manifest, flags=re.M))
+        gear = set(re.findall(r'\b(?:Weapon|Armor|Art)\("(\w+)"', kit))
+        self.assertEqual(6, len(roles))
+        self.assertEqual(43, len(gear))
+        symbols = roles | gear | {"swordkite", "ingot", "silver", "amber", "trophy"}
+        marks = re.findall(r'\{"(\w+)",EPlate::(\w+),(\d+),(\d+),(\d+)\}', code)
+        self.assertEqual(symbols, {m[0] for m in marks})
+        self.assertEqual(len(symbols), len(marks))
+        crops = {}
+        for subject, sheet, cx, cy, radius in marks:
+            x, y, r = int(cx), int(cy), int(radius)
+            self.assertTrue(0 < r <= min(x, y, 1536 - x, 1024 - y), subject)
+            for px, py, pr in crops.setdefault(sheet, []):
+                self.assertGreaterEqual((px - x)**2 + (py - y)**2, (pr + r)**2, subject)
+            crops[sheet].append((x, y, r))
+        for sheet, circles in crops.items():
+            self.assertEqual(6, len(circles), sheet)
+            data = (DISTRICT / f"Art/Folio/{sheet}.png").read_bytes()[:24]
+            if data.startswith(b"version https://git-lfs"):
+                continue
+            self.assertEqual((1536, 1024), struct.unpack(">II", data[16:24]), sheet)
+
     def test_every_illustration_is_staged_and_credited(self):
         root = DISTRICT / "Art/Folio"
         declared = {row["file"]: row for row in read(DISTRICT.parent / "SourceFiles.json")}

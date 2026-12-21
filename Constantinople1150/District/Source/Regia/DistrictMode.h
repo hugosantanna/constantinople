@@ -65,6 +65,7 @@ namespace RegiaGuide
     // fall recovery below the lowest walking surface at the timber pier.
     inline constexpr double BelowShore=-3820.;
     enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,GearTemporary,Count };
+    enum class EOptionsWrite : uint8 { Idle,Saved,Failed };
     enum ESetting : uint8 { Lens,Speed,Brightness,Volume,Scale,Sharpen,Limit,SettingCount };
     struct FPreferences
     {
@@ -235,7 +236,9 @@ public:
     FVector GalataEye=FVector::ZeroVector,GalataPark=FVector::ZeroVector;
     FRotator GalataFacing=FRotator::ZeroRotator,GalataHeading=FRotator::ZeroRotator;
     float GalataFov=82.f;
-    bool bOptions=false;
+    bool bOptions=false,bOptionsPad=false;
+    uint8 MouseOption=0;
+    RegiaGuide::EOptionsWrite OptionsWrite=RegiaGuide::EOptionsWrite::Idle;
     RegiaGuide::FPreferences Preferences;
     RegiaGuide::ENotice Message=RegiaGuide::ENotice::Empty;
     float NoticeSeconds=0.f;

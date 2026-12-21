@@ -1,4 +1,5 @@
 #include "StoryHUD.h"
+#include "Folio.h"
 #include "StoryGuide.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
@@ -30,7 +31,9 @@ void Seal(FPaint& P,const FStoryGoal& Goal,float X,float Y,float Size)
 {
     const FStoryTints Tints;
     const FTint Accent=Goal.Side?Tints.Thread:Gold;
-    const FTint Ground=Tints.Ground,Enamel=Tints.Enamel,Gilt=Tints.Gilt;
+    const FTint Ground=Tints.Ground,Gilt=Tints.Gilt;
+    const FTint Enamel=Folio::On()?(Goal.Side?Pigment(0x134761):
+        Goal.Return||Goal.Available?Pigment(0x802418):Folio::Lapis):Tints.Enamel;
     FMark M(P,X,Y,Size);
     M.Dot(50,52,60,Ground,Fade(Ground,0),20);
     if(Goal.Person)
@@ -112,6 +115,32 @@ struct FTracker final : FPaint,FStoryTints
         const float Tail=Y+74+Lead+25*Action.Count()+Break;
         const float Height=Tail-Y+21*Hint.Count()+11;
         CardBottom=Y+Height;
+        if(Folio::On())
+        {
+            // A hanging ribbon identifies the active task. Keep the background
+            // transparent beyond the words so the street remains readable.
+            const FTint EdgeTint=Goal.Side?Thread:Folio::Foil;
+            Gradient(X,Y,Width,Height,Fade(Folio::Indigo,.96f),Fade(Ink,.89f),true);
+            Rect(X,Y,Width,1,EdgeTint);
+            Rect(X,Y,3,Height,Goal.Side?Thread:Folio::Wax);
+            Gradient(X,Y+Height,Width,1,EdgeTint,Fade(EdgeTint,0),true);
+            Folio::Bookmark(*this,X+14,Y-6,43,78,Goal.Side?Folio::Lapis:Folio::Wax);
+            Seal(*this,Goal,X+35.5f,Y+29,50);
+            const float U=X+73,Room=Width-73-Inset;
+            Label(Goal.Side?(PT?TEXT("MISSÃO SECUNDÁRIA"):TEXT("SIDE QUEST")):
+                (PT?TEXT("MISSÃO PRINCIPAL"):TEXT("MAIN QUEST")),U,Y+19,17,EdgeTint,Room-104);
+            if(Goal.Return||Goal.Available)
+                End(Goal.Return?(PT?TEXT("VOLTAR"):TEXT("RETURN")):(PT?TEXT("NOVA"):TEXT("NEW")),
+                    X+Width-Inset,Y+19,17,Light,100);
+            Label(Goal.Title,U,Y+48,33,Ivory,Room);
+            if(Action.Count()||Hint.Count())
+                Gradient(X+Inset,Y+74,TextWidth,1,Fade(EdgeTint,.6f),Fade(EdgeTint,0),true);
+            Label(Action.First,X+Inset,Y+74+Lead+12,22,Ivory,TextWidth);
+            Label(Action.Second,X+Inset,Y+74+Lead+37,22,Ivory,TextWidth);
+            Label(Hint.First,X+Inset,Tail+10,18,Silk,TextWidth);
+            Label(Hint.Second,X+Inset,Tail+31,18,Silk,TextWidth);
+            return;
+        }
         Cut(X-1,Y+3,Width+2,Height+2,Fade(Ground,.23f),Fade(Ground,.48f),9);
         Cut(X,Y,Width,Height,Fade(Enamel,.95f),Fade(Ground,.91f),8);
         Line(X,Y+8,X,Y+Height-8,Accent,2.6f);
@@ -157,7 +186,13 @@ struct FTracker final : FPaint,FStoryTints
         const float Desired=.5f*W+float(Direction.X)*145.f-.5f*Width;
         const float X=FMath::Clamp(Desired,Chapter?566.f:468.f,W-390.f-Width);
         constexpr float Y=42;
-        Cut(X,Y-19,Width,38,Fade(Enamel,.96f),Fade(Ground,.93f),6);
+        if(Folio::On())
+        {
+            Rect(X,Y-19,Width,38,Fade(Folio::Indigo,.93f));
+            Rect(X,Y+18,Width,1,Accent);
+            Diamond(X,Y,5,Accent);
+        }
+        else Cut(X,Y-19,Width,38,Fade(Enamel,.96f),Fade(Ground,.93f),6);
         const FPoint Centre(X+21,Y);
         const auto Tip=Centre+Direction*12,Notch=Centre-Direction*2;
         Tri(Tip,Centre-Direction*9-Across*9,Notch,Light);
@@ -227,7 +262,12 @@ struct FTracker final : FPaint,FStoryTints
                     const float Width=FMath::Clamp(Measure(Range,18)+20,54.f,103.f);
                     const float Size=Goal.Available||Goal.Return?49.f:39.f;
                     const float LabelY=Y-Size-16;
-                    Cut(X-.5f*Width,LabelY-13,Width,26,Fade(Enamel,.95f),Fade(Ground,.93f),5);
+                    if(Folio::On())
+                    {
+                        Rect(X-.5f*Width,LabelY-13,Width,26,Folio::Indigo);
+                        Folio::Border(*this,X-.5f*Width,LabelY-13,Width,26,Fade(Accent,.82f));
+                    }
+                    else Cut(X-.5f*Width,LabelY-13,Width,26,Fade(Enamel,.95f),Fade(Ground,.93f),5);
                     Mid(Range,X,LabelY,18,Ivory,Width-12);
                     Seal(*this,Goal,X,Y-.5f*Size-2,Size);
                     Diamond(X,Y-4,3.4f,Accent,1.3f);

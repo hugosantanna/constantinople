@@ -1,5 +1,6 @@
 #include "StreetTalkDraw.h"
 #include "YardMenuArt.h"
+#include "Folio.h"
 
 namespace RegiaStreetTalk
 {
@@ -38,7 +39,8 @@ struct FReply
         // The four bevels belong to the panel behind the button.
         const float DX=FMath::Min(U-X,X+W-U);
         const float DY=FMath::Min(V-Y,Y+H-V);
-        return DX>=0&&DY>=0&&DX+DY>=7;
+        if(Folio::On())return U>=X&&V>=Y&&U<X+W&&V<Y+H;
+        return DX>=0&&DY>=0&&DX+DY>=7*CornerScale;
     }
 };
 
@@ -144,6 +146,17 @@ struct FConversation final : FPaint
     void Frame()
     {
         const float W=L.W,H=L.H;
+        if(Folio::On())
+        {
+            Folio::Book(*this,0,0,W,H);
+            const float PageWidth=(L.Stacked?W-10:L.ReplyX-14)-10;
+            const float PageHeight=L.Stacked?L.Replies[0].Y-21:H-Footer;
+            const float Tall=L.Stacked&&L.Count==0?H-Footer:PageHeight;
+            Folio::Leaf(*this,10,10,PageWidth,Tall,false);
+            if(View.Quest)Rect(10,10,5,Tall,Folio::Wax);
+            Line(22,H-Footer+14,W-22,H-Footer+14,Fade(Gold,.46f));
+            return;
+        }
         Cut(-5,3,W+10,H+5,Fade(Night,.23f),Fade(Night,.54f),18);
         Cut(0,0,W,H,Fade(Sea,.97f),Fade(Night,.98f),14);
         Gradient(15,1,W-30,2,Fade(Saffron,.89f),Fade(Saffron,.20f),true);
@@ -164,6 +177,27 @@ struct FConversation final : FPaint
     void Identity()
     {
         const float X=29,Y=L.SpeechY+18;
+        if(Folio::On())
+        {
+            if(View.Quest)
+            {
+                Disk(X+19,Y,17,Folio::Lapis,Folio::Indigo,24);
+                Star(X+19,Y,12,Gold);
+            }
+            else Folio::Seal(*this,X+19,Y,16);
+            const float Start=X+51,Room=L.SpeechW-51;
+            const float NameWidth=FMath::Min(Measure(View.Speaker,33),Room*(View.Role.IsEmpty()?1.f:.58f));
+            Label(View.Speaker,Start,Y,33,Folio::Rubric,NameWidth);
+            if(!View.Role.IsEmpty())
+            {
+                Diamond(Start+NameWidth+14,Y+2,3,Folio::Sepia);
+                Label(View.Role,Start+NameWidth+28,Y+2,21,Folio::Sepia,Room-NameWidth-28);
+            }
+            const float Base=L.SpeechY+55;
+            Rect(X,Base-10,L.SpeechW,1,Folio::Ruling);
+            Passage(View.Line,X,Base+L.SpeechRows*13.5f,L.SpeechW,L.SpeechRows,SpeechSize,Folio::Script);
+            return;
+        }
         // The quest rosette carries a blue cord back to the bakery journal.
         if(View.Quest)
         {
@@ -197,6 +231,21 @@ struct FConversation final : FPaint
     {
         const FReply& B=L.Replies[I];
         const bool Hot=I==FMath::Clamp(View.Focus,0,L.Count-1);
+        if(Folio::On())
+        {
+            const float X=B.X+28,Y=B.Y+.5f*B.H;
+            Folio::Row(*this,B.X,B.Y,B.W,B.H,Hot,false);
+            if(Hot)Folio::Pointer(*this,B.X+B.W-15,Y,Gold,5);
+            if(!Hot&&View.Pad)Diamond(X,Y,4,Gold);
+            else
+            {
+                Disk(X,Y,15,Hot?Folio::Wax:Folio::Lapis,Hot?Folio::Rubric:Folio::Indigo,20);
+                Arc(X,Y,15,0,360,Gold,1.1f,20);
+                Mid(View.Pad?FString(TEXT("A")):FString::FromInt(I+1),X,Y,20,Ivory,23);
+            }
+            Passage(View.Choices[I],B.X+50,Y,B.W-ReplyInset-3,B.Lines,ReplySize,Hot?Gold:Ivory);
+            return;
+        }
         const FTint Border=Hot?Light:Fade(Saffron,.52f);
         const FTint Color=Hot?Night:Ivory;
         Cut(B.X,B.Y,B.W,B.H,Border,Hot?Honey:Fade(Brass,.43f));

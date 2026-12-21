@@ -462,7 +462,7 @@ struct FMenu final : FPaint
             Folio::TextBlock(*this,PAUSE_TX("Restore defaults changes only the five controls on this page.",
                   "Restaurar padrões afeta apenas os cinco ajustes desta página."),X+38,Y+523,W-76,80,20,Folio::Sepia,.5f);
         }
-        Button(5,PAUSE_TX("Reset these five","Redefinir os cinco"));
+        Button(5,PAUSE_TX("Reset this page","Redefinir esta página"));
         Button(6,SettingName(6));
     }
 

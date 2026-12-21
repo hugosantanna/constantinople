@@ -4,6 +4,7 @@
 #include "StoryGuide.h"
 #include "StoryHUD.h"
 #include "YardMenuPaint.h"
+#include "Folio.h"
 #include "CryptResident.h"
 #include "DaphneVisit.h"
 #include "HillHelp.h"
@@ -23,6 +24,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "UnrealClient.h"
+#include "CityOptions.inl"
 
 namespace RegiaGuide
 {
@@ -302,7 +304,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     if(Press(EKeys::O)||Press(EKeys::F2)||Press(EKeys::Gamepad_FaceButton_Left))
     {
         bOptions=!bOptions;bMap=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
-        if(bOptions)V->GetCharacterMovement()->StopMovementImmediately();
+        if(bOptions)
+        {
+            bOptionsPad=Press(EKeys::Gamepad_FaceButton_Left);
+            V->GetCharacterMovement()->StopMovementImmediately();
+        }
         return true;
     }
     // A First Hill bookmark stores a street position. The temporary room
@@ -356,6 +362,59 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     if(bOptions)
     {
         using namespace RegiaGuide;
+        if(RegiaYardUI::Folio::On())
+        {
+            namespace City=RegiaGuide::CityOptions;
+            const City::FLayout Frame(W,H);
+            const auto Point=Cursor?Frame.Pick(MouseX,MouseY):City::FControl{};
+            const int32 Action=Click?Point.Id:INDEX_NONE;
+            const bool Up=Press(EKeys::Gamepad_DPad_Up),Down=Press(EKeys::Gamepad_DPad_Down);
+            const bool Left=Press(EKeys::Gamepad_DPad_Left),Right=Press(EKeys::Gamepad_DPad_Right);
+            const bool LB=Press(EKeys::Gamepad_LeftShoulder),RB=Press(EKeys::Gamepad_RightShoulder);
+            if(Up||Down||Left||Right||LB||RB||Press(EKeys::Gamepad_FaceButton_Top))bOptionsPad=true;
+            else if(Hover||Press(EKeys::Up)||Press(EKeys::Down)||Press(EKeys::Left)||Press(EKeys::Right)||
+                Press(EKeys::PageUp)||Press(EKeys::PageDown)||Press(EKeys::P)||Press(EKeys::R)||
+                Press(EKeys::MouseScrollUp)||Press(EKeys::MouseScrollDown))bOptionsPad=false;
+            if(Action==City::Close||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom)||
+               Press(EKeys::RightMouseButton)){bOptions=false;return true;}
+            if(Action==City::Language)
+            {
+                bPortuguese=!bPortuguese;
+                SavePreferences();
+                return true;
+            }
+            if(Action==City::Reset||Press(EKeys::R)||Press(EKeys::Gamepad_FaceButton_Top))
+            {
+                Preferences=FPreferences();
+                MouseOption=0;
+                ApplyPreferences(V);
+                if(SavePreferences())Notify(ENotice::Reset);
+                return true;
+            }
+            if(Action>=City::Camera&&Action<=City::Sound)
+                City::Focus(*this,City::Sections[Action-City::Camera]);
+            else if(LB||RB||Press(EKeys::PageUp)||Press(EKeys::PageDown))
+                City::Focus(*this,City::Sections[(City::Selected(*this)/4+(LB||Press(EKeys::PageUp)?2:1))%3]);
+            else if(Up||Press(EKeys::Up))City::Focus(*this,City::Selected(*this)-1);
+            else if(Down||Press(EKeys::Down))City::Focus(*this,City::Selected(*this)+1);
+            else if(Hover&&Point.Id>=0&&Point.Id<City::Rows)City::Focus(*this,Point.Id);
+            int32 Delta=Click?Point.Step:0;
+            if(Action==City::Gauge)
+            {
+                const int32 Which=City::Order[City::Selected(*this)];
+                Delta=FMath::RoundToInt(Frame.Fraction(MouseX)*(City::Count(Preferences,Which)-1))-
+                    City::Position(Preferences,Which);
+            }
+            if(Right||Press(EKeys::Right)||Press(EKeys::MouseScrollUp))Delta=1;
+            if(Left||Press(EKeys::Left)||Press(EKeys::MouseScrollDown))Delta=-1;
+            if(Delta&&City::Adjust(*this,Delta))
+            {
+                if(Message==ENotice::Reset)NoticeSeconds=0;
+                ApplyPreferences(V);
+                SavePreferences();
+            }
+            return true;
+        }
         int32& Row=Preferences.Row;
         int32 Direction=0;
         const float K=FMath::Max(.01f,FMath::Min(W/884.f,H/1020.f));
@@ -668,6 +727,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     };
     if(Mode->bOptions)
     {
+        if(RegiaYardUI::Folio::On()&&Canvas->SizeX>1&&Canvas->SizeY>1&&GEngine&&GEngine->GetMediumFont())
+        {
+            CityOptions::Draw(*this,*Canvas,*Mode);
+            return true;
+        }
         // Keep the view to the right visible during live adjustments.
         const float A=FMath::Min(W/884.f,H/1020.f);
         const float Left=W*.05f,Top=(H-910*A)*.5f;

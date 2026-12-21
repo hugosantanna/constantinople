@@ -18,10 +18,12 @@ inline const FTint Lapis=Pigment(0x243b64);
 inline const FTint Foil=Pigment(0xe7b968);
 inline const FTint Ruling=Pigment(0x78532d,.42f);
 
-enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Count };
+enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Trades, Steel, Bows, Crests, Coats, Strides, Seals, Invocations, Stores, Count };
 // Use a focal point in the original image. Crop to fit without ever stretching.
 // Missing optional art may lose a picture, never its caption or controls.
 bool Print(FPaint& P,EPlate Subject,float X,float Y,float W,float H,float U=.5f,float V=.5f,float Opacity=1.f);
+// Draw one original illuminated emblem. False requests the native vector fallback.
+bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter);
 void Shade(FPaint& P,float Opacity=.52f);
 void Border(FPaint& P,float X,float Y,float W,float H,FTint C,float Thickness=1.f);
 void Band(FPaint& P,float X,float Y,float W,FTint C,float Scale=1.f);

@@ -13,9 +13,9 @@ public class Regia : ModuleRules
             RuntimeDependencies.Add(Folder + Face + "[wght].ttf", StagedFileType.UFS);
             RuntimeDependencies.Add(Folder + "OFL.txt", StagedFileType.UFS);
         }
-        // Keep illustrations independent of level packages. The same six
+        // Keep illustrations independent of level packages. The same
         // lossless inputs are available in the editor and staged builds.
-        foreach(string Page in new string[]{"Marmara","Guard","Catacomb","Bell","Knot","Names"})
+        foreach(string Page in new string[]{"Marmara","Guard","Catacomb","Bell","Knot","Names","Trades","Steel","Bows","Crests","Coats","Strides","Seals","Invocations","Stores"})
             RuntimeDependencies.Add("$(ProjectDir)/Art/Folio/" + Page + ".png", StagedFileType.NonUFS);
         if(Target.bBuildEditor)
         {

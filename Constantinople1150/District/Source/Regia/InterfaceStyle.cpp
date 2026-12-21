@@ -55,7 +55,9 @@ bool ApplyStyle(const FString& Text)
         *Targets[I]=Pigment(RGB,Targets[I]->A);
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
-    bFolio=Text.Equals(FolioStyle(),ESearchCase::IgnoreCase);
+    // Designers can vary the inks without exchanging the whole layout.
+    bFolio=Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||
+        FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio"));
     CornerScale=Corner*.01f;
     StrokeScale=Stroke*.01f;
     Ornament=Flower!=0;

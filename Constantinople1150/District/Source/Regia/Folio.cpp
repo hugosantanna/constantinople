@@ -16,7 +16,8 @@ using FTextureHandle=TStrongObjectPtr<UTexture2D>;
 UTexture2D* Illustration(EPlate Id)
 {
     static constexpr const TCHAR* Names[]={
-        TEXT("Marmara"),TEXT("Guard"),TEXT("Catacomb"),TEXT("Bell"),TEXT("Knot"),TEXT("Names")
+        TEXT("Marmara"),TEXT("Guard"),TEXT("Catacomb"),TEXT("Bell"),TEXT("Knot"),TEXT("Names"),
+        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores")
     };
     static_assert(UE_ARRAY_COUNT(Names)==int32(EPlate::Count));
     struct FPage { FTextureHandle Image; bool Tried=false; };
@@ -101,6 +102,107 @@ bool Print(FPaint& P,EPlate Subject,float X,float Y,float W,float H,float U,floa
     P.FlushGeometry();
     P.Hud.DrawTexture(T,P.Left+X*P.Scale,P.Top+Y*P.Scale,W*P.Scale,H*P.Scale,U0,V0,DU,DV,
         FTint(1,1,1,Opacity));
+    return true;
+}
+
+// The centre and sampling radius are measured on the individual plates.
+// Clip each to its own circle in UV space so a wax seal can sit on paper,
+// on indigo or over the live fighter without drawing a square behind it.
+bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
+{
+    if(!On()||Subject.IsNone()||Diameter*P.Scale<21.f)return false;
+    struct FPrint
+    {
+        FName Id;
+        EPlate Plate;
+        int32 U,V,Radius;
+    };
+    static const FPrint Figures[]={
+        {"warden",EPlate::Trades,254,254,228},
+        {"breaker",EPlate::Trades,766,254,230},
+        {"scout",EPlate::Trades,1279,254,230},
+        {"lancer",EPlate::Trades,254,758,230},
+        {"sage",EPlate::Trades,766,758,231},
+        {"duelist",EPlate::Trades,1279,758,230},
+        {"sword",EPlate::Steel,254,255,238},
+        {"axe",EPlate::Steel,766,255,238},
+        {"longsword",EPlate::Steel,1278,255,238},
+        {"mace",EPlate::Steel,254,762,238},
+        {"staff",EPlate::Steel,766,762,238},
+        {"spear",EPlate::Steel,1278,762,238},
+        {"bow",EPlate::Bows,269,247,234},
+        {"longbow",EPlate::Bows,765,247,232},
+        {"crossbow",EPlate::Bows,1261,247,234},
+        {"emberblade",EPlate::Bows,268,739,236},
+        {"froststaff",EPlate::Bows,765,739,235},
+        {"swordkite",EPlate::Bows,1259,739,237},
+        {"buckler",EPlate::Crests,254,255,238},
+        {"roundshield",EPlate::Crests,766,255,238},
+        {"kite",EPlate::Crests,1278,255,238},
+        {"hood",EPlate::Crests,254,762,238},
+        {"helm",EPlate::Crests,766,762,238},
+        {"ridge",EPlate::Crests,1278,762,238},
+        {"linen",EPlate::Coats,254,255,238},
+        {"leather",EPlate::Coats,766,255,238},
+        {"mail",EPlate::Coats,1278,255,238},
+        {"lamellar",EPlate::Coats,254,762,238},
+        {"robe",EPlate::Coats,766,762,238},
+        {"wraps",EPlate::Coats,1278,762,238},
+        {"hose",EPlate::Strides,254,255,238},
+        {"chausses",EPlate::Strides,766,255,238},
+        {"scales",EPlate::Strides,1278,255,238},
+        {"sandals",EPlate::Strides,254,762,238},
+        {"boots",EPlate::Strides,766,762,238},
+        {"greaves",EPlate::Strides,1278,762,238},
+        {"sun",EPlate::Seals,258,248,234},
+        {"wave",EPlate::Seals,763,248,235},
+        {"owl",EPlate::Seals,1274,248,235},
+        {"balance",EPlate::Seals,255,742,237},
+        {"knot",EPlate::Seals,761,742,239},
+        {"fare",EPlate::Seals,1270,742,239},
+        {"spark",EPlate::Invocations,262,249,228},
+        {"frost",EPlate::Invocations,766,249,227},
+        {"mend",EPlate::Invocations,1266,249,229},
+        {"ward",EPlate::Invocations,263,749,229},
+        {"storm",EPlate::Invocations,764,749,231},
+        {"flame",EPlate::Invocations,1266,749,232},
+        {"bracers",EPlate::Stores,259,253,235},
+        {"gloves",EPlate::Stores,764,253,235},
+        {"ingot",EPlate::Stores,1270,253,235},
+        {"silver",EPlate::Stores,258,755,234},
+        {"amber",EPlate::Stores,763,755,234},
+        {"trophy",EPlate::Stores,1269,755,234},
+    };
+    const FPrint* Mark=nullptr;
+    for(const auto& Figure:Figures)
+        if(Figure.Id==Subject){Mark=&Figure;break;}
+    if(!Mark)return false;
+    UTexture2D* Image=Illustration(Mark->Plate);
+    if(!Image||!Image->GetResource())return false;
+    P.FlushGeometry();
+    const int32 N=Diameter>85.f?48:28;
+    const FPoint Origin(X,Y),Centre(Mark->U/1536.,Mark->V/1024.);
+    const FPoint Radii(Mark->Radius/1536.,Mark->Radius/1024.);
+    FCanvasTriangleItem Face(FCanvasUVTri{},Image->GetResource());
+    Face.TriangleList.Reset(N);
+    Face.BlendMode=SE_BLEND_Translucent;
+    FPoint A(1.,0.);
+    for(int32 I=1;I<=N;++I)
+    {
+        const float Angle=2.f*PI*I/N;
+        const FPoint B(FMath::Cos(Angle),FMath::Sin(Angle));
+        auto& T=Face.TriangleList.AddDefaulted_GetRef();
+        T.V0_Pos=P.Screen(Origin);
+        T.V1_Pos=P.Screen(Origin+A*(.5*Diameter));
+        T.V2_Pos=P.Screen(Origin+B*(.5*Diameter));
+        T.V0_UV=Centre;
+        T.V1_UV=Centre+A*Radii;
+        T.V2_UV=Centre+B*Radii;
+        T.V0_Color=T.V1_Color=T.V2_Color=FTint::White;
+        A=B;
+    }
+    P.Surface.DrawItem(Face);
+    P.Arc(X,Y,Diameter*.5f,0,360,Fade(Foil,.85f),1.1f,N);
     return true;
 }
 
