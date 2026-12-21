@@ -13,6 +13,8 @@ The grip origin is the right palm. The point is at +105.2 cm on Z. The guard spa
 
 ## Use the sword in Regia
 
+In a First Hill development package open **Review-Longsword.cmd** for a paused, two-hand close-up. **F** returns to the full figure, **C** changes angle, **Space** plays the motion and **F8** opens the weapon alone. Open **Play-Longsword.cmd** to practise in the Bell Vault. Both shortcuts use the development launchers and leave campaign equipment alone.
+
 The existing `longsword` equipment ID selects `SM_Rosette_Regia` in combat, on the model stage and on the equipment turntable. The rig applies the 18° roll once. The mesh has no independent collision. The existing two-handed rules, attack sweep, blade trail, damage and saves remain in use. A source editor without the imported assets can still display the procedural blade. The development capture checks the native component and rejects that fallback.
 
 `Tools/Run.ps1 Import` and `Tools/Package.ps1` call `prepare.py`. An empty checkout exports the packed master with Blender 5.3 and installs the result with Unreal Editor. Set `BLENDER` to the executable if it is outside the normal installation directories. A matching native kit needs neither step. Keep its `Checks/RosetteUE/Delivery` directory with it. Preserve any edited or incomplete kit and import into a clean workspace. The helper leaves existing files intact.
@@ -21,8 +23,8 @@ Run these commands from District. Set `$windows` to the First Hill development p
 
 ```powershell
 python -B -X utf8 Tools/Longsword/prepare.py
-& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeHands -Shot Pose -Pose 'warden/longsword/heavy@020:off-right34' -Clean
-& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeSwap -Shot TestModels -Iron -Samples 352_355_367
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeHands -Shot Pose -Pose 'warden/longsword/heavy@020:hands-right34' -Clean
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeSwap -Shot TestModels -Iron -Samples 351_355_367
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
 ```
 

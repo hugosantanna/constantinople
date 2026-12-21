@@ -9,7 +9,7 @@ For a face study in the **portrait development build**, press **Left** once from
 Na versão de desenvolvimento, pressione **Esquerda** a partir do primeiro modelo para ver o Viajante sem a armadura. Pressione **F** duas vezes para ver a cabeça e **C** para alternar entre os ângulos fixos. Use **Shift+C** para voltar.
 
 1. Pause with **Space**. Drag the playhead to a triangle. Comma and period move one sample in either direction. The counter is zero-based at 120 samples per second. A triangle records an actual release, contact or incoming hit. Spells can release before the projectile lands.
-2. Press **F** to inspect the grip, then again for the head. Human fighters also have an off-hand view. Drag the stage to orbit, use the wheel to zoom and **R** to reframe. Checking the side and reverse angles helps expose a loose hand or an edge passing through a shoulder.
+2. Press **F** to inspect the grip, then again for the head. On a fighter, the next two presses show the off hand and **Both hands**. Press **F** again for the full view. The paused sample stays fixed. Drag the stage to orbit, use the wheel to zoom and **R** to reframe. Checking the side and reverse angles helps expose a loose hand or an edge passing through a shoulder.
 3. Open **M**, select a clip and press **Home** to replay. Compare the real dungeon roll and heavy cut with the Bronze Yard attacks. When paused, changing a motion selects its first contact or a representative sample if there is no contact.
 4. Press **1** to try another weapon on the active class or trainer. The equipment rules run on a copy of the class kit. A two-handed weapon frees the shield arm. Press **F8** to inspect the weapon alone, then **F8** or **Escape** to return to the same take.
 5. Press **Tab** for the cast. Select a creature or an awakened guardian. For the city actors, the available tracks come from the current map. Click a list row to choose it. Escape backs out of the list. At the main stage Escape opens a separate exit prompt.
@@ -42,12 +42,13 @@ The First Hill development launcher accepts the printed code after `-Pose`. Incl
 
 ```powershell
 .\Play-Development.cmd -Mode Models -Iron -Pose "warden/axe/heavy #118"
+.\Play-Development.cmd -Mode Models -Iron -Pose "warden/longsword/heavy #020:hands-right34"
 .\Play-Development.cmd -Mode Models -Iron -Pose "keeper/toll #290"
 .\Play-Development.cmd -Mode Models -Iron -Pose "city-cloth/talk #237"
 .\Play-Development.cmd -Mode Models -Iron -Pose "wayfarer/idle #000:head-right34"
 ```
 
-The equivalent native argument is `-RegiaPose=warden/axe/heavy@118` alongside `-RegiaModels`. Plain addresses open paused in a fresh full-body view. The optional suffix saves a named view such as `:head-front`. Targets are `full`, `grip`, `head` and, for fighters only, `off`. Directions are `front`, `right34`, `right`, `back`, `left` and `left34`. Free orbit, tilt and zoom drop the suffix. Change actors to compare at the same named angle. Press **R** for the original framing. If an address is unavailable in this build, the stage displays a warning and opens the default Warden take. A bad address never resolves to a nearby frame.
+The equivalent native argument is `-RegiaPose=warden/axe/heavy@118` alongside `-RegiaModels`. Plain addresses open paused in a fresh full-body view. The optional suffix saves a named view such as `:head-front`. Targets are `full`, `grip`, `head` and, for fighters only, `off` and `hands`. The grip view includes the full weapon. Both hands follows the midpoint between the palms. Directions are `front`, `right34`, `right`, `back`, `left` and `left34`. Free orbit, tilt and zoom drop the suffix. Change actors to compare at the same named angle. Press **R** for the original framing. If an address is unavailable in this build, the stage displays a warning and opens the default Warden take. A bad address never resolves to a nearby frame.
 
 ### What to report
 

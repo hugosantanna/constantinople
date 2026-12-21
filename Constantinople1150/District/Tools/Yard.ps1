@@ -9,7 +9,7 @@ param(
         'TestVault','TestVaultDoor','TestExpedition','TestExpeditionLoad','Vault','VaultSolo','VaultPack',
         'Landfall','TestArrival','TestReturning','Collection','TestCollection','TestModels','TestOpening','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
-    [ValidateLength(1,128)][ValidatePattern('\A[a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}@[0-9]{1,6}(?::(?:full|grip|head|off)-(?:front|right34|right|back|left34|left))?\z')][string]$Pose,
+    [ValidateLength(1,128)][ValidatePattern('\A[a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}@[0-9]{1,6}(?::(?:full|grip|head|off|hands)-(?:front|right34|right|back|left34|left))?\z')][string]$Pose,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
     [ValidateRange(1,3600)][int]$Step=1,

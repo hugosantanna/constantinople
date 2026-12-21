@@ -129,6 +129,7 @@ try {
             (Test-Path -LiteralPath "$project/Content/Architecture/FH_VaultFinds.uasset" -PathType Leaf) -and
             (Test-Path -LiteralPath "$project/Content/Architecture/FH_DaphneGuardians.uasset" -PathType Leaf)
         Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1","$PSScriptRoot/CryptExpedition.cmd" -Destination $dst
+        Copy-Item -LiteralPath "$PSScriptRoot/Longsword/Review-Longsword.cmd","$PSScriptRoot/Longsword/Play-Longsword.cmd" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File

@@ -1773,6 +1773,23 @@
     "frame": 331
   },
   {
+    "id": "models-hands",
+    "title": "Both hands on the grip",
+    "pt": "Duas mãos na empunhadura",
+    "purpose": "Check the spacing between the palms on a two-handed weapon.",
+    "open": "Warden → Longsword → Heavy strike. Pause and press F until Both hands appears.",
+    "check": "Keep both hands between the header and timeline. Compare the knuckles below the guard and the rear hand above the pommel. Cycle to the full view without changing the frame.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsControl.cpp",
+      "YardModelsStage.cpp",
+      "YardModelsWalk.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 351
+  },
+  {
     "id": "models-catalogue",
     "title": "Equipment from a take",
     "pt": "Itens durante a análise",

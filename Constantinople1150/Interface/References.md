@@ -71,4 +71,8 @@ These pages are visual studies in OpenGame. The observations below are design go
 | [Travel selection](https://opengame.io/gui?set=lantern-shield-break&screen=painted-antique-parchment-sea-and-continent-fast-travel-world-map) | Distinguish the current position from the intended route. Keep the real survey or dungeon projection and match the next landmark to the route text. |
 | [Battle tally](https://opengame.io/gui?set=lantern-shield-break&screen=victory-shield-break-bonus-exp-job-points-and-gold-tally) | Lead with the outcome. Connect anything retained or paid to the fight that earned it and keep the next action visible. |
 
+## Comparing hand placement
+
+For `models-hands` the [weapon inspection study](https://opengame.io/gui?set=jungle-cloak-approach&screen=real-time-first-person-weapon-rail-customization) leaves the working hand and weapon together at the centre. The [equipment selection study](https://opengame.io/gui?set=oakhaven-chronicles&screen=weapons-and-equipment-medallion-menu) separates its selected state from the object and reserves a strip for instructions. Regia keeps the existing focus button and timeline, moves the camera to the midpoint between the live palms and leaves the selected sample in place. Both languages use the same button and the same camera.
+
 The visual vocabulary draws on Constantinople's built forms, coloured stone, bound gatherings, wax impressions and painted margins. The folio is an invented play aid. Treat it as an interpretation, with no claim that the interface reproduces a historical manuscript.
