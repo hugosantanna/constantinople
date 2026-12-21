@@ -2,6 +2,8 @@
 
 For Mota’s procedural dungeon work, see [the asset guide and proposed first run](DaphneExpeditions.md) and the [12-room reference](Daphne1150.json).
 
+For the Windows development visit, open a shortcut in `UpperPalace/Play`. The [loading bar](../District/Tools/PalaceLoading/README.md) tracks the game through the first visitor tick. When the small **F9** reminder appears, press F9 on foot with the map closed to reach the chosen location. Background texture work can continue as you walk.
+
 This is a First Hill development overlay. A visit starts in the existing palace guard court. Cross the little gate at the garden end of its west wall, then turn into the Tribunal. Listen for the fountain. The desks face a busy court during the day. At dusk the clerks leave, two lights move along the portico and office steps, and the garden patrol remains.
 
 From the high stoa, take the curved arcade of the Onopous to the lower terrace. The closed banquet hall has a service lane along its western side. Both routes reach Daphne without crossing the hall. The two oratories, short portico and font lead to the Augusteus. Step on the western seal to raise the grille on the way back. The timber gallery gives a second view of this route. The other stair descends into the service chambers.
