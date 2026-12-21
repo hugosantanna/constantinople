@@ -77,13 +77,27 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
     };
     if(T.Release.IsValid()){Send(T.Release,false);T.Release=FKey();}
     const auto Tap=[&](FKey K){Send(K,true);T.Release=K;};
-    if(F==5)Tap(EKeys::I);
-    if(F==12)Check(Chest.Open&&Chest.Selected==Home.Equipped,TEXT("home chest available"));
+    // On the reload, exercise the advertised pad actions through the player
+    // controller. Send the modifier first and hold it through D-pad release.
+    const auto Shortcut=[&](int32 Offset)
+    {
+        if(Load&&Offset==-2)Send(EKeys::Gamepad_RightShoulder,true);
+        if(!Offset)Tap(Load?EKeys::Gamepad_DPad_Up:EKeys::J);
+        if(Load&&Offset==2)Send(EKeys::Gamepad_RightShoulder,false);
+    };
+    const FKey ChestKey=Load?EKeys::Gamepad_DPad_Up:EKeys::I;
+    const FKey Back=Load?EKeys::Gamepad_FaceButton_Right:EKeys::Escape;
+    const FKey Action=Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::E;
+    const FKey Right=Load?EKeys::Gamepad_DPad_Right:EKeys::Right;
+    const FKey Menu=Load?EKeys::Gamepad_Special_Right:EKeys::Escape;
+    const FKey Go=Load?EKeys::Gamepad_FaceButton_Top:EKeys::F;
+    if(F==5)Tap(ChestKey);
+    if(F==12)Check(Chest.Open&&Chest.Pad==Load&&Chest.Selected==Home.Equipped,TEXT("home chest available"));
     if(F==16&&!Load)Tap(EKeys::Down);
     if(F==22&&!Load)Tap(EKeys::Enter);
     if(F==29)Check(Chest.Open&&Home.Equipped==1,TEXT("equipped at home"));
-    if(F==36)Tap(EKeys::Escape);
-    if(F==50)Tap(EKeys::J);
+    if(F==36)Tap(Back);
+    Shortcut(F-50);
     if(F<62||T.Done)return;
     auto* G=M.Yard.Get();
     auto* D=G?G->Vault.Get():nullptr;
@@ -102,13 +116,13 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
             Log+=FString::Printf(TEXT("daphne fight %d metres=%.2f layout=%d foes=%d rooms=%d\n"),
                 F,T.Metres,S.Room.Layout,S.Alive,S.Room.Count);
         }
-        if(F==T.Ready+15)Tap(EKeys::Tab);
-        if(F==T.Ready+22)Check(D->RouteOpen,TEXT("map before descent"));
-        if(F==T.Ready+28)Tap(EKeys::Escape);
-        if(F==T.Ready+35)Tap(EKeys::Escape);
-        if(F==T.Ready+41)Check(M.PauseMenu->Open&&M.PauseMenu->View.Palace,TEXT("workshop pause"));
-        if(F==T.Ready+46)Tap(EKeys::Escape);
-        if(F==T.Ready+53)Tap(EKeys::F);
+        if(F==T.Ready+15)Tap(Load?EKeys::Gamepad_DPad_Down:EKeys::Tab);
+        if(F==T.Ready+22)Check(D->RouteOpen&&S.Pad==Load,TEXT("map before descent"));
+        if(F==T.Ready+28)Tap(Back);
+        if(F==T.Ready+35)Tap(Menu);
+        if(F==T.Ready+41)Check(M.PauseMenu->Open&&M.PauseMenu->View.Palace&&M.PauseMenu->View.Pad==Load,TEXT("workshop pause"));
+        if(F==T.Ready+46)Tap(Menu);
+        if(F==T.Ready+53)Tap(Go);
         if(F<T.Ready+55)return;
         if(F==T.Ready+55)Check(S.Phase==EDelvePhase::Fight,TEXT("first encounter"));
         if(S.Phase==EDelvePhase::Won||S.Phase==EDelvePhase::Fallen)
@@ -124,7 +138,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
                     Check(!T.Retreat&&S.Phase==EDelvePhase::Won&&Home.Chest==S.Pack.Carried&&Home.Returns==1&&
                         Home.Receipt==Home.Chest&&T.Cleared==1&&Run->Secured(),TEXT("banked at stairs"));
             }
-            if(F==T.Result+32)Tap(EKeys::F);
+            if(F==T.Result+32)Tap(Go);
             return;
         }
         if(F<T.Next)return;
@@ -132,6 +146,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         const int32 Station=Load?2:1;
         G->Playback=true;
         auto Frame=Load&&T.Cleared&&S.Phase==EDelvePhase::Fight?FDelveInput{}:D->Pilot(false,Station);
+        Frame.Pad=Load;
         if(S.Phase==EDelvePhase::Offer)
         {
             if(!T.Offer)
@@ -157,7 +172,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
             {
                 Check(S.Near==Station,TEXT("reach chosen station"));
                 Log+=FString::Printf(TEXT("crypt choice %d station=%d\n"),F,Station);
-                G->Playback=false;T.Next=F+2;Tap(EKeys::F);
+                G->Playback=false;T.Next=F+2;Tap(Go);
                 return;
             }
         }
@@ -176,20 +191,20 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
                 !Run->Away()&&!M.Yard&&!MenuOpen();
             Check(T.Returned,TEXT("safe workshop landing"));
         }
-        if(At==45)Tap(EKeys::J);
+        Shortcut(At-45);
         if(At==57)Check(AtHome(V)&&P.Stage==EStage::Idle,TEXT("loft after expedition"));
-        if(At==61)Tap(EKeys::I);
+        if(At==61)Tap(ChestKey);
         if(At==77)
         {
             FCryptProfile Saved;
-            Check(Chest.Open&&Chest.Selected==1&&CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home&&
+            Check(Chest.Open&&Chest.Pad==Load&&Chest.Selected==1&&CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home&&
                 Home.Equipped==1&&Home.Serial==T.Before.Serial+1,TEXT("workshop chest saved"));
             if(T.Retreat||Load)
                 Check(Home.Chest==T.Before.Chest&&Home.Receipt==T.Before.Receipt&&Home.Returns==T.Before.Returns&&
                     Home.LastDeposit==T.Before.LastDeposit&&Home.BestFloor==T.Before.BestFloor,
                     T.Retreat?TEXT("chest protected after retreat"):TEXT("chest protected after death"));
         }
-        if(At==98)Tap(EKeys::Escape);
+        if(At==98)Tap(Back);
         if(At==105)
         {
             T.Done=T.Returned&&AtHome(V)&&!MenuOpen()&&!M.PauseMenu->Open&&!M.Yard;
@@ -210,7 +225,7 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         if(!T.Panel)
         {
             T.Panel=F;
-            Check(S.Seed==uint32(Seed)&&S.Total()==0&&!S.Solved()&&Home.Serial==T.Before.Serial,TEXT("winch unlatched"));
+            Check(P.Pad==Load&&S.Seed==uint32(Seed)&&S.Total()==0&&!S.Solved()&&Home.Serial==T.Before.Serial,TEXT("winch unlatched"));
             Log+=FString::Printf(TEXT("daphne puzzle %d goal=%d weights=%d,%d,%d\n"),F,S.Goal,S.Weight[0],S.Weight[1],S.Weight[2]);
             T.Next=F+24;
             return;
@@ -218,21 +233,21 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         if(!S.Solved())
         {
             const int Lever=S.NextLever();
-            if(S.Selected==Lever)Tap(EKeys::E);
-            else Tap(EKeys::Right);
+            if(S.Selected==Lever)Tap(Action);
+            else Tap(Right);
             T.Next=F+14;
         }
         else if(!T.Start)
         {
             T.Start=true;
             Check(S.Total()==S.Goal&&S.Choice<0&&S.Selected==0,TEXT("winch balanced"));
-            if(T.Rich)Tap(EKeys::Right);
+            if(T.Rich)Tap(Right);
             T.Next=F+35;
         }
         else
         {
             Check(S.Selected==int32(T.Rich),TEXT("route selected"));
-            Tap(EKeys::Enter);
+            Tap(Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
             T.Next=F+8;
         }
         return;
@@ -283,6 +298,6 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         Check(T.SawGoal,TEXT("landmark on foot"));
         Log+=FString::Printf(TEXT("daphne landmark %d room=%d\n"),F,P.Winch.Route(P.Winch.Choice));
     }
-    Tap(EKeys::E);
+    Tap(Action);
     T.Next=F+5;
 }
