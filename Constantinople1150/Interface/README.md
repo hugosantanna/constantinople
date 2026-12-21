@@ -172,15 +172,21 @@ Each style and language gets its own group. `TestExpedition` saves the chest and
 
 ### Compare the two Daphne paths
 
-Open **Journeys → Two paths beneath Daphne** in the First Hill review. The first visitor balances the winch on seed 1150 and follows the three statues to the Watchers. A second visitor uses seed 1151, chooses the Coffer and returns to the workshop. Compare the promised reward with the deposit upstairs. Select the Staff of rime and check that the missing guardian bell keeps the forge locked and all materials safe. In the final two screens, check both travel shortcuts in the key guide and read what happens to the chest and winch when quitting. The [source book](sourcebook.py) includes the puzzle, palace walk, room fixtures, pause menu and save logic.
+Open **Journeys → Two paths beneath Daphne** in the First Hill review. On seed 1150, follow the three statues west to the Hollow Sentinel for 1 iron and 2 silver. A second visitor on seed 1151 goes south to the Coffer and faces Hook and bow. Check that the upstairs receipt matches the forecast of 2 iron, 4 silver and 1 amber.
+
+Select the Staff of rime. A first forging needs a guardian bell stored at home. The bell stays in the chest. With no bell, check that the materials remain untouched. The last two screens show the city travel shortcuts and explain what persists after quitting.
+
+Set `$windows` to the Windows folder of a stamped First Hill package. These [two captures](Implementation.md#first-hill) take 2700 ticks each. Use a fresh edition name for each gallery.
 
 ```powershell
 python -B atlas.py plan --map first-hill --journey first-hill-daphne
+python -B atlas.py capture --map first-hill --journey first-hill-daphne --windows $windows --lang en pt-BR --resume
+$build = Get-Content -Raw -LiteralPath (Join-Path $windows RegiaBuild.json) | ConvertFrom-Json
+python -B atlas.py build --map first-hill --journey first-hill-daphne --commit $build.git_commit --edition DaphneGallery --strict --zip --source
 python -B sourcebook.py --map first-hill --journey first-hill-daphne --out DaphneReview --zip
-python -B atlas.py build --map first-hill --journey first-hill-daphne --edition DaphneGallery --zip --source
 ```
 
-Open `Work/Interface/DaphneGallery/index.html` offline. Cards labelled **Manual** still need a confirmed frame. Once both [palace captures](Implementation.md#first-hill) have assigned frames, run `python -B atlas.py capture --map first-hill --journey first-hill-daphne --windows $windows --lang en pt-BR --resume`. Rebuild the gallery with a fresh edition name, `--strict` and `--commit` followed by the package revision.
+Open `Work/Interface/DaphneGallery/index.html` offline. The 12 cards cover the winch, both landmarks, the workshop return, the deposit and the resident’s controls. The [source book](sourcebook.py) can also be built independently of the images.
 
 ## Combine independent reviews
 

@@ -78,8 +78,15 @@ class CatalogueTests(unittest.TestCase):
             if hill:
                 tours = {j["id"]: [books[label][s["screen"]] for s in j["steps"]] for j in system["journeys"]}
                 self.assertEqual([r["id"] for r in tours["first-hill-daphne"]], list(daphne.STOPS))
-                self.assertEqual([j["shot"] for j in cat.plan(system, tours["first-hill-expedition"])],
-                                 ["TestExpedition", "TestExpeditionLoad"])
+                palace = cat.plan(system, tours["first-hill-daphne"])
+                self.assertEqual([(j["shot"], j["frames"], len(j["samples"])) for j in palace],
+                                 [("DaphneWatchers", 2700, 5), ("DaphneCoffer", 2700, 7)])
+                self.assertEqual([j["native"] for j in palace], ["TestExpedition", "TestExpedition"])
+                self.assertEqual([j["flags"] for j in palace],
+                                 [["-DaphneSeed", "1150"], ["-DaphneSeed", "1151", "-DaphneRisk"]])
+                self.assertGreater(palace[-1]["samples"][-1], 2160)
+                self.assertEqual([(j["shot"], j["frames"]) for j in cat.plan(system, tours["first-hill-expedition"])],
+                                 [("TestExpedition", 2160), ("TestExpeditionLoad", 2160)])
             for screen in ("expedition-chest", "expedition-map", "expedition-offer", "expedition-routes",
                            "expedition-reload", "expedition-protected"):
                 self.assertEqual(screen in books[label], hill)
@@ -338,7 +345,7 @@ class DaphneTests(AtlasFixture):
         result.write_text("\n".join(lines) + "\n" + result.read_text("utf-8-sig"), encoding="utf-8-sig")
         run["build"]["level"] = "FirstHill"
         run["request"].update(daphne_seed=seed, daphne_risk=risk, daphne_retreat=False,
-                              expedition_walk=False, frames=2160)
+                              expedition_walk=False, frames=2700)
         run["evidence"]["result_sha256"] = cat.digest(result)
         cat.save(path, run)
         return path, result, run, {str(frame): key for key, frame in plan["candidates"].items()}
@@ -350,7 +357,7 @@ class DaphneTests(AtlasFixture):
         meta = dict(shot=shot, daphne=daphne.verify(shot, run["request"], lines))
         for key, at, end in (("daphne-forge-bell", 541, 9), ("daphne-home-controls", 590, 12),
                              ("daphne-home-quit", 630, 12)):
-            self.assertEqual(screens[str(at)], key)
+            self.assertEqual(screens[str(at + 3)], key)
             for offset in range(-1, end + 2):
                 self.assertEqual(daphne.matches(meta, key, at + offset), 0 <= offset <= end)
         for marker, previous in ((541, 500), (590, 541), (630, 590), (661, 630)):
@@ -361,7 +368,7 @@ class DaphneTests(AtlasFixture):
                     daphne.propose(shot, altered)
 
     def test_palace_receipts_are_distinct_from_each_other_and_the_bell_vault(self):
-        system = dict(level="FirstHill", shots=dict.fromkeys(daphne.ROUTES, 2160), daphne={})
+        system = dict(level="FirstHill", shots=dict.fromkeys(daphne.ROUTES, 2700), daphne={})
         for shot in daphne.ROUTES:
             _, _, run, assignments = self.visit(shot)
             system["daphne"][shot] = assignments
@@ -376,12 +383,12 @@ class DaphneTests(AtlasFixture):
             return rec.collect(system, self.styles, [self.library], SIZE, revision=REV, binary=BINARY)
         self.assertEqual(len(images()), len(daphne.STOPS))
         self.assertEqual({k[2] for k in images()}, set(daphne.ROUTES))
-        self.assertEqual({k[2] for k in images() if k[3] == 299}, set(daphne.ROUTES))
+        self.assertEqual({k[2] for k in images() if k[3] == 294}, set(daphne.ROUTES))
         path = self.library / "DaphneCoffer/DaphneCoffer/take.json"
         meta = cat.read(path)
         meta["daphne"]["ticks"]["daphne-coffer"] += 40
         cat.save(path, meta)
-        self.assertNotIn(("regia", "en", "DaphneCoffer", 299), images())
+        self.assertNotIn(("regia", "en", "DaphneCoffer", 294), images())
         meta["daphne"]["risk"] = False
         cat.save(path, meta)
         self.assertEqual({k[2] for k in images()}, {"DaphneWatchers"})
@@ -420,7 +427,7 @@ class DaphneTests(AtlasFixture):
         cat.save(path, run)
         with self.assertRaisesRegex(ValueError, "native timing"):
             rec.record(shot, shot, self.style, "en", yard=self.yard, library=self.library,
-                       screens=dict(screens, **{"299": "daphne-winch"}))
+                       screens=dict(screens, **{"294": "daphne-winch"}))
         original = result.read_text("utf-8-sig")
         for old, new in (("room=3", "room=7"), ("rich=0", "rich=1"), ("load=0", "load=1"),
                          ("winch balanced", "other"), ("PASS 300", "PASS 250"), ("PASS expedition walk", "")):
@@ -431,7 +438,8 @@ class DaphneTests(AtlasFixture):
                 inspect()
 
     def test_palace_commands_have_independent_groups_and_resume_keys(self):
-        system = dict(shots=dict.fromkeys([*daphne.ROUTES, "TestExpedition"], 2160), daphne={})
+        system = dict(shots=dict.fromkeys(daphne.ROUTES, 2700), daphne={})
+        system["shots"]["TestExpedition"] = 2160
         rows = [dict(SCREEN, shot="TestExpedition")]
         for shot in daphne.ROUTES:
             _, _, _, screens = self.visit(shot)
@@ -455,6 +463,7 @@ class DaphneTests(AtlasFixture):
                 self.assertTrue({"-Portuguese", "-FirstHill"} <= set(cmd))
                 self.assertEqual(cmd[cmd.index("-Shot") + 1], "TestExpedition")
             self.assertNotIn("-DaphneSeed", commands[0])
+            self.assertEqual([cmd[cmd.index("-Frames") + 1] for cmd in commands], ["2160", "2700", "2700"])
             for cmd, seed in zip(commands[1:], ("1150", "1151")):
                 self.assertEqual(cmd[cmd.index("-DaphneSeed") + 1], seed)
                 self.assertEqual("-DaphneRisk" in cmd, seed == "1151")
@@ -463,6 +472,17 @@ class DaphneTests(AtlasFixture):
 
 
 class CommandTests(AtlasFixture):
+    def test_register_redirected_yard_checks_the_original_receipt(self):
+        _, result, _ = self.yard_run()
+        args = ["register", "take", "--yard-root", str(self.yard), "--variant", "regia",
+                "--lang", "en", "--shot", "TestPause"]
+        with patch.object(rec, "store_take", return_value=2) as store:
+            self.assertIn("Verified 2 images", self.cli(*args))
+            self.assertEqual(set(store.call_args.args[1]), {12, 42})
+            result.write_text("changed", encoding="utf-8")
+            self.cli(*args, ok=False)
+            store.assert_called_once()
+
     def test_check_and_plan_reports(self):
         report = json.loads(self.cli("check", "--json"))
         self.assertTrue(report["ok"])

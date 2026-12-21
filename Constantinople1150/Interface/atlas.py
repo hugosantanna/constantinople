@@ -64,6 +64,8 @@ def parser():
     c.add_argument("--resume", action="store_true", help="Skip complete local walks for this exact package")
     c = commands.add_parser("register", help="Recheck and register an earlier successful Yard group")
     c.add_argument("group")
+    c.add_argument("--yard-root", type=Path, default=rehearsal.YARD,
+                   help="The Checks/Yard folder selected with Yard.ps1 -YardRoot")
     c.add_argument("--variant", required=True)
     c.add_argument("--lang", choices=LANGS, required=True)
     c.add_argument("--shot", nargs="+", required=True)
@@ -211,6 +213,7 @@ def main(argv=None):
             for shot in args.shot:
                 require(shot in system["shots"], f"Unknown shot {shot}")
                 count = rehearsal.record(args.group, shot, styles[args.variant], args.lang,
+                                         yard=args.yard_root,
                                          recipe=system.get("rehearsals", {}).get(shot), level=args.level,
                                          screens=system.get("daphne", {}).get(shot))
                 print(f"Verified {count} images from {shot}")

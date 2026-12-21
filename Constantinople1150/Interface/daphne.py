@@ -10,21 +10,22 @@ import re
 
 # Atlas name -> native seed, risky path, room reached on foot.
 ROUTES = {"DaphneWatchers": (1150, False, 3), "DaphneCoffer": (1151, True, 7)}
-# Frame windows relative to DaphneWalk.cpp observations. At the workshop,
-# route and landmark the pilot confirms on the observation tick itself.
+# Each observation has first, preferred and last offsets in frames. Pick
+# inside the visible interval to allow a small change in rendering time.
+# Workshop, route and landmark prompts close on the observation tick.
 STOPS = {
-    "daphne-stair": ("DaphneWatchers", "palace stair", 0, 14),
-    "daphne-workshop": ("DaphneWatchers", "walked down to workshop", -18, -1),
-    "daphne-winch": ("DaphneWatchers", "winch unlatched", 0, 23),
-    "daphne-routes": ("DaphneWatchers", "route selected", -33, -1),
-    "daphne-watchers": ("DaphneWatchers", "landmark on foot", -18, -1),
-    "daphne-risk": ("DaphneCoffer", "route selected", -33, -1),
-    "daphne-coffer": ("DaphneCoffer", "landmark on foot", -18, -1),
-    "daphne-landing": ("DaphneCoffer", "safe workshop landing", 0, 32),
-    "daphne-deposit": ("DaphneCoffer", "workshop chest saved", 0, 20),
-    "daphne-forge-bell": ("DaphneCoffer", "guardian bell required at forge", 0, 9),
-    "daphne-home-controls": ("DaphneCoffer", "home travel controls", 0, 12),
-    "daphne-home-quit": ("DaphneCoffer", "home quit confirmation", 0, 12),
+    "daphne-stair": ("DaphneWatchers", "palace stair", 0, 7, 14),
+    "daphne-workshop": ("DaphneWatchers", "walked down to workshop", -18, -6, -1),
+    "daphne-winch": ("DaphneWatchers", "winch unlatched", 0, 5, 23),
+    "daphne-routes": ("DaphneWatchers", "route selected", -33, -7, -1),
+    "daphne-watchers": ("DaphneWatchers", "landmark on foot", -18, -6, -1),
+    "daphne-risk": ("DaphneCoffer", "route selected", -33, -7, -1),
+    "daphne-coffer": ("DaphneCoffer", "landmark on foot", -18, -6, -1),
+    "daphne-landing": ("DaphneCoffer", "safe workshop landing", 0, 7, 32),
+    "daphne-deposit": ("DaphneCoffer", "workshop chest saved", 0, 3, 20),
+    "daphne-forge-bell": ("DaphneCoffer", "guardian bell required at forge", 0, 3, 9),
+    "daphne-home-controls": ("DaphneCoffer", "home travel controls", 0, 3, 12),
+    "daphne-home-quit": ("DaphneCoffer", "home quit confirmation", 0, 3, 12),
 }
 
 
@@ -61,7 +62,7 @@ def observations(shot, lines):
     landmark = f"daphne landmark {ticks['landmark on foot']} room={room}"
     if [s for s in lines if s.startswith("daphne landmark ")] != [landmark]:
         raise ValueError(f"Expected the {shot} landmark in room {room}")
-    return {key: ticks[event] for key, (route, event, _, _) in STOPS.items() if route == shot}
+    return {key: ticks[event] for key, (route, event, *_) in STOPS.items() if route == shot}
 
 
 def verify(shot, request, lines):
@@ -78,7 +79,7 @@ def matches(meta, screen, frame):
     visit = meta.get("daphne")
     if not isinstance(visit, dict) or screen not in STOPS:
         return False
-    shot, _, start, end = STOPS[screen]
+    shot, _, start, _, end = STOPS[screen]
     seed, risk, room = ROUTES[shot]
     ticks = visit.get("ticks")
     at = ticks.get(screen) if isinstance(ticks, dict) else None
@@ -88,7 +89,7 @@ def matches(meta, screen, frame):
 
 def propose(shot, lines):
     ticks = observations(shot, lines)
-    frames = {key: at + min(0, STOPS[key][3]) for key, at in ticks.items()}
+    frames = {key: at + STOPS[key][3] for key, at in ticks.items()}
     return dict(shot=shot, flags=flags(shot), candidates=frames, samples=sorted(frames.values()))
 
 
