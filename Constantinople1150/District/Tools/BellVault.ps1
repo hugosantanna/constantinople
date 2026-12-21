@@ -72,6 +72,9 @@ try {
         if($feature.expedition -isnot [bool] -or !$feature.expedition){
             throw (Get-BellVaultText 'This build predates saved expeditions.' 'Este pacote ainda não inclui expedições salvas.')
         }
+        if($hasSeed -and ($feature.daphne -isnot [bool] -or !$feature.daphne)){
+            throw (Get-BellVaultText 'This package has no Daphne expedition. Use a Daphne build or omit -DaphneSeed.' 'Este pacote não tem a expedição de Dafne. Use uma versão com Dafne ou retire -DaphneSeed.')
+        }
         $FromHome=$true
     }
     if(($FromHome -and ($FromPier -or $RideTrial)) -or ($FromPier -and $RideTrial)){
