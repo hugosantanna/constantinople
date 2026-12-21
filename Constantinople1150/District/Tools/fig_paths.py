@@ -70,8 +70,10 @@ def kerb(p,q,b,line,h):
 def orchard(p,q,b):
     rng=Random(1150271)
     network=paths()
-    # A paler scuffed strip shows through on the shoulders.
-    drape(p,network.buffer(.16,quad_segs=3).difference(network),'ClayLoam',.014,.699)
+    # Keep the shoulder at its original grade, with the same grit and UV
+    # phase as the walk. The site-scale sediment follows both faces and
+    # the adjoining soil instead of outlining the paths in flat red clay.
+    drape(p,network.buffer(.16,quad_segs=3).difference(network),'GroveCartGrit',.014,.815)
     drape(p,network,'GroveCartGrit',.014,.815)
     guards=shp.union_all([network,*(shp.Polygon(h.plan()) for h in HOUSES)])
     for x,y,key,k in TREES:

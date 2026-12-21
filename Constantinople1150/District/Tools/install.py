@@ -137,6 +137,9 @@ for recipe in world['materials'].values():
     if recipe.get('fine'):
         for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
     if recipe.get('weathered'):texture('Mottling','Masks')
+    if recipe.get('laneWear'):
+        from street_material import prepare as prepare_ground
+        prepare_ground(texture,recipe['laneWear'])
     if recipe.get('patina'):
         texture(recipe['growth'],'Masks')
         texture('MossFace_N','Normal')
@@ -260,7 +263,7 @@ def makeparent(label,r):
             base,rough,normal=make_water(globals(),r,base,rough,normal,v)
     if r.get('armMap'):
         mask=sample('Masks','Properties',r['armMap'],texUV)
-        if not offering:plug((mask,'R'),'AMBIENT_OCCLUSION')
+        if not offering and not r.get('laneWear'):plug((mask,'R'),'AMBIENT_OCCLUSION')
         rough=mul((mask,'G'),rough)
         metal=mul((mask,'B'),metal)
     if offering:
@@ -433,6 +436,10 @@ def makeparent(label,r):
     if r.get('patina'):
         from water_material import growth
         base,rough,normal=growth(globals(),r,base,rough,normal)
+    if r.get('laneWear'):
+        from street_material import build as make_ground
+        base,rough,normal,ground_ao=make_ground(globals(),r['laneWear'],base,rough,normal,(mask,'R'))
+        plug(ground_ao,'AMBIENT_OCCLUSION')
     if r.get('castPatina'):
         # The new Justinian uses vertex albedo. Its alpha is oxidised
         # coverage, from polished alloy to a rough, porous crust.
@@ -528,6 +535,11 @@ def use(name,r):
         sig+='-torch'+revision
     if r.get('dust'):label+='_Dust01'
     if r.get('roadway'):label+='_SurfaceWater03'
+    if r.get('laneWear'):
+        from street_material import signature as ground_signature
+        variant=ground_signature(r['laneWear'])
+        label+='_Street'+variant
+        sig+='-street'+variant
     if label not in parents:parents[label]=makeparent(label,r)
     mi=lookup(key)
     if mi and cache.get(key)==sig and not SURFACES:return mi

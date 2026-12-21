@@ -167,6 +167,8 @@ def build():
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
     report['civicFinishes']=finishes(world)
+    from street_patina import install as road_wear
+    report['streetWear']=road_wear(world)
     from western_doors import doors
     changes,report['westLeaves']=doors(world)
     sw.emit(DEST.parent/'WestLeaves.json',changes)

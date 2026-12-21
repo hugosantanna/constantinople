@@ -20,6 +20,9 @@ def addressing(name, kind):
     # and ARM maps tile in metres. Only paintings occupy a bounded plate.
     if name in OAK_MAPS:
         return 'wrap','wrap',False,'07'
+    if name.startswith('FH_GroundTrace'):
+        # A field of local street use must never wrap onto the next hill.
+        return 'clamp','clamp',False,'01'
     if name.startswith('Panel_'):
         return ('wrap' if name=='Panel_SilverVine_C' else 'clamp'),'clamp',True,'06'
     if name.startswith(TRIMS):
