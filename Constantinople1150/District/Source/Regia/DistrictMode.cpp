@@ -100,6 +100,7 @@ static bool ArchitecturalView(const FString& Route)
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("UpperPalaceViews")||Route==TEXT("FirstHillArt")||Route==TEXT("LaneDetails")||
+        Route==TEXT("WorkyardViews")||Route==TEXT("StableStudies")||
         Route==TEXT("EastViews")||Route==TEXT("EastNight")||Route==TEXT("EastCourtViews")||
         Route==TEXT("EastHarbourViews")||Route==TEXT("EastHouseViews")||
         Route==TEXT("WestHillViews")||Route==TEXT("MarmaraViews")||Route==TEXT("BanquetViews")||

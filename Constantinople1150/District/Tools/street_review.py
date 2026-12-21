@@ -59,6 +59,32 @@ DETAILS = (
 )
 
 
+def workshops():
+    """Compare job-sized details with the conventional block and route views."""
+    from math import atan2,degrees,hypot
+    from district_land import ground_z
+    from marmara_site import world
+    points=[]
+    def look(name,p,q,fov=75):
+        x,y,z=p
+        a,b,c=q
+        dx,dy=a-x,b-y
+        points.append(sw.stop(name,x,y,z,degrees(atan2(c-z-1.699,hypot(dx,dy))),
+                              degrees(atan2(dy,dx)),4.2 if not points else 2.6)+[fov])
+    def lane(name,x,y,a,b,h,fov=75):
+        look(name,(x,y,float(ground_z(x,y))+.019),(a,b,float(ground_z(a,b))+h),fov)
+    lane('W00Hampers',415.56,-299.83,418.84,-298.64,.38,70)
+    lane('W01Lines',415.92,-296.34,418.96,-294.61,.87,79)
+    lane('W02Sail',413.41,-290.1,416.61,-288.74,1.17)
+    lane('W03Dyes',333.08,-178.04,332.,-181.65,1.32)
+    lane('W04Skeins',339.36,-178.96,340.8,-181.53,1.1,68)
+    lane('W05Loom',332.81,-169.63,331.96,-166.94,.91,71)
+    lane('W06Trees',253.21,-372.46,248.35,-358.35,2.58,82)
+    look('W07Tackle',world(-81.17,30.85,1.),world(-84.67,30.,1.52),80)
+    look('W08Wharf',world(-83.49,34.46,1.),world(-80.88,35.11,1.27),65)
+    return points
+
+
 def views():
     stops=[]
     for name, selected in SURVEY:
@@ -73,6 +99,7 @@ def views():
             stops.append(p)
     sw.inspection('FirstHillArt',stops)
     sw.inspection('LaneDetails',DETAILS)
+    sw.inspection('WorkyardViews',workshops())
     return stops
 
 

@@ -33,7 +33,6 @@ SITES={
     'FH_DyersPaving':('East','FH_PavingDyers FH_LaneEdge'),
     'FH_CypressPaving':('East','FH_PavingCypress FH_LaneEdge'),
     'FH_Slopes':('East','FH_OrchardFloor'),
-    'FH_FigGarden':('East','GroveCartGrit'),
     'FH_GeorgeLane':('East','Setts'),
     'FH_GeorgeCauseway':('East','Setts'),
     'FH_SeaGrade11':('East','Setts Flags'),
@@ -158,10 +157,13 @@ def margins(sheet,plan,lanes,fig=False):
         foot=ramp(1.56-traffic[k]+mid*.113)
         gross=ramp(d*3.+1.)
         if fig:
-            rim=ramp(1.43-np.abs(d+.04)*2.6+.24*mid+.12*hi)
-            grit_line=rim*(.79+.16*lo+.16*hi)
-            loose=grit_line+gross*(.12+.22*foot+.09*mid)
-            wet=rim*ramp(.27+lo*.24+.18*mid)
+            # One continuous floor. A compacted centre gives way to mixed
+            # earth at a ragged shoulder. Let traffic round off the forks.
+            edge=d+.072*lo+.147*mid+.072*hi
+            rim=ramp(1.18-np.abs(edge+.15)*1.74)
+            grit_line=ramp(.704+1.068*edge+.107*foot)
+            loose=grit_line*(.862+.043*lo+.072*mid+.095*foot)+.145*rim
+            wet=rim*ramp(.27+lo*.24+.18*mid)+.072*grit_line*ramp(.7+.3*lo)
             green=rim*ramp(.23+.29*lo+.25*mid)*(1.-foot)
         else:
             rim=ramp(1.19-np.abs(d-.033)*1.53+.22*lo+.31*mid+.154*hi)

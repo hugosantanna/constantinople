@@ -28,6 +28,10 @@ def textile(f, width, length, dye, rail=False):
     """The origin is the top OUTER edge of a counter or balcony handrail."""
     field, band, yarn = STRIPE[dye]
     phase = f.rng.uniform(0, tau)
+    # One taller weave can follow a breeze. A short, heavy counter cloth
+    # hangs closer to the timber. Unequal ends break the ruler-straight hems.
+    lean = (-.036, .043, -.049, -.024, .031, .022)[dye] if rail else .014
+    sag = (.037, .044, .02, .052, .071, .029)[dye] if rail else .018
     count = 8 * max(2, round(width/.24))
     rows = [(-.231 if rail else -.18, -.365 if rail else .006),
             (-.118, .006), (-.036, .005), (-.005, .004), (.007, -.008)]
@@ -39,35 +43,72 @@ def textile(f, width, length, dye, rail=False):
         # Corrugation develops below the seat. Keep both falls outside
         # the timber even at the troughs, and off the feet of the stand.
         u = min(1., max(0., -z / length))
-        wind = .026*sin(t*19+phase+.5*u) + .014*sin(t*44-u*2)
-        x = (t-.5)*width + u*u*.023*sin(phase+6*t)
-        y += (.045+wind)*u * (1 if y >= 0 else -1)
-        z -= u*u*(.027*sin(t*pi)+.012*sin(12*t+phase))
+        wind = .029*sin(t*(17+dye)+phase+1.2*u) + .016*sin(t*37-u*2) + .008*sin(9*t-phase)
+        x = (t-.5)*width + u*u*(.016*sin(phase+6*t)+.295*lean)
+        y += (.058+wind)*u * (1 if y >= 0 else -1)
+        z -= u*u*(sag*sin(t*pi)+.012*sin(12*t+phase)+lean*(2*t-1))
         return x, y, z
 
     def strip(a, b, colour, v0, v1):
         for j in range(count):
             x, xx = j/count, (j+1)/count
-            c = band if j in (1, count-2) else colour(j) if callable(colour) else colour
+            edge = min(j, count-1-j)
+            c = colour(j) if callable(colour) else colour
+            if edge in ((1,), (0,2), (), (1,2), (), (0,))[dye]:
+                c = band
+            if (dye == 2 and edge in (2,4)) or (dye == 5 and edge == 2):
+                c = yarn
             pts = [fold(t, *p) for t,p in ((x,a),(xx,a),(xx,b),(x,b))]
             uv = [(t*width/.42, v/.42) for t,v in ((x,v0),(xx,v0),(xx,v1),(x,v1))]
             f.face('Linen', pts, c, uv)
 
-    for a,b in zip(rows,rows[1:]):
-        strip(a, b, field, a[0]+a[1], b[0]+b[1])
+    # Parameterise by length over the pole, including the return behind it.
+    v1=.008
+    for a,b in reversed(list(zip(rows,rows[1:]))):
+        v0=v1-((b[0]-a[0])**2+(b[1]-a[1])**2)**.5
+        strip(a, b, field, v0, v1)
+        v1=v0
     levels = (.008, .12*length, .16*length, .55*length, .59*length, .64*length,
               .69*length, .74*length, .79*length, .84*length, .88*length, .95*length, length)
     for i,(v,v1) in enumerate(zip(levels, levels[1:])):
         def colour(j):
-            if i in (1,3,9,11):
-                return band
-            if 4 <= i <= 8:
-                # A narrow, stepped lozenge repeat. No separate decal plane.
-                k = abs((j % 8) - 3.5) + abs(i-6)
-                return band if k == 2.5 else yarn if k < 2.5 else field
+            # Distinct families of plain weave, checks, stripes and stepped
+            # motifs. All colour is on the folds. Nothing floats above them.
+            d = abs((j % 8) - 3.5)
+            if dye == 0:
+                if i in (3,9):
+                    return band
+                if 4 <= i <= 8:
+                    k = d+abs(i-6)
+                    return band if k==2.5 else yarn if k<2.5 else field
+            elif dye == 1:
+                if i in (1,8,10):
+                    return band
+                if 4<=i<=7 and i==4+int(d):
+                    return yarn
+            elif dye == 2:
+                if i in (9,11):
+                    return band
+                if i in (7,8) and (j//2)%2:
+                    return yarn
+            elif dye == 3:
+                if i in (1,6,7,11):
+                    return band if i!=7 else yarn
+            elif dye == 4:
+                if i in (1,10):
+                    return band
+                if i==9 and j%4 in (1,2):
+                    return yarn
+            else:
+                if i in (3,4,8):
+                    return yarn if i==3 else band
+                if i in (5,6,7) and (j-i)%4 < 2:
+                    return yarn
             return field
         strip((.007,-v), (.007,-v1), colour, v, v1)
-    for j in range(0, count+1, 2):
+    if dye in (2,4):
+        return
+    for j in range(0, count+1, 3 if dye in (3,5) else 2):
         x,y,z = fold(j/count, .007, -length)
         f.rod('Linen', (x,y,z+.002), (x+.008*sin(j),y+.009,z-f.rng.uniform(.031,.057)),
               .0047, n=4, c=band if j%6 else yarn)

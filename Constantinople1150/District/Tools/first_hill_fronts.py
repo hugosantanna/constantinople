@@ -29,12 +29,14 @@ TRADE = {
 }
 DYES = {'Dyers':(0,1,5), 'Porters':(0,2,4), 'Cypress':(4,2,3),
         'Market':(1,3,4), 'Mese':(5,2,0), 'Gardens':(4,5,2)}
+APRON = {'Linen':2,'Madder':1,'Loom':5,'Indigo':0,'Glaze':2,'Oil':3,'Cord':0,
+         'Rigging':2,'Herbs':4,'Figs':2,'Fruit':2,'Honey':3,'Grain':1}
 # Prominent addresses chosen on the walks. These override the random draw,
 # never a shutter restriction. Other buildings remain free of fixed roles.
 STOPS = {
     (-224.94,9.75): ('Glaze',None),
     (-97.03,-336.33): (None,1),
-    (402.29,-147.76): ('Cord',0),
+    (402.29,-147.76): ('Cord',2),
     (369.94,-132.64): ('Indigo',None),
     (177.29,-42.30): ('Herbs',4),
 }
@@ -45,7 +47,7 @@ def counter(f, trade):
     if trade in ('Linen','Madder','Loom','Indigo'):
         colours = {'Linen':(BONE,LAUREL,BONE,OCHRE), 'Indigo':(INDIGO,WELD,INDIGO,BONE),
                    'Loom':(WINE,LAUREL,BONE,WELD),'Madder':(RUBIA,OCHRE,WINE,BONE)}[trade]
-        textile(f.sub(.354), .803, .536, {'Linen':2,'Madder':1,'Loom':5,'Indigo':0}[trade])
+        textile(f.sub(.354), .803, .536, APRON[trade])
         for i,colour in enumerate(colours):
             bolt(f.sub(-.925+i*.195,-.238,a=-4+i*2),colour,.36)
         for i,colour in enumerate(colours[0:3:2]):
@@ -58,7 +60,7 @@ def counter(f, trade):
         f.drum('Wood',.922,-.21,0,.053,.265,10,c=.78)
         f.drum('Linen',.922,-.21,.024,.08,.213,12,c=colours[1],b=.007)
     elif trade in ('Glaze','Oil'):
-        textile(f.sub(-.376),.839,.321,2 if trade=='Glaze' else 3)
+        textile(f.sub(-.376),.839,.321,APRON[trade])
         for j,k in enumerate((.88,1.53,1.07)):
             jug(f.sub(y=-.389),.19+.375*j,k,'Ware_ClayPale' if j==1 else 'Pottery')
         for i in range(2):
@@ -70,7 +72,7 @@ def counter(f, trade):
         else:
             jug(f.sub(y=-.371),-.945,1.175,'Glaze')
     elif trade in ('Cord','Rigging'):
-        textile(f.sub(-.58),.704,.291,0 if trade=='Cord' else 2)
+        textile(f.sub(-.58),.704,.291,APRON[trade])
         coil(f.sub(-.595,-.229,.007),.167,5)
         coil(f.sub(-.595,-.229,.007+.155),.109,3,'Flax')
         coil(f.sub(.722,-.225),.177,3,'Basket')
@@ -88,7 +90,7 @@ def counter(f, trade):
                 f.drum('Rope' if x<.15 else 'Flax',x,-.249,.025+j*(h-.05)/6,
                        .079-.003*(j%2),(h-.05)/6,n=10,b=.004)
     elif trade in ('Figs','Fruit','Herbs'):
-        textile(f.sub(.69),.62,.358,4 if trade=='Herbs' else 2)
+        textile(f.sub(.69),.62,.358,APRON[trade])
         harvest(f.sub(-.829,-.23), RUBIA if trade!='Figs' else WINE, True)
         harvest(f.sub(-.329,-.23,k=.94), WELD if trade!='Herbs' else LAUREL)
         if trade=='Herbs':
@@ -99,7 +101,7 @@ def counter(f, trade):
         bowl(f.sub(.484,-.208,.007),LAUREL)
     else:
         assert trade in ('Honey','Grain')
-        textile(f.sub(-.743),.633,.401,3 if trade=='Honey' else 1)
+        textile(f.sub(-.743),.633,.401,APRON[trade])
         for i,k in enumerate((.92,1.26,.77)):
             if trade=='Honey':
                 jug(f.sub(y=-.355),.89-i*.368,k,'Earthenware')
@@ -185,6 +187,8 @@ def build(world):
         special,colour=STOPS.get((round(x,2),round(y,2)),(None,None))
         featured=colour is not None
         inside=moving(row,k,leaves)
+        trade=special or TRADE[ward][(seed//11)%len(TRADE[ward])]
+        display=k%2 and not inside and (special or seed%7!=0)
 
         def install(kind,variant,u,v,h,limit=53.):
             key=f'{PREFIX}{kind}{variant}'
@@ -204,15 +208,18 @@ def build(world):
                 if special or seed%5!=0:
                     install('End',{'Cypress':0,'Dyers':2,'Porters':3}.get(ward,1),
                             side*3.478,3.967,1.151)
-            elif special or seed%7!=0:
-                install('Counter',special or TRADE[ward][(seed//11)%len(TRADE[ward])],
-                        ax,4.212,1.151)
+            elif display:
+                install('Counter',trade,ax,4.212,1.151)
         elif seed%5<3 or featured:
             # Root below the existing soil cap, not in the edge stones.
             install('Border',(seed//83)%3,ax,3.899,.59,42.)
         if levels>1 and k in (0,3,5):
             if featured or seed//17%7<4:
                 dye=colour if featured else DYES[ward][(seed//7)%3]
+                # A pair selected deliberately may match at a named house.
+                # Elsewhere keep upstairs linen independent of counter stock.
+                if display and not featured and dye==APRON[trade]:
+                    dye=DYES[ward][(seed//7+1)%3]
                 install('Rail',dye,side*(.38+.11*(seed%4)),4.241,4.255,68.)
             if seed//97%4 or featured:
                 install('Pot',seed%3,-side*1.432,3.901,3.387,45.)

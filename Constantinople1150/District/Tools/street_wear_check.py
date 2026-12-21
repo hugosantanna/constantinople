@@ -7,8 +7,11 @@ from collections import Counter
 import json
 import cv2
 import numpy as np
+import shapely as shp
 
 from stonework import OUT, TEXTURES
+from campaign_mesh import load
+from fig_paths import paths
 from street_patina import SITES, CHARTS, FLOW, BED
 from street_wear_plan import layout
 from surface_policy import addressing
@@ -16,6 +19,25 @@ from surface_policy import addressing
 
 def read(path):
     return json.loads(path.read_text('utf8'))
+
+
+def orchard(world,scene):
+    """A path painted on the ground needs complete coverage below it.
+    Test the actual triangles and their assigned materials at game scale.
+    """
+    key='FH_Slopes'
+    assert 'GroveCartGrit' not in world['meshes']['FH_FigGarden']['materials']
+    actors=[a for a in world['actors'] if a[0]==key]
+    assert len(actors)==1 and actors[0][1:8]==[0.,0.,0.,0.,1.,1.,1.]
+    idx=world['meshes'][key]['materials'].index('FH_OrchardFloor')
+    v,f=load(scene/(key+'.regia'))
+    region=paths().buffer(.84)
+    x,y,X,Y=region.bounds
+    q=v['pos'][f[f[:,3]==idx,:3],:2]
+    lo,hi=q.min(axis=1),q.max(axis=1)
+    take=(lo[:,0]<X)&(hi[:,0]>x)&(lo[:,1]<Y)&(hi[:,1]>y)
+    surface=shp.union_all(shp.polygons(q[take]))
+    assert region.difference(surface).area<.0001
 
 
 def inspect(world,folder):
@@ -52,6 +74,12 @@ def inspect(world,folder):
         name=FLOW+chart
         assert addressing(name,'Masks')[:3]==('clamp','clamp',False)
         a=pixels(name,size)
+        if chart=='East':
+            import fig_paths as fig
+            for line in [fig.CROSS,fig.UPHILL,fig.EAST,*fig.SPURS]:
+                pts=np.vstack([np.linspace(p,q,27) for p,q in zip(line,line[1:])])
+                x,y=np.floor((pts-[left,bottom])*(size/width)).astype(int).T
+                assert np.min(a[y,x,0])>160,('thin path',line)
         assert not (a[:2].any() or a[-2:].any() or a[:,:2].any() or a[:,-2:].any())
         # A clean area must be representable with zero treatment in all channels.
         assert 0<np.count_nonzero(a[:,:,0])<size*size*.38
@@ -75,4 +103,7 @@ def inspect(world,folder):
 
 
 if __name__=='__main__':
-    print(json.dumps(inspect(read(OUT/'Campaign'/'Scene'/'world.json'),TEXTURES),indent=2))
+    scene=OUT/'Campaign'/'Scene'
+    district=read(scene/'world.json')
+    orchard(district,scene)
+    print(json.dumps(inspect(district,TEXTURES),indent=2))

@@ -163,6 +163,8 @@ def build():
     report['houseFinishes']=dress(world)
     from first_hill_fronts import build as street_fronts
     report['streetFronts']=street_fronts(world)
+    from first_hill_yards import build as workyards
+    report['workyards']=workyards(world)
     from historic_masonry import register as masonry
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
