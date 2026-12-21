@@ -12,6 +12,7 @@ parser.add_argument('--width',type=int,default=1800)
 parser.add_argument('--samples',type=int,default=48)
 parser.add_argument('--frames',type=int,nargs='+',default=[1,2,3,4,5,6,7])
 parser.add_argument('--optix',action='store_true')
+parser.add_argument('--match',action='store_true',help='Use the five reference camera fits only')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 if not bpy.app.background or not bpy.data.filepath:
     raise RuntimeError('Open the packed studio in background Blender')
@@ -21,6 +22,9 @@ scene=bpy.data.scenes[args.scene]
 bpy.context.window.scene=scene
 scene.render.resolution_x=args.width
 scene.render.resolution_y=round(args.width*2/3)
+# Blender also writes the absolute master path as a PNG text field when
+# the visible stamp overlay is off. Keep it out of the portable gallery.
+scene.render.use_stamp_filename=False
 scene.cycles.samples=args.samples
 if args.optix:
     devices=bpy.context.preferences.addons['cycles'].preferences
@@ -29,7 +33,11 @@ if args.optix:
     for gpu in devices.devices:
         gpu.use=(gpu.type=='OPTIX')
     if any(d.use for d in devices.devices): scene.cycles.device='GPU'
-for i in args.frames:
+if args.match:
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import matches
+    matches.render(scene,out)
+for i in ([] if args.match else args.frames):
     scene.frame_set(i)
     mark=next(m for m in scene.timeline_markers if m.frame==i)
     scene.camera=mark.camera

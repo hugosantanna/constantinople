@@ -93,6 +93,8 @@ def main(args):
         for scene in ('Regia', 'Reference'):
             run([*cmd, master, '-P', 'render.py', '--', '--scene', scene, '--out', out / 'Stills',
                  '--width', args.width, '--samples', args.samples, *device])
+        run([*cmd, master, '-P', 'render.py', '--', '--scene', 'Reference', '--out', out / 'Stills',
+             '--match', '--samples', args.samples, *device])
     if args.viewer:
         from orbit import write
         if not args.stills:
@@ -110,7 +112,7 @@ if __name__ == '__main__':
     parser.add_argument('--blender', default=os.getenv('BLENDER', 'blender'))
     parser.add_argument('--threads', type=int, default=4)
     parser.add_argument('--probe', action='store_true', help='Add an axis test outside the delivery')
-    parser.add_argument('--stills', action='store_true', help='Render each camera in both scenes')
+    parser.add_argument('--stills', action='store_true', help='Render both scenes and five concept comparisons')
     parser.add_argument('--viewer', action='store_true', help='Build an offline 3D viewer for both grips')
     parser.add_argument('--width', type=int, default=2048)
     parser.add_argument('--samples', type=int, default=64)

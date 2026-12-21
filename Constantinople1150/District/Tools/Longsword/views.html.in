@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rosette · Longsword gallery</title>
+<style>
+:root{color-scheme:light dark;--muted-text:var(--muted-foreground,GrayText);--line:var(--border,#9995)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 var(--font-sans,system-ui);color:var(--foreground,CanvasText)}
+main{max-width:1120px;margin:0 auto}
+header,nav,footer,.links,.group,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+header,nav,footer{justify-content:space-between}
+header{padding:6px 0 12px;border-bottom:1px solid var(--line)}
+header strong{font:500 26px/1.15 Georgia,serif;letter-spacing:-.02em}
+.links{gap:18px}a{color:inherit;text-underline-offset:4px;text-decoration-color:var(--line)}
+a:hover{text-decoration-color:currentColor}
+nav{margin:12px 0 8px}
+button{font:inherit;border:1px solid transparent;background:transparent;color:inherit;padding:6px 12px;
+ border-radius:var(--radius,6px);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--accent,ButtonFace)}
+button[aria-pressed=true]{background:var(--secondary,ButtonFace);border-color:var(--line);font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ring,Highlight);outline-offset:2px}
+.stage{position:relative;aspect-ratio:3/2;margin:auto;overflow:hidden;border-radius:var(--radius,10px);background:var(--muted,#81786f28)}
+.stage img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#split{position:absolute;inset:0}
+#edge{position:absolute;top:0;bottom:0;width:2px;transform:translateX(-1px);box-shadow:0 0 3px #211a13bb;background:white}
+#edge:after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;
+ background:#241e19bc;border:2px solid white;border-radius:50%;font:20px/32px system-ui;text-align:center;width:32px;height:32px}
+#split span{position:absolute;top:10px;color:white;background:#241d18c9;font-size:12px;padding:4px 8px;border-radius:5px}
+#high{left:10px}#low{right:10px}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;appearance:none;background:transparent;cursor:ew-resize;touch-action:pan-y}
+input::-webkit-slider-thumb{appearance:none;width:1px;height:32px;background:transparent}
+input::-moz-range-thumb{border:0;width:1px;height:32px;background:transparent}
+input:focus-visible{outline:2px solid var(--ring,Highlight);outline-offset:-3px}
+footer{margin:10px 0;gap:12px}
+#note{color:var(--muted-text);font-size:13px;max-width:72ch}
+#views{padding-bottom:10px;gap:4px}#views button{font-size:13px;padding:5px 9px}
+#credit{font-size:12px;color:var(--muted-text);padding:10px 0;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:600px){body{font-size:13px}header strong{font-size:22px}button,#views button{font-size:12px;padding:5px 7px}
+ .group,.tools{gap:2px}.links{gap:12px;font-size:12px}footer{gap:7px}#note{font-size:12px}#split span{font-size:10px}}
+</style>
+</head>
+<body><main>
+<header><strong>Rosette</strong><div class="links"><a href="Rosette-3D.html">Orbit in 3D</a><a href="Concept/Review.html">Original references</a></div></header>
+<nav aria-label="View options"><div id="mode" class="group" role="group" aria-label="Studio"></div><div id="grip" class="group" role="group" aria-label="Grip"></div></nav>
+<div class="stage" id="stage">
+<img id="still" alt="">
+<div id="split" hidden><img id="detail" alt="Full-detail hilt"><div id="edge"></div><span id="high">LOD 0</span><span id="low"></span>
+<input id="position" type="range" min="0" max="100" value="50" aria-label="Reveal more of the full detail mesh"></div>
+</div>
+<footer><div id="note" aria-live="polite"></div><div class="links"><a id="full" target="_blank" rel="noopener">Open full size</a></div></footer>
+<div class="tools" id="views" role="group" aria-label="Cameras"></div>
+<div id="credit">Blender 5.3 Cycles · Unreal Editor 5.9 · Development study for Regia. The original concept images are generated artwork. Both lengths are fictional.</div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const modes=['Blender','Unreal','Alignment','Detail levels','Source match'],grips=['Reference','Regia']
+const plates=__PLATES__
+const caption=['127 cm · Original grip','143.25 cm · Extended grip']
+let mode=0,model=0,index=0
+const set=(parent,items,current,choose)=>{
+ const wrap=$(parent)
+ const title=items.join('|')
+ if(wrap.dataset.title!==title){
+  wrap.replaceChildren()
+  items.forEach((label,i)=>{
+   const b=document.createElement('button');b.textContent=label
+   b.onclick=()=>{choose(i);show()};wrap.append(b)
+  })
+  wrap.dataset.title=title
+ }
+ Array.from(wrap.children,(b,i)=>b.setAttribute('aria-pressed',String(i===current)))
+}
+function clip(){
+ const x=$('position').value
+ $('edge').style.left=x+'%'; $('detail').style.clipPath='inset(0 '+(100-x)+'% 0 0)'
+}
+function group(){return plates[mode][mode<2?model:0]}
+function show(){
+ const rows=group()
+ index=Math.min(rows.length-1,Math.max(0,index))
+ const [label,file]=rows[index]
+ const lod=mode===3,match=mode===4
+ set('mode',modes,mode,i=>{if(mode!==i){mode=i;index=0}})
+ set('grip',grips,model,i=>{model=i})
+ set('views',rows.map(r=>r[0]),index,i=>{index=i})
+ $('grip').hidden=mode>1;$('views').hidden=rows.length<2
+ $('still').src=file;$('full').href=file
+ $('still').alt=mode<2?grips[model]+' · '+label:label
+ $('split').hidden=!(lod||match)
+ $('stage').style.aspectRatio='3/2'
+ $('stage').style.maxWidth='none'
+ $('position').ariaLabel=match?'Reveal the original concept image':'Reveal more of the full detail mesh'
+ if(lod){
+  $('detail').src='Unreal/Reference-Hilt.png'
+  $('detail').alt='Full-detail hilt'
+  $('low').textContent=index?'LOD 2 · 1,560 triangles':'LOD 1 · 4,696 triangles'
+  $('high').textContent='LOD 0 · 14,288 triangles'
+  clip()
+ }
+ if(match){
+  const ratio=[1,793/1983,2/3,1.5,1983/793][index]
+  $('stage').style.aspectRatio=String(ratio)
+  $('stage').style.maxWidth=(ratio*810)+'px'
+  $('detail').src=file.replace('Blender/Compare-','Concept/')
+  $('detail').alt='Concept · '+label
+  $('high').textContent='Source'
+  $('low').textContent='Blender'
+  clip()
+ }
+ $('note').textContent=mode<2?caption[model]+' · '+label:match?
+  'Drag to compare the original concept and the 127 cm mesh. The camera fit is approximate.':lod?
+  'Drag the divider to compare the same camera and lighting in Unreal.':
+  'The 127 cm reference is above the 143.25 cm Regia sword. Both points sit 105.2 cm from the right palm.'
+}
+$('position').oninput=clip
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.altKey||e.ctrlKey||e.metaKey)return
+ if(!['ArrowRight','ArrowLeft'].includes(e.key))return
+ e.preventDefault()
+ index=(index+group().length+(e.key==='ArrowRight'?1:-1))%group().length;show()
+})
+show()
+</script>
+</body></html>
