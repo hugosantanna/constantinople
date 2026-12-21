@@ -558,15 +558,27 @@ def commit():
         save(mesh)
         cache[path]=sig
     pending.clear();savecache()
+# Cold starts can show the coarsest Nanite page for several seconds. Keep
+# the arch and its order legible before the first stream. The arrival and
+# loft share a smaller budget. All other pieces retain engine defaults.
+opening_kb={'Milion':2048,'MilionOrder':128,'Augustaion':512,'FH_Justinian':512,
+            'TimberPier':512,'FH_ManganaHome':512,'FH_ManganaFittings':256}
+if first_hill:
+    for key in opening_kb:
+        req(key in models and models[key]['nanite'],'First Hill opening mesh '+key)
+    info('opening mesh targets '+str(sum(opening_kb.values()))+' KiB')
 for name,r in models.items():
     path=meshfolder+name
     obj=lookup(path)
     # Version 04 supplies the tangent basis and keeps an undamaged fallback mesh.
-    sig='04'+r['hash']
+    resident=opening_kb.get(name,0) if r['nanite'] else 0
+    sig='04'+r['hash']+(f':root{resident}' if resident else '')
     if not obj or MESHES or cache.get(path)!=sig:
         hulls=r.get('convex',[])
         points=[V(*point) for hull in hulls for point in hull]
-        obj=u.CityFabric.import_piece(name,str((layout if name.startswith('FH_') else data)/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
+        obj=u.CityFabric.import_piece(name,str((layout if name.startswith('FH_') else data)/(name+'.regia')),
+                                      [materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],
+                                      points,[len(h) for h in hulls],resident)
         req(obj,'import '+name)
         pending.append((path,obj,sig))
         if len(pending)>=8:commit()
