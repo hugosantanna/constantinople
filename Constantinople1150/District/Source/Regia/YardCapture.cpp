@@ -327,7 +327,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||VaultTake||FilmShot=="TestModels"||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
+        if(MenuTake||Duel||VaultTake||FilmShot=="TestModels"||FilmShot=="Pose"||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -380,6 +380,27 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     else if(FilmShot=="TestModels"&&Yard&&Yard->Models)
         Yard->Models->Record(*Yard,*PC,FilmFrame,FilmNotes);
+    else if(FilmShot=="Pose"&&Yard&&Yard->Models)
+    {
+        // Open the same address as the player launcher after the map's
+        // residents have joined the catalogue. Leave time for exposure.
+        auto& Desk=*Yard->Models;
+        if(FilmFrame==-100)
+        {
+            FString Address;
+            if(!FParse::Value(FCommandLine::Get(),TEXT("RegiaPose="),Address)||!Desk.OpenPose(Address))
+                FilmNotes+=TEXT("FAILED unknown model pose\n");
+        }
+        if(FilmFrame==0)
+        {
+            const bool Ready=Desk.Ready&&Desk.Posed==Desk.Frame&&!Desk.Playing&&
+                !Yard->SaveEnabled&&Yard->ProfileFile.IsEmpty()&&Yard->Arms.IsValid();
+            FilmNotes+=FString::Printf(TEXT("%s pose %s rig=%s last=%d\n"),
+                Ready?TEXT("PASS"):TEXT("FAILED"),*Desk.Code(),*Desk.Mesh,Desk.Last());
+            if(Ready&&Desk.Held()=="longsword")Yard->Arms->CheckLongsword(Desk.Side,FilmNotes);
+        }
+        if(FilmFrame>0)Desk.Seek(Desk.Frame+1);
+    }
     else if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();

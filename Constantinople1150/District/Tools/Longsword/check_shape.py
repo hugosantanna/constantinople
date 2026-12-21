@@ -15,9 +15,13 @@ def check_code():
     if not source.is_dir():
         return
     forge=(source/'YardForge.cpp').read_text('utf-8')
+    header=(source/'YardForge.h').read_text('utf-8')
     pose=(source/'YardPose.cpp').read_text('utf-8')
     assert re.search(r'if\(Id=="longsword"\)return 105\.2;',forge), 'Review tip socket'
-    assert 'AxisZ()*(25.5+P.Spread)' in pose and 'P.Spread=Blade?0.' in pose, 'Review trailing hand'
+    assert 'TwoHandSpacing=25.5;' in header and 'AxisZ()*(YardForge::TwoHandSpacing+P.Spread)' in pose
+    assert 'P.Spread=Blade?0.' in pose and 'At("Grip_L",-TwoHandSpacing)' in forge, 'Review trailing hand'
+    assert '/Game/Arms/Rosette/SM_Rosette_Regia.SM_Rosette_Regia' in forge
+    assert 'Path="/Game/Arms/Rosette"' in (source.parents[1]/'Config/DefaultGame.ini').read_text('utf-8')
     assert '33.9 mm wrapped handle' in pose, 'Review finger poses'
 
 

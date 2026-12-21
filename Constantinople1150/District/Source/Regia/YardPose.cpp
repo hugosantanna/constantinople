@@ -1454,7 +1454,7 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
     if(P.Launcher)Archery(K,P,F,Right,Left,Object,Figure.VaultPlayer&&!F.Menu);
     else if(P.Linked)
     {
-        Left={Right.At-Shaft.GetAxisZ()*(25.5+P.Spread),Shaft*Z(S.RearRoll),S.RearSwivel,1.};
+        Left={Right.At-Shaft.GetAxisZ()*(YardForge::TwoHandSpacing+P.Spread),Shaft*Z(S.RearRoll),S.RearSwivel,1.};
         Object=Right.Turn;
     }
     else if(Covered)

@@ -9,7 +9,24 @@ Open the [packed Blender 5.3 master](../../Art/Original/Studies/Longsword/Rosett
 
 The camera projections disagree slightly. The long view governs the taper, the hilt view governs the eight-petal brass relief and faceted guard, and the oblique views inform thickness. Dimensions are inferred. Both lengths are original fictional equipment, evidence grade D. The studio and the procedural finishes use no external artwork.
 
-The grip origin is the right palm. The point is at +105.2 cm on Z. The guard spans 27.53 cm on Y and the flats face ±X. Apply the existing game roll only at runtime. The long grip fits the palm centres from `YardPose.cpp`. The short grip needs a different trailing hand pose. Neither scene changes the live weapon built in `YardForge.cpp`.
+The grip origin is the right palm. The point is at +105.2 cm on Z. The guard spans 27.53 cm on Y and the flats face ±X. The long grip fits the palm centres from `YardPose.cpp`. The short grip needs a different trailing hand pose.
+
+## Use the sword in Regia
+
+The existing `longsword` equipment ID selects `SM_Rosette_Regia` in combat, on the model stage and on the equipment turntable. The rig applies the 18° roll once. The mesh has no independent collision. The existing two-handed rules, attack sweep, blade trail, damage and saves remain in use. A source editor without the imported assets can still display the procedural blade. The development capture checks the native component and rejects that fallback.
+
+`Tools/Run.ps1 Import` and `Tools/Package.ps1` call `prepare.py`. An empty checkout exports the packed master with Blender 5.3 and installs the result with Unreal Editor. Set `BLENDER` to the executable if it is outside the normal installation directories. A matching native kit needs neither step. Keep its `Checks/RosetteUE/Delivery` directory with it. Preserve any edited or incomplete kit and import into a clean workspace. The helper leaves existing files intact.
+
+Run these commands from District. Set `$windows` to the First Hill development package's Windows directory. Use a new group for each take.
+
+```powershell
+python -B -X utf8 Tools/Longsword/prepare.py
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeHands -Shot Pose -Pose 'warden/longsword/heavy@020:off-right34' -Clean
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeSwap -Shot TestModels -Iron -Samples 352_355_367
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
+```
+
+The first rendered frame corresponds to the address in the [model viewer](../../../Docs/ModelReview.md). Use `-Frames` to advance one sample per recorded frame. The rig, material, detail count and distances from the hand sockets to the weapon are in `result.txt`. A potion or spell can deliberately free a hand. For a combat recording, use the event frames from the logic take and repeat the same action with `-Samples` and a new group.
 
 One 4096² UV atlas serves both lengths and all three detail levels. The full, medium and distant meshes contain 14,288, 4,696 and 1,560 triangles respectively. Each export has one material slot. Only the texture for base colour uses sRGB. The packed ORM channels are ambient occlusion, roughness and metallic, in that order. Use the DirectX tangent normal in Unreal and the OpenGL normal in Blender and glTF.
 
@@ -70,4 +87,4 @@ The development review on 21 December 2026 used the following revisions.
 
 A separate clean run at the gallery revision used `build.py` with `--probe --viewer --stills --width 672 --samples 6 --optix`, followed by `pack_views.py` against the saved Regia views. It reproduced the two GLBs, four texture files, placement data, all 19 camera outputs and the 37-file gallery structure. The small test renders were discarded after verification. The delivered renders use 80 samples.
 
-The game still builds the original procedural weapon. A gameplay change needs in-hand animation and clipping checks, inventory views, weapon switching, collision and combat trail tests, and a packaged run.
+The studio results above predate gameplay integration. The packaged development walk and hand checks are separate from the art checks.

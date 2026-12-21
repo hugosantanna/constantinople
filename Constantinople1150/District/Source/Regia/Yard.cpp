@@ -179,7 +179,7 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Mode->Intro=0;Mode->bPhotograph=false;
     Portuguese=Mode->bPortuguese;
     const bool Reviewing=!Vault&&!Mode->bInspect&&
-        (Mode->bFilm?Mode->FilmShot=="TestModels":FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")));
+        (Mode->bFilm?(Mode->FilmShot=="TestModels"||Mode->FilmShot=="Pose"):FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")));
     SaveEnabled=!Reviewing&&!Vault&&!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
         &&!FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
     ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();

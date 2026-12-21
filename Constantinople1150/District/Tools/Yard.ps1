@@ -2,13 +2,14 @@
 # deterministic clock and new output directory, including repeated reviews.
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
+    [ValidateSet('Check','Pose','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
         'TestVault','TestVaultDoor','TestExpedition','TestExpeditionLoad','Vault','VaultSolo','VaultPack',
         'Landfall','TestArrival','TestReturning','Collection','TestCollection','TestModels','TestOpening','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
+    [ValidateLength(1,128)][ValidatePattern('\A[a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}@[0-9]{1,6}(?::(?:full|grip|head|off)-(?:front|right34|right|back|left34|left))?\z')][string]$Pose,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
     [ValidateRange(1,3600)][int]$Step=1,
@@ -43,6 +44,7 @@ param(
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
 )
 $ErrorActionPreference='Stop'
+if(($Shot -eq 'Pose') -ne [bool]$Pose){throw 'Use -Shot Pose with a model address such as -Pose warden/longsword/heavy@020:full-right34.'}
 if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
 if($ThroughLauncher -and !$Windows){throw 'Use -ThroughLauncher with the packaged Windows directory.'}
 if($MeetAtWell -and $Shot -ne 'TestCampaign'){throw 'Use -MeetAtWell with TestCampaign.'}
@@ -240,6 +242,7 @@ if($Folio){$flags+='-RegiaFolio'}
 elseif($Iron){$flags+='-RegiaIron'}
 elseif($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
+if($Pose){$flags+="-RegiaPose=$Pose"}
 if($Steps){$flags+="-YardSteps=$Steps"}
 if($Shot -in 'TestWarnings','TestOpening'){$flags+='-NoYardSave'}
 if($vault -or $expedition -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
@@ -328,7 +331,7 @@ $run=[ordered]@{
     language=if($Portuguese){'pt-BR'}else{'en'}
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
-        samples=$Samples;style=$Style;folio=[bool]$Folio;iron=[bool]$Iron;steps=$Steps;vault_delay=[int]$VaultDelay
+        samples=$Samples;pose=$Pose;style=$Style;folio=[bool]$Folio;iron=[bool]$Iron;steps=$Steps;vault_delay=[int]$VaultDelay
         vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
         vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
         vault_angle=$VaultAngle
@@ -617,6 +620,16 @@ if($Shot -eq 'Check'){
         }
     }
     $failure='shot_checks'
+    if($Shot -eq 'Pose'){
+        $requested=$Pose -replace '@([0-9]+)',('  #'+([int]($Pose.Split('@')[1].Split(':')[0])).ToString('D3'))
+        $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
+        if(!($proof -match ('^PASS pose '+[regex]::Escape($requested)+' rig=\S+ last=\d+$'))){
+            throw "The game did not confirm the model and pose $Pose."
+        }
+        if($Pose -match '/longsword/' -and !($proof -match '^PASS SM_Rosette_Regia M_Rosette lods=3 ')){
+            throw 'Missing in-hand verification of the Regia longsword.'
+        }
+    }
     if($Shot -eq 'Duel'){
         $clock=Get-Content -LiteralPath "$dest/stamps.tsv" -Raw
         if($clock.Trim() -notmatch '^Duel\t120\t(\d+)$'){throw "Check duel stamps in $dest"}

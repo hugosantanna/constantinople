@@ -68,6 +68,7 @@ struct FYardModels
     bool Camera(FMinimalViewInfo& Out)const;
     void Draw(AHUD& HUD,UCanvas& Canvas,const FYard& Live)const;
     void Record(FYard& Live,APlayerController& PC,int32 Step,FString& Notes);
+    bool OpenPose(const FString& Address);
 
     const FSubject& Actor()const{return Subjects[Subject];}
     FName Motion()const{return Clips[Clip].Id;}
@@ -92,7 +93,6 @@ struct FYardModels
     void Choose(FYard& Live,APlayerController& PC,int32 Command);
 
 private:
-    bool OpenPose(const FString& Address);
     bool CheckFrame(bool RepeatView);
     void Loadout();
     void Motions();

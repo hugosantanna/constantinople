@@ -9,7 +9,9 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/RectLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
@@ -84,15 +86,13 @@ struct FYardModelStage
 
     // Use each live section in its posed orientation. BoundsScale on the
     // traveller is a culling allowance, not the extent of this silhouette.
-    void Include(UProceduralMeshComponent& Piece,bool Held=false)
+    void Include(UMeshComponent& Piece,bool Held=false)
     {
         if(!Piece.IsVisible())return;
         const auto& World=Piece.GetComponentTransform();
-        for(int32 I=0;I<Piece.GetNumSections();++I)
+        const auto AddBox=[&](const FBox& Box)
         {
-            const auto* Section=Piece.GetProcMeshSection(I);
-            if(!Section||!Section->bSectionVisible||!Section->SectionLocalBox.IsValid)continue;
-            const auto& Box=Section->SectionLocalBox;
+            if(!Box.IsValid)return;
             for(int32 J=0;J<8;++J)
             {
                 const FVector Corner(J&1?Box.Min.X:Box.Max.X,J&2?Box.Min.Y:Box.Max.Y,J&4?Box.Min.Z:Box.Max.Z);
@@ -100,6 +100,17 @@ struct FYardModelStage
                 Silhouette.Add(Point);
                 if(Held)InHand.Add(Point);
             }
+        };
+        if(auto* Static=Cast<UStaticMeshComponent>(&Piece))
+        {
+            if(const UStaticMesh* Blade=Static->GetStaticMesh())AddBox(Blade->GetBoundingBox());
+            return;
+        }
+        auto* Made=CastChecked<UProceduralMeshComponent>(&Piece);
+        for(int32 I=0;I<Made->GetNumSections();++I)
+        {
+            const auto* Section=Made->GetProcMeshSection(I);
+            if(Section&&Section->bSectionVisible)AddBox(Section->SectionLocalBox);
         }
     }
 

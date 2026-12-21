@@ -1,5 +1,6 @@
 #include "YardModelsUI.h"
 #include "YardModelsView.h"
+#include "YardArms.h"
 #include "YardShowcase.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -174,6 +175,7 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
             bool Correct=Ready&&Posed==Frame&&Rendered==Actor().Id&&Safe();
             if(Neighbour())Correct&=Parts>0&&Mesh.StartsWith(TEXT("P_"));
             if(Person())Correct&=Held()==S.Body.Weapon()&&S.Body.Build==Actor().Rig;
+            if(Fitting&&Held()=="longsword"&&Live.Arms)Live.Arms->CheckLongsword(Side,Notes);
             if(Actor().Role==ERole::Awake)Correct&=S.Body.AwakenedAt>=0&&S.Body.HP<=S.Body.Stats.HP*.5f;
             if(Actor().Role==ERole::Dead)Correct&=S.Body.ChapterSkin==Actor().Id;
             if(BossSequence())Correct&=Contacts.Num()>=(Motion()=="rush"?1:2);

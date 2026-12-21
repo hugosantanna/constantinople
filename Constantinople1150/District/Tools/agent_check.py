@@ -36,6 +36,7 @@ class Suite:
 SUITES = (
     Suite("yard-evidence", "YardEvidenceTest.ps1", "Compare the native exercise catalogue with YardEvidence.ps1."),
     Suite("yard-receipts", "YardRunTest.ps1", "Review the launch and failure records in YardRun.ps1."),
+    Suite("longsword", "Longsword/prepare_test.py", "Check the Rosette master, import tags and playable hand spacing."),
     Suite("district-inspection", "InterfaceWalkTest.ps1", "Check isolated routes, locales and image evidence."),
     Suite("first-hill-menu", "FirstHillMenuTest.ps1", "Check First Hill modes, private profiles and the package stamp."),
     Suite("private-cook", "CookReceiptTest.ps1", "Check the First Hill cook receipt and preservation safeguards."),

@@ -5,10 +5,13 @@
 #include "Camera/CameraTypes.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/RectLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
+#include "StaticMeshResources.h"
 
 const TArray<FName>& FYardCollection::Items()
 {
@@ -91,7 +94,7 @@ namespace RegiaCollection
         if(PC&&PC->PlayerCameraManager)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
     }
 
-    static UProceduralMeshComponent* Surface(AActor& Owner,bool Subject)
+    static UProceduralMeshComponent* Backdrop(AActor& Owner)
     {
         auto* Part=NewObject<UProceduralMeshComponent>(&Owner,NAME_None,RF_Transient);
         Part->SetMobility(EComponentMobility::Movable);
@@ -99,8 +102,8 @@ namespace RegiaCollection
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Part->SetCanEverAffectNavigation(false);
         Part->SetAffectDynamicIndirectLighting(false);
-        Part->SetCastShadow(Subject);
-        Part->SetLightingChannels(false,!Subject,Subject);
+        Part->SetCastShadow(false);
+        Part->SetLightingChannels(false,true,false);
         Part->SetWorldLocation(Focus);
         Part->RegisterComponent();
         return Part;
@@ -147,7 +150,8 @@ namespace RegiaCollection
 struct FYardCollectionStage
 {
     TWeakObjectPtr<AActor> Host;
-    TWeakObjectPtr<UProceduralMeshComponent> Piece,Paper;
+    TWeakObjectPtr<UMeshComponent> Piece;
+    TWeakObjectPtr<UProceduralMeshComponent> Paper;
     TArray<TWeakObjectPtr<URectLightComponent>> Lights;
     FName Current;
     RegiaCollection::FAngle Profile{};
@@ -164,8 +168,7 @@ struct FYardCollectionStage
     {
         using namespace RegiaCollection;
         Host=&Owner;
-        Piece=Surface(Owner,true);
-        Paper=Surface(Owner,false);
+        Paper=Backdrop(Owner);
         Backing(*Paper.Get());
 
         // A broad warm key, cool fill and two narrow reflection strips.
@@ -186,22 +189,49 @@ struct FYardCollectionStage
 
     bool Load(FName Id)
     {
-        auto& Mesh=*Piece.Get();
-        Mesh.SetVisibility(false);
+        auto* Mesh=YardForge::Equip(*Host.Get(),Piece.Get(),FYardCollection::Exhibit(Id));
+        Piece=Mesh;
+        Mesh->SetVisibility(false);
+        if(!Mesh->IsRegistered())
+        {
+            Mesh->SetAffectDynamicIndirectLighting(false);
+            Mesh->SetLightingChannels(false,false,true);
+            Mesh->SetWorldLocation(RegiaCollection::Focus);
+            Mesh->RegisterComponent();
+        }
         Current=NAME_None;
         Faces=0;
         Local.Init();
-        YardForge::Build(Mesh,FYardCollection::Exhibit(Id));
-        for(int32 I=0;I<Mesh.GetNumSections();++I)
+        // Read only positions to frame the actual blade. The renderer
+        // keeps the original static mesh, tangents, material and LODs.
+        TArray<FVector> Points;
+        if(auto* Static=Cast<UStaticMeshComponent>(Mesh))
         {
-            const auto* S=Mesh.GetProcMeshSection(I);
-            if(!S||!S->bSectionVisible||S->ProcIndexBuffer.Num()%3)return false;
-            Faces+=S->ProcIndexBuffer.Num()/3;
-            for(const auto& V:S->ProcVertexBuffer)
+            const UStaticMesh* Blade=Static->GetStaticMesh();
+            const auto* Data=Blade?Blade->GetRenderData():nullptr;
+            if(!Data||Data->LODResources.IsEmpty()||!Blade->bAllowCPUAccess)return false;
+            const auto& Lod=Data->LODResources[0];
+            const auto& Buffer=Lod.VertexBuffers.PositionVertexBuffer;
+            if(!Buffer.GetVertexData())return false;
+            Faces=Lod.GetNumTriangles();
+            Points.Reserve(Buffer.GetNumVertices());
+            for(uint32 I=0;I<Buffer.GetNumVertices();++I)Points.Emplace(Buffer.VertexPosition(I));
+        }
+        else
+        {
+            auto* Made=CastChecked<UProceduralMeshComponent>(Mesh);
+            for(int32 I=0;I<Made->GetNumSections();++I)
             {
-                if(V.Position.ContainsNaN())return false;
-                Local+=V.Position;
+                const auto* S=Made->GetProcMeshSection(I);
+                if(!S||!S->bSectionVisible||S->ProcIndexBuffer.Num()%3)return false;
+                Faces+=S->ProcIndexBuffer.Num()/3;
+                for(const auto& V:S->ProcVertexBuffer)Points.Add(V.Position);
             }
+        }
+        for(const auto& Point:Points)
+        {
+            if(Point.ContainsNaN())return false;
+            Local+=Point;
         }
         if(!Faces||!Local.IsValid||Local.GetSize().Z<.01)return false;
 
@@ -212,15 +242,11 @@ struct FYardCollectionStage
         Outer=0.;
         const auto Centre=Local.GetCenter();
         const double Rate=Bands/Local.GetSize().Z;
-        for(int32 I=0;I<Mesh.GetNumSections();++I)
+        for(const auto& Point:Points)
         {
-            const auto& Vertices=Mesh.GetProcMeshSection(I)->ProcVertexBuffer;
-            for(const auto& V:Vertices)
-            {
-                const int32 J=FMath::Clamp(int32((V.Position.Z-Local.Min.Z)*Rate),0,Bands-1);
-                Radius[J]=FMath::Max(Radius[J],FVector::DistSquared2D(V.Position,Centre));
-                Outer=FMath::Max(Outer,FVector::DistSquared(V.Position,Centre));
-            }
+            const int32 J=FMath::Clamp(int32((Point.Z-Local.Min.Z)*Rate),0,Bands-1);
+            Radius[J]=FMath::Max(Radius[J],FVector::DistSquared2D(Point,Centre));
+            Outer=FMath::Max(Outer,FVector::DistSquared(Point,Centre));
         }
         for(auto& R:Radius)R=FMath::Sqrt(R);
         Outer=FMath::Sqrt(Outer);

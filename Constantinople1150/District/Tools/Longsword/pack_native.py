@@ -25,8 +25,9 @@ The material and sockets are already assigned. The Python importer under
 Checks is included for a clean rebuild or for verification. Leave existing
 assets intact when working in a project where Rosette is already installed.
 See Checks/RosetteUE/Delivery/Import.md for manual setup and verification.
-The game still selects its original procedural weapon. This is a development
-art asset and includes no gameplay changes or cooked content.
+Regia's longsword equipment code selects SM_Rosette_Regia on builds with
+the gameplay integration. This development kit contains the art and
+reimport sources only. Build the game separately to play with the sword.
 """
 
 
