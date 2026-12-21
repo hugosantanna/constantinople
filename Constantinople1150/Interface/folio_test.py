@@ -38,7 +38,12 @@ class FolioContract(unittest.TestCase):
         studies = re.findall(r'Study\("(\w+)","(\w+)"', lessons)
         emblems = {symbol for pair in studies for symbol in pair}
         self.assertEqual(18, len(emblems))
-        symbols = roles | gear | emblems | {"swordkite", "ingot", "silver", "amber", "trophy"}
+        turntable = (source / "YardCollection.cpp").read_text("utf8")
+        items = re.search(r'Catalogue=\{([^}]+)\}', turntable)
+        catalogue = set(re.findall(r'"(\w+)"', items[1]))
+        self.assertEqual(44, len(catalogue))
+        markers = {"bell", "house", "gate", "lamp", "mount"}
+        symbols = roles | gear | emblems | catalogue | markers | {"swordkite", "ingot", "silver", "amber", "trophy"}
         marks = re.findall(r'\{"(\w+)",EPlate::(\w+),(\d+),(\d+),(\d+)\}', code)
         self.assertEqual(symbols, {m[0] for m in marks})
         self.assertEqual(len(symbols), len(marks))

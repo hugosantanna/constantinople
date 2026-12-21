@@ -13,6 +13,8 @@
 #include "YardMenu.h"
 #include "YardAudio.h"
 #include "YardShowcase.h"
+#include "FolioTurntable.h"
+#include "InterfaceStyle.h"
 #include "ArrivalVoyage.h"
 #include "ChapterRun.h"
 #include "CampaignProof.h"
@@ -408,6 +410,66 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             return Shelf&&Shelf->Collection.Items().IsValidIndex(Shelf->Index)&&
                 Shelf->Collection.Items()[Shelf->Index]==Id&&Shelf->Collection.Triangles()>0;
         };
+        if(RegiaInterface::FolioActive())
+        {
+            // Feed simulated pointer buttons through the same controller.
+            // Never warp the desktop cursor during a headless rehearsal.
+            int32 SX=0,SY=0;
+            PC->GetViewportSize(SX,SY);
+            const FolioTurntable::FLayout Board(SX,SY);
+            const auto Click=[&](int32 At,int32 Action,int32 Hold=1)
+            {
+                const auto R=Board.Region(Action);
+                if(Shelf&&F==At-1)Shelf->WalkPointer=FVector2D(R.CX()*Board.Unit,R.CY()*Board.Unit);
+                Key(At,EKeys::LeftMouseButton,Hold);
+            };
+            if(F==35)
+            {
+                int32 Passed=0,Expected=0;
+                for(FIntPoint Size:{FIntPoint(800,600),FIntPoint(960,1080),FIntPoint(1024,768),
+                    FIntPoint(1280,720),FIntPoint(1440,810),FIntPoint(1920,1080),FIntPoint(2560,1080),
+                    FIntPoint(1920,1200),FIntPoint(3440,1440),FIntPoint(3840,2160),FIntPoint(1080,1920)})
+                {
+                    const FolioTurntable::FLayout A(Size.X,Size.Y);
+                    for(int32 K=0;K<FolioTurntable::Count;++K)
+                    {
+                        const auto B=A.Region(K);
+                        for(const float X:{B.X-1.f,B.X+1.f,B.CX(),B.X+B.W-1.f,B.X+B.W+1.f})
+                            for(const float Y:{B.Y-1.f,B.Y+1.f,B.CY(),B.Y+B.H-1.f,B.Y+B.H+1.f})
+                            {
+                                ++Expected;
+                                const bool Hit=A.Pick(X*A.Unit,Y*A.Unit)==K;
+                                if(Hit==B.Contains(X,Y)&&X>0&&Y>0&&X<A.W&&Y<A.H)++Passed;
+                            }
+                    }
+                }
+                FilmNotes+=FString::Printf(TEXT("gallery pointer regions %d/%d\n"),Passed,Expected);
+                Check(35,Passed==Expected,TEXT("gallery edges at eleven viewport sizes"));
+            }
+            Click(37,FolioTurntable::Detail);
+            Check(40,Shelf&&Shelf->Zoom>2.f&&Shelf->Hover==FolioTurntable::Detail,TEXT("detail at the weapon fitting"));
+            Click(41,FolioTurntable::Reset);
+            Check(42,Shelf&&Shelf->Zoom==1.f,TEXT("button resets the presentation"));
+            Click(51,FolioTurntable::Next);
+            Check(53,Piece("sword"),TEXT("click across the end of the catalogue"));
+            Click(54,FolioTurntable::Previous);
+            Check(56,Piece("boltcase"),TEXT("previous skips unearned gear"));
+            Click(78,FolioTurntable::Language);
+            Check(81,Yard&&Yard->Portuguese!=FParse::Param(FCommandLine::Get(),TEXT("YardPT")),TEXT("translated item"));
+            Click(83,FolioTurntable::Language);
+            Check(86,Yard&&Yard->Portuguese==FParse::Param(FCommandLine::Get(),TEXT("YardPT")),TEXT("restore item language"));
+            Click(113,FolioTurntable::Spin,5);
+            if(Shelf&&(F==114||F==115))Shelf->WalkPointer=FVector2D(SX*(F==114?.4f:.6f),SY*.5f);
+            Check(117,Shelf&&Shelf->AutoTurn&&FMath::Abs(Shelf->Yaw)<10.f,TEXT("click and drag off the rail keeps spin"));
+            Click(118,FolioTurntable::Reset);
+            Key(151,EKeys::Gamepad_RightThumbstick);
+            Check(153,Shelf&&Shelf->Zoom>2.f&&Yard&&Yard->UsingPad,TEXT("controller close-up"));
+            Key(158,EKeys::F8);
+            Check(161,Piece("sword"),TEXT("reopen after controller back"));
+            Click(163,FolioTurntable::Back);
+            Check(169,!Shelf&&Yard&&Yard->Page=="menu"&&PC->bShowMouseCursor&&Yard->Fighters[0].Weapon()=="sword",
+                TEXT("pointer returns to fitted gear"));
+        }
         Key(7,EKeys::B);Key(27,EKeys::F8);
         Check(35,Yard&&!Yard->SaveEnabled&&PC->bShowMouseCursor&&Piece("sword"),TEXT("open from a fitted sword"));
         Key(43,EKeys::Left);

@@ -80,6 +80,11 @@
   "sha256": "853ef50fcf6db5f358c1d2a0d1bc7ddafde9020ac945383be30ec6753e411541"
  },
  {
+  "file": "District/Art/Folio/Satchel.png",
+  "size": 2747449,
+  "sha256": "fc06c3fc29bda44d509252fb077cdb82d78124e5538b1e60dc25821b2ba2cce5"
+ },
+ {
   "file": "District/Art/Folio/Seals.png",
   "size": 3353626,
   "sha256": "59ac8b086f68033c0755c1644a4a40fc439ae7cc14c0b1b2d12fd1ca21c7b0a1"
@@ -103,6 +108,11 @@
   "file": "District/Art/Folio/Trades.png",
   "size": 3261326,
   "sha256": "d1fc7efd69bd6dd00bad2dc4d850afcb393af107ae21166731d6b5d062770f09"
+ },
+ {
+  "file": "District/Art/Folio/Ways.png",
+  "size": 3098219,
+  "sha256": "d266134508789d6c9458b846b9862a9211977f61d42ff0a10651dd8c8b6c365f"
  },
  {
   "file": "District/Art/Folio/Zephyr.png",

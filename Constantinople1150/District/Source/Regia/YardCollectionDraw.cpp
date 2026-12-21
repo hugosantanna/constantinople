@@ -2,6 +2,8 @@
 #include "YardCollection.h"
 #include "Yard.h"
 #include "YardMenuArt.h"
+#include "YardShowcase.h"
+#include "FolioTurntable.h"
 #include "Misc/CommandLine.h"
 
 namespace RegiaCollectionUI
@@ -18,14 +20,15 @@ struct FPage : FPaint
     const bool PT,Pad,Auto;
     const FName Id;
     const FYardItem* Piece;
+    const FolioTurntable::FLayout& Board;
     const float W,H,Centre,LeftEdge,RightEdge,Span;
 
     FPage(AHUD& Owner,UCanvas& Canvas,const FYard& InGame,const FYardCollection& InCollection,
-          int32 Selected,bool Turning,float Unit):
-        FPaint(Owner,Canvas,Unit,0.f,0.f),Game(InGame),Collection(InCollection),Index(Selected),
+          int32 Selected,bool Turning,const FolioTurntable::FLayout& Frame):
+        FPaint(Owner,Canvas,Frame.Unit,0.f,0.f),Game(InGame),Collection(InCollection),Index(Selected),
         PT(Game.Portuguese),Pad(Game.UsingPad),Auto(Turning),Id(FYardCollection::Items()[Index]),
-        Piece(Game.Items.Find(Id)),W(Canvas.SizeX/Unit),H(Canvas.SizeY/Unit),Centre(W*.5f),
-        LeftEdge(FMath::Max(32.f,Centre-918.f)),RightEdge(W-LeftEdge),Span(W-2*LeftEdge)
+        Piece(Game.Items.Find(Id)),Board(Frame),W(Frame.W),H(Frame.H),Centre(W*.5f),
+        LeftEdge(Frame.Left),RightEdge(Frame.Right),Span(Frame.Span)
     {
         UseGuideType();
         FineLines=true;
@@ -119,7 +122,94 @@ struct FPage : FPaint
         else Mark.Bow(Bolt()?"crossbow":"bow");
     }
 
+    void IlluminatedHeading()
+    {
+        const float End=Board.Tall?Board.Nav-154.f:Centre-Span*.12f;
+        const float R=Board.Heading();
+        Gradient(0,0,W,R,Folio::Indigo,Fade(Folio::Indigo,.89f));
+        Folio::Band(*this,LeftEdge,R-3,Span,Folio::Foil,.83f);
+        const float Y=Board.Tall?41.f:49.f;
+        if(!Folio::Roundel(*this,Id,LeftEdge+38,Y,72))
+        {
+            FMark Mark(*this,LeftEdge+38,Y,59);
+            if(Piece)Mark.Item(Id,Piece->Slot,Piece->Type);
+            else if(Flask())Mark.Flask(Id);
+            else Mark.Bow(Bolt()?"crossbow":"bow");
+        }
+        const float X=LeftEdge+90;
+        Label(FString(T(TEXT("ARMOURY"),TEXT("ARSENAL")))+TEXT("     /     ")+Slot().ToUpper(),
+              X,Y-20,17.5f,Gold,End-X-8);
+        Label(Title(),X,Y+14,38,Ivory,End-X-8);
+        for(int32 Key:{FolioTurntable::Previous,FolioTurntable::Next})
+        {
+            const auto B=Board.Region(Key);
+            const auto C=Folio::Button(*this,B.X,B.Y,B.W,B.H,Hot(Key));
+            const float D=Key==FolioTurntable::Previous?-1.f:1.f;
+            Line(B.CX()-5*D,B.CY()-11,B.CX()+6*D,B.CY(),C,2.3f);
+            Line(B.CX()+6*D,B.CY(),B.CX()-5*D,B.CY()+11,C,2.3f);
+        }
+        Mid(Pad?TEXT("D-PAD"):T(TEXT("ARROWS"),TEXT("SETAS")),Board.Nav,Board.Tall?24.f:29.f,16,Gold,113);
+    }
+
+    bool Hot(int32 Key)const{return Game.Gallery&&Game.Gallery->Hover==Key&&!Pad;}
+    void IlluminatedCounter(int32 Cursor,int32 Count)
+    {
+        Mid(FString::Printf(TEXT("%02d    /    %02d"),Cursor+1,Count),Board.Nav,Board.Tall?48.f:54.f,25,Ivory,128);
+        const float Wide=FMath::Min(130.f,Span*.105f);
+        const float Start=Board.Nav-Wide*.5f,Y=Board.Tall?69.f:76.f;
+        const float Stop=Start+Wide*(Cursor+.5f)/FMath::Max(1,Count);
+        Rule(Start,Y,Wide,Edge);
+        Rule(Start,Y,Stop-Start,Gold);
+        Diamond(Stop,Y,4.5f,Folio::Foil);
+    }
+
+    void IlluminatedControls()
+    {
+        const float Ht=Board.Footer(),Y=H-Ht;
+        Gradient(0,Y,W,Ht,Fade(Folio::Indigo,.89f),Folio::Indigo);
+        Folio::Band(*this,LeftEdge,Y+3,Span,Folio::Foil,.83f);
+        Folio::TextBlock(*this,Advice(),LeftEdge+15,Y+8,Span-30,Ht-(Board.Tall?92.f:73.f),22,Ivory,.5f);
+        const float Keys=Span-Board.Rail()-13;
+        const float MidY=Board.Region(FolioTurntable::Detail).CY();
+        const float Zoom=Game.Gallery?Game.Gallery->Zoom:1.f;
+        const FString Percent=Number(Zoom*100)+TEXT("%");
+        Label(Pad?T(TEXT("RS   Turn and tilt"),TEXT("RS   Girar e inclinar")):
+            T(TEXT("Drag   ·   A D   Turn    W S   Tilt"),TEXT("Arraste   ·   A D   Girar    W S   Inclinar")),
+            LeftEdge,MidY-11,18,Ivory,Keys);
+        Label((Pad?FString(TEXT("LT RT    Zoom    ")):FString(T(TEXT("Wheel    Zoom    "),TEXT("Roda    Zoom    "))))+Percent,
+            LeftEdge,MidY+11,18,Gold,Keys);
+        struct FCommand {const TCHAR* Key;const TCHAR* Action;};
+        const FCommand Commands[]={
+            {Pad?TEXT("RS"):TEXT("F"),Zoom>1.15f?T(TEXT("Fit"),TEXT("Enquadrar")):T(TEXT("Detail"),TEXT("Detalhe"))},
+            {Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),Auto?T(TEXT("Pause"),TEXT("Pausar")):T(TEXT("Spin"),TEXT("Girar"))},
+            {Pad?TEXT("Y"):TEXT("R"),T(TEXT("Reset"),TEXT("Redefinir"))},
+            {Pad?TEXT("X"):TEXT("P"),T(TEXT("Português"),TEXT("English"))},
+            {Pad?TEXT("B"):TEXT("Esc"),T(TEXT("Back"),TEXT("Voltar"))}
+        };
+        for(int32 I=0;I<UE_ARRAY_COUNT(Commands);++I)
+        {
+            const int32 Key=I+FolioTurntable::Detail;
+            const auto B=Board.Region(Key);
+            const auto C=Folio::Button(*this,B.X,B.Y,B.W,B.H,Hot(Key),true,Key==FolioTurntable::Back);
+            const auto& K=Commands[I];
+            const FString Prompt=FString(K.Key)+TEXT("    ")+K.Action;
+            if(Measure(Prompt,19)<=B.W-19)Mid(Prompt,B.CX(),B.CY(),19,C,B.W-14);
+            else
+            {
+                Mid(K.Key,B.CX(),B.CY()-11,16,C,B.W-12);
+                Mid(K.Action,B.CX(),B.CY()+10,19,C,B.W-12);
+            }
+        }
+    }
+
     void Heading()
+    {
+        if(Folio::On())IlluminatedHeading();
+        else ClassicHeading();
+        Counter();
+    }
+
+    void ClassicHeading()
     {
         Gradient(0,0,W,111,Fade(Ink,.93f),Fade(Ink,0));
         Gradient(LeftEdge,101,Span*.5f,1,Fade(Brass,.88f),Fade(Brass,.1f),true);
@@ -129,7 +219,10 @@ struct FPage : FPaint
         const FString Section=FString(T(TEXT("ARMOURY"),TEXT("ARSENAL")))+TEXT("     /     ")+Slot().ToUpper();
         Label(Section,X,25,17,Gold,Width);
         Label(Title(),X,62,42,Ivory,Width);
+    }
 
+    void Counter()
+    {
         // The selector skips unearned rewards. Keep its counter consecutive
         // without revealing them. Film and developer views include every item.
         const auto& All=FYardCollection::Items();
@@ -144,6 +237,7 @@ struct FPage : FPaint
                 if(I<Index)--Cursor;
             }
         }
+        if(Folio::On()){IlluminatedCounter(Cursor,Count);return;}
         const float Step=FMath::Min(6.f,Span*.21f/FMath::Max(1,Count-1));
         Mid(FString::Printf(TEXT("%02d  %s  %02d"),Cursor+1,T(TEXT("of"),TEXT("de")),Count),
             Centre,39,25,Ivory,Span*.18f);
@@ -191,6 +285,21 @@ struct FPage : FPaint
         const auto* MeasureName=Tall?T(TEXT("HEIGHT"),TEXT("ALTURA")):T(TEXT("SPAN"),TEXT("LARGURA"));
         Cells.Add({MeasureName,Number(Dimensions.GetMax(),1)+TEXT(" cm")});
 
+        if(Folio::On())
+        {
+            const float Wide=Board.Tall?Span:FMath::Min(Span*.38f,Cells.Num()*158.f);
+            const float X=RightEdge-Wide,Y=Board.Tall?83.f:13.f,Ht=Board.Tall?55.f:72.f;
+            const float Cell=Wide/Cells.Num();
+            Folio::Leaf(*this,X,Y,Wide,Ht,false);
+            for(int32 I=0;I<Cells.Num();++I)
+            {
+                const float At=X+(I+.5f)*Cell;
+                if(I)Line(At-.5f*Cell,Y+8,At-.5f*Cell,Y+Ht-8,Folio::Ruling);
+                Mid(Cells[I].Name,At,Y+Ht*.28f,16.5f,Folio::Rubric,Cell-10);
+                Mid(Cells[I].Value,At,Y+Ht*.69f,24,Folio::Script,Cell-10);
+            }
+            return;
+        }
         const float Size=FMath::Min(166.f,Span*.38f/Cells.Num());
         for(int32 I=0;I<Cells.Num();++I)
         {
@@ -203,6 +312,7 @@ struct FPage : FPaint
 
     void Controls()
     {
+        if(Folio::On()){IlluminatedControls();return;}
         Gradient(0,H-118,W,118,Fade(Ink,0),Fade(Ink,.97f));
         const auto Tip=Advice();
         const float TipWidth=FMath::Min(Span*.76f,Measure(Tip,23.f));
@@ -260,8 +370,8 @@ void FCollectionDisplay::Draw(AHUD& HUD,UCanvas& Canvas,const FYard& Game,
 {
     if(!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||Canvas.SizeX<=0||Canvas.SizeY<=0||
        !FYardCollection::Items().IsValidIndex(Index)||!Collection.Triangles())return;
-    const float Unit=FMath::Min(Canvas.SizeY/900.f,Canvas.SizeX/1140.f);
-    RegiaCollectionUI::FPage Page(HUD,Canvas,Game,Collection,Index,AutoTurn,Unit);
+    const FolioTurntable::FLayout Board(Canvas.SizeX,Canvas.SizeY);
+    RegiaCollectionUI::FPage Page(HUD,Canvas,Game,Collection,Index,AutoTurn,Board);
     Page.Heading();
     Page.Data();
     Page.Controls();

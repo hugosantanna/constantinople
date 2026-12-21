@@ -299,6 +299,7 @@ struct FMark
 
     void Flask(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         const FTint C=Id=="red"?Rose:Id=="blue"?Azure:Up;
         Q(36,21,64,21,61,43,39,43,Ivory,Pigment(0x4a646a));
         Dot(50,60,31,Ivory,Pigment(0x627b7a),16);

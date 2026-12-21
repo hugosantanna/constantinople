@@ -109,3 +109,19 @@ In reading order, `step`, `fletch`, `breath`, `needle`, `slip`, `wind`.
 In reading order, `ink`, `focus`, `shell`, `echo`, `refuge`, `veil`.
 
 > Series of SIX distinct holy and mystical motifs, intensely deep blue-purple disks inside gold rims like the violet dye of imperial robes, luminous antique gold with pearl white and a few rich crimson accents. Top row left to right: a gold and black inkpot with a white feather pen, a single luminous open eye with rays of gold, a brilliant opalescent scallop reflecting light. Bottom row: a flame with three pointed petals of red fire, sky-blue ice crystal and gold lightning emerging from a single base, a white dove sheltered beneath a gold vaulted arch with a vermilion roof, a single seven-pointed glowing white star hanging above an illuminated open codex with abstract gold markings.
+
+## Provisions and waymarks
+
+These two sheets also used the shared direction and [Steel](Steel.png) input from the schools above. The flasks take their colours, bands and proportions from `YardForge.cpp`. The cases use the long and short tubular forms of the gallery models. Representations of a house, gate, bell, mount and oil lamp are symbolic.
+
+### [Satchel](Satchel.png)
+
+In reading order, `red`, `blue`, `green`, `arrow`, `bolt`, `bowcase`.
+
+> Six DISTINCT objects of my game, all on dark lapis blue grounds inside the gold rims. TOP row shows three matching ornate enameled Byzantine flasks. Each flask model has a LONG THICK COLUMN OF WRAPPED LEATHER WITH A TINY GILT FLASK MOUTH AT TOP and a LOW round glazed belly. The neck is 1.5 times longer than the round bottom, 40 percent as wide. The body of a round bottle is only the bottom 40 percent. Neck reaches upward like the hilt of a sword. Bronze side loops by the shoulder. Top left a rich pomegranate RED flask with one gilt belt around the low rounded belly. Top center a clear azure BLUE flask with two thin gilt rings around its broad shouldered blue belly. Top right emerald GREEN flask with three gold rings around its faceted green belly with an octagonal foot. Bold and bright colours. Bottom left a single fletched longbow arrow flying diagonally from lower left to upper right, ivory plumes, iron point and long yellow cedar shaft. Bottom middle a shorter black stout arbalest bolt with a broad short steel point, heavy shaft and red vanes. Bottom right a long thin cylindrical tooled red leather quiver with a gilded laurel on the front and with brass fittings and four long arrows sticking out of it.
+
+### [Ways](Ways.png)
+
+In reading order, `boltcase`, `bell`, `house`, `gate`, `lamp`, `mount`.
+
+> Six distinctive emblems for a journey in Constantinople. Each emblem inside its own disk on a dark lapis blue ground. TOP row left a short CYLINDRICAL TUBULAR charcoal leather crossbow bolt container, vertical with a 15 degree tilt, gilt bands, gold laurel leaf on the front of the slender tube, five thick stubby bolts poking out the opening at the top, no fletching, a stout leather curved carrying strap. Top middle a single large bronze ringing bell with a gilded clapper attached, tattered red ribbon on top. Top right a small white plaster Byzantine townhouse with a terracotta roof, green wooden door and tiny amber window. BOTTOM left a large arched closed oak gate with ornate iron studs, black hinges and gold knockers set in a grey stone portal. Bottom middle a luminous ancient bronze oil lamp with a lit wick and one bright orange flame. Bottom right a magnificent white horse's head with arched neck and a red Byzantine bridle seen in profile.

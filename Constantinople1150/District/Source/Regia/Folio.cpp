@@ -17,7 +17,7 @@ UTexture2D* Illustration(EPlate Id,float Diameter=0.f)
 {
     static constexpr const TCHAR* Names[]={
         TEXT("Marmara"),TEXT("Guard"),TEXT("Catacomb"),TEXT("Bell"),TEXT("Knot"),TEXT("Names"),
-        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores"),TEXT("Mastery"),TEXT("Zephyr"),TEXT("Mysteries")
+        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores"),TEXT("Mastery"),TEXT("Zephyr"),TEXT("Mysteries"),TEXT("Satchel"),TEXT("Ways")
     };
     static_assert(UE_ARRAY_COUNT(Names)==int32(EPlate::Count));
     struct FPage { FTextureHandle Image,Small,Medium; bool Tried=false; };
@@ -205,6 +205,18 @@ bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
         {"echo",EPlate::Mysteries,254,762,238},
         {"refuge",EPlate::Mysteries,766,762,238},
         {"veil",EPlate::Mysteries,1278,762,238},
+        {"red",EPlate::Satchel,254,255,238},
+        {"blue",EPlate::Satchel,766,255,238},
+        {"green",EPlate::Satchel,1278,255,238},
+        {"arrow",EPlate::Satchel,254,762,238},
+        {"bolt",EPlate::Satchel,766,762,238},
+        {"bowcase",EPlate::Satchel,1278,762,238},
+        {"boltcase",EPlate::Ways,254,255,238},
+        {"bell",EPlate::Ways,766,255,238},
+        {"house",EPlate::Ways,1278,255,238},
+        {"gate",EPlate::Ways,254,762,238},
+        {"lamp",EPlate::Ways,766,762,238},
+        {"mount",EPlate::Ways,1278,762,238},
     };
     const FPrint* Mark=nullptr;
     for(const auto& Figure:Figures)

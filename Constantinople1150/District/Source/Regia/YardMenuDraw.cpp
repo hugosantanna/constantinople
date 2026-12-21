@@ -556,7 +556,13 @@ struct FPanel final : FPaint
                 Line(X,Y-6,X,Y+6,Gold,2);
             }
             if(Active&&!Folio::On())Diamond(X,Y-Box*.5f,4,Gold);
-            const FString Part=Name(Game.Slots,S.Part);
+            FString Part=Name(Game.Slots,S.Part);
+            // The hover/focus context still names the full equipment slot.
+            if(Folio::On()&&Room<96.f)
+            {
+                if(S.Part=="weapon")Part=YARD("Weapon","Arma");
+                if(S.Part=="shield")Part=YARD("Shield","Escudo");
+            }
             const float Tag=FMath::Min(Room,Measure(Part,17.5f)+22);
             const float TextY=Y+Box*.5f+15;
             if(!Folio::On())Cut(X-Tag*.5f,TextY-13,Tag,26,Fade(Ink,.97f),Fade(Ink,.9f),7);
@@ -1004,7 +1010,8 @@ struct FPanel final : FPaint
             if(Span<164.f)
             {
                 FMark(*this,X-Span*.5f+30,681,32).Spell(Id);
-                Label(Caption,X-Span*.5f+53,681,16,Hot?Ivory:Gold,Span-64);
+                if(Menu.Controller&&Folio::On())DPad(*this,I,X+17,681,Hot?Ivory:Gold,26);
+                else Label(Caption,X-Span*.5f+53,681,16,Hot?Ivory:Gold,Span-64);
                 Mid(SpellName,X,708,19,Hot?Light:Ivory,Span-18);
             }
             else
@@ -1106,8 +1113,8 @@ struct FPanel final : FPaint
         Label(Q->Name(Portuguese),X+44,RibbonY+26,23,Gold,Width-224);
         End(Known,Half+Width*.5f-16,RibbonY+26,16,Light,119);
         const FString Vitals=Number(Q->Health(Profile.Difficulty))+
-            YARD(" HP     /     Armour   "," PV     /     Armadura   ")+Number(Q->Armour)+
-            YARD("     /     Reach   ","     /     Alcance   ")+Number(Q->Reach*.01f,2)+TEXT(" m");
+            (Folio::On()?YARD(" HP  ·  Armour "," PV  ·  Armadura "):YARD(" HP     /     Armour   "," PV     /     Armadura   "))+Number(Q->Armour)+
+            (Folio::On()?YARD("  ·  Reach ","  ·  Alcance "):YARD("     /     Reach   ","     /     Alcance   "))+Number(Q->Reach*.01f,2)+TEXT(" m");
         Label(Vitals,X+44,RibbonY+61,17.5f,Ivory,Width-105);
         if(Relay)
         {
@@ -1276,29 +1283,30 @@ struct FPanel final : FPaint
             if(!From)continue;
             const FTint Path=Fade(C,N.Learned?.92f:From->Learned?.51f:.19f);
             const float Thickness=N.Learned?3.2f:1.8f;
-            const float Joint=N.Y-75;
-            // Tapered fork leaves the parent's label clear.
-            Line(From->X,From->Y+69,From->X,Joint,Path,Thickness);
+            const float Joint=N.Y-(Folio::On()?68.f:75.f);
+            // Route the connector clear of both lines of the parent's name.
+            Line(From->X,From->Y+(Folio::On()?80.f:69.f),From->X,Joint,Path,Thickness);
             Line(From->X,Joint,N.X,Joint,Path,Thickness);
-            Line(N.X,Joint,N.X,N.Y-45,Path,Thickness);
+            Line(N.X,Joint,N.X,N.Y-(Folio::On()?57.f:45.f),Path,Thickness);
             Diamond(N.X,Joint,4,Path);
         }
         for(const auto& N:Nodes)
         {
             const FName Key=N.Talent->Id;
             const bool Active=Menu.Selected==Key;
-            const bool Hot=Target(N.X-Dist+3,N.Y-46,2*Dist-6,111,{"pick",Key});
+            const float A=N.X-Dist+3,B=N.Y-(Folio::On()?57.f:46.f),Wide=2*Dist-6,Tall=Folio::On()?137.f:111.f;
+            const bool Hot=Target(A,B,Wide,Tall,{"pick",Key});
             if(Folio::On())
             {
                 if(Active||Hot)
                 {
-                    Rect(N.X-Dist+3,N.Y-46,2*Dist-6,111,Fade(Folio::Lapis,.6f));
-                    Folio::Border(*this,N.X-Dist+3,N.Y-46,2*Dist-6,111,Hot?Light:Folio::Foil,1.35f);
+                    Rect(A,B,Wide,Tall,Fade(Folio::Lapis,.6f));
+                    Folio::Border(*this,A,B,Wide,Tall,Hot?Light:Folio::Foil,1.35f);
                 }
-                else Folio::Border(*this,N.X-Dist+3,N.Y-46,2*Dist-6,111,Fade(C,.18f));
+                else Folio::Border(*this,A,B,Wide,Tall,Fade(C,.22f));
             }
             const auto Colour=Active||Hot?Light:N.Learned?C:N.Ready?Mist:Smoke;
-            const auto X0=N.X,Y0=N.Y;
+            const float X0=N.X,Y0=N.Y-(Folio::On()?8.f:0.f);
             if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(C,Active?.27f:.15f),Fade(C,0),18);
             Disk(X0,Y0,40,Slate,Ink,12);
             Arc(X0,Y0,40,0,360,N.Learned?C:Fade(Colour,.76f),N.Learned?3.4f:1.5f,12);
@@ -1320,7 +1328,8 @@ struct FPanel final : FPaint
                 Arc(X0+27,Y0+25,4,180,360,Mist,1.6f,6);
                 Rect(X0+21,Y0+25,12,8,Mist);
             }
-            Mid(N.Talent->Name(Portuguese),X0,Y0+58,19.5f,Colour,2.f*Dist-8);
+            if(Folio::On())Folio::TextBlock(*this,N.Talent->Name(Portuguese),A+4,N.Y+37,Wide-8,41,18.5f,Colour,.5f);
+            else Mid(N.Talent->Name(Portuguese),X0,Y0+58,19.5f,Colour,2.f*Dist-8);
         }
     }
     void Talents()
