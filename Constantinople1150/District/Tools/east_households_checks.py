@@ -86,6 +86,8 @@ def check_roster(world,raw,rows):
         p=np.asarray(r['points'])
         if not np.allclose(xyz,p[:,:3],rtol=0.,atol=.000095):
             raise ValueError('East visit coordinates changed for '+r['task'])
+        if not np.allclose(points[:,4],100.*r['clearance'],rtol=0.,atol=.0002):
+            raise ValueError('East sidestep allowance changed for '+r['task'])
         if (r['torch']!=(i in world['watch']) or bool(flags&1)!=r['day']
                 or flags>>8 not in (0,9) or (flags>>2)&63):
             raise ValueError('East visit shift changed for '+r['task'])
@@ -101,6 +103,28 @@ def check_roster(world,raw,rows):
     if expected:
         raise ValueError('Missing East visits '+str([r['task'] for r in expected.values()]))
     return dict(seen)
+
+
+def check_passing(paths,people):
+    """Check the studio and market approaches at every stage of each errand."""
+    from shapely.geometry import LineString, Point
+
+    # Passers::Guide steers inside 56 cm. Check both ends of each errand
+    # because a long pause in the walkway can trap the visitor on either leg.
+    for name in ('EastStudio','EastLoaves','EastWreaths','EastFruitWalk'):
+        walk=LineString([p[:2] for p in paths[name]])
+        for row in people:
+            pts=row['points']
+            turns=[p[:2] for p in pts[:len(pts)//2+1]]
+            if any(walk.distance(Point(p))<.56 for p in (turns[0],turns[-1])):
+                raise ValueError((name,'occupied stop',row['task']))
+            if len(turns)==1:
+                continue
+            # The upright capsules together need 52.7 cm at a crossing.
+            # Check the maximum separation a yielding resident can provide.
+            gap=walk.distance(LineString(turns))
+            if gap+row['clearance']<.53:
+                raise ValueError((name,'no passing room',row['task'],gap))
 
 
 def points_between(path):
@@ -172,6 +196,8 @@ def check(scene):
     check_roster(world,(scene/'Visits.regiapath').read_bytes(),report['people'])
     if world['eastHouseholds']!=report['summary']:
         raise ValueError('The East report belongs to a different campaign')
+    paths=walks()
+    check_passing(paths,report['people'])
     probe=Probe(False,bounds=((145.,270.,-42.),(392.,659.,-12.)),manifest=world,folder=scene)
     reviews={'doors':doors(probe,world,lanes),'people':[],'crossings':[],'approaches':[]}
     for v in report['people']:
@@ -179,7 +205,7 @@ def check(scene):
         if len(route)>1:
             route=route[:len(route)//2+1]
         reviews['people'].append(free(probe,v['task'],route,.41+v['clearance']))
-    for name,path in walks().items():
+    for name,path in paths.items():
         reviews['crossings'].append(free(probe,name,path,.43))
     for i,(_,coords) in enumerate(LINKS):
         pts=points_between([(*p,0.) for p in coords])
