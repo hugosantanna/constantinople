@@ -17,7 +17,7 @@ WINE='Mulberry'
 DARK='Indigo'
 
 
-def cloth(p,m,cols,rows,point,c=.95,tile=None):
+def cloth(p,m,cols,rows,point,c=.95,tile=None,split=False):
     """A woven sheet with UV continuity over real gathers and folds."""
     def tex(u,v):
         return tile(u,v) if tile else (u,v)
@@ -26,7 +26,12 @@ def cloth(p,m,cols,rows,point,c=.95,tile=None):
         for i in range(cols):
             x0,x1=i/cols,(i+1)/cols
             uv=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
-            p.face(m,[point(u,v) for u,v in uv],c,[tex(u,v) for u,v in uv])
+            pts=[point(u,v) for u,v in uv]
+            texels=[tex(u,v) for u,v in uv]
+            if split:
+                for k in (1,2):
+                    p.face(m,[pts[0],pts[k],pts[k+1]],c,[texels[0],texels[k],texels[k+1]])
+            else:p.face(m,pts,c,texels)
 
 
 def cushion(p,m,x,y,z,w,d,h,yaw=0.,c=.93):
@@ -39,7 +44,10 @@ def cushion(p,m,x,y,z,w,d,h,yaw=0.,c=.93):
             height=s*h*.491*stretch+.011*sin(u*3.4+v*6.)+.003*cos(21*u)
             return (w*.5*u*(1.024-.107*v*v),d*.5*v*(1.029-.102*u*u),
                     height+.009*sin(v*17.2+u)*(.8-stretch))
-        cloth(a,m,11,8,shape,c,lambda u,v:(u*w/.41,v*d/.41))
+        # Reverse the underside so its normals face down. Mirroring one
+        # axis also alternates the diagonal at all four pinched corners.
+        def face(u,v):return shape(u if s>0 else 1.-u,v)
+        cloth(a,m,11,8,face,c,lambda u,v:(u*w/.41,v*d/.41),split=True)
     for k in (0,1):
         for end in (0,1):
             def curve(u):return shape(end,u) if k else shape(u,end)

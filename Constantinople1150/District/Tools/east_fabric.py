@@ -101,7 +101,11 @@ def travel(p,q,start,end,width=5.,m='PalatineVein',base=-33.,guards=True):
         d=run*(last-first)
         h=rise*(last-first)/n
         if p is not None:
-            flight(t,b,0,at,z,0,width,d,h,last-first,m,low,rails=guards)
+            # A capsule touches the incline before its centre reaches the
+            # first tread. Lower the toe on these steep garden flights so
+            # feet can settle on the flat landing in both directions.
+            flight(t,b,0,at,z,0,width,d,h,last-first,m,low,rails=guards,
+                   toe=.18 if h/d>.32 else .42)
         at+=d
         stops.append(path(at,z+h))
         if j+1<count:
