@@ -480,7 +480,7 @@ constexpr FEastDuty EastDuties[]={
         {TEXT("Give me room to turn. The jug’s still full."),TEXT("Preciso de espaço pra virar. O jarro ainda está cheio.")},
         {TEXT("My way back is quicker than my way in."),TEXT("Na volta ando muito mais depressa.")}
     }},
-    {-6363,27132,20,EastFeast,{TEXT("Hall attendant"),TEXT("Serviço do salão")}, { // bring linen to the first diners
+    {-6363,27132,20,EastFeast,{TEXT("Hall attendant"),TEXT("Serviço do salão")}, { // lay linen at the front tables
         {TEXT("I set the first tables before they open the doors."),TEXT("Arrumo as primeiras mesas antes de abrirem as portas.")},
         {TEXT("Somebody’s been eating grapes over my clean linen."),TEXT("Alguém andou comendo uvas em cima da toalha limpa.")}
     }},
