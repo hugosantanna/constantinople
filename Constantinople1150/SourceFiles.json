@@ -290,6 +290,31 @@
   "sha256": "60492e1a299b228d2b4d393c5927895ffc6dadc1970bb7ead932253899e32722"
  },
  {
+  "file": "District/Art/Original/Studies/Longsword/Edge.png",
+  "size": 1754286,
+  "sha256": "27957da1337ce61e72e3e934afd4383cb417cc7804e87aaf7d311c38aeabb1f4"
+ },
+ {
+  "file": "District/Art/Original/Studies/Longsword/FromPoint.png",
+  "size": 2923040,
+  "sha256": "2aab522feed64417771a4e6ffd0c9a3858055aeb30115b5ca7bfffec2a1f6a01"
+ },
+ {
+  "file": "District/Art/Original/Studies/Longsword/FromPommel.png",
+  "size": 2877057,
+  "sha256": "de12374b27d9fef1405c21082a00017022591a8337e6bbb6e152e3669216bbbd"
+ },
+ {
+  "file": "District/Art/Original/Studies/Longsword/Front.png",
+  "size": 2851953,
+  "sha256": "3e0666f472fde40a0dda2c5e5dbee1991e4d1e3418bf80bb39dfb33c76d0a658"
+ },
+ {
+  "file": "District/Art/Original/Studies/Longsword/Hilt.png",
+  "size": 2719235,
+  "sha256": "80a899ce3f78236c2bb6d905e4d03280c7d8cc7a364ed2a9a98f2c14bd1b913f"
+ },
+ {
   "file": "District/Art/Original/Studies/Tally/Tally.png",
   "size": 2631700,
   "sha256": "663dba09fade5f22f061fd14c4c4b42fba5021647ea403460716bdbae1716c1b"
