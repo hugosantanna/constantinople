@@ -1,0 +1,55 @@
+# Produce a private development game with the explicitly selected player.
+# Use the same binaries, map and source checks as the full district.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Engine,
+    [Parameter(Mandatory)][string]$Destination
+)
+$ErrorActionPreference='Stop'
+$tools=Split-Path -Parent $PSScriptRoot
+$root=Split-Path -Parent $tools
+. "$tools/Activity.ps1"
+. "$tools/BuildStamp.ps1"
+$target=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+$asset="$root/Content/WaterfrontDev/Resident_1150"
+$run="$Engine/Engine/Build/BatchFiles/RunUAT.bat"
+if(Test-Path -LiteralPath $target){throw "Choose a new development folder. Already exists at $target"}
+foreach($file in $run,"$asset/BP_Waterfront.uasset","$root/Content/OldCity/HagiaSophia.umap",
+                  "$root/Binaries/Win64/UnrealEditor-Regia.dll","$root/Binaries/Win64/Regia-Win64-Shipping.exe"){
+    if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "A required build input is missing at $file"}
+}
+if((Get-DistrictEditorState).Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){
+    throw 'Wait for the active editor or render before cooking.'
+}
+$revision=Get-RegiaPackageRevision $root
+if(!$revision){throw 'Start from a clean District revision to stamp this development package.'}
+function Test-RegiaWaterfrontObjects {
+    foreach($kind in 'layout','sources'){
+        & python -B -X utf8 "$tools/check_regia_$kind.py" --project $root --target both
+        if($LASTEXITCODE){throw "Regia $kind check failed."}
+    }
+}
+Test-RegiaWaterfrontObjects
+$old=$env:UE_LocalDataCachePath
+$oldDashed=[Environment]::GetEnvironmentVariable('UE-LocalDataCachePath','Process')
+Push-Location $root
+try {
+    [void](New-Item -ItemType Directory -Path $target)
+    $env:UE_LocalDataCachePath="$root\DerivedDataCache"
+    [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
+    $options='-DDC=(InstalledEnginePak,Local) -NoSound -nullrhi -NoZenAutoLaunch -corelimit=4 -DisablePlugins=AndroidFileServer -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'
+    # Runtime class lookup alone cannot pull the player into the cooked build.
+    # Select only this version and leave other studies outside the game.
+    & $run BuildCookRun "-project=$root\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -skipbuild -cook "-map=/Game/OldCity/HagiaSophia" "-CookDir=$asset" "-CookOutputDir=$target\Cooked\Windows" -stage "-stagingdirectory=$target" -pak -iostore -compressed -NoZenStore -prereqs -nodebuginfo "-AdditionalCookerOptions=$options" *> "$target/Package.log"
+    if($LASTEXITCODE){throw "The development cook failed. See $target/Package.log"}
+    Test-RegiaWaterfrontObjects
+    if(!(Test-Path -LiteralPath "$target/Windows/Regia.exe")){throw 'Missing the game executable.'}
+    Write-RegiaBuildStamp $root "$target/Windows" $revision -Level HagiaSophia
+    if(!(Test-Path -LiteralPath "$target/Windows/RegiaBuild.json")){throw 'Unstamped package.'}
+    Copy-Item -LiteralPath "$PSScriptRoot/Play-Waterfront.cmd" -Destination $target
+    Write-Output "Waterfront development game at $target, from $revision"
+} finally {
+    Pop-Location
+    $env:UE_LocalDataCachePath=$old
+    [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$oldDashed,'Process')
+}

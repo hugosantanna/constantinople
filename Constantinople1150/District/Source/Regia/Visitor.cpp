@@ -5,6 +5,7 @@
 #include "Riding.h"
 #include "Passers.h"
 #include "StreetKit.h"
+#include "WaterfrontSkin.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Camera/CameraComponent.h"
@@ -357,6 +358,7 @@ void APassers::ShowTraveller(bool Show,bool OutfitView)
         if(bVisitorVisible!=Show)
         {
             Body->SetVisibility(Show);
+            UWaterfrontSkin::Show(*Body,Show);
             if(TravellerBounce)TravellerBounce->SetVisibility(Show);
         }
         bVisitorVisible=Show;
@@ -545,6 +547,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Seated)Mode->Ride->Seat(*Figure);
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
+    UWaterfrontSkin::Fit(*Figure);
     if(TravellerLook.bRequested)
     {
         // Eye view can keep both arms active. Honour the same neck cull
