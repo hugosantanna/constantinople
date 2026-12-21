@@ -421,14 +421,18 @@ def round_points():
     return [(x+a,y+b,z,t) for a,b,t in route]
 
 
-def build(world,street):
-    """One ordinary garden worker, one fixed proxy and eight movable parts."""
+def write_walk():
     # Let the visitor stay a step clear of the worker on the footboard.
     x,y,z=ORIGIN
     phases=(('Footboard',2.),('Handwheel',2.8),('Running',4.),('Drained',9.),('Latched',2.))
-    sw.inspection('SluiceWalk',[sw.stop(label,x-2.32,y+.91,z,-14.,-27.5,pause,
+    sw.inspection('SluiceWalk',[sw.stop(label,x-2.52,y-.42,z,-12.,24.5,pause,
                                         i==0,label=='Latched')
                                 for i,(label,pause) in enumerate(phases)])
+
+
+def build(world,street):
+    """One ordinary garden worker, one fixed proxy and eight movable parts."""
+    write_walk()
     p=Frame(sw.Piece('FH_EastWater'),*ORIGIN)
     q=Frame(sw.Piece('FH_EastWaterBody','Proxy'),*ORIGIN)
     fixed(p,q)
