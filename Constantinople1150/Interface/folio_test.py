@@ -19,7 +19,7 @@ class FolioContract(unittest.TestCase):
         self.assertIsNotNone(value)
         self.assertEqual(value[1], variants["folio"])
         self.assertNotEqual(value[1], variants["regia"])
-        for script in ("BellVault", "FirstHillMenu"):
+        for script in ("BellVault", "FirstHillMenu", "Yard"):
             commands = (DISTRICT / "Tools" / f"{script}.ps1").read_text("utf8")
             self.assertIn("[switch]$Folio", commands)
             self.assertIn("if($Folio){$flags+='-RegiaFolio'}", commands)
@@ -42,7 +42,11 @@ class FolioContract(unittest.TestCase):
         items = re.search(r'Catalogue=\{([^}]+)\}', turntable)
         catalogue = set(re.findall(r'"(\w+)"', items[1]))
         self.assertEqual(44, len(catalogue))
-        markers = {"bell", "house", "gate", "lamp", "mount"}
+        hunt = (source / "YardHunt.cpp").read_text("utf8")
+        roster = hunt.split("Roster[]={", 1)[1].split("};", 1)[0]
+        quarry = set(re.findall(r'^\s*\{"(\w+)"', roster, flags=re.M))
+        self.assertEqual(8, len(quarry))
+        markers = quarry | {"bell", "house", "gate", "lamp", "mount", "yard", "victory", "defeat", "dummy"}
         symbols = roles | gear | emblems | catalogue | markers | {"swordkite", "ingot", "silver", "amber", "trophy"}
         marks = re.findall(r'\{"(\w+)",EPlate::(\w+),(\d+),(\d+),(\d+)\}', code)
         self.assertEqual(symbols, {m[0] for m in marks})

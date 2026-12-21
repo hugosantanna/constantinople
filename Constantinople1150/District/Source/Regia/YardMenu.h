@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FolioBout.h"
 
 class AHUD;
 class APlayerController;
@@ -26,6 +27,8 @@ struct FYardMenu
     void Draw(AHUD& HUD,UCanvas& Surface,FYard& Game);
     bool Input(APlayerController& PC,FYard& Game,float Dt);
     void Reset();
+    FolioBout::FFocus Bout;
+    FVector2D WalkPointer{-1.,-1.};
     void InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth);
     bool FocusedPiece()const{return Inspecting&&CloseBlend>.9f;}
     static bool Verify(FString& Report);

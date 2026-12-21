@@ -481,7 +481,9 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     }
 
     float X=0,Y=0;
-    const bool Mouse=PC.GetMousePosition(X,Y);
+    const bool Probe=!Game.SaveEnabled&&WalkPointer.X>=0.;
+    const bool Mouse=Probe||PC.GetMousePosition(X,Y);
+    if(Probe){X=float(WalkPointer.X);Y=float(WalkPointer.Y);}
     const bool Click=Mouse&&Press(EKeys::LeftMouseButton);
     if(!Mouse||!Held(EKeys::LeftMouseButton))Dragging=false;
     if(Mouse)

@@ -125,3 +125,19 @@ In reading order, `red`, `blue`, `green`, `arrow`, `bolt`, `bowcase`.
 In reading order, `boltcase`, `bell`, `house`, `gate`, `lamp`, `mount`.
 
 > Six distinctive emblems for a journey in Constantinople. Each emblem inside its own disk on a dark lapis blue ground. TOP row left a short CYLINDRICAL TUBULAR charcoal leather crossbow bolt container, vertical with a 15 degree tilt, gilt bands, gold laurel leaf on the front of the slender tube, five thick stubby bolts poking out the opening at the top, no fletching, a stout leather curved carrying strap. Top middle a single large bronze ringing bell with a gilded clapper attached, tattered red ribbon on top. Top right a small white plaster Byzantine townhouse with a terracotta roof, green wooden door and tiny amber window. BOTTOM left a large arched closed oak gate with ornate iron studs, black hinges and gold knockers set in a grey stone portal. Bottom middle a luminous ancient bronze oil lamp with a lit wick and one bright orange flame. Bottom right a magnificent white horse's head with arched neck and a red Byzantine bridle seen in profile.
+
+## The eight quarry and Bronze Yard
+
+These sheets used the shared direction and [Steel](Steel.png) input from the schools above. Each portrait corresponds to one of the eight fictional opponents in `YardHunt.cpp`. The trophies and broken shield indicate a fight result. They are symbolic and grant no items.
+
+### [Quarry](Quarry.png)
+
+In reading order, `ferryman`, `sentinel`, `gryphon`, `basilisk`, `archer`, `hound`.
+
+> A series of SIX DISTINCT FANTASY BESTIARY portraits, on luminous deep dark sapphire grounds inside the rims. Strong clear illustrative emblems. Each roundel a single different mythical being's head filling the circle. TOP ROW: left, an eerie drowned undead Byzantine ferryman's face, sapphire grey skeletal skin and white eyes under a deep green hood, with a bronze fish hook to one side. Top middle a huge empty dark steel helmet with a nasal bar and hollow dark eyes under the brow over a small banded silver shield. Top right the fierce hooked eagle beak, pointed ears and feathered head of a magnificent golden gryphon made of gold and turquoise mosaic tiles seen in profile. BOTTOM LEFT the green and red head of a ferocious scaled basilisk snake crowned with small bronze fins and spitting flame. Bottom middle an undead woman archer with pale grey cheeks, glowing golden eyes under a hood of dark burgundy leather, holding a slender bow. Bottom right a ferocious black kiln hound, head of a black dog with pointed ears, burning ember red glowing cracks in the armour, snarling in profile. Clear forms, no gore.
+
+### [Triumph](Triumph.png)
+
+In reading order, `keeper`, `lion`, `yard`, `victory`, `defeat`, `dummy`.
+
+> A series of SIX DISTINCT bold emblems, on luminous deep dark indigo grounds inside the rims. TOP ROW: left, a stern female undead Byzantine bell guardian with pale blue cheeks and eyes shining bright white under a red and gold veil, one small swinging bell by her shoulder. Top middle the magnificent sculpted head of a roaring lion made of dark purple porphyry stone with blue-white frost on the mane, facing three quarter left, gold eyes. Top right a little scene of a red brick BYZANTINE COURTYARD, three stone arches, orange tiled roof, ONE small emerald cypress just behind. BOTTOM LEFT two green and gilt laurel branches curving up on either side of an ornate golden victory cup. Bottom middle a broken silver sword snapped in half across a split dark red wooden round shield with gold studs. Bottom right a training post wrapped in thick straw ropes and old brown leather with a worn wooden cross arm, a white and red archery bullseye on its chest. Simple, powerful illustrative symbols for a fantasy game, no gore.

@@ -449,7 +449,9 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             Click(37,FolioTurntable::Detail);
             Check(40,Shelf&&Shelf->Zoom>2.f&&Shelf->Hover==FolioTurntable::Detail,TEXT("detail at the weapon fitting"));
             Click(41,FolioTurntable::Reset);
-            Check(42,Shelf&&Shelf->Zoom==1.f,TEXT("button resets the presentation"));
+            // InputKey is delivered at the start of the next player tick.
+            // Sample after that tick and before the next selection changes.
+            Check(43,Shelf&&Shelf->Zoom==1.f&&Shelf->Hover==FolioTurntable::Reset,TEXT("button resets the presentation"));
             Click(51,FolioTurntable::Next);
             Check(53,Piece("sword"),TEXT("click across the end of the catalogue"));
             Click(54,FolioTurntable::Previous);
@@ -459,8 +461,11 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             Click(83,FolioTurntable::Language);
             Check(86,Yard&&Yard->Portuguese==FParse::Param(FCommandLine::Get(),TEXT("YardPT")),TEXT("restore item language"));
             Click(113,FolioTurntable::Spin,5);
-            if(Shelf&&(F==114||F==115))Shelf->WalkPointer=FVector2D(SX*(F==114?.4f:.6f),SY*.5f);
-            Check(117,Shelf&&Shelf->AutoTurn&&FMath::Abs(Shelf->Yaw)<10.f,TEXT("click and drag off the rail keeps spin"));
+            Check(115,Shelf&&Shelf->ButtonHeld&&Shelf->AutoTurn&&Shelf->Hover==FolioTurntable::Spin,
+                TEXT("spin owns the press before the pointer moves"));
+            if(Shelf&&(F==115||F==116))Shelf->WalkPointer=FVector2D(SX*(F==115?.4f:.6f),SY*.5f);
+            Check(117,Shelf&&Shelf->ButtonHeld&&Shelf->AutoTurn&&Shelf->Hover==INDEX_NONE&&
+                FMath::Abs(Shelf->Yaw)<10.f,TEXT("click and drag off the rail keeps spin"));
             Click(118,FolioTurntable::Reset);
             Key(151,EKeys::Gamepad_RightThumbstick);
             Check(153,Shelf&&Shelf->Zoom>2.f&&Yard&&Yard->UsingPad,TEXT("controller close-up"));

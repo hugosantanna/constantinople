@@ -2,6 +2,7 @@
 #include "DistrictMode.h"
 #include "Yard.h"
 #include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "YardStudio.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -18,7 +19,7 @@ struct FLoadoutProbe
         if(F<0)return;
         auto& Notes=Mode.FilmNotes;
         const auto* G=Mode.Yard.Get();
-        const auto* M=G?G->Menu.Get():nullptr;
+        auto* M=G?G->Menu.Get():nullptr;
         if(!Mode.bFilm||Mode.FilmLength!=LoadoutWalk::Frames||(F<738&&Mode.SessionOutfit)||
             (G&&(G->SaveEnabled||G->Playback)))
         {
@@ -70,6 +71,35 @@ struct FLoadoutProbe
 
         Key(460,EKeys::Two);Key(464,EKeys::Up);
         Key(484,EKeys::Three);Key(488,EKeys::Right);Flight(492);
+        // The live rectangles from the previous paint include both lines
+        // of a long label. Click on that second line without moving the
+        // workstation pointer. Inspect, then leave fletch selected as before.
+        if(RegiaInterface::FolioActive()&&M&&F>=500&&F<=519)
+        {
+            const auto PointAt=[&](int32 At,FName Id)
+            {
+                if(F==At-1)
+                {
+                    const auto* R=M->Hits.FindByPredicate([&](const FYardMenu::FHit& Hit)
+                    {
+                        return Hit.Target.Op=="pick"&&Hit.Target.Id==Id;
+                    });
+                    if(R)M->WalkPointer=FVector2D(M->OffsetX+(R->X+R->W*.5f)*M->Scale,
+                        M->OffsetY+(R->Y+R->H-8.f)*M->Scale);
+                }
+                Key(At,EKeys::LeftMouseButton);
+                if(F==At+2)
+                {
+                    const auto Over=M->Hover();
+                    const bool Good=!M->Keyboard&&Over.Op=="pick"&&Over.Id==Id&&M->Selected==Id&&
+                        G->Profile.Points==2&&M->Focus.Id==Id;
+                    Notes+=FString::Printf(TEXT("%s talent label frame=%d id=%s\n"),
+                        Good?TEXT("PASS"):TEXT("FAILED"),F,*Id.ToString());
+                }
+            };
+            PointAt(501,"needle");PointAt(506,"shell");PointAt(511,"fletch");
+            if(F==519)M->WalkPointer=FVector2D(-1.,-1.);
+        }
         Key(520,EKeys::Three);Key(524,EKeys::Right);Key(528,EKeys::E);
         Flight(532);Key(540,EKeys::E);Key(544,EKeys::Right);
         Key(568,EKeys::Down);Taps(572,EKeys::Right,3);

@@ -1105,9 +1105,20 @@ struct FPanel final : FPaint
         const bool Earned=Game.Seals.Contains(Q->Id);
         const bool Relay=Game.Crossing();
         const float RibbonY=Earned||Relay?591.f:640.f;
-        Plate(LeftEdge,RibbonY,Width,727.f-RibbonY,Edge,Ink,10);
+        if(Folio::On())
+        {
+            Rect(LeftEdge,RibbonY,Width,727.f-RibbonY,Fade(Folio::Indigo,.96f));
+            Folio::Border(*this,LeftEdge,RibbonY,Width,727.f-RibbonY,Brass);
+        }
+        else Plate(LeftEdge,RibbonY,Width,727.f-RibbonY,Edge,Ink,10);
         const float X=LeftEdge+42;
-        FMark(*this,X,RibbonY+43,57).Spell(Q->Spell);
+        if(!Folio::On()||!Folio::Roundel(*this,Q->Id,X,RibbonY+43,65))
+            FMark(*this,X,RibbonY+43,57).Spell(Q->Spell);
+        else
+        {
+            Disk(X+22,RibbonY+64,15,Ink,Ink,16);
+            FMark(*this,X+22,RibbonY+64,27).Spell(Q->Spell);
+        }
         const FString Known=Relay?(Game.Crossed?YARD("Crossed","Travessia feita"):YARD("First pair   +20","1ª dupla   +20")):
             Earned?YARD("Seal earned","Selo obtido"):YARD("First win   +12","1ª vitória   +12");
         Label(Q->Name(Portuguese),X+44,RibbonY+26,23,Gold,Width-224);
@@ -1309,7 +1320,8 @@ struct FPanel final : FPaint
             const float X0=N.X,Y0=N.Y-(Folio::On()?8.f:0.f);
             if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(C,Active?.27f:.15f),Fade(C,0),18);
             Disk(X0,Y0,40,Slate,Ink,12);
-            Arc(X0,Y0,40,0,360,N.Learned?C:Fade(Colour,.76f),N.Learned?3.4f:1.5f,12);
+            const auto Rim=Folio::On()?(N.Learned?Up:N.Ready?Gold:Smoke):N.Learned?C:Fade(Colour,.76f);
+            Arc(X0,Y0,40,0,360,Rim,N.Learned?3.4f:1.5f,Folio::On()?32:12);
             if(Active||Hot)
             {
                 for(int32 I=0;I<4;++I)Arc(X0,Y0,46,I*90.f-31,I*90.f+31,Gold,2.1f,6);

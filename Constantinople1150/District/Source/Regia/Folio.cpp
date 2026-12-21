@@ -17,7 +17,7 @@ UTexture2D* Illustration(EPlate Id,float Diameter=0.f)
 {
     static constexpr const TCHAR* Names[]={
         TEXT("Marmara"),TEXT("Guard"),TEXT("Catacomb"),TEXT("Bell"),TEXT("Knot"),TEXT("Names"),
-        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores"),TEXT("Mastery"),TEXT("Zephyr"),TEXT("Mysteries"),TEXT("Satchel"),TEXT("Ways")
+        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores"),TEXT("Mastery"),TEXT("Zephyr"),TEXT("Mysteries"),TEXT("Satchel"),TEXT("Ways"),TEXT("Quarry"),TEXT("Triumph")
     };
     static_assert(UE_ARRAY_COUNT(Names)==int32(EPlate::Count));
     struct FPage { FTextureHandle Image,Small,Medium; bool Tried=false; };
@@ -217,6 +217,18 @@ bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
         {"gate",EPlate::Ways,254,762,238},
         {"lamp",EPlate::Ways,766,762,238},
         {"mount",EPlate::Ways,1278,762,238},
+        {"ferryman",EPlate::Quarry,254,255,238},
+        {"sentinel",EPlate::Quarry,766,255,238},
+        {"gryphon",EPlate::Quarry,1278,255,238},
+        {"basilisk",EPlate::Quarry,254,762,238},
+        {"archer",EPlate::Quarry,766,762,238},
+        {"hound",EPlate::Quarry,1278,762,238},
+        {"keeper",EPlate::Triumph,254,255,238},
+        {"lion",EPlate::Triumph,766,255,238},
+        {"yard",EPlate::Triumph,1278,255,238},
+        {"victory",EPlate::Triumph,254,762,238},
+        {"defeat",EPlate::Triumph,766,762,238},
+        {"dummy",EPlate::Triumph,1278,762,238},
     };
     const FPrint* Mark=nullptr;
     for(const auto& Figure:Figures)

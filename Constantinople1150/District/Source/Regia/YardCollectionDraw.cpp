@@ -126,6 +126,18 @@ struct FPage : FPaint
     {
         const float End=Board.Tall?Board.Nav-154.f:Centre-Span*.12f;
         const float R=Board.Heading();
+        // Tool marks sit outside the fitted object, even on the narrow layout.
+        for(float Side:{-1.f,1.f})for(float EndY:{-1.f,1.f})
+        {
+            const float U=Side<0?LeftEdge:RightEdge,V=EndY<0?R+27:H-Board.Footer()-27;
+            const float K=-Side,J=-EndY;
+            const auto BrassInk=Fade(Folio::Foil,.68f);
+            Line(U,V,U+K*54,V,BrassInk);
+            Line(U,V,U,V+J*54,BrassInk);
+            Diamond(U,V,4,BrassInk);
+            Diamond(U+K*11,V+J*11,3,BrassInk);
+            Line(U+K*5,V+J*24,U+K*24,V+J*5,BrassInk);
+        }
         Gradient(0,0,W,R,Folio::Indigo,Fade(Folio::Indigo,.89f));
         Folio::Band(*this,LeftEdge,R-3,Span,Folio::Foil,.83f);
         const float Y=Board.Tall?41.f:49.f;

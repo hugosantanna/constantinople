@@ -8,6 +8,7 @@
 #include "YardJournal.h"
 #include "YardStudio.h"
 #include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "YardShowcase.h"
 #include "YardCollectionDraw.h"
 #include "YardEffects.h"
@@ -344,22 +345,58 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             for(const FKey& Key:DesktopKeys)if(Press(Key)){UsingPad=false;break;}
         }
     }
+    const bool Folio=RegiaInterface::FolioActive();
+    const bool EndScreen=Folio&&(Page=="pause"||Page=="result");
+    int32 Picked=INDEX_NONE;
+    if(Menu&&(!EndScreen||Playback))Menu->Bout.Reset();
+    if(!Playback&&!Pending&&EndScreen&&Menu)
+    {
+        auto& Ring=Menu->Bout;
+        const bool Prev=Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up);
+        const bool Next=Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down);
+        const bool Click=Press(EKeys::LeftMouseButton);
+        float X=0,Y=0;
+        const bool Probe=Mode->bFilm&&Ring.Probe.X>=0.;
+        const bool Mouse=Probe||PC->GetMousePosition(X,Y);
+        if(Probe){X=float(Ring.Probe.X);Y=float(Ring.Probe.Y);}
+        const bool Move=Mouse&&Ring.Pointer.X>=0.&&FVector2D::DistSquared(Ring.Pointer,FVector2D(X,Y))>1.;
+        if(Mouse)Ring.Pointer=FVector2D(X,Y);
+        if(Prev||Next)
+        {
+            const int32 From=Ring.Choice==INDEX_NONE?(Prev?0:-1):Ring.Choice;
+            Ring.Choice=(From+FolioBout::Count+int32(Next)-int32(Prev))%FolioBout::Count;
+            Ring.Hover=INDEX_NONE;
+        }
+        else if(Click||Move)
+        {
+            UsingPad=false;
+            Ring.Choice=INDEX_NONE;
+            Ring.Hover=FolioBout::FLayout(Width,Height).Pick(X,Y);
+        }
+        // Moving across a row does not change the keyboard's default Enter action.
+        if(Click)Picked=Ring.Hover;
+        else if(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right))Picked=FolioBout::Return;
+        else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
+            Picked=Ring.Choice==INDEX_NONE?FolioBout::Again:Ring.Choice;
+    }
     if(!Playback&&!Pending)
     {
-        if(Press(EKeys::B)||Press(EKeys::F6)||Press(EKeys::Gamepad_LeftThumbstick))Leave();
+        if(Picked==FolioBout::City||Press(EKeys::B)||Press(EKeys::F6)||Press(EKeys::Gamepad_LeftThumbstick))Leave();
         else if(Press(EKeys::T))Mode->SetLight(!Mode->bNight);
         else if(Press(EKeys::M))ToggleSound();
         else if(Page=="menu")Menu->Input(*PC,*this,Dt);
-        else if(Press(EKeys::P))Portuguese=!Portuguese;
-        else if(Press(EKeys::I)||Press(EKeys::K)||Press(EKeys::Gamepad_Special_Left))
-            OpenMenu(Press(EKeys::K)?"talents":"gear");
-        else if(Press(EKeys::Escape)||Press(EKeys::Gamepad_Special_Right))
+        else if(Press(EKeys::P)||Picked==FolioBout::Language)Portuguese=!Portuguese;
+        else if(Press(EKeys::I)||Press(EKeys::K)||Press(EKeys::Gamepad_Special_Left)||
+                Picked==FolioBout::Gear||Picked==FolioBout::Talents)
+            OpenMenu(Press(EKeys::K)||Picked==FolioBout::Talents?"talents":"gear");
+        else if(Press(EKeys::Escape)||Press(EKeys::Gamepad_Special_Right)||Picked==FolioBout::Return)
         {
             if(Page=="result")OpenMenu("train");
             else if(Page=="pause")Page="arena";
             else {Page="pause";Input[0]=FYardIntent{};if(Audio)Audio->Release();}
         }
-        else if((Page=="pause"||Page=="result")&&(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom)))Fight();
+        else if(Picked==FolioBout::Again||((Page=="pause"||Page=="result")&&
+            (Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))))Fight();
         else if(Page=="arena")
         {
             if(Press(EKeys::Q)||Press(EKeys::Gamepad_RightThumbstick))LookSide*=-1.f;
@@ -372,7 +409,11 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         ReturnToStreet(Mode,V,PC);
         return true;
     }
-    if(!Playback)SetMenuCursor(Page=="menu");
+    if(!Playback)
+    {
+        if(EndScreen&&Page=="arena"&&Picked!=INDEX_NONE)PC->FlushPressedKeys();
+        SetMenuCursor(Page=="menu"||(Folio&&(Page=="pause"||Page=="result")));
+    }
     if(Page=="arena"&&!Playback)Advance(Dt);
     if(Page=="menu")Fighters[0].Clock=Sequence;
     UpdateCamera(Dt,Aspect);

@@ -1,4 +1,5 @@
 #include "YardCollection.h"
+#include "InterfaceStyle.h"
 #include "YardForge.h"
 #include "YardForgeTools.h"
 #include "Camera/CameraTypes.h"
@@ -130,13 +131,14 @@ namespace RegiaCollection
         // A softly lit falloff behind the object. The last bands extend
         // beyond an ultrawide viewport, even at the smallest zoom.
         YardForge::FBench B;
+        const uint32 Dye=RegiaInterface::FolioActive()?0x525d8b:0x4b707c;
         auto Span=[](double T){return T*(255.+1800.*FMath::Pow(T*T,4.));};
         B.Grid(YardForge::EFinish::Cloth,49,65,false,[&](int32 I,int32 J)->YardForge::FPoint
         {
             const double Y=Span(J/32.-1.);
             const double Z=Span(1.-I/24.);
             const double D=FMath::Square((Y+14.)/154.)+FMath::Square((Z-9.)/103.);
-            return {{238.,Y,Z},0x4b707c,.078+.92*FMath::Exp(-1.51*D)};
+            return {{238.,Y,Z},Dye,.078+.92*FMath::Exp(-1.51*D)};
         });
         B.Apply(Paper);
     }

@@ -14,6 +14,7 @@ param(
     [ValidateRange(1,3600)][int]$Step=1,
     [ValidatePattern('^[0-9]{1,4}(_[0-9]{1,4}){0,255}\z')][string]$Samples,
     [ValidatePattern('^[a-fA-F0-9]{90}\z')][string]$Style,
+    [switch]$Folio,
     [ValidateLength(1,3800)][ValidatePattern('^[1-9][0-9]{0,3}@[A-Za-z0-9._]+@[a-z0-9._-]+\z')][string]$Steps,
     [ValidateRange(640,7680)][int]$Width=1920,
     [ValidateRange(360,4320)][int]$Height=1080,
@@ -165,6 +166,14 @@ if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
 if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 if($Shot -in 'TestInterface','TestLoadout','TestArchive','TestShowroom' -and $Clean){throw 'The interface checks need the visible HUD.'}
+if($Folio){
+    if($Style){throw 'Choose -Folio for the player launch flag or -Style for an explicit wire.'}
+    # Verify the actual player switch against the same wire the catalogue
+    # checks. No extra -RegiaStyle value may mask a broken launcher switch.
+    $source=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Source/Regia/InterfaceStyle.cpp') -Raw
+    if($source -cnotmatch '(?s)const TCHAR\* FolioStyle\(\).*?return TEXT\("([0-9a-f]{90})"\)'){throw 'No expected Folio wire in this checkout.'}
+    $Style=$Matches[1]
+}
 if($Style){
     $stroke=[Convert]::ToInt32($Style.Substring(86,2),16)
     if([Convert]::ToInt32($Style.Substring(84,2),16) -gt 175 -or $stroke -lt 65 -or $stroke -gt 180 -or
@@ -209,7 +218,8 @@ if($Clean){$flags+='-YardClean'}
 if($Portuguese){$flags+=@('-PT','-YardPT')}
 if($MeetAtWell){$flags+='-MeetAtWell'}
 if($SystemFont){$flags+='-YardSystemFont'}
-if($Style){$flags+="-RegiaStyle=$Style"}
+if($Folio){$flags+='-RegiaFolio'}
+elseif($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
 if($Steps){$flags+="-YardSteps=$Steps"}
 if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
@@ -299,7 +309,7 @@ $run=[ordered]@{
     language=if($Portuguese){'pt-BR'}else{'en'}
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
-        samples=$Samples;style=$Style;steps=$Steps;vault_delay=[int]$VaultDelay
+        samples=$Samples;style=$Style;folio=[bool]$Folio;steps=$Steps;vault_delay=[int]$VaultDelay
         vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
         vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
         vault_angle=$VaultAngle

@@ -3,6 +3,7 @@
 #include "YardHunt.h"
 #include "YardMenuPaint.h"
 #include "YardMenuArt.h"
+#include "YardMenu.h"
 
 // The in-world display borrows the arsenal's bronze edges, enamel and
 // legible book hand. The life, mana and stamina tracks read left to right.
@@ -600,6 +601,7 @@ struct FPanel : FPaint
         Column(4,T(TEXT("Parries"),TEXT("Aparadas")),FString::FromInt(R.Parried),Ivory);
     }
 
+#include "FolioBout.inl"
     void Curtain()
     {
         // Match the journal and equipment sheets without adding font measurement to combat.
@@ -609,6 +611,7 @@ struct FPanel : FPaint
         const bool WrongMode=Pause&&(Game.Profile.Mode=="dummy"||Game.Hunting())&&
             !(Game.HasNext&&(Game.NextBuild.Mode=="duel"||Game.NextBuild.Mode=="drill"))&&
             Game.LeonCue()==FYard::ELeonCue::Trial;
+        if(Folio::On()){BoutPage(Pause,WrongMode);return;}
         const bool Review=!Pause||Game.FightSeconds>0||WrongMode;
         const float Extra=Review?(Pause&&!WrongMode?85.f:123.f):0.f;
         const float X=MidX-331,Y=(H-370-Extra)*.5f;
@@ -677,6 +680,9 @@ struct FPanel : FPaint
 void FYardHUD::Draw(AHUD& HUD,UCanvas& Canvas,const FYard& Game)
 {
     if(!GEngine||Canvas.SizeX<2||Canvas.SizeY<2||!GEngine->GetMediumFont())return;
-    const float K=FMath::Min(Canvas.SizeX/1410.f,Canvas.SizeY/855.f);
+    const bool Folio=RegiaInterface::FolioActive();
+    const bool Book=Folio&&(Game.Page=="pause"||Game.Page=="result");
+    const float K=Book?FolioBout::FLayout(Canvas.SizeX,Canvas.SizeY).Unit:
+        FMath::Min(Canvas.SizeX/1410.f,Canvas.SizeY/855.f);
     RegiaYardDisplay::FPanel(HUD,Canvas,Game,K).Paint();
 }

@@ -80,6 +80,11 @@
   "sha256": "853ef50fcf6db5f358c1d2a0d1bc7ddafde9020ac945383be30ec6753e411541"
  },
  {
+  "file": "District/Art/Folio/Quarry.png",
+  "size": 3266458,
+  "sha256": "a167ab849193b305cb03de0d59ab19ceef64e88b3b77c69596162a48cba6cd10"
+ },
+ {
   "file": "District/Art/Folio/Satchel.png",
   "size": 2747449,
   "sha256": "fc06c3fc29bda44d509252fb077cdb82d78124e5538b1e60dc25821b2ba2cce5"
@@ -108,6 +113,11 @@
   "file": "District/Art/Folio/Trades.png",
   "size": 3261326,
   "sha256": "d1fc7efd69bd6dd00bad2dc4d850afcb393af107ae21166731d6b5d062770f09"
+ },
+ {
+  "file": "District/Art/Folio/Triumph.png",
+  "size": 3198746,
+  "sha256": "08bb94b664fe0cb590cd6e1878107063410287cfd0497b06afeba34207ed42ad"
  },
  {
   "file": "District/Art/Folio/Ways.png",
