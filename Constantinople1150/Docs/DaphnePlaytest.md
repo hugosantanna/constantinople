@@ -4,6 +4,8 @@
 
 This optional expedition shares the resident, equipped weapon, upgrades and home chest with [St George and the Bell Vault](CryptExpedition.md). It starts at the palace. The winch and its guards are fictional. The [palace research and architecture](UpperPalace.md) and [fixed undercroft](DaphneExpeditions.md) belong to the city. The two stairs, reservoir, gallery seal and bowls at the sanctuary remain on their original paths.
 
+[Windows playtest results, save upgrades and ten-floor trials](DaphneReview.md)
+
 ## Play from home
 
 1. Start **CryptExpedition.cmd** in the development package. At home, open the chest with **I**, choose a weapon and press **Enter** to equip it. Close the chest with **Esc**.
