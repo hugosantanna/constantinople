@@ -71,10 +71,12 @@ def check_frontages(world):
     assert blinds == bars and all(n == 1 for n in blinds.values()), 'Unpaired or doubled blind'
     assert all(not r[-2] for r in actors if r[-1] in ('QuayBlind', 'QuayBar')), 'Fixed counter'
     landing = sum(r[0] == 'FH_BoukoleonStoreBlind' and r[-1] == 'QuayBlind' for r in actors)
+    bread = sum(r[0] == 'FH_PalaceRationBlind' and r[-1] == 'QuayBlind' for r in actors)
     expected = dict(AbbeyHomes=street['AbbeyLatch'], MonasteryCells=street['CellLatch'],
                     QuayRooms=street['StreetLatch']-types['room'], EastRooms=types['room'],
-                    QuayCounters=street['QuayBlind']-types['counter']-landing,
-                    EastCounters=types['counter'], BoukoleonCounters=landing)
+                    QuayCounters=street['QuayBlind']-types['counter']-landing-bread,
+                    EastCounters=types['counter'], BoukoleonCounters=landing,
+                    KitchenCounters=bread)
     assert native == expected, ('First Hill frontage counts need review', native, expected)
     print('First Hill', 2+sum(street[t] for t in ('AbbeyLatch', 'CellLatch', 'StreetLatch')),
           'entrances and', len(blinds), 'counter pairs')

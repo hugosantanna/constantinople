@@ -101,20 +101,10 @@ def backs(p,q,b,a):
         p.box('WardEastTimber',x,-d+.351,0.,.124,.152,2.964,.009,c=.673,grain=3)
         g.beam('Cedar',(x,.039,1.991),(x-.712*s,.039,2.778),.104,.111,c=.675)
     g.box('Cedar',0.,.038,2.622,w-.876,.136,.137,.009,c=.695,grain=1)
-    # The loom itself fills the centre. Paper, drying bundles and a sample
-    # board break up the light across the other continuous plaster backs.
-    if pigment:
+    # Each trade uses the clear span over the rear bench. Only the cutter
+    # has the unfinished mosaic sample mounted between the tie and table.
+    if a.service=='tesserae':
         scroll(g.sub(y=.081,z=1.499),2.184,True)
-    elif not work:
-        for j in range(5):
-            x=(j-2)*.438
-            if j%2 or n%2:
-                g.rod('Iron',(x,.029,2.659),(x,.286,2.612),.015,c=.653,n=6)
-                herb(g.sub(x,.269,2.618,13*j,k=.911+.071*(j%3)),hanging=True)
-        if a.work!='scales':
-            g.box('WardEastTimber',0.,.136,1.456,2.318,.301,.057,.006,c=.738,grain=1)
-            for i in (-1.,0.,1.):
-                bowl(g.sub(i*.573,.186,1.513,a=i*43.))
     x = (1 if n%3 else -1)*(w*.5-1.381)
     g.rod('Cedar',(x-.692,.183,2.534),(x+.692,.183,2.534),.024,n=8)
     hanging(g.sub(x,.18,2.559),1.211,1.278 if not work else 1.502,

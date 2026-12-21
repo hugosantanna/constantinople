@@ -50,6 +50,8 @@ def build(world,sound_folder):
     report['routes']=palace_routes.write()
     report['eastRoutes']=east_paths.write()
     report['eastViews']=east_views.write()
-    sw.emit(sw.TESTS/'PalaceFlight.json',palace_views.shots())
+    # Keep the original court comparison on overlay-only bakes too.
+    sw.inspection('PalaceFlight',palace_views.registered())
+    sw.emit(sw.TESTS/'UpperPalaceViews.json',palace_views.shots())
     sw.emit(sw.OUT/'Campaign'/'UpperPalace.json',report)
     return report['counts']

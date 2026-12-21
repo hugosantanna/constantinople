@@ -233,6 +233,10 @@ class Streets:
                             continue
                         if len(self.houses.query(sub.buffer(.88),predicate='intersects')):
                             continue
+                        # The side lane meets the porters' crossing, then the quay.
+                        # Turn short of the through traffic at both ends of the watch.
+                        if key==PORT and points[-1]==(406.,-244.) and j==count-1:
+                            sub=substring(sub,5.4,-1.2 if sign>0 else sub.length)
                         guard=(key!=CLOSE and n%6==1)
                         torch=guard and n%12==1
                         person='Clerk' if torch else 'GardenGuard' if guard else (

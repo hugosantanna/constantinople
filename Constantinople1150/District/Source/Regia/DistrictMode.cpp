@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "PalaceBoot.h"
 #include "HillInterior.h"
 #include "Yard.h"
 #include "Delve.h"
@@ -94,8 +95,10 @@ static bool ArchitecturalView(const FString& Route)
     return RegiaSky::Stills(Route)||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
+        Route==TEXT("UpperPalaceViews")||
         Route==TEXT("EastViews")||Route==TEXT("EastNight")||Route==TEXT("EastCourtViews")||
         Route==TEXT("EastHarbourViews")||Route==TEXT("EastHouseViews")||
+        Route==TEXT("WestHillViews")||Route==TEXT("MarmaraViews")||Route==TEXT("BanquetViews")||
         Route==TEXT("EastHomes")||Route==TEXT("EastHours")||Route==TEXT("EastRooms")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
         Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
@@ -123,7 +126,7 @@ static bool ValidTestName(const FString& S)
     return true;
 }
 
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Regia, "Regia");
+IMPLEMENT_PRIMARY_GAME_MODULE(FRegiaGameModule, Regia, "Regia");
 
 AVisitor::AVisitor()
 {
@@ -527,7 +530,7 @@ bool ADistrictMode::StartLandmarkVisit(AVisitor* V,APlayerController* PC)
         if(PalaceStart==TEXT("Gardens"))
         {Target=FVector(14800.,40500.,-1360.);Look=FRotator(3.,78.,0.);}
         else if(PalaceStart==TEXT("Tribunal"))
-        {Target=FVector(2776.,23384.,-34.3);Look=FRotator(4.,90.,0.);}
+        {Target=FVector(-4600.,23130.,-34.3);Look=FRotator(4.,90.,0.);}
         else if(PalaceStart==TEXT("Boukoleon"))
         {Target=FVector(5757.979,75455.849,-3280.);Look=FRotator(9.,-122.5,0.);}
         else if(PalaceStart==TEXT("Daphne"))
@@ -1614,22 +1617,22 @@ void ADistrictHUD::DrawHUD()
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(Mode->RoomVisit&&!Mode->bMap&&!Mode->bOptions&&!Mode->bHelp&&!Mode->bFlying&&
        Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
+    FString PrimaryAction;
     if(PlayerOwner)
         if(const auto* V=Cast<AVisitor>(PlayerOwner->GetPawn()))
         {
             if(Mode->ByBed(*V)&&!Mode->bSignsHidden)
-                ActionHint(FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
-                           Mode->Celestial.Weekday(1));
+                PrimaryAction=FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
+                              Mode->Celestial.Weekday(1);
             else if(!Mode->bSignsHidden)
             {
-                FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
-                if(DoorHint.IsEmpty()&&Mode->Vintage)DoorHint=Mode->Vintage->Hint(*Mode,*V);
-                if(DoorHint.IsEmpty()&&Mode->EastWater)DoorHint=Mode->EastWater->Hint(*Mode,*V);
-                if(!DoorHint.IsEmpty())ActionHint(DoorHint);
-                else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+                if(Mode->Hinges)PrimaryAction=Mode->Hinges->GetHint(*Mode,*V);
+                if(PrimaryAction.IsEmpty()&&Mode->Vintage)PrimaryAction=Mode->Vintage->Hint(*Mode,*V);
+                if(PrimaryAction.IsEmpty()&&Mode->EastWater)PrimaryAction=Mode->EastWater->Hint(*Mode,*V);
+                if(PrimaryAction.IsEmpty())FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
             }
         }
-    if(DrawGuide(Mode))
+    if(DrawGuide(Mode,PrimaryAction))
     {
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
            Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
@@ -1645,6 +1648,7 @@ void ADistrictHUD::DrawHUD()
         return;
     }
     const bool PT=Mode->bPortuguese;
+    if(!PrimaryAction.IsEmpty())ActionHint(PrimaryAction);
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);
     auto* Font=GEngine->GetMediumFont();
     if(!Font)return;

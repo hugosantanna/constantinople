@@ -2,6 +2,10 @@
 Inspect skyline over 100 m, architecture at 10–100 m, human scale at 1–10 m and close views at 20 cm–1 m. Compare identical cameras and light. Check seams, repetition, stretching, flat ornament, weight, floating parts, empty spaces, edge wear and construction logic.
 At milestone review score historical fidelity, architecture, geometry, materials, close detail, lighting, wear, storytelling, consistency, immersion, stability and runtime performance individually out of ten with evidence. Target 9 or better. Leave untested categories explicitly unrated. Attach severity, location, evidence, cause, fix and retest to defects. Require Blender and in-engine inspection before acceptance.
 
+## East Gardens and the Great Palace · 21 December 2026
+
+See the [packaged walks](EastVisit.md#reach-and-return), [timings](EastVisit.md#timed-walks) and [visual review](EastVisit.md#visual-review) for the First Hill visit at `6631f830a8`.
+
 ## 89 · Hagia Sophia, the bakery and the well
 
 Reviewed 19 December 2026. The source branch began at `9c7d554`. The Windows build uses the game code at `355a772`. Later changes add test instructions, a route generator and release records. The complete standard cast is in the project. The two personal likenesses in the local Windows test require separate assets. See [local character checks](RESIDENT_PORTRAITS.md) for the differences.

@@ -16,6 +16,10 @@ X, Y = PIN[0]-15*S, PIN[1]+15*C
 QUAY = 1.4
 GALLERY = 11.
 TERRACE = 16.
+# Proposed line of the seaward curtain. Stations in the frame of the quay.
+# Expose its foot on the original flat foreshore but keep the inland road.
+WEST = ((-174.,12.74),(-125.,12.74))
+EAST = ((125.,12.74),(193.,12.74),(261.,22.74),(328.,17.74),(395.,-3.26))
 # Inland station, bottom level, horizontal length, rise and number of risers.
 STAIRS = ((0., QUAY, 7.2, 3.2, 20), (9., 4.6, 7.2, 3.2, 20),
           (18., 7.8, 7.2, 3.2, 20), (30., GALLERY, 5., 2.5, 16),
@@ -46,7 +50,7 @@ def cutback(vertices):
     across a lane or duplicate ground plane. Leave remote vertices untouched.
     """
     points = vertices['pos']
-    mask = (points[:,1] > 622.) & (points[:,0] < 220.) & (points[:,0] > -100.)
+    mask = (points[:,1] > 450.) & (points[:,0] < 486.) & (points[:,0] > -175.)
     x,y,z = points[mask].T
     u,v = local(x,y)
 
@@ -59,4 +63,12 @@ def cutback(vertices):
     gate = fall((abs(u+66.)-5.)/10.)
     shore = fall((np.abs(u)-107.-np.clip(v*.19,0.,9.))/19.)
     a = shore*fall((-v-5.-24.*gate)/17.)*fall((v-78.)/12.)
-    points[mask,2] = z+np.minimum(SEA-4.8-z,0.)*a
+    # Blend the basin into the wall instead of retaining a rectangular
+    # tongue of upland beside the quay. Both sides of the campaign rim use
+    # this operation on the same vertices. Do not touch inland street beds.
+    sx,sy=zip(*(WEST+EAST))
+    offset=v-np.interp(u,sx,sy)
+    strength=fall((-u-178.)/34.)*fall((u-393.)/25.)*fall((v-92.)/17.)
+    strength*=1.-fall((np.abs(u)-108.)/12.)
+    cut=(1.-fall((offset+3.2)/9.6))*strength
+    points[mask,2] = z+np.minimum(SEA-4.8-z,0.)*np.maximum(a,cut)

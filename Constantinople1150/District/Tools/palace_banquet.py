@@ -1,10 +1,11 @@
-"""Nineteen Couches, a closed imperial dining hall in the First Hill cut.
+"""Nineteen Couches, the dining hall in the First Hill cut.
 
 The banquet room and its use in earlier centuries inform this design. The
 18 lateral recesses and axial apse follow a scholarly proposal, compare
 J. M. Featherstone, Luxury in the Palace, p. 36. The Atlas gives the
 nominal footprint and nine-metre rhythm. Survival to 1150, the timber roof,
-the guarded openings, service hatch, drapery and furnishings are grade D.
+the open doors, service hatch, drapery and furnishings are interpretations.
+See Docs/EastBanquet.md for the competing plans and dated evidence.
 The public approach and the routes around the hall belong to the precinct.
 """
 from math import cos, pi, sin, sqrt, tau
@@ -16,6 +17,7 @@ X, Y, LEVEL = -73., 265., .20
 BAYS = tuple(range(6, 79, 9))
 VIEWS = tuple(y + 4.5 for y in BAYS[:-1])
 SERVING = 64.5
+WEST_DOOR = SERVING - 9.
 STONE = 'Proconnesian'
 WALL = 'PalaceDiaper'
 TRIM = 'Porphyry'
@@ -126,9 +128,10 @@ def _column(p, x, y, h):
     p.box(STONE, x, y, h-.148, .696, .659, .148, .018)
 
 
-def _door(p):
-    # A low, closed pair of recessed leaves below the barred opening.
+def _door(wall):
+    # The two old silver-faced leaves are swung inward on the jambs.
     for s in (-1, 1):
+        p = wall.sub(s*2.205, 1.229, a=-s*95.7).sub(-2.225*s, -.894)
         x = 1.116*s
         p.box(TIMBER, x, .894, .024, 2.233, .206, 2.838, .023, grain=3)
         for u in (x-.96, x+.96):
@@ -144,9 +147,13 @@ def _door(p):
         u = .445*s
         p.rod(GOLD, (u, .786, 1.404), (u, .58, 1.404), .066)
         p.arch(METAL, u, .589, 1.258, .122, .053, .031, n=18, span=360)
-    p.box(METAL, 0, .854, .018, .09, .163, 2.792)
-    p.box('PalaceSilver', 0, .881, 2.824, 4.652, .38, .161, .023)
-    _bars(p, 0, .927, 2.985, 4.16, 2.22, 2.11, 18)
+        for z in (.25, 1.172, 2.59):
+            wall.drum(METAL, 2.205*s, 1.215, z-.099, .104, .241, n=10)
+            p.box(METAL, 1.554*s, 1.014, z, 1.345, .055, .104)
+            for k in (1., 1.57, 2.137):
+                p.rod(GOLD, (k*s, 1.031, z+.05), (k*s, 1.068, z+.05), .026, n=6)
+    wall.box('PalaceSilver', 0, .881, 2.884, 4.652, .38, .161, .023)
+    _bars(wall, 0, .927, 3.023, 4.16, 2.22, 2.11, 18)
 
 
 def _lantern(p):
@@ -264,7 +271,7 @@ def _recess(p):
         p.box(WALL, s*2.67, 1.251, 0, .166, 2.824, 5.472)
         p.box(TRIM, s*2.681, -.109, 0, .237, .448, 3.116)
         p.box(STONE, s*2.681, -.119, 2.87, .404, .54, .226)
-    # Stibadium, back roll and a crescent table on turned feet.
+    # Curved seat, back roll and round table on turned feet.
     p.lathe(TIMBER, 0, 0, .016, [(0, 2.243), (.358, 2.243),
             (.358, 1.347), (0, 1.347)], n=14, span=180, caps=False)
     p.lathe(DRAPE, 0, 0, .36, [(0, 2.247), (.256, 2.186), (.262, 1.458),
@@ -278,7 +285,7 @@ def _recess(p):
     for x, y in ((0, .612), (-.693, -.154), (.693, -.154)):
         p.drum('Verde', x, y, .012, .119, .511, n=8, top=.086)
     p.drum(STONE, 0, .109, .51, .994, .127, n=16, b=.028)
-    p.drum(GOLD, 0, .109, .639, .488, .027, n=15)
+    p.drum(GOLD, 0, .109, .636, .488, .009, n=18)
 
 
 def _bay(p):
@@ -331,14 +338,14 @@ def _bay(p):
     _rosette(p.sub(y=14.802, a=180), 0, 0, 1.845, .492, STONE, 'Giallo')
 
 
-def _light(p):
+def _light(p, hatch=False):
     # Between two exedrae. An unbroken line of sight across the hall.
     p.box(STONE, 0, 14.221, 0, 1.975, .834, .357)
     p.slab(STONE, 0, 14.219, .396, 2.421, 1.155, .179, .018, chip=.86)
     p.spandrel(RED, 0, 14.24, 3.287, .98, .824, 6.329, n=12)
     w = p.sub(y=14.652, a=180)
     _frame(w, 0, 0, .382, 3.287, .98, .98)
-    _bars(w, 0, .347, .393, 3.287, .98, .98, 6)
+    _bars(w, 0, .347, 2.204 if hatch else .393, 3.287, .98, .98, 6)
 
 
 def _hatch(p):
@@ -362,13 +369,16 @@ def _hatch(p):
             (.13, .145), (.287, .244), (.412, .234), (.527, .09),
             (.66, .073), (.72, .117), (.732, .101), (.664, .061)], n=19)
     p.ring(GOLD, -.453, 14.208, 1.346, .108, .016, n=16)
-    p.arch(METAL, -.34, 14.21, 1.133, .134, .055, .039, start=-76, span=156)
+    loop = [(-.393,1.253),(-.277,1.289),(-.192,1.224),(-.166,1.114),(-.23,1.021)]
+    for (a,z),(b,h) in zip(loop,loop[1:]):
+        p.rod(METAL, (a,14.21,z), (b,14.21,h), .023, n=8)
+    p.drum(GOLD, -.453, 14.208, .982, .249, .019, n=19)
     sw.lamp(p.pt(0, 14.1, 1.709), 'Oil', 108., 405., 2260.)
 
 
 def _foundation(p):
     p.slab('Limestone', 0, 42.5, -.099, 29.812, 84.916, 3.064)
-    p.slab(STONE, 0, 42.5, 0, 30., 85., .129, .023, chip=.61)
+    p.slab('MarbleCut', 0, 42.5, 0, 30., 85., .129, .023, chip=.61, c=.58)
     # The approach is built separately. Joint capping stops above ground.
     for s in (-1, 1):
         for j in range(2):
@@ -379,14 +389,14 @@ def _foundation(p):
             p.box('Limestone', 14.912*s, 1.462+2*i, -.849, .141, width, .578,
                   b=.024, c=p.rng.uniform(.63,.88), chip=.98, offset=True)
         for x in (2.998, 7.327):
-            p.slab(TRIM, x*s, 41.681, .021, .324, 80.448, .039)
-            p.slab('Giallo', (x+.205)*s, 41.681, .023, .091, 80.448, .039)
+            p.slab(TRIM, x*s, 41.681, .011, .324, 80.448, .039)
+            p.slab('Giallo', (x+.205)*s, 41.681, .013, .091, 80.448, .039)
     for y in BAYS:
         p.floorpoly('Verde', [(-2.5, y), (0, y-3.4), (2.5, y), (0, y+3.4)],
-                    .019, depth=.027)
-        p.drum(TRIM, 0, y, .018, 1.481, .022, n=16)
-        p.drum(STONE, 0, y, .038, 1.24, .017, n=16)
-        p.drum('Giallo', 0, y, .054, .795, .014, n=16)
+                    .008, depth=.027)
+        p.drum(TRIM, 0, y, .006, 1.481, .006, n=24)
+        p.drum(STONE, 0, y, .011, 1.24, .005, n=24)
+        p.drum('Giallo', 0, y, .015, .795, .005, n=24)
     # End returns behind the final recesses, and short flanking walls.
     for s in (-1, 1):
         for a, b in ((.527, 2.494), (81.506, 84.48)):
@@ -448,7 +458,7 @@ def _roof(p):
             p.box(GOLD, 5.546*s, y, 11.144, .153, .372, .567)
             p.beam(TIMBER, (s*14.521, y, 5.141), (s*15.461, y, 6.031), .178, .176)
             p.box(TIMBER, s*15.025, y, 5.862, 1.192, .237, .222)
-        if i in (1, 3, 5, 7, 9):
+        if i in (1, 3, 5, 7):
             # A suspended bronze rail with five oil cups, fixed under a tie.
             p.rod(METAL, (0, y, 11.234), (0, y, 5.156), .022, n=6)
             p.box(METAL, 0, y, 4.31, 2.243, .108, .139)
@@ -461,17 +471,11 @@ def _roof(p):
             sw.lamp(p.pt(0, y, 4.177), 'Oil', 347., 925., 2460.)
 
 
-def _body(p):
-    # One unbroken barrier around the closed hall, including a blocked
-    # camera at the screen plane. The polygon steps back at the side roofs.
-    half = [(14.855, -3.154), (14.855, 6.284), (9.071, 8.141),
-            (9.071, 11.818), (0., 15.625)]
-    p.profile('Collision', half+[(-x, z) for x, z in half[-2::-1]], 42.5, 84.806)
-    p.slab('Collision', 0, 42.5, 0., 30., 85., 3.158)
-
-
 def build(world):
-    """Append the original hall to the campaign assembly, leaving the city alone."""
+    """Append the walkable hall to the campaign assembly only."""
+    import east_banquet_order as order
+    import east_banquet_table as table
+    import east_banquet_paving as paving
     parts = [('Bay', _bay), ('Screen', _light), ('Couch', _recess)]
     before = len(sw.chunks)
     lamps = len(sw.lights)
@@ -481,13 +485,19 @@ def build(world):
         piece.save(False)
     shell = _hall(_model('Enclosure'))
     _foundation(shell)
+    paving.lay(shell)
     for sign in (-1, 1):
         angle = -90*sign
         for y in BAYS:
             shell.instance('FH_BanquetBay', 0, y, 0, angle)
             shell.instance('FH_BanquetCouch', 11.177*sign, y, 0, angle, limit=118.)
         for y in VIEWS:
-            shell.instance('FH_BanquetScreen', 0, y, 0, angle)
+            if sign == -1 and y == WEST_DOOR:
+                order.service_door(shell.sub(0, y, a=angle))
+            elif sign == -1 and y == SERVING:
+                _light(shell.sub(0, y, a=angle), hatch=True)
+            else:
+                shell.instance('FH_BanquetScreen', 0, y, 0, angle)
     shell.instance('FH_BanquetCouch', 0, 80., .231, k=1.378, limit=118.)
     shell.mesh.save()
     ends = _hall(_model('Ends'))
@@ -500,9 +510,10 @@ def build(world):
     p = _hall(_model('Roof'))
     _roof(p)
     p.mesh.save()
-    p = _hall(_model('Body', mode='Proxy'))
-    _body(p)
-    p.mesh.save()
+    body = _hall(_model('Body', mode='Proxy'))
+    order.build(body)
+    table.build(body)
+    body.mesh.save()
     referenced = {m for row in sw.chunks[before:]
                   for m in sw.mesh_records[row[0]]['materials']}
     missing = referenced.difference(world['materials'])
@@ -511,4 +522,5 @@ def build(world):
     return dict(door=(X, Y, LEVEL), recesses=2*len(BAYS)+1,
                 axial=(X, Y+80., round(LEVEL+.231,3)),
                 service=(X-15., Y+SERVING, LEVEL+.644),
+                serviceDoor=(X-14.24, Y+WEST_DOOR, LEVEL),
                 lights=len(sw.lights)-lamps, actors=len(sw.chunks)-before)

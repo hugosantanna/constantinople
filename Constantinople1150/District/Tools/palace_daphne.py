@@ -32,7 +32,10 @@ def breach(p,q,x,y,length,depth,h,gaps,a=0,m='DaphnePlaster',base=-.52):
         if w:
             f.box(m,u,0,height,w+.034,depth-.002,h-height,c=.855)
             b.box('Collision',u,0,height,w+.021,depth,h-height)
-            frame(f,u,0,.0,w,height,thick=depth+.151)
+            # The inner marble faces stand 10 mm proud of the masonry.
+            # Keep the wall cuts, collisions and grille guides at full size.
+            reveal=.010
+            frame(f,u,0,.0,w-2*reveal,height-reveal,thick=depth+.151)
             if h>height+1.608:
                 r=w*.52+.115
                 f.arch('ArchBrick',u,0,height+.24,r,depth+.08,.251,rise=.98)
@@ -238,6 +241,7 @@ def upper(p,q):
 
 
 def build(world):
+    import palace_daphne_wear
     with pair('DaphneThreshold',LEVEL) as (p,q):
         hall_end(p,q)
         gate(p,q)
@@ -251,4 +255,5 @@ def build(world):
         return_path(p,q)
         upper(p,q)
     moving()
+    palace_daphne_wear.build(world)
     return dict(level=LEVEL,plate=PLATE,grille=GRILLE,loft=RAISED+LEVEL,case='DaphneBench_Case')

@@ -11,6 +11,8 @@ from palatine_dress import dress, frieze
 from palace_mason import pair, rail, floor, shaft, frame, lantern, garden, foliage
 from first_hill_garden import overgrown, pot, vine
 from east_fabric import deck, travel, exedra, coping, bed, cornice
+from east_spouts import pinecone
+import east_spouts_lion
 
 Z=-8.25
 HALL=(37.,484.)
@@ -146,52 +148,61 @@ def hall(p,q):
 
 
 
+def _flutes(p):
+    # Alternating raised lobes are chased out of the sloping bronze wall.
+    # Their tips finish under a broad, continuous silver rim.
+    for i in range(48):
+        f=p.sub(a=i*7.5)
+        before=None
+        for r,z,w,d in ((3.278,.334,.033,.003),(3.303,.414,.118,.05),
+                        (3.357,.552,.172,.083),(3.386,.645,.115,.052),
+                        (3.398,.711,.011,.005)):
+            slab=[(r+d*k,w*j,z) for j,k in
+                  ((-1.,-.295),(-.472,.68),(0.,1.),(.472,.68),(1.,-.295))]
+            if before:
+                for j in range(4):
+                    f.face('Bronze',[before[j],before[j+1],slab[j+1],slab[j]],
+                           .841+.033*(i%3)-.068*(j%3==0))
+            before=slab
+        f.rod('UmberBronze',(3.392,0.,.795),(3.461,0.,.795),.036,n=8,c=.82,end=.778)
+
+
 def spouts(p,q):
-    """Marble wellhead with four turned bronze dolphins above a broad basin."""
+    """Bronze, silver and a gilt pinecone at the centre of the terrace.
+
+    The original court footprint and the two protection volumes stay fixed.
+    The paired bronze lion heads are on the straight side of the Sigma.
+    See Docs/EastSpouts.md for the account and the reconstructed details.
+    """
     p.drum('Pavonazzetto',0,0,.051,4.063,.112,48,c=.895)
-    p.lathe('Porphyry',0,0,.132,[(0.,3.423),(.13,3.486),(.19,3.36),(.549,3.321),
-            (.627,3.405),(.71,3.371),(.764,3.312),(.764,3.041),(.718,2.994),(.117,2.898)],60,
-            caps=False,c=.883)
-    p.ring('Proconnesian',0.,0.,.793,3.402,.083,64)
-    p.ring('Verde',0.,0.,.369,3.356,.047,67)
-    p.drum('Water',0,0,.732,3.048,.045,54,c=1.098)
+    p.lathe('Porphyry',0,0,.132,[(0.,3.423),(.13,3.486),(.19,3.36),
+            (.223,3.302),(.224,2.89),(.111,2.88)],60,caps=False,c=.883)
+    p.lathe('Bronze',0,0,0,[(.299,3.31),(.335,3.294),(.43,3.318),(.572,3.371),
+            (.699,3.406),(.764,3.402),(.843,3.346),(.857,3.041),
+            (.718,2.994),(.237,2.898)],72,caps=False,c=.796)
+    _flutes(p)
+    p.ring('GreenCopper',0.,0.,.334,3.328,.039,64,6,c=.797)
+    p.lathe('PalaceSilver',0,0,0,[(.683,3.382),(.707,3.449),(.858,3.446),
+            (.891,3.399),(.9,3.014),(.858,2.978),(.797,2.986),(.793,3.066)],
+            72,caps=False,c=.951)
+    p.ring('PalaceSilver',0.,0.,.872,3.438,.034,72,6,c=.987)
+    p.ring('UmberBronze',0.,0.,.889,3.093,.016,64,6,c=.832)
+    p.drum('Water',0,0,.732,3.027,.045,60,c=.973)
     q.drum('Collision',0,0,.001,3.459,.838,32)
     q.drum('Collision',0,0.,.578,1.13,2.784,16)
-    p.lathe('PalatineVein',0,0,.743,[(0,1.079),(.21,1.01),(.31,.861),(.464,.727),
-            (.71,.499),(1.04,.452),(1.21,.562),(1.33,.664),(1.488,1.229),(1.589,1.297),
-            (1.711,1.238),(1.763,.999),(1.699,.721),(1.518,.122)],40,c=.891)
-    p.ring('Giallo',0.,0.,2.407,1.267,.046,48)
-    p.drum('Water',0.,0.,2.386,.984,.064,39,c=1.126)
-    for i in range(4):
-        # The pointed snouts aim down at four distinct rings.
-        t=p.sub(a=i*90+45.)
-        for j in range(14):
-            u=j/13.
-            v=(j+1)/13.
-            a=lambda k:(1.03*k,0,2.597+1.66*k-1.54*k*k)
-            r=lambda k:.041+.152*sin(pi*k*.783)
-            t.rod('Bronze',a(u),a(v),r(u),n=10,c=.83,end=r(v)/r(u))
-        t.round('Bronze',1.052,0,2.554,.212,.311,n=12,c=.778)
-        for s in (-1,1):
-            t.rod('Bronze',(.549,s*.08,2.941),(.419,s*.397,2.761),.109,n=9,end=.283)
-            t.rod('Bronze',(.117,.017*s,2.661),(.094,.179*s,2.562),.076,n=8,end=.42)
-            t.round('Giallo',1.146,.144*s,2.735,.03,.062,n=8)
-        t.rod('Bronze',(1.181,0,2.642),(1.416,0,2.591),.084,n=9,end=.61)
-        last=(1.414,0.,2.584)
-        for j in range(1,25):
-            f=j/24
-            now=(1.414+1.062*f,.009*sin(46*f),2.584-.21*f-1.615*f*f)
-            t.rod('Water',last,now,.042-.019*f,c=1.24,n=7)
-            last=now
-        for j in range(3):
-            t.ring('Water',2.476,0.,.783,.131+j*.122,.012-.002*j,24,5,c=1.128)
-        for j in range(17):
-            t.round('Water',2.476+t.rng.uniform(-.103,.103),t.rng.uniform(-.113,.113),
-                    t.rng.uniform(.762,.933),t.rng.uniform(.006,.028),n=6,c=1.416)
-    for j in range(48):
-        t=p.sub(a=j*7.5)
-        t.rod('Ivory',(0,3.267,.554),(0.,3.331,.554),.079,n=10)
-        t.rod('Giallo',(0,3.317,.554),(0.,3.363,.554),.046,n=9)
+
+    p.lathe('Bronze',0,0,0,[(.702,1.12),(.829,1.052),(.889,.923),
+            (.994,.925),(1.069,.698),(1.255,.443),(1.412,.407),(1.462,.573),
+            (1.532,.638),(1.734,1.087),(1.826,1.146),(1.884,1.072),
+            (1.85,.966),(1.678,.567),(1.677,.194)],40,caps=False,c=.864)
+    for h,r,m in ((.906,.938,'UmberBronze'),(1.411,.426,'GreenCopper'),
+                  (1.843,1.14,'PalaceSilver')):
+        p.ring(m,0.,0.,h,r,.043,40,6,c=.864)
+    p.drum('Water',0.,0.,1.77,.955,.062,38,c=.95)
+    p.drum('GreenCopper',0.,0.,1.668,.339,.244,22,b=.016,c=.85)
+    p.ring('PalaceSilver',0.,0.,1.879,.337,.021,28,6,c=.931)
+    pinecone(p,1.898,'Gilt',1.381,.777,2.367,.448,.026,holes=8,phase=22.5,
+             alternate=(2.069,.284))
 
 
 def sigma(p,q):
@@ -199,6 +210,7 @@ def sigma(p,q):
     q=q.sub(*CENTRE)
     rosette(p,0.,0.,.007,8.461,24)
     spouts(p,q)
+    east_spouts_lion.install(p,q)
     # The two ranks follow concentric arcs. Actual intermediate bearings
     # permit every other bay to stay open between the upper and lower walk.
     r0,r1=15.9,21.4
@@ -249,7 +261,9 @@ def sigma(p,q):
             p.box('Giallo',-2.166-j*4.332,s*r0,5.668,4.382,1.206,.118,.022,c=.841)
         p.box('PalatineVein',-12.919,s*r0,5.784,1.461,1.464,.296,.019,c=.873)
         pot(p,-13.938,s*13.987,.011,'herbs',scale=1.126)
-        bed(p,q,-8.751,s*10.287,.0,3.32,9.342,25+s,'olive',a=90.,front=True)
+        # The garden bed and the new receiving trough share the old outline.
+        # Its west end and both lateral edges stay where they were.
+        bed(p,q,-9.956,s*10.287,.0,3.32,6.932,25+s,'olive',a=90.,front=True)
     for a in (26,64,-27,-63):
         f=p.sub(a=a)
         b=q.sub(a=a)

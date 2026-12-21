@@ -355,7 +355,7 @@ def shade(p,q):
     bench(t,b,46.819,306.532,.0)
     handcart(t,b,21.634,308.931,13.)
     handcart(t,b,31.779,268.161,22.)
-    for j,(x,y) in enumerate(((24.244,278.854),(49.257,280.812),(58.244,299.826),
+    for j,(x,y) in enumerate(((20.975,279.573),(49.257,280.812),(58.244,299.826),
                                (71.938,266.967),(58.816,270.088))):
         fruit(t,b,x,y,.735+.17*(j%2),j%2)
     # An inset paving band draws the eye towards the south steps.

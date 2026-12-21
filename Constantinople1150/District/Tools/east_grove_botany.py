@@ -172,7 +172,10 @@ def tree(p,q,x,y,z,kind,scale=1.,ang=0.):
     elif kind=='cypress':
         name=CYPRESS
     else:name=kind
-    p.instance(name,x,y,z,ang,k=scale,limit=169. if fig else 207.)
+    # Keep the two light silhouettes from the Loggias overlook (315–455 m).
+    # Detailed figs and the more expensive grove stock stay close.
+    limit=465. if name in (CYPRESS,'FH_WestGardenCanopy') else (169. if fig else 207.)
+    p.instance(name,x,y,z,ang,k=scale,limit=limit)
     r=.264 if fig else (.207 if kind=='cypress' else .331)
     q.drum(HIT,x,y,z-.039,r*scale,2.942*scale,n=8,top=r*.871*scale)
 

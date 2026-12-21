@@ -1215,7 +1215,7 @@ bool APassers::Greet(bool Pad,FName* Identity)
         const auto* J=Mode->Journal.Get();
         for(bool PT:{false,true})
             (PT?ReplyPT:ReplyEN)=StreetLife::Reply(N,Rigs[N.Costume],Focus,Visit,PT,Mode->bNight,
-                J?J->Stage:0,J?J->Path:0,Mode->Chapter?Mode->Chapter->State.Choice:0);
+                J?J->Stage:0,J?J->Path:0,Mode->Chapter?Mode->Chapter->State.Choice:0,Mode->IsFirstHill());
     }
     // Only these rigs use household talk animation. A porter, runner or
     // moving bread customer answers in motion on their own clock.
@@ -1248,7 +1248,7 @@ bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
     else
     {
         const auto& Rig=Rigs[N.Costume];
-        Label=StreetLife::Name(N,Rig,PT);
+        Label=StreetLife::Name(N,Rig,PT,Mode->IsFirstHill());
         if(Talking)Answer=PT?ReplyPT:ReplyEN;
     }
     return true;

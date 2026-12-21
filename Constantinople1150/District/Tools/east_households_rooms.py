@@ -3,7 +3,7 @@ from math import ceil, cos, sin, pi
 from collections import defaultdict
 
 import stonework as sw
-from mason import Frame
+from mason import Frame, cross, minus, dot
 from first_hill_garden import vine, pot
 from monastery_front_work import bench, bowl, vessel, herb, hanging
 from quay_houses import build as house, ridge
@@ -15,6 +15,21 @@ class EastPiece(sw.Piece):
     """Keep the shared jamb and roof geometry on the East surface family."""
     def slot(self, mat):
         return super().slot(mat.replace('WardMangana','WardEast'))
+
+    def face(self,mat,pts,uv=None,n=None,color=(255,255,255,255),detail=None,rev=False):
+        # A deep score on a loaf can bend a quad more than ninety degrees.
+        # Give the two halves independent normals only along those creases.
+        if mat=='HotCrust' and len(pts)==4 and n is None:
+            a,b,c,d=pts
+            diag=minus(c,a)
+            if dot(cross(minus(b,a),diag),cross(diag,minus(d,a)))<=0.:
+                for triangle in ((0,1,2),(0,2,3)):
+                    def corners(rows):
+                        return None if rows is None else [rows[i] for i in triangle]
+                    tint=color if isinstance(color[0],(float,int)) else corners(color)
+                    super().face(mat,corners(pts),corners(uv),None,tint,corners(detail),rev)
+                return
+        super().face(mat,pts,uv,n,color,detail,rev)
 
 
 def kit(name):
@@ -145,7 +160,8 @@ def station(p,q,b,a):
 
 
 def room(p,q,b,a,lanes):
-    house(p,q,b,a,{-1:0.,1:0.})
+    from east_crafts import dress
+    house(p,q,b,a,{-1:0.,1:0.},dress_room=dress)
     f,g,c = (a.frame(v.mesh) for v in (p,q,b))
     if a.opening == 'room':
         porch(f,g,c,a,lanes)

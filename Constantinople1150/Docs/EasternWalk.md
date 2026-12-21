@@ -24,7 +24,7 @@ Use fictional households where a route needs an address. A patron named in a poe
 
 Face the six white columns across the Augustaion. The five steps lead to an open Senate hall and its raised end. On returning to the square, turn towards the Chalke. Walk under the vault and through the inner pair of bronze leaves to reach the guard court. The covered walk gives access to the room with the shields. A crosswall separates that court from a garden with a pool and arbour. Turn towards the five arches, climb three shallow steps and pass through the curtains’ line of sight to the hall. Four more steps reach the throne platform. Visitors can retrace the route all the way to the church.
 
-Only an **upper palace visit** is modelled here. Exterior ranges close the two courts. The playable reception suite, watchroom and garden are a compact interpretation of the relationships in [the historical notes](HISTORICAL_SOURCES.md#inside-the-upper-palace--19-december-2026). The position of the reception room in particular is an artistic choice. The lower palace, the Daphne and the route to the imperial harbour lie beyond this boundary.
+This earlier **upper palace visit** has exterior ranges enclosing the two courts. The playable reception suite, watchroom and garden are a compact interpretation of the relationships in [the historical notes](HISTORICAL_SOURCES.md#inside-the-upper-palace--19-december-2026). The position of the reception room in particular is an artistic choice. On [First Hill](EastGardens.md) the walk continues into Daphne, the lower palace and the imperial harbour.
 
 ### Repeatable checks
 

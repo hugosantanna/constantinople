@@ -4,16 +4,18 @@
 
 **21 December 2026 · [East Gardens and the Great Palace](Constantinople1150/Docs/EastGardens.md)**
 
+**Tested on foot · Windows 6631f830a8.** See the [walking record, comparison views and open checks](Constantinople1150/Docs/EastVisit.md). All eleven listed East Gardens sites can be reached on foot. The count applies to public access. The district stays at this milestone for review.
+
 Develop the whole playable neighbourhood around the palace, from its inhabited lanes and garden courts through the partly disused wing of Daphne to the imperial landing. Make this district recognisable by its own work, planting, materials, sounds and changes after dark. Keep the existing city connections open and leave the dungeon interior to its separate workstream. This is the current focus within the palace goal below.
 
 **Owner’s direction · 19 December 2026 · Windows build 89 baseline**
 
 Expand the walkable district **toward the Black Sea**, add the **Chalke** and the **Great Imperial Palace**, and **fix the Senate House**. These four goals define where to stop for now. Keep the existing Hagia Sophia district connected and playable throughout.
 
-- [ ] **Extend the district toward the Black Sea.** Start at the edge of the existing walk and continue along the Bosporus side in the direction of the Black Sea. Record the new endpoint on the map. Walk to it and back through connected streets without using flight or fast travel. The owner specified a direction and left the exact endpoint open.
-- [ ] **Add the Chalke.** Build 89 has a ceremonial approach and a gate hall ending at closed inner doors. Complete the gate as a passage between the Augustaion and the Imperial Palace. Check the approach from Hagia Sophia, cross the threshold on foot and return from the palace side.
-- [ ] **Add the Great Imperial Palace.** Continue beyond the Chalke into the palace precinct. Show how courts, buildings and interiors connect. Document the extent of the modeled complex, the accessible route through it and any conjectural rooms. Verify the palace on foot from the gate.
-- [ ] **Fix the Senate House.** Start with the existing building on the east side of the Augustaion. Record the faults before changing it. Check the porch, six columns, steps, roofline and alignment with the square. Compare the same views before and after repairs. Verify the approach from the square and the route onward to the Chalke.
+- [x] **Extend the district toward the Black Sea.** Start at the edge of the existing walk and continue along the Bosporus side in the direction of the Black Sea. Record the new endpoint on the map. Walk to it and back through connected streets without using flight or fast travel. The owner specified a direction and left the exact endpoint open.
+- [x] **Add the Chalke.** Build 89 has a ceremonial approach and a gate hall ending at closed inner doors. Complete the gate as a passage between the Augustaion and the Imperial Palace. Check the approach from Hagia Sophia, cross the threshold on foot and return from the palace side.
+- [x] **Add the Great Imperial Palace.** Continue beyond the Chalke into the palace precinct. Show how courts, buildings and interiors connect. Document the extent of the modeled complex, the accessible route through it and any conjectural rooms. Verify the palace on foot from the gate.
+- [x] **Fix the Senate House.** Start with the existing building on the east side of the Augustaion. Record the faults before changing it. Check the porch, six columns, steps, roofline and alignment with the square. Compare the same views before and after repairs. Verify the approach from the square and the route onward to the Chalke.
 
 **Before stopping**, run the connected route in a packaged Unreal build. Check daylight and evening, door and stair collisions, the third-person camera and the view at eye level. Revisit Hagia Sophia, the bakery and the well. Record the build, route, screenshots, performance, sources and unresolved problems with each item. Check off an item only after verifying it in the walk.
 

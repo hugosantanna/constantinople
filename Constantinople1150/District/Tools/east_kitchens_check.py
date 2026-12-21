@@ -20,6 +20,8 @@ def shell(scene,folder):
     keys=('Terraces','Lanes','Bakehouse','Arcade','Greengrocer','House',
           'Press','Store','Crossing','ReceptionStair')
     expected={f'FH_Kitchen{name}{end}':1 for name in keys for end in ('','Body')}
+    expected.update(FH_PalaceRations=1,FH_PalaceRationsBody=1)
+    expected.update(FH_PalaceRationBlind=1,FH_PalaceRationRail=1)
     expected['FH_KitchenDraught']=2
     counts=Counter(r[0] for r in scene['actors'] if r[0] in expected)
     assert counts==expected,counts
@@ -46,12 +48,47 @@ def shell(scene,folder):
         assert np.all(xyz[over,2]>=-2.551),name
 
 
+def ration_cover(scene):
+    """The four folds must meet the same moving rail without striking the wares."""
+    cloth,rail=('FH_PalaceRationBlind','FH_PalaceRationRail')
+    rows=[next(p for p in scene['actors'] if p[0]==name) for name in (cloth,rail)]
+    assert [r[-1] for r in rows]==['QuayBlind','QuayBar']
+    assert rows[0][1:8]==rows[1][1:8] and not any(r[-2] for r in rows)
+    x,y,z=rows[0][1:4]
+    assert rows[0][4:8]==[0.,1.,1.,1.]
+    lower,upper=np.asarray(scene['meshes'][cloth]['bbox'])
+    rail_low,rail_high=np.asarray(scene['meshes'][rail]['bbox'])
+    assert np.all(upper[:2]-lower[:2]>[4.36,1.25])
+    # Runtime scales the cloth around the top spindle. The spar is rigid.
+    for fraction in np.linspace(0.,1.,121):
+        hem=lower[2]*max(.013,fraction)
+        assert rail_low[2]-1.51*fraction<=hem<=rail_high[2]-1.51*fraction
+    assert z+rail_low[2]>east_kitchens.HIGH+2.22
+    assert .76<z+rail_low[2]-1.51-east_kitchens.HIGH<.85
+    goods=[]
+    for name,u,v,h,angle,kx,ky,kz,*_ in scene['actors']:
+        if abs(x-u)>2.2 or abs(y-v)>.65 or not name.startswith(('BreadBatch','Ware_','ReedGrain')):
+            continue
+        box=np.max(np.abs(scene['meshes'][name]['bbox']),axis=0)*[kx,ky,kz]
+        a=np.radians(angle)
+        extents=np.abs([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])@box[:2]
+        assert np.all(np.abs([x-u,y-v])+extents<[2.15,.60]),name
+        assert h+box[2]<z+rail_low[2],name
+        goods.append(name)
+    assert len(goods)==14 and sum(k.startswith('BreadBatch') for k in goods)==8
+
+
 def staff(records,raw):
     """Cross-check the actual packed walks, including pauses and the return."""
     rows=[r for r in records if r['ward']=='KitchenCourts']
     assert len(rows)==len({r['task'] for r in rows})==30
     assert sum(len(r['points'])>1 for r in rows)==14
     assert sum(r['day'] for r in rows)==25
+    lane=[r for r in records if r['ward']=='Bread lane']
+    assert len(lane)==8 and all(r['day'] for r in lane)
+    assert sum(len(r['points'])>1 for r in lane)==3
+    rows.extend(lane)
+    assert len({r['task'] for r in rows})==len(rows)
     tag,n=struct.unpack_from('<ii',raw)
     assert tag in (115075,115081)
     index={}
@@ -128,6 +165,7 @@ def walk(probe,name,pts,margin=.0):
 
 def check(scene,folder,activity,visits):
     shell(scene,folder)
+    ration_cover(scene)
     routes=east_kitchens.walks()
     people=staff(activity,visits)
     probe=sight.Probe(False,bounds=([15.,198.,-12.],[109.,357.,9.]),
@@ -135,6 +173,9 @@ def check(scene,folder,activity,visits):
     n=sum(walk(probe,k,sample(route),.436) for k,route in routes.items())
     n+=sum(walk(probe,k,sample(route),.518) for k,route in people.items())
     n+=sum(walk(probe,k,pts) for k,pts in widths(routes))
+    # Leave a full shoulder of clearance at both sides of the service road.
+    west=next(pts for name,pts in widths(routes) if name=='West')
+    n+=walk(probe,'Rations',west[(west[:,0]>=19.) & (west[:,0]<=54.)],.436)
     print('Palace kitchens',len(routes),'walks,',len(people),'workers,',n,'ground and headroom checks')
 
 

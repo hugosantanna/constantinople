@@ -39,7 +39,7 @@ def tiles(p,x0,x1,y0,y1,w,d,z=.009,m='MarbleCut',tint=.84):
                    c=tint*p.rng.uniform(.81,1.095),chip=.91,offset=True)
 
 
-def flight(p,q,x,y,z,yaw,width,length,rise,steps,stone='MarbleCut',base=None,rails=False):
+def flight(p,q,x,y,z,yaw,width,length,rise,steps,stone='MarbleCut',base=None,rails=False,*,toe=.42):
     """Ascend from x,y,z. At yaw zero the upper landing is south."""
     t,b=p.sub(x,y,z,yaw),q.sub(x,y,z,yaw)
     depth=length/steps
@@ -52,7 +52,8 @@ def flight(p,q,x,y,z,yaw,width,length,rise,steps,stone='MarbleCut',base=None,rai
         a.box('Limestone',0,depth*.5,low-dy*(i+1),width-.032,depth,dy*(i+1)-low-.123,c=.794)
         a.box('Giallo',0,-.002,-.041,width-.048,.03,.021,.006,c=.85)
     ramp=b.sub(a=90.)
-    ramp.profile('Collision',[(0,low),(length,low),(length,rise),(0,dy*.42)],0,width)
+    assert .0<=toe<=.5
+    ramp.profile('Collision',[(0,low),(length,low),(length,rise),(0,dy*toe)],0,width)
     for s in (-1,1):
         edge=width*.5*s
         t.beam('Limestone',(edge,0,dy),(edge,length,rise+dy*.38),.18,.138,c=.848)

@@ -170,11 +170,15 @@ def joined(paths):
 
 def walks():
     import east_magnaura, east_kitchens, east_nea, east_households, east_grove, east_gold, east_slopes
+    import east_enclosure, east_porphyra, east_seawall, east_ropeyard, east_hawsers, east_westhill
+    import east_banquet
     paths={}
     for group,prefix in ((main_links(),''),(wings(),''),(southern_links(),''),
             (east_magnaura.walks(),''),(east_kitchens.walks(),''),(east_nea.walks(),''),
             (east_households.walks(),''),(east_slopes.walks(),''),
-            (east_grove.walks(),'Grove'),(east_gold.WALKS,'Gold')):
+            (east_grove.walks(),'Grove'),(east_gold.WALKS,'Gold'),(east_enclosure.walks(),''),
+            (east_porphyra.walks(),''),(east_seawall.walks(),''),(east_ropeyard.walks(),''),
+            (east_hawsers.walks(),''),(east_westhill.walks(),''),(east_banquet.walks(),'')):
         for name,points in group.items():
             label=prefix+name[0].upper()+name[1:]
             assert label not in paths,label
@@ -198,14 +202,19 @@ def write():
             # test movement and camera settling, without emitting an image.
             capture=j in (0,len(points)-1) or j%23==0
             label=('View' if capture else '_Step')+('%03d'%j)
-            stops.append(sw.stop(label,x,y,z,3.,yaw,.721 if capture else .183,j==0,
+            pause=.721 if capture else .183
+            # This is also the initial photograph of the city approach, with
+            # both the dome and the Chalke entering the first streaming view.
+            if name=='FirstHillToSea' and not j:
+                pause=3.24
+            stops.append(sw.stop(label,x,y,z,3.,yaw,pause,j==0,
                                  name in ('FromBoukoleon','GardenWatch','LampsLane')))
         sw.inspection(name,stops)
     # Each first point must be reached by the normal named game entry.
     # Keep it independent from the placing controls used in the long walks.
     for entry,point,pitch,yaw,walk in (
         ('Gardens',(148.,405.,-13.6),3.,78.,(148.,411.)),
-        ('Tribunal',(27.76,233.84,-.343),4.,90.,(27.76,241.54)),
+        ('Tribunal',(-46.,231.3,-.343),4.,90.,(-46.,241.50)),
         ('Boukoleon',sea.world(0.,11.,sea.QUAY),9.,-122.5,sea.world(0.,7.)[:2]),
         ('Daphne',(9.76,342.,-.76),4.,180.,(-2.,342.))
     ):

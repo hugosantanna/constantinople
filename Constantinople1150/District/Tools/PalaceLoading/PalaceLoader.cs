@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 
 namespace Regia.PalaceLoading
@@ -10,7 +11,7 @@ namespace Regia.PalaceLoading
     sealed class Launch
     {
         public readonly string Palace, Route, Log;
-        public readonly bool Pt;
+        public readonly bool Pt, Packed;
         public readonly string Token = Guid.NewGuid().ToString("N");
         public readonly ProcessStartInfo Game;
 
@@ -26,13 +27,35 @@ namespace Regia.PalaceLoading
             }
         }
 
-        public Launch(string directory, string route)
+        public Launch(string directory, string route, string package = null)
         {
             string destination = Destination(route);
             if (destination == null && route != "Descent" && route != "Sanctuary" && route != "Tribunal")
                 throw new ArgumentException("Open a palace shortcut in Play.");
             Route = route;
             Palace = Path.GetFullPath(Path.Combine(directory, ".."));
+            if (package != null)
+            {
+                if (destination == null || !Path.IsPathRooted(package))
+                    throw new InvalidDataException("Check the East Gardens shortcut.");
+                string root = Path.GetFullPath(package);
+                string exe = Path.Combine(root, @"Regia\Binaries\Win64\Regia-Win64-Shipping.exe");
+                if (!File.Exists(exe) || !File.Exists(Path.Combine(root, "RegiaBuild.json")))
+                    throw new FileNotFoundException("The First Hill development build is unavailable.", exe);
+                string test = Path.Combine(Palace, "TestProfiles", "game-" + route);
+                string saved = Path.Combine(test, "Saved");
+                Directory.CreateDirectory(saved);
+                Packed = true;
+                Pt = false;
+                Log = Path.Combine(saved, "PalaceStart.txt");
+                Game = new ProcessStartInfo(exe, "-FirstHill -NoSplash -NoYardSave -Shoulder -EN -RegiaCap" +
+                    " -windowed -ResX=1600 -ResY=900 -PalaceVisit=" + destination +
+                    " -UserDir=\"" + test + "\" -PalaceBoot=" + Token)
+                {
+                    UseShellExecute = false, WorkingDirectory = root
+                };
+                return;
+            }
             string source = destination == null ? route : "Tribunal";
             var fields = File.ReadAllLines(Path.Combine(directory, source + ".txt"));
             if (fields.Length != 3 || !String.Equals(Path.GetFileName(fields[0]), "UnrealEditor.exe",
@@ -65,11 +88,44 @@ namespace Regia.PalaceLoading
         }
     }
 
+    // Changing Form.TopMost may also activate a window. Keep this decision
+    // independent of WinForms so the offline tests can exercise Alt-Tab.
+    static class CardOrder
+    {
+        const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
+        public const uint Flags = SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE;
+        static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
+        static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
+
+        public static bool CanCover(string windowClass, IntPtr owner)
+        {
+            // Native message boxes and owned Slate dialogs share the game PID.
+            return owner == IntPtr.Zero && String.Equals(windowClass, "UnrealWindow", StringComparison.Ordinal);
+        }
+
+        public static IntPtr? Change(bool raised, bool inGame, bool cardActive)
+        {
+            if (raised == inGame) return null;
+            if (inGame) return HWND_TOPMOST;
+            // NOTOPMOST still covers ordinary windows. Use it only when the
+            // user has specifically switched back to the card itself.
+            return cardActive ? HWND_NOTOPMOST : HWND_BOTTOM;
+        }
+    }
+
     sealed class LoadingWindow : Form
     {
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern int GetClassName(IntPtr window, StringBuilder name, int capacity);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, uint command);
+        [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr window);
+        const uint GW_OWNER = 4;
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after,
+            int x, int y, int width, int height, uint flags);
 
         readonly Launch launch;
         readonly Card card;
@@ -77,7 +133,9 @@ namespace Regia.PalaceLoading
         readonly Progress state;
         readonly Stopwatch clock = new Stopwatch();
         readonly Timer timer = new Timer { Interval = 160 };
+        readonly StringBuilder windowClass = new StringBuilder(64);
         Process game;
+        bool raised;
         float scale;
         Rectangle area;
 
@@ -129,16 +187,23 @@ namespace Regia.PalaceLoading
         {
             if (game == null || game.HasExited) { Close(); return; }
             double elapsed = clock.Elapsed.TotalSeconds;
-            log.Poll(state);
+            if (launch.Packed) log.PollPulse(state, elapsed);
+            else log.Poll(state);
             if (state.Finished(elapsed)) { Close(); return; }
 
             // Stay over our own game only. Alt-Tab must leave other applications alone.
             IntPtr front = GetForegroundWindow();
             uint pid;
-            GetWindowThreadProcessId(front, out pid);
-            bool inGame = pid == game.Id;
-            if (TopMost != inGame) TopMost = inGame;
-            if (WindowState == FormWindowState.Minimized) return;
+            bool minimized = WindowState == FormWindowState.Minimized;
+            bool inGame = !minimized && front != IntPtr.Zero &&
+                GetWindowThreadProcessId(front, out pid) != 0 && pid == game.Id &&
+                IsWindowEnabled(front) && GetClassName(front, windowClass, windowClass.Capacity) > 0 &&
+                CardOrder.CanCover(windowClass.ToString(), GetWindow(front, GW_OWNER)) &&
+                GetForegroundWindow() == front;
+            var after = CardOrder.Change(raised, inGame, front == Handle);
+            if (after.HasValue && SetWindowPos(Handle, after.Value, 0, 0, 0, 0, CardOrder.Flags))
+                raised = inGame;
+            if (minimized) return;
             var bounds = inGame ? Screen.FromHandle(front).WorkingArea : area;
             if (bounds != area) Place(bounds);
             Invalidate();
@@ -187,7 +252,8 @@ namespace Regia.PalaceLoading
             Application.EnableVisualStyles();
             try
             {
-                var start = new Launch(AppDomain.CurrentDomain.BaseDirectory, args.Length == 1 ? args[0] : "");
+                var start = new Launch(AppDomain.CurrentDomain.BaseDirectory,
+                    args.Length == 1 || args.Length == 2 ? args[0] : "", args.Length == 2 ? args[1] : null);
                 // An accidental second double-click during loading must not start another editor.
                 bool first;
                 using (var only = new System.Threading.Mutex(false, @"Local\RegiaPalaceLoading", out first))

@@ -1,7 +1,23 @@
 """Repeatable architectural cameras in the First Hill frame.
 
-Each height is the camera eye, in metres. PalaceFlight expects ground.
+PalaceFlight keeps eight original ground-based poses for both maps.
+The additional forty UpperPalaceViews poses specify eye height in metres.
 """
+def registered():
+    from stonework import stop
+    # Registered camera positions make a changed silhouette, a floating
+    # building or a bare ground edge easy to compare between releases.
+    return [
+        stop('Courts',17.9267,114.8197,35.2142,-23.6075,50.4569,2.5)+[82.],
+        stop('Margin',-108.6897,139.5678,62.6491,-35.8424,42.9394,2.4)+[82.],
+        stop('Entry',-11.3525,157.5903,-.4525,-5.8961,35.1825,1.8)+[82.],
+        stop('Yard',10.9217,156.5499,4.1964,-18.3105,-37.8494,1.8)+[82.],
+        stop('Gallery',43.9,203.3,10.7,1.3,20.,1.7)+[69.],
+        stop('NorthFace',61.5,176.13,17.1,-13.,23.4,1.7)+[68.],
+        stop('Ranges',-47.1,318.,54.,-14.,-50.1,1.9)+[78.],
+        stop('Dusk',17.9267,114.8197,35.2142,-23.6075,50.4569,2.5,True,True)+[82.]]
+
+
 VIEWS = [
     ('01_GuardCourt',27.76,233.84,1.34,4,90,77),
     ('02_Postern',25.70,241.55,1.33,5,180,78),

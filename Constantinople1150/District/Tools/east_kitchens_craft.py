@@ -119,7 +119,7 @@ def cask(p,q,x,y,k=1.,opened=False):
     q.drum('Collision',x,y,-.012,.419*k,1.136*k,n=12)
 
 
-def table(p,q,x,y,a,kind,span=3.84):
+def trestle(p,q,x,y,a,span):
     t=p.sub(x,y,.01,a)
     b=q.sub(x,y,.01,a)
     for s in (-1,1):
@@ -129,7 +129,11 @@ def table(p,q,x,y,a,kind,span=3.84):
     for j in range(5):
         t.slab('WardEastTimber',0.,(j-2)*.221,.841,span,.218,.087,.007,c=.756+.04*j,grain=1)
     b.box('Collision',0.,0.,-.018,span-.022,1.086,.866)
-    t=t.sub(z=.837)
+    return t.sub(z=.837)
+
+
+def table(p,q,x,y,a,kind,span=3.84):
+    t=trestle(p,q,x,y,a,span)
     if kind=='bread':
         for j in range(9):
             t.instance('BreadBatch'+str(j%4),(j%3-1)*.444-.61,(j//3-1)*.337,.002,57.*j,.991,limit=35.)
