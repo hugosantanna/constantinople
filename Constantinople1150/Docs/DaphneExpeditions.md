@@ -27,7 +27,9 @@ The [d20 generator](https://donjon.bin.sh/d20/dungeon/) produced **Undercroft**,
 | 9 | Damaged forge, hearth, tools and charcoal. |
 | 12 | Scrap leather, damp plaster and hexagonal paving. |
 
-For more variants, take short ideas from a roll during design and translate them to local tags such as `hearth`, `veins` and `coffin`. Keep the authored assets and encounter rules local. A play session needs no website, scraped prose, d20 stat blocks or web credentials.
+Hugo explicitly invites your GPT to use [donjon](https://donjon.bin.sh/d20/dungeon/) for fresh random layouts, room descriptions, encounters, wandering enemies, traps, discoveries and treasure. **Roll new seeds freely.** The number 1150 is only the example above. You can also keep a layout you like and reroll what happens inside it.
+
+For example, keep the forge and vary what the player finds there. One roll could suggest a guard at work, another a trapped strongbox, and a third an abandoned room with tracks leading toward the water. Compare the runs with the same doorway and return route. Record the roll, your short adaptation and the local encounter or prop it selects. Translate the ideas into original setting details and Bell Vault rules. A saved run should replay offline.
 
 ## Reusable sources
 
