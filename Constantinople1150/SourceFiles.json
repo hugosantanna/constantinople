@@ -295,6 +295,31 @@
   "sha256": "663dba09fade5f22f061fd14c4c4b42fba5021647ea403460716bdbae1716c1b"
  },
  {
+  "file": "District/Art/Original/Studies/Waterfront/Front.png",
+  "size": 2816736,
+  "sha256": "9c1b4777e180bfdacae4c17904e325d7830128b085532b2538eedd4804458857"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ProfileLeft.png",
+  "size": 2836900,
+  "sha256": "8e73b764ef7c30b4f72d5a7a9db7df34b4a8b9ccb3b10f16140ffab41f15ae2a"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ProfileRight.png",
+  "size": 2877946,
+  "sha256": "be236539dba01189962841e4f06994c95d511ad6e8e4cafb597fc6f98bf4b957"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ThreeQuarterLeft.png",
+  "size": 2747877,
+  "sha256": "49f98c9b54a6e17c76801c323ddec0e96cd968169935c877af3aeea71cccee45"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ThreeQuarterRight.png",
+  "size": 2824108,
+  "sha256": "83b19b2627eab62b660eb5ce7726fde78d2cde8aee79496dc6fc265edea94210"
+ },
+ {
   "file": "District/Art/Original/Theotokos.png",
   "size": 4239692,
   "sha256": "ecf67678ded88031db72a93fed47826ab2215a7dc8dfff11e4d4295a90009d6a"

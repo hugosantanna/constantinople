@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waterfront portrait · Constantinople, 1150</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,CanvasText);color-scheme:light dark}
+main{max-width:1140px;margin:auto;display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:center}
+button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ring,#a77b4f);outline-offset:3px}
+img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#photo{display:block;width:100%;aspect-ratio:3/4;border-radius:var(--radius,8px);overflow:hidden;cursor:zoom-in}
+#photo[aria-pressed=true]{cursor:zoom-out}
+#photo[aria-pressed=true] img{transform:scale(2.5);transform-origin:var(--point,50% 43%)}
+aside{display:grid;gap:12px;align-content:center}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+nav button{position:relative;overflow:hidden;border-radius:calc(var(--radius,10px)*.7);aspect-ratio:1/1.25}
+nav button[aria-pressed=true]{outline:2px solid var(--foreground,CanvasText);outline-offset:2px}
+nav button:nth-child(3){grid-column:1/-1;aspect-ratio:3.1}
+nav button:nth-child(3) img{object-position:50% 41%}
+nav span{position:absolute;bottom:0;left:0;right:0;padding:24px 2px 6px;background:linear-gradient(transparent,#120c07ab);color:white;font-size:12px;font-weight:500}
+footer{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#angle{font-weight:600}
+#zoom{font-size:12px;border:1px solid var(--border,#8887);border-radius:18px;padding:5px 12px}
+#zoom:hover{background:var(--secondary,#8882)}
+small{font-size:12px;color:var(--muted-foreground,GrayText)}
+@media(max-width:580px){
+main{display:block}aside{margin-top:11px;gap:8px}nav{grid-template-columns:repeat(5,1fr);gap:6px}
+nav button,nav button:nth-child(3){grid-column:auto;aspect-ratio:3/4}
+nav span{display:none}nav button:nth-child(2){order:-1}nav button:nth-child(1){order:-2}
+nav button:nth-child(5){order:1}small{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<button id="photo" aria-label="Inspect facial detail" aria-pressed="false"></button>
+<aside>
+<nav aria-label="Select an angle">
+<button aria-label="Left profile" aria-pressed="false"><img alt="Waterfront resident, left profile" src="ProfileLeft.png"><span>Profile L</span></button>
+<button aria-label="Left three-quarter" aria-pressed="false"><img alt="Waterfront resident, left three-quarter" src="ThreeQuarterLeft.png"><span>¾ left</span></button>
+<button aria-label="Front" aria-pressed="true"><img alt="Waterfront resident, front" src="Front.png"><span>Front</span></button>
+<button aria-label="Right three-quarter" aria-pressed="false"><img alt="Waterfront resident, right three-quarter" src="ThreeQuarterRight.png"><span>¾ right</span></button>
+<button aria-label="Right profile" aria-pressed="false"><img alt="Waterfront resident, right profile" src="ProfileRight.png"><span>Profile R</span></button>
+</nav>
+<footer><span id="angle" aria-live="polite">Front</span><button id="zoom">Zoom in</button></footer>
+<small>Use ← and → to turn. Click the portrait to inspect details.</small>
+</aside>
+</main>
+<script>
+const buttons=Array.from(document.querySelectorAll('nav button'))
+const photo=document.querySelector('#photo'), zoom=document.querySelector('#zoom')
+let selected=2
+function show(index){
+  selected=(index+buttons.length)%buttons.length
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))
+  const button=buttons[selected]
+  photo.replaceChildren(button.querySelector('img').cloneNode())
+  document.querySelector('#angle').textContent=button.getAttribute('aria-label')
+}
+function toggle(){
+  const detail=photo.getAttribute('aria-pressed')!=='true'
+  photo.setAttribute('aria-pressed',String(detail))
+  zoom.textContent=detail?'Fit face':'Zoom in'
+}
+function inspect(event){
+  const r=photo.getBoundingClientRect()
+  photo.style.setProperty('--point',100*(event.clientX-r.left)/r.width+'% '+100*(event.clientY-r.top)/r.height+'%')
+}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>show(i)))
+photo.addEventListener('pointermove',inspect)
+photo.addEventListener('pointerdown',inspect)
+photo.addEventListener('click',toggle)
+zoom.addEventListener('click',toggle)
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault()
+    show(selected+(e.key==='ArrowRight'?1:-1))
+    if(buttons.includes(document.activeElement)) buttons[selected].focus()
+  }
+  if(e.key==='Escape'&&photo.getAttribute('aria-pressed')==='true') toggle()
+})
+show(2)
+</script>
+</body>
+</html>
