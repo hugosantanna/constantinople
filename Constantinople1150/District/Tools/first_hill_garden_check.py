@@ -51,6 +51,8 @@ def check(world, scene, art=None):
     assert len(models)==12 and models.keys()==inventory.keys()
     poses={(k,*a[:7]) for k,*a in actors}
     assert len(poses)==len(actors), 'Duplicate garden instance'
+    thresholds=set(map(tuple,world['gardenThresholds']))
+    assert thresholds<=poses and len(thresholds)==len(world['gardenThresholds'])
     plots=[]
     for k,row in models.items():
         meta=row.copy()
@@ -64,14 +66,14 @@ def check(world, scene, art=None):
             continue
         footprint=shape(a,models[k]['bbox'])
         assert REGION.contains(footprint),a
-        # The palace can use the same assets on high terraces. Its site
-        # checks own that separate placement pass and vertical access.
-        if a[2]>327. and -150.<=a[1]<=235.:
-            continue
-        if k[len(PREFIX):] in (*POTS,'grape'):
+        # East Gardens properties include planted wall recesses and high
+        # ledges. Their support and clearances are checked in 3D by
+        # east_check.py. Test every street planter by its own baked pose.
+        if tuple(a[:8]) in thresholds:
+            assert k[len(PREFIX):] in (*POTS,'grape')
             assert (k+'Body',*a[1:8]) in poses,a
             plots.append(footprint)
-    assert len(plots)>=55
+    assert len(plots)==len(thresholds)>=55
     runs=[*paths(scene,'Visits'),*paths(scene,'Scenic')]
     tree=shp.STRtree(runs)
     foot=min(p.distance(runs[tree.nearest(p)]) for p in plots)
