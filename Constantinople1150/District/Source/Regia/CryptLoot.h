@@ -60,6 +60,9 @@ namespace CryptLoot
     FName Weapon(int32 Index);
     bool Equip(FCryptProfile& Home,int32 Index);
     FCryptLoot Cost(const FCryptProfile& Home,int32 Index);
+    // An enchanted weapon already owned on an older save remains usable.
+    // The bell authorizes a new unlock and is never spent.
+    bool NeedsBell(const FCryptProfile& Home,int32 Index);
     bool CanImprove(const FCryptProfile& Home,int32 Index);
     bool Improve(FCryptProfile& Home,int32 Index);
     // Multipliers for outgoing damage, stamina spent blocking and recovery

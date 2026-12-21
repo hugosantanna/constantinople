@@ -213,10 +213,15 @@ FCryptLoot Cost(const FCryptProfile& Home,int32 Index)
     return Price;
 }
 
+bool NeedsBell(const FCryptProfile& Home,int32 Index)
+{
+    return (Index==Ember||Index==Rime)&&Home.Ranks[Index]==0&&Home.Chest.Trophies==0;
+}
+
 bool CanImprove(const FCryptProfile& Home,int32 Index)
 {
     const FCryptLoot Price=Cost(Home,Index);
-    return !Price.Empty()&&Valid(Home)&&Home.Chest.Iron>=Price.Iron&&
+    return !Price.Empty()&&Valid(Home)&&!NeedsBell(Home,Index)&&Home.Chest.Iron>=Price.Iron&&
         Home.Chest.Silver>=Price.Silver&&Home.Chest.Amber>=Price.Amber;
 }
 
@@ -272,6 +277,7 @@ FString Benefit(const FCryptProfile& Home,int32 Index,bool PT)
     if(!InRack(Index))return {};
     const int32 Rank=Home.Ranks[Index];
     if(Rank<0||Rank>FCryptProfile::MaxRank)return {};
+    if(NeedsBell(Home,Index))return PT?TEXT("Traga o sino de um guardião para casa."):TEXT("Bring home a guardian’s bell.");
     if(!Rank)return PT?TEXT("Desbloqueia a arma e seu equipamento."):TEXT("Unlocks this weapon and its kit.");
     auto Stat=[&](const TCHAR* EN,const TCHAR* BR,int32 Step)
     {
@@ -422,8 +428,19 @@ bool Verify(FString& Report)
             Expect(!CanImprove(Short,Index)&&!Improve(Short,Index)&&Short==Before,
                 TEXT("one missing material prevents the entire purchase"));
         }
+        auto Patrol=Home;
+        Patrol.Receipt=Patrol.Chest={2,4,1,0};
+        const auto NoBell=Patrol;
+        Expect(Valid(Patrol)&&NeedsBell(Patrol,Index)&&!CanImprove(Patrol,Index)&&
+            !Improve(Patrol,Index)&&Patrol==NoBell&&CanImprove(Patrol,Bow)&&
+            !NeedsBell(Patrol,-1)&&!NeedsBell(Patrol,FCryptProfile::WeaponCount),
+            TEXT("a rich patrol can pay for a bow but cannot replace a guardian bell"));
+        Patrol.Ranks[Index]=1;
+        Expect(!NeedsBell(Patrol,Index)&&Equip(Patrol,Index)&&Improve(Patrol,Index)&&
+            Patrol.Ranks[Index]==2&&Patrol.Chest==FCryptLoot{1,4},
+            TEXT("existing enchantments may be equipped and upgraded before a bell"));
         auto Choice=Home;
-        Expect(Improve(Choice,Index)&&Choice.Equipped==Sword&&Equip(Choice,Index)&&
+        Expect(!NeedsBell(Choice,Index)&&Improve(Choice,Index)&&Choice.Equipped==Sword&&Equip(Choice,Index)&&
             Choice.Chest==FCryptLoot{0,0,0,1}&&!Improve(Choice,Index==Ember?Rime:Ember)&&Choice.Receipt==Home.Receipt&&
             Valid(Choice),TEXT("choose one enchantment and retain the bell"));
     }

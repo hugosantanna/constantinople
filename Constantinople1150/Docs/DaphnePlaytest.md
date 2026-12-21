@@ -21,6 +21,12 @@ Walking to the winch and examining a route are free. **B** on the way out return
 
 A deposit is permanent even if you quit on the results screen. The same two alternating save slots are used at both entrances. Choosing a seed never selects a different save or rewinds the chest. Weapon drops favor items still missing from your collection. A trip in progress does not resume after a restart.
 
+### The guardian’s bell
+
+In this palace development build, the forge can make a new Ember blade or Staff of rime once you have brought back a guardian’s bell from either entrance. Look under **Bells** at home. The bell stays in your collection. The price still comes out of your iron, silver and amber. Magical gear already found or forged in an earlier build keeps its rank and can be equipped and improved immediately.
+
+Try the south coffer first. Its patrol pays the material cost of an enchanted weapon, but taking the stairs straight away leaves you without the bell. You can still buy a recurve bow, improve a starter weapon or save the materials for later. To unlock the two recipes, clear a guardian and take the stairs with the bell in your satchel. A defeat before banking loses it.
+
 ## Replay a route
 
 In PowerShell run either command from the folder containing **CryptExpedition.cmd**. The normal launcher generates a fresh palace roll using the number of departures from home. A fixed seed controls the puzzle and room rolls. You still choose the route.
@@ -58,7 +64,7 @@ $walk.DaphneSeed = 1151
 .\Tools\Yard.ps1 @walk -Group PalaceRetreat -Shot TestExpedition -DaphneRisk -DaphneRetreat
 ~~~
 
-The pilot equips the longsword upstairs and uses the same shortcut, steering targets and input queue as a player. It solves the puzzle from the visible weight values and walks to the chosen landmark. The deposit test takes the first available stairs. The reload test clears one room and takes the bell, then stops defending so the next encounter can kill the resident. The retreat test abandons a full satchel after the first clear. Each test checks the landing, reopens the chest upstairs, inspects the travel controls and cancels the quit confirmation. It rereads the saved chest before finishing. Use **-ExpeditionAudio** to record the native combat track and cue counts.
+The pilot equips the longsword upstairs and uses the same shortcut, steering targets and input queue as a player. It solves the puzzle from the visible weight values and walks to the chosen landmark. The deposit test takes the first available stairs. The reload test clears one room and takes the bell, then stops defending so the next encounter can kill the resident. The retreat test abandons a full satchel after the first clear. Each test checks the landing, reopens the chest upstairs, tries a locked magic recipe without spending anything, inspects the travel controls and cancels the quit confirmation. It rereads the saved chest before finishing. Use **-ExpeditionAudio** to record the native combat track and cue counts.
 
 The first visit uses keyboard actions. On reload the pilot submits simulated controller buttons for the chest, both shortcuts, winch, route selection, map, pause, combat start, bell and return. Movement between landmarks still uses steering and a held W key. The encounters use the combat pilot. This exercises the input bindings without measuring a physical controller or human timing.
 

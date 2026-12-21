@@ -204,20 +204,32 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
                     Home.LastDeposit==T.Before.LastDeposit&&Home.BestFloor==T.Before.BestFloor,
                     T.Retreat?TEXT("chest protected after retreat"):TEXT("chest protected after death"));
         }
+        // The rich patrol alone pays the material price of the Staff of
+        // Rime. Trying the locked action must leave both chest slots alone.
+        if(At==100||At==105)Tap(Load?EKeys::Gamepad_DPad_Up:EKeys::Up);
+        if(At==112)Tap(Go);
+        if(At==118)
+        {
+            FCryptProfile Saved;
+            Check(Chest.Open&&CryptLoot::Weapon(Chest.Selected)=="froststaff"&&
+                CryptLoot::NeedsBell(Home,Chest.Selected)&&!CryptLoot::CanImprove(Home,Chest.Selected)&&
+                !Home.Chest.Trophies&&CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home,
+                TEXT("guardian bell required at forge"));
+        }
         // Visit the two city pages that describe the expedition. Cancel the
         // quit confirmation and prove that the same resident can walk again.
-        if(At==98||At==149||At==189||At==197)Tap(Back);
-        if(At==105)Tap(Menu);
-        if(At==114||At==120||At==157)Tap(Load?EKeys::Gamepad_DPad_Down:EKeys::Down);
-        if(At==127||At==163)Tap(Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
-        if(At==135||At==175)
+        if(At==130||At==181||At==221||At==229)Tap(Back);
+        if(At==137)Tap(Menu);
+        if(At==146||At==152||At==189)Tap(Load?EKeys::Gamepad_DPad_Down:EKeys::Down);
+        if(At==159||At==195)Tap(Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
+        if(At==167||At==207)
         {
             const auto& Panel=M.PauseMenu->View;
             Check(M.PauseMenu->Open&&Panel.HasChest&&!Panel.Expedition&&!Panel.CanLeave&&
-                Panel.Pad==Load&&Panel.Page==(At==135?2:3)&&Panel.Row==0,
-                At==135?TEXT("home travel controls"):TEXT("home quit confirmation"));
+                Panel.Pad==Load&&Panel.Page==(At==167?2:3)&&Panel.Row==0,
+                At==167?TEXT("home travel controls"):TEXT("home quit confirmation"));
         }
-        if(At==206)
+        if(At==238)
         {
             FCryptProfile Saved;
             T.Done=T.Returned&&AtHome(V)&&!MenuOpen()&&!M.PauseMenu->Open&&!M.Yard&&
