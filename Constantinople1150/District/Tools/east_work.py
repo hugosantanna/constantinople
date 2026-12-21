@@ -168,6 +168,10 @@ def programme(post,go):
         go(ward,'light the '+('east' if i==1 else 'west')+' gallery','Wayfarer',
            [sea.world(i*x,-12.914,11.) for x in (26.,51.,89.)],lamp=True)
 
+    from east_porphyra import RESIDENTS
+    go('Porphyra','keep the outer door','PalaceGuard',RESIDENTS['threshold'],watch=True)
+    go('Porphyra','bring linen from the rail','Attendant',RESIDENTS['linenKeeper'])
+
 
 def orders():
     rows=[]

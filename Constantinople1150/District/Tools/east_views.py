@@ -8,6 +8,7 @@ from math import atan2, degrees, hypot
 from east_gold import CAMERAS as GOLD
 from east_grove import CAMERAS as GROVE
 from east_enclosure import CAMERAS as WALL
+from east_porphyra import CAMERAS as PURPLE
 from marmara_site import world as coast
 import stonework as sw
 
@@ -87,6 +88,7 @@ PALACE=[
     ('MarbleGuide',(48.258,668.52,-16.529),(35.67,616.88,-11.72),79),
     ('Seaward',(8.,658.,-16.53),(11.594,678.881,-16.775),79),
     ('LoggiaRoofs',(-74.645,694.,56.),(39.57,649.6,-16.141),64),
+    *(('Purple'+name,*entry) for name,entry in PURPLE.items()),
 ]
 
 
@@ -120,7 +122,8 @@ def write():
     assert len(table)==sum(map(len,groups.values()))
     groups['EastNight']=list(select(table,
         'SouthHill Pool Vines GardenArcade SpringCourt Sigma Spouts LowerGallery Ovens '
-        'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading Stair Harbour HarbourLion Flank Sea'))
+        'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading '
+        'PurpleOuterCourt PurpleBedchamber PurpleSea Stair Harbour HarbourLion Flank Sea'))
     for route,shots in groups.items():
         stops=[]
         for name,(x,y,z),(tx,ty,tz),angle in shots:

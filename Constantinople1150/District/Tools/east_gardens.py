@@ -4,10 +4,11 @@
 def build(world):
     import monastery_garden
     import east_magnaura, east_peristyle, east_sigma, east_orchards, east_nea, east_gold, east_loggia
-    import east_watch, east_grove, east_kitchens, east_slopes, east_enclosure
+    import east_watch, east_grove, east_kitchens, east_slopes, east_enclosure, east_porphyra
     monastery_garden.plants()
     districts=(east_magnaura, east_peristyle, east_sigma, east_orchards, east_nea, east_gold,
-               east_loggia, east_watch, east_grove, east_kitchens, east_slopes, east_enclosure)
+               east_loggia, east_watch, east_grove, east_kitchens, east_slopes, east_enclosure,
+               east_porphyra)
     return {m.__name__.removeprefix('east_'):m.build(world) for m in districts}
 
 

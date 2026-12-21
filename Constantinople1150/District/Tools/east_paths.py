@@ -170,12 +170,13 @@ def joined(paths):
 
 def walks():
     import east_magnaura, east_kitchens, east_nea, east_households, east_grove, east_gold, east_slopes
-    import east_enclosure
+    import east_enclosure, east_porphyra
     paths={}
     for group,prefix in ((main_links(),''),(wings(),''),(southern_links(),''),
             (east_magnaura.walks(),''),(east_kitchens.walks(),''),(east_nea.walks(),''),
             (east_households.walks(),''),(east_slopes.walks(),''),
-            (east_grove.walks(),'Grove'),(east_gold.WALKS,'Gold'),(east_enclosure.walks(),'')):
+            (east_grove.walks(),'Grove'),(east_gold.WALKS,'Gold'),(east_enclosure.walks(),''),
+            (east_porphyra.walks(),'')):
         for name,points in group.items():
             label=prefix+name[0].upper()+name[1:]
             assert label not in paths,label
