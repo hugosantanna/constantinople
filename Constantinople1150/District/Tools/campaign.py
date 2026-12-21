@@ -123,6 +123,8 @@ def build():
     from mangana_finishes import register as abbey_materials
     report['abbeyFinishes']=abbey_materials(world)
     report['remap']=instances(world)
+    import east_households
+    report['eastThresholds']=east_households.prepare(world)
     report['houseBlocks']=blockers(world)
     from campaign_streets import streets
     extra,watch=streets(world)
