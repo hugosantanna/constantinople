@@ -1,5 +1,45 @@
 // Included in RegiaPauseArt::FMenu. Leave the world visible from the pause
 // rail. Open the full panel only to read controls or compare a setting.
+// The development entry opens on the resident's actual room. Keep
+// the window and the space above the stairs out of the action column.
+void Welcome()
+{
+    const float X=L.X,W=L.Span,Right=X+W;
+    const float A=-Left/Scale,B=-Top/Scale,H=Surface.SizeY/Scale;
+    const float Room=Surface.SizeX/Scale+A;
+    Gradient(A,B,Right-A,H,Fade(Ink,.99f),Fade(Ink,.87f),true);
+    Gradient(Right,B,FMath::Max(0.f,Room-Right),H,Fade(Ink,.87f),Fade(Ink,.045f),true);
+    Gradient(A,B,Room-A,130,Fade(Ink,.64f),Fade(Ink,0));
+    Gradient(A,B+H-198,Room-A,198,Fade(Ink,0),Fade(Ink,.79f));
+    Label(PAUSE_TX("CONSTANTINOPLE   /   1150","CONSTANTINOPLA   /   1150"),X+2,53,19,Gold,W);
+    Label(View.Scene,X,108,66,Light,W);
+    Rect(X,155,W,1,Fade(Brass,.75f));
+    Rect(X,154,47,2,Gold);
+    if(View.ChestUnavailable)
+    {
+        Folio::TextBlock(*this,PAUSE_TX("Your chest is unavailable. You can explore the city, but expeditions need the chest.",
+            "O baú está indisponível. Você pode explorar a cidade. As expedições precisam do baú."),
+            X,555,W,116,21,Down,0,false);
+        return;
+    }
+    if(View.Row==4)
+    {
+        Folio::TextBlock(*this,Consequence(),X,555,W,120,21,Mist,0,false);
+        return;
+    }
+    const float Col=X+85;
+    FMark(*this,X+32,590,69).Item(CryptLoot::Weapon(View.HomeWeapon));
+    Label(PAUSE_TX("MANGANA   /   HOME","MANGANA   /   CASA"),Col,562,17,Gold,W-85);
+    Label(CryptLoot::Label(View.HomeWeapon,View.PT),Col,592,27,Ivory,W-88);
+    const FString Rank=FString(PAUSE_TX("Rank ","Nível "))+FString::FromInt(View.HomeRank);
+    const FString Best=View.Returns?
+        FString(PAUSE_TX("Deepest floor  ","Andar mais fundo  "))+FString::FromInt(View.BestFloor):
+        FString(PAUSE_TX("First expedition","Primeira expedição"));
+    Label(Rank+TEXT("   ·   ")+Best,Col,623,19,Mist,W-86);
+    Label(View.Pad?PAUSE_TX("D-pad up   Chest      RB + Up   Daphne","Direcional cima   Baú      RB + cima   Dafne"):
+        PAUSE_TX("I   Home chest         J   Palace of Daphne","I   Baú de casa         J   Palácio de Dafne"),X,670,19,Ivory,W);
+}
+
 void IronFrame()
 {
     if(L.Page!=0)
@@ -8,6 +48,7 @@ void IronFrame()
         Folio::Book(*this,14,14,L.W-28,L.H-28);
         return;
     }
+    if(View.Opening){Welcome();return;}
     Folio::Shade(*this,.18f);
     const float A=-Left/Scale,B=-Top/Scale,H=Surface.SizeY/Scale;
     Gradient(A,B,L.W-A,H,Fade(Ink,.99f),Fade(Ink,.91f),true);
@@ -25,7 +66,7 @@ void IronFrame()
 void IronAction(int32 Id,const FString& Text,bool Alert)
 {
     const auto B=L.Box(Id);
-    const bool Locked=L.Page==0&&Id==3&&!View.CanLeave;
+    const bool Locked=L.Page==0&&Id==3&&!View.CanLeave&&!View.Opening;
     const bool Hot=Id==View.Row&&!Locked;
     if(L.Page==0)
     {
@@ -34,8 +75,14 @@ void IronAction(int32 Id,const FString& Text,bool Alert)
             Folio::Button(*this,B.X,B.Y,B.W,B.H,true,true,true);
             Diamond(B.X+24,B.CY(),5,Light,1.45f);
         }
+        else if(View.Opening)
+        {
+            Gradient(B.X,B.Y,B.W,B.H,Fade(Slate,.53f),Fade(Slate,.14f),true);
+            Rect(B.X,B.Y+B.H-1,B.W,1,Fade(Edge,.33f));
+        }
         else Rect(B.X,B.Y,B.W,B.H,Fade(Slate,Locked?.26f:.60f));
         if(Locked)Icon(Id,B.X+B.W-29,B.CY(),Smoke,true);
+        if(View.Opening&&Id==3&&!View.Pad)End(TEXT("P"),B.X+B.W-25,B.CY(),19,Hot?Light:Gold,24);
         Label(Text,B.X+46,B.CY(),26,Locked?Smoke:Hot?Light:Ivory,B.W-104);
         return;
     }
@@ -183,5 +230,5 @@ void IronFooter()
     if(Slider)Hint(0,PAUSE_TX("Left / right","Esq. / dir."),
         PAUSE_TX("Adjust","Ajustar"));
     else Hint(0,View.Pad?TEXT("A"):TEXT("Enter"),PAUSE_TX("Select","Selecionar"));
-    Hint(1,View.Pad?TEXT("B"):TEXT("Esc"),L.Page==0?PAUSE_TX("Resume","Continuar"):PAUSE_TX("Back","Voltar"));
+    Hint(1,View.Pad?TEXT("B"):TEXT("Esc"),L.Page==0?View.Opening?PAUSE_TX("Quit","Sair"):PAUSE_TX("Resume","Continuar"):PAUSE_TX("Back","Voltar"));
 }

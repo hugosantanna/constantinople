@@ -118,6 +118,7 @@ void FYardModels::Tick(FYard& Live,APlayerController& PC,float Dt)
     if(SX<2||SY<2)return;
     Aspect=FMath::Clamp(float(SX)/SY,.25f,5.f);
     Dt=FMath::Clamp(Dt,0.f,.1f);
+    PoseError=FMath::Max(0.f,PoseError-Dt);
     if(Live.Gallery)
     {
         if(Live.Gallery->Tick(Live,PC,Dt))return;

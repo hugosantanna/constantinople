@@ -7,7 +7,7 @@ param(
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
         'TestVault','TestVaultDoor','TestExpedition','TestExpeditionLoad','Vault','VaultSolo','VaultPack',
-        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TestModels','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
+        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TestModels','TestOpening','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
@@ -134,6 +134,12 @@ if($Shot -eq 'Landfall'){$Frames=1140}
 if($Shot -in 'TestArrival','TestReturning'){$Frames=300}
 if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
+if($Shot -eq 'TestOpening'){
+    if(!$FirstHill -or $Clean -or $LogicOnly -or !$Iron){
+        throw 'Use TestOpening on First Hill with -Iron and the HUD visible.'
+    }
+    $Frames=180
+}
 if($Shot -eq 'TestModels'){
     if($Clean -or $LogicOnly){throw 'Model inspection needs the live viewport and controls.'}
     $Frames=600
@@ -235,7 +241,7 @@ elseif($Iron){$flags+='-RegiaIron'}
 elseif($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
 if($Steps){$flags+="-YardSteps=$Steps"}
-if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
+if($Shot -in 'TestWarnings','TestOpening'){$flags+='-NoYardSave'}
 if($vault -or $expedition -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
 if($VaultWeapon){$flags+="-VaultWeapon=$VaultWeapon"}
 if($VaultDelay -ne '0'){$flags+="-VaultDelay=$VaultDelay"}
@@ -414,6 +420,7 @@ if($Shot -eq 'Check'){
         Collection='turntable 44'
         TestCollection='gallery controls'
         TestModels='599 model controls'
+        TestOpening='opening controls'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"

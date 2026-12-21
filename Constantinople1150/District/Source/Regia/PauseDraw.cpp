@@ -4,6 +4,7 @@
 #include "IronSettings.inl"
 #include "InterfaceStyle.h"
 #include "YardMenuArt.h"
+#include "CryptLoot.h"
 
 namespace RegiaPauseArt
 {
@@ -603,10 +604,11 @@ struct FMenu final : FPaint
             Mid(View.Scene,Centre,Y+60,27,Gold,L.Span-25);
             FlowerRule(L.X+34,Y+101,L.Span-68);
         }
-        Button(0,PAUSE_TX("Resume","Continuar"));
+        Button(0,View.Opening?(View.HasChest?PAUSE_TX("Enter Mangana","Entrar em Mangana"):
+            PAUSE_TX("Explore the city","Explorar a cidade")):PAUSE_TX("Resume","Continuar"));
         Button(1,PAUSE_TX("Controls & settings","Controles e ajustes"));
         Button(2,PAUSE_TX("Key guide","Guia de comandos"));
-        Button(3,View.Palace?PAUSE_TX("Return to workshop","Voltar à oficina"):
+        Button(3,View.Opening?PAUSE_TX("Português","English"):View.Palace?PAUSE_TX("Return to workshop","Voltar à oficina"):
             View.Expedition?PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Return to the street","Voltar à rua"));
         Button(4,PAUSE_TX("Quit game","Sair do jogo"));
     }
@@ -948,6 +950,15 @@ struct FMenu final : FPaint
 #undef PAUSE_TX
 }
 
+FVector2D FRegiaPauseView::ButtonPoint(int32 Width,int32 Height,int32 Index)const
+{
+    if(Width<=0||Height<=0||Page<0||Page>4)return FVector2D(-1.,-1.);
+    const RegiaPauseArt::FLayout L(Width,Height,Page);
+    if(Index<0||Index>=L.Rows())return FVector2D(-1.,-1.);
+    const auto B=L.Box(Index);
+    return FVector2D(L.OX+B.CX()*L.K,L.OY+B.CY()*L.K);
+}
+
 int32 FRegiaPauseView::Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const
 {
     Fraction=-1;
@@ -959,7 +970,7 @@ int32 FRegiaPauseView::Hit(int32 Width,int32 Height,float X,float Y,float& Fract
     for(int32 I=0;I<L.Rows();++I)
     {
         if(!L.Box(I).Has(U,V))continue;
-        if(Page==0&&I==3&&!CanLeave)return INDEX_NONE;
+        if(Page==0&&I==3&&!CanLeave&&!Opening)return INDEX_NONE;
         if(Page==1&&I<5&&I!=1)
         {
             const auto T=L.Track(I);
@@ -1027,6 +1038,12 @@ bool FRegiaPauseView::VerifyTargets(FString& Notes)
         {
             Probe.CanLeave=false;
             Sample(L.Box(3),INDEX_NONE);
+            if(L.Dark)
+            {
+                Probe.Opening=true;
+                Sample(L.Box(3),3);
+                Probe.Opening=false;
+            }
         }
         float Fraction=0.f;
         Expect(Probe.Hit(W,H,-2,-2,Fraction)==INDEX_NONE&&Probe.Hit(W,H,W+1,H+1,Fraction)==INDEX_NONE);

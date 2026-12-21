@@ -23,6 +23,9 @@ The original Regia direction is a dark, worn metal interface. Thin separators an
 
 | OpenGame screen | Regia decision |
 | --- | --- |
+| [Rampart menu](https://opengame.io/gui?set=rampart-stamina-duel&screen=main-menu) | Keep the next action in a single column. Let the resident start in one press. |
+| [Sanctuary entry](https://opengame.io/gui?set=citadel-bridge-retreat&screen=gothic-sanctuary-main-menu) | Leave the actual room visible. Place the action column away from the stairs. |
+| [Firelit menu](https://opengame.io/gui?set=chains-of-tartarus&screen=fire-lit-main-menu) | Reserve contrast for the active row. Put the equipped weapon and deepest floor below the choices. |
 | [Combat sight lines](https://opengame.io/gui?set=bellgrave-hunt&screen=action-rpg-hud) | Group life, ability readiness and reserve below the fight. Leave room above the player for a readable tell. |
 | [Skill tree](https://opengame.io/gui?set=bellgrave-hunt&screen=skill-tree) | Carry the chosen path through the forks. Keep the requirement and the price at a fixed reading position. |
 | [Map and journal](https://opengame.io/gui?set=bellgrave-hunt&screen=world-map-and-journal) | Give the route the largest uninterrupted area. Keep the destination, next step and tracking state together without covering the floor plan. |

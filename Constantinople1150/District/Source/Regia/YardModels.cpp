@@ -73,6 +73,48 @@ FString FYardModels::Code()const
     return FString::Printf(TEXT("%s%s/%s  #%03d"),*Actor().Id.ToString(),*Gear,*Motion().ToString(),Frame).ToLower();
 }
 
+
+// Resolve only IDs from this map's live catalogue. A code is a sample
+// address, independent of the translation or the order of the cast.
+bool FYardModels::OpenPose(const FString& Address)
+{
+    FString Path,Number;
+    if(Address.Len()>128||!Address.Split(TEXT("@"),&Path,&Number)||Number.IsEmpty()||Number.Len()>6)return false;
+    for(TCHAR Digit:Number)if(Digit<'0'||Digit>'9')return false;
+    const int32 Target=FCString::Atoi(*Number);
+    TArray<FString> Keys;
+    Path.ParseIntoArray(Keys,TEXT("/"),false);
+    if(Keys.Num()!=2&&Keys.Num()!=3)return false;
+    const int32 ActorIndex=Subjects.IndexOfByPredicate([&](const FSubject& S)
+    {
+        return S.Id.ToString().Equals(Keys[0],ESearchCase::IgnoreCase);
+    });
+    if(ActorIndex==INDEX_NONE)return false;
+    const auto Role=Subjects[ActorIndex].Role;
+    if((Role==ERole::Player||Role==ERole::Trainer)!=(Keys.Num()==3))return false;
+    Playing=false;
+    Select(ActorIndex);
+    if(Person())
+    {
+        const int32 Fit=Weapons.IndexOfByPredicate([&](const FChoice& Choice)
+        {
+            return Choice.Id.ToString().Equals(Keys[1],ESearchCase::IgnoreCase);
+        });
+        if(Fit==INDEX_NONE)return false;
+        if(Fit!=Weapon)Refit(Fit);
+    }
+    const int32 Track=Clips.IndexOfByPredicate([&](const FChoice& Choice)
+    {
+        return Choice.Id.ToString().Equals(Keys.Last(),ESearchCase::IgnoreCase);
+    });
+    if(Track==INDEX_NONE)return false;
+    if(Track!=Clip)Play(Track);
+    if(Target>Last())return false;
+    ResetView();
+    Seek(Target);
+    return true;
+}
+
 FString FYardModels::Beat(bool PT)const
 {
     const auto& S=Samples[Frame];

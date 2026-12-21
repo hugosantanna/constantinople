@@ -95,6 +95,12 @@ struct FBar : FPaint
         Button(Help,Pad?TEXT("Menu"):TEXT("F1"));
         Button(Language,PT?TEXT("EN"):TEXT("PT"));
         Close(Leave);
+        if(D.PoseError>0)
+        {
+            Rect(Board.W*.5f-225,98,450,41,Base);
+            Mid(T(TEXT("Pose unavailable. Showing the default take."),TEXT("Pose indisponível. Usando a pose inicial.")),
+                Board.W*.5f,118,20,Bright,434);
+        }
         if(!D.Ready)
         {
             Rect(Board.W*.5f-189,Board.H*.49f-24,378,48,Base);

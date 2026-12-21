@@ -45,6 +45,7 @@ struct FYardModels
     TArray<int32> Contacts;
     int32 Subject=0,Clip=0,Weapon=0,Frame=0,Side=0,Take=0;
     bool Playing=true;
+    float PoseError=0.f;
     float Fraction=0,Repeat=0;
     int32 RepeatKey=0,StickWeapon=0;
     int32 Speed=2;
@@ -91,6 +92,7 @@ struct FYardModels
     void Choose(FYard& Live,APlayerController& PC,int32 Command);
 
 private:
+    bool OpenPose(const FString& Address);
     bool CheckFrame(bool RepeatView);
     void Loadout();
     void Motions();

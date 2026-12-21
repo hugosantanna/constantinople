@@ -849,7 +849,12 @@ void ADistrictMode::Tick(float Dt)
         {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
-        if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
+        if(!bInspect&&(!bFilm||PauseTake))
+        {
+            PauseMenu=MakeShared<FRegiaPause>();
+            PauseMenu->StartAtHome=RegiaInterface::IronActive()&&CryptHome&&
+                (bFilm?FilmShot=="TestOpening":FParse::Param(FCommandLine::Get(),TEXT("RegiaOpening")));
+        }
         if(!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
@@ -866,7 +871,8 @@ void ADistrictMode::Tick(float Dt)
         if(PauseTake)
         {
             if(RecordYard(V,PC,Dt))return;
-            if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
+            if(FilmShot=="TestOpening")PauseMenu->RehearseOpening(*this,*V,*PC);
+            else if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
         }
         if(CryptHome&&!PauseMenu->Open&&CryptHome->Handle(*this,*V,*PC,Dt))return;
         if(PauseMenu->Handle(*this,*V,*PC))return;

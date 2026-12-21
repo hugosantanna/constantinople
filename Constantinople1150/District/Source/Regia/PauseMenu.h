@@ -20,8 +20,13 @@ struct FRegiaPauseView
         HasChest=Resident&&Available;
         ChestUnavailable=Resident&&!Available;
     }
+    // The launch page reuses the pause controls. These are read-only
+    // snapshots, never a second resident or a save slot.
+    bool Opening=false;
+    int32 HomeWeapon=0,HomeRank=0,BestFloor=0,Returns=0;
     FString Scene;
     void Draw(AHUD& Hud,UCanvas& Canvas)const;
+    FVector2D ButtonPoint(int32 Width,int32 Height,int32 Index)const;
     int32 Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const;
     float FractionForDrag(int32 Width,int32 Height,float X,int32 Index)const;
     static bool VerifyTargets(FString& Notes);
@@ -30,7 +35,9 @@ struct FRegiaPauseView
 struct FRegiaPause
 {
     FRegiaPauseView View;
-    bool Open=false;
+    bool Open=false,StartAtHome=false;
+    int32 WalkButton=INDEX_NONE;
+    void RehearseOpening(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC);
 
     bool Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC);
     static bool Verify(FString& Notes);

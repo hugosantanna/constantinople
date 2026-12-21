@@ -386,6 +386,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
     else if(FilmShot=="TestVaultDoor")FDelveDoor::Rehearse(*this,*V,*PC);
+    else if(FilmShot=="TestOpening"){} // Input follows the recording gate in DistrictMode.
     else if(FCryptResident::Film(FilmShot)&&CryptHome)CryptHome->Rehearse(*this,*V,*PC);
     else if(PauseTake){} // Input is injected before the simulation gate.
     else if(FilmShot=="TestInterface")InterfaceWalk::Rehearse(*this,*V,*PC);

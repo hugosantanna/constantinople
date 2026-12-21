@@ -2,6 +2,18 @@
 
 [Regia](../District/Regia.uproject) draws the interface through Unreal’s `AHUD` and `UCanvas`. Start with the player action and find the code that owns it. [Design](Design.md) gives the visual rules and reference dimensions. [Chronicle](../Chronicle/) is a separate Three.js prototype. Its browser interface, dependencies and saves stay in that project.
 
+## Resident start
+
+In an Iron First Hill development package, `CryptExpedition.cmd -Iron -Opening` pauses the game in the actual loft above the workshop. Use an isolated `-Profiles` directory. Enter starts the same resident's session. The language switch persists across openings unless the launcher supplies an explicit language. Escape requests confirmation. The key guide and settings share the regular pause controller. Once inside, **I** opens the home chest, **J** leads to Daphne, **Y** leads to the Bell Vault and **Esc** pauses. The ordinary expedition switch still enters the room directly.
+
+The catalogue lists `opening-mangana` as a manual stop because only the Iron launcher offers this screen. Its native rehearsal uses a fresh profile. From this directory, set `$windows` to the packaged First Hill Windows folder and choose a new group for each take.
+
+```powershell
+..\District\Tools\Yard.ps1 -Windows $windows -FirstHill -Iron -Shot TestOpening -Frames 180 -Group ArrivalIron -Samples 4_18_24_42_59_80_92_106_117_126_149_165
+```
+
+Check the real chest, its selected weapon and the unavailable-chest case separately. The rehearsal covers the ready chest, settings groups, key guide, language round trip, quit cancellation, entering the loft, moving through the rack and the regular pause menu. It checks that browsing leaves the weapon and stored totals alone. Repeat with `-Portuguese -Width 960 -Height 1080`.
+
 ## Find the owner
 
 Read [DistrictMode.cpp](../District/Source/Regia/DistrictMode.cpp) in two places. The mode routes input during the tick. `ADistrictHUD::DrawHUD` chooses what the player sees. A panel can suppress movement and consume a key without pausing the world.

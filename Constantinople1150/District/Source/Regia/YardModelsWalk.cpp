@@ -53,6 +53,31 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
         Check(Good,TEXT("model layout and hit targets"));
         Notes+=FString::Printf(TEXT("model target probes %d\n"),Hits);
     }
+    // Pose every cooked subject once during pre-roll, then check the
+    // actor and body actually rendered on the previous game tick.
+    if(Step==-99)
+    {
+        const bool Invalid=!OpenPose(TEXT("absent/idle@001"))&&!OpenPose(TEXT("warden/sword/heavy@999999"))&&
+            !OpenPose(TEXT("warden/axe/heavy@12x"))&&!OpenPose(TEXT("lion/heavy@-1"))&&
+            !OpenPose(TEXT("warden/bow/cleave@020"))&&!OpenPose(TEXT("warden/sword/no-take@003"))&&
+            !OpenPose(TEXT("warden/no-gear/idle@003"))&&!OpenPose(TEXT("lion/axe/heavy@106"));
+        Check(Invalid,TEXT("reject unavailable model addresses"));
+        Select(0);
+    }
+    if(Step>=-97&&Step<0)
+    {
+        const int32 Index=Step+97;
+        if(Index>0&&Subjects.IsValidIndex(Index-1))
+        {
+            const auto& Candidate=Subjects[Index-1];
+            const bool Match=Ready&&Subject==Index-1&&Rendered==Candidate.Id&&Posed==0&&Parts>0&&Safe()&&
+                (!Neighbour()||Mesh.StartsWith(TEXT("P_")))&&(!Person()||Held()==Samples[Frame].Body.Weapon());
+            Notes+=FString::Printf(TEXT("%s model catalog=%d id=%s rig=%s parts=%d\n"),
+                Match?TEXT("PASS"):TEXT("FAILED"),Index,*Candidate.Id.ToString(),*Mesh,Parts);
+        }
+        if(Index<96&&Subjects.IsValidIndex(Index)){Select(Index);Seek(0);}
+        if(Index==96)Check(Subjects.Num()<=Index,TEXT("all subjects posed in pre-roll"));
+    }
     if(Step<0)
     {
         Playing=false;
@@ -143,6 +168,12 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
             Notes+=FString::Printf(TEXT("%s model shot=%d %s rig=%s parts=%d action=%s contacts=%d tip=%s\n"),
                 Correct?TEXT("PASS"):TEXT("FAILED"),Step-1,*Code(),*Mesh,Parts,*S.Body.Action.Kind.ToString(),
                 Contacts.Num(),*Detail.ToString());
+            const auto Saved=Code();
+            const auto ViewOrbit=Orbit,ViewPitch=Pitch,ViewZoom=Zoom;
+            const auto Target=Focus;
+            Check(OpenPose(Saved.Replace(TEXT("  #"),TEXT("@")))&&!Playing&&Code()==Saved,
+                TEXT("reopen exact model address"));
+            Orbit=ViewOrbit;Pitch=ViewPitch;Zoom=ViewZoom;Focus=Target;
             if(Fitting){Select(6,"idle");Seek(0);}
             else Seek(At-1);
         }

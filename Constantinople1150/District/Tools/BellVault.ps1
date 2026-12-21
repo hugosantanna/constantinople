@@ -15,6 +15,7 @@ param(
     [switch]$CloseView,
     [switch]$Folio,
     [switch]$Iron,
+    [switch]$Opening,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
@@ -42,6 +43,9 @@ function Read-BellVaultStamp([string]$File) {
 }
 
 try {
+    if($Opening -and (!$Iron -or !$Expedition)){
+        throw (Get-BellVaultText 'Use -Opening with -Iron and -Expedition.' 'Use -Opening com -Iron e -Expedition.')
+    }
     $hasSeed=$PSBoundParameters.ContainsKey('DaphneSeed')
     if($hasSeed){
         if(!$Expedition){
@@ -115,7 +119,15 @@ try {
     }else{
         $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon")
     }
-    $flags+=@('-NoYardSave','-DistrictWalk',"-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($Opening){
+        $flags+='-RegiaOpening'
+        # The title has a language switch. Preserve it across play sessions.
+        if($Language -eq 'Auto' -and (Test-Path -LiteralPath (Join-Path $userDir 'Saved/FirstHill/Settings.json') -PathType Leaf)){
+            $locale='Saved'
+        }
+    }
+    if($locale -ne 'Saved'){$flags+="-$locale"}
+    $flags+=@('-NoYardSave','-DistrictWalk',('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
     if($Folio){$flags+='-RegiaFolio'}
     elseif($Iron){$flags+='-RegiaIron'}

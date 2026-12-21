@@ -1,4 +1,5 @@
 #include "YardModels.h"
+#include "Misc/CommandLine.h"
 #include "YardArms.h"
 #include "YardCreature.h"
 #include "YardForge.h"
@@ -394,8 +395,16 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
     if(!Live.Arms)return;
     if(!Stage||Stage->Home.Get()!=&Cast)
     {
+        const bool First=!Stage.IsValid();
         Stage=MakeShared<FYardModelStage>();
         Stage->Prepare(Cast,*this);
+        FString Address;
+        if(First&&!Live.Playback&&FParse::Value(FCommandLine::Get(),TEXT("RegiaPose="),Address)&&!OpenPose(Address))
+        {
+            Playing=false;
+            Select(0,"cleave");
+            PoseError=8.f;
+        }
         Ready=false;
     }
     if(Stage->Take!=Take)

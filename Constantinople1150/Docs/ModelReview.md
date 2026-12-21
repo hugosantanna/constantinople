@@ -31,6 +31,18 @@ Launch the native development build with `-RegiaModels -NoYardSave` and a separa
 
 Na versão em português, **Tab** abre os modelos e **M** mostra as ações disponíveis. Pause com **Espaço** e avance ou volte um quadro com ponto ou vírgula. **F** aproxima a câmera e **F8** abre os itens. Anote o código ao lado da linha do tempo, inclusive o número depois de **#**.
 
+### Reopen a sample
+
+The First Hill development launcher accepts the printed code after `-Pose`. Include the weapon for a fighter or trainer. Copy the number beside **#**. Use the same revision and map when reviewing a note.
+
+```powershell
+.\Play-Development.cmd -Mode Models -Iron -Pose "warden/axe/heavy #118"
+.\Play-Development.cmd -Mode Models -Iron -Pose "keeper/toll #290"
+.\Play-Development.cmd -Mode Models -Iron -Pose "city-cloth/talk #237"
+```
+
+The equivalent native argument is `-RegiaPose=warden/axe/heavy@118` alongside `-RegiaModels`. The viewer pauses at that sample in a fresh full-body view. Orbit, zoom and framing remain local. If an address is unavailable in this build, the stage displays a warning and opens the default Warden take. A bad address never resolves to a nearby frame.
+
 ### What to report
 
 Record the build revision, map, displayed code, view and observation. For example, a report about an off-hand gap should say which side of the actor was visible and which adjacent samples show the gap. The code contains the actor, held weapon where applicable, motion and simulation sample. The image filename uses the outer capture tick, a different clock. The log pairs these two identifiers.
@@ -55,7 +67,7 @@ python -B atlas.py capture --windows $windows --map first-hill --shot TestModels
 python -B sourcebook.py --map first-hill --journey model-review --out Models
 ```
 
-Repeat for `district` with the corresponding package. [TestModels](../District/Source/Regia/YardModelsWalk.cpp) runs for 600 outer ticks. The first 480 ticks show 40 takes. Each take lasts 12 ticks. Inspect tick 3 for the earlier pose and tick 7 for the marked pose, then add 12 for the next take. The final 120 ticks exercise the controller, language switch, pointer seek, detailed grip, equipment turntable and return paths. Check the result for any `FAILED` line, the final `PASS 599 model controls` and `complete=1`.
+Repeat for `district` with the corresponding package. [TestModels](../District/Source/Regia/YardModelsWalk.cpp) runs for 600 outer ticks. Pre-roll checks the live cast, including the available city costumes. The first 480 ticks show 40 takes and check that their sample addresses reopen. Each take lasts 12 ticks. Inspect tick 3 for the earlier pose and tick 7 for the marked pose, then add 12 for the next take. The final 120 ticks exercise the controller, language switch, pointer seek, detailed grip, equipment turntable and return paths. Check the result for any `FAILED` line, the final `PASS 599 model controls` and `complete=1`.
 
 | Capture ticks | Expected subject |
 | --- | --- |

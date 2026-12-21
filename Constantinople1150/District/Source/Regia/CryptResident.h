@@ -21,7 +21,7 @@ struct FCryptResident
     void Draw(AHUD& Hud,UCanvas& Canvas,bool PT);
     void Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,bool Home,bool Ready);
     static bool AtHome(const AVisitor& V);
-    static bool Film(FName Name){return Name=="TestExpedition"||Name=="TestExpeditionLoad";}
+    static bool Film(FName Name){return Name=="TestExpedition"||Name=="TestExpeditionLoad"||Name=="TestOpening";}
     void Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC);
 
 private:

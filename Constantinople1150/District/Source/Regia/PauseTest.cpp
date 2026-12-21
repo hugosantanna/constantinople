@@ -1,5 +1,6 @@
 #include "PauseMenu.h"
 #include "InterfaceStyle.h"
+#include "CryptResident.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
@@ -327,4 +328,69 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     Key(561,EKeys::Right);Key(565,EKeys::Enter);
     Expect(573,!Open&&!G&&!C.Active&&!PC.bShowMouseCursor&&!Mode.GetWorld()->IsPaused(),
         TEXT("confirm training exit to the street"));
+}
+
+// This first-hill rehearsal owns a temporary profile, with the same safety
+// gate as the winch routes. It never writes the resident's chest.
+void FRegiaPause::RehearseOpening(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
+{
+    const int32 F=Mode.FilmFrame-1;
+    if(F<0)return;
+    auto& Notes=Mode.FilmNotes;
+    if(!Mode.bFilm||Mode.FilmShot!="TestOpening"||!Mode.IsFirstHill()||Mode.FilmLength!=180||
+        !Mode.CryptHome||!Mode.CryptHome->Run||!RegiaInterface::IronActive()||Mode.Yard||Mode.Chapter||Mode.Journal)
+    {
+        if(!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("FAILED invalid opening rehearsal\n");
+        return;
+    }
+    const bool PT=FParse::Param(FCommandLine::Get(),TEXT("YardPT"))||FParse::Param(FCommandLine::Get(),TEXT("PT"));
+    const auto Check=[&](int32 At,bool Good,const TCHAR* What)
+    {
+        if(F==At)Notes+=FString::Printf(TEXT("%s %d opening %s\n"),Good?TEXT("PASS"):TEXT("FAILED"),F,What);
+    };
+    const auto Press=[&](int32 At,FKey Key)
+    {
+        if(F==At||F==At+1)PC.InputKey(FInputKeyEventArgs::CreateSimulated(Key,
+            F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+    };
+    const auto Click=[&](int32 At,int32 Button)
+    {
+        if(F==At)WalkButton=Button;
+        if(F==At+1)WalkButton=INDEX_NONE;
+        Press(At,EKeys::LeftMouseButton);
+    };
+    const bool Page=Open&&View.Opening&&PausedWorld&&PC.IsPaused()&&View.HasChest;
+    const auto& Chest=Mode.CryptHome->Run->Read();
+    Check(4,Page&&View.Page==0&&View.Row==0&&View.PT==PT&&View.HomeWeapon==Chest.Equipped&&
+        View.HomeRank==Chest.Ranks[Chest.Equipped]&&FCryptResident::AtHome(Visitor),TEXT("resident and loadout"));
+    Press(8,EKeys::Down);Press(13,EKeys::Enter);
+    Check(18,Page&&View.Page==1&&View.Row==0,TEXT("keyboard settings"));
+    Press(20,EKeys::Gamepad_RightShoulder);
+    Check(24,Page&&View.Pad&&View.Page==1&&View.Row==3,TEXT("pad settings group"));
+    Press(27,EKeys::Gamepad_FaceButton_Right);
+    Press(32,EKeys::Gamepad_DPad_Down);Press(36,EKeys::Gamepad_FaceButton_Bottom);
+    Check(42,Page&&View.Page==2&&View.Pad,TEXT("key guide"));
+    Press(46,EKeys::Escape);
+    Click(54,3);
+    Check(59,Page&&!View.Pad&&View.Page==0&&View.PT!=PT&&Mode.bPortuguese!=PT,TEXT("language pointer"));
+    Press(65,EKeys::P);
+    Check(70,Page&&View.PT==PT&&Mode.bPortuguese==PT,TEXT("language return"));
+    Press(74,EKeys::Escape);
+    Check(80,Page&&View.Page==3&&View.Row==0,TEXT("quit defaults to cancel"));
+    Press(85,EKeys::Enter);
+    Check(92,Page&&View.Page==0&&View.Row==4,TEXT("cancel returns to launch"));
+    Click(98,0);
+    Check(106,!Open&&!PC.IsPaused()&&!PC.bShowMouseCursor&&FCryptResident::AtHome(Visitor),TEXT("enter home"));
+    Press(110,EKeys::I);
+    Check(117,!Open&&Mode.CryptHome->Chest.Open&&Mode.CryptHome->Chest.Selected==Chest.Equipped,TEXT("home chest"));
+    Press(121,EKeys::Gamepad_DPad_Right);
+    Check(126,Mode.CryptHome->Chest.Pad&&Mode.CryptHome->Chest.Selected==4&&Chest.Equipped==0,TEXT("next column without spending"));
+    Press(128,EKeys::A);
+    Check(133,!Mode.CryptHome->Chest.Pad&&Mode.CryptHome->Chest.Selected==0,TEXT("previous column"));
+    Press(137,EKeys::Escape);Press(143,EKeys::Escape);
+    Check(149,Open&&!View.Opening&&View.Page==0&&View.HasChest&&PC.IsPaused(),TEXT("normal pause after launch"));
+    Press(154,EKeys::Gamepad_FaceButton_Right);
+    Check(165,!Open&&!PC.IsPaused()&&!PC.bShowMouseCursor&&!Mode.CryptHome->Chest.Open&&
+        !Chest.Serial&&!Chest.Returns&&!Chest.Equipped&&Mode.bPortuguese==PT,TEXT("restored focus and original profile"));
+    if(F==178&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS opening controls\n");
 }

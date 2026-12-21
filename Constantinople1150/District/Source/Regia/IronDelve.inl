@@ -1,3 +1,21 @@
+    // Keep full kit names on the loadout. A compact, distinct name per
+    // weapon leaves room for the combo meter and the attack binding.
+    FString RailWeapon()const
+    {
+        const auto Id=Weapon->Id;
+        if(Id=="sword")return T(TEXT("Sword"),TEXT("Espada"));
+        if(Id=="axe")return T(TEXT("Axe"),TEXT("Machado"));
+        if(Id=="longsword")return T(TEXT("Longsword"),TEXT("Espadão"));
+        if(Id=="mace")return T(TEXT("Mace"),TEXT("Maça"));
+        if(Id=="staff")return T(TEXT("Staff"),TEXT("Bastão"));
+        if(Id=="spear")return T(TEXT("Spear"),TEXT("Lança"));
+        if(Id=="bow")return T(TEXT("Bow"),TEXT("Arco"));
+        if(Id=="longbow")return T(TEXT("Longbow"),TEXT("Arco longo"));
+        if(Id=="emberblade")return T(TEXT("Ember"),TEXT("Brasa"));
+        if(Id=="froststaff")return T(TEXT("Rime"),TEXT("Geada"));
+        return Name(*Weapon);
+    }
+
     void ExpeditionBar()
     {
         const auto Rail=FIronRail(W,H,V.Compact);
@@ -19,7 +37,7 @@
         if(Weapon)
         {
             FMark(*this,Arm.CX(),BaseY+41,Compact?42:47).Item(Weapon->Id);
-            if(!Compact)Mid(Name(*Weapon),Arm.CX(),BaseY+76,17.5f,Ivory,Arm.Wide-5);
+            if(!Compact)Mid(RailWeapon(),Arm.CX(),BaseY+76,17.5f,Ivory,Arm.Wide-5);
         }
         Sequence(Arm.X+8,BaseY+41,Arm.Wide-18,true);
         if(Return>0)Bar(Arm.X+4,Arm.Y+Arm.Tall-5,Arm.Wide-8,3,Return,Up);
@@ -73,8 +91,9 @@
         const auto Hint=[&](int32 Row,const TCHAR* Key,const TCHAR* Title,FTint Colour)
         {
             const float Y=At+Row*Pitch;
-            Label(Key,X,Y,17,Gold,Binding-5);
-            Label(Title,X+Binding,Y,18,Colour,Rail.Room-Binding);
+            const float KeySpan=FMath::Min(Binding,FMath::Max(21.f,Measure(Key,17)+6.f));
+            Label(Key,X,Y,17,Gold,KeySpan-5);
+            Label(Title,X+KeySpan,Y,18,Colour,Rail.Room-KeySpan);
         };
         Hint(-1,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),TechniqueName,Primed?PrimeColor:Hero.Reload?Mist:Ivory);
         Hint(0,Pad?TEXT("LT"):TEXT("Q"),GuardName,Parry?ParryColor:Ivory);

@@ -1,5 +1,23 @@
 [
   {
+    "id": "opening-mangana",
+    "title": "Beneath Daphne at home",
+    "pt": "Sob Dafne em casa",
+    "purpose": "Start at the real workroom with the current loadout, language and settings.",
+    "open": "Use CryptExpedition.cmd -Iron -Opening with a private profile. The Iron-only rehearsal is TestOpening. See the resident start in Implementation.md.",
+    "check": "Enter leads to the room shown. P changes language. Escape opens a confirmation with Cancel selected. I opens the same chest after entry.",
+    "sources": [
+      "DistrictMode.cpp",
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "IronPause.inl",
+      "PauseTest.cpp",
+      "CryptResident.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "pause-street",
     "title": "Paused on the street",
     "pt": "Pausa nas ruas da cidade",
