@@ -149,6 +149,26 @@ The linked [gameplay excerpt](https://x.com/Phavorism/status/2134289311159992364
 
 The [VFX contact notes](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/game-vfx/references/contact.md) and [surface notes](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/game-vfx/references/surfaces.md) informed the choice of controls. The [rigging notes](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/character-rig/references/motion.md) suggest watching planted feet and equipment under motion. Use the [realism review](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/aaa-realism-persistence/SKILL.md) as a reminder to repeat the comparison under ordinary play conditions.
 
+## Match feedback to a take
+
+The 36-second *Combat at Game Speed* and the last 36 seconds of *From the Quay to the Bell Vault* use the same [Windows development build](BellVault.md#drive-through-the-cut) at `f31d567`. The source takes below are separate recordings at 1920 × 1080 and 30 fps with default tuning and simulated input. Every range includes both endpoints. Count from zero. In the one-minute edit, subtract 720 before looking up a combat frame.
+
+| Video frames | Native recording | Native frames | Moment to check |
+| --- | --- | --- | --- |
+| 0–173 | Longsword, `VaultSolo`, `-VaultForce -VaultAngle Left` | 21–194 | Roll on 50, light on 75, heavy on 105 |
+| 174–323 | `TestVault` | 81–230 | Two targets on 131 |
+| 324–434 | Staff, `VaultPack` | 72–182 | A rising shield on 126 |
+| 435–557 | Axe, `VaultPack` | 204–326 | Inside the Sentinel’s guard on 257 |
+| 558–668 | Mace, `VaultPack` | 420–530 | The second archer on 491 |
+| 669–755 | Sword, `VaultPack`, `-VaultCatch` | 429–515 | Long step on 463 |
+| 756–869 | Emberblade, `VaultPack` | 105–218 | Fire and two ordinary cuts on 142 |
+| 870–977 | Same Emberblade take | 249–356 | Glancing fire on 283 |
+| 978–1079 | Same `TestVault` take | 549–650 | Victory on 617 |
+
+For this edit use 840 frames for Solo, 1,080 for TestVault, 720 for the sword and 570 for the other Pack recordings. Use `-VaultCloseView` for every Pack take. To recover the native frame, add the offset from the start of the row to the native start. At 30.0 seconds in the shorter edit, video frame 900 is 30 frames into the glancing blow, so inspect 279 and step forward four frames to the hit. The split-screen replays have their own clocks. Use the frame number printed above each side.
+
+The longer edit opens with fixed views of the quay, workshops and Fig Court. The well changes from daylight to dusk in a cut between `FigViews` and `FigDusk` at `TheWell`. The approach at video frames 657–719 comes from frames 21–83 of `TestVaultDoor -Night -Mix`. Each scene has its own game audio. These are separately recorded locations. To test whether the walk connects, use the [route from home](BellVault.md#first-run).
+
 ## Record a decision
 
 Name the package revision, input source, weapon, encounter, language, camera, tuning and the first frame where the result differs. Include what you could actually see or hear, the proposed change and the observation that would make you undo it. Record which neighbouring case still works. Keep the previous recording so another contributor can disagree using the same evidence.

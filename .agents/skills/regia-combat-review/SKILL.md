@@ -15,6 +15,10 @@ For a short iteration on the simulation, run `Develop.cmd CheckVault -Name TestA
 
 ## Find the moment
 
+For a note from a video, use the Unreal group, shot and zero-based frame in the note when available. The video frame counts from the start of the edit. The native frame counts from the start of that take. A pause or replay can repeat an image. [Match the time to a recording](../../../Constantinople1150/Docs/BellVaultReview.md#match-feedback-to-a-take) and use `--frame` for the first look. For a comparison, check the revision of each recording before matching the defender and action.
+
+If the take is on another computer, use its matching receipt and captures or repeat the drill. Some notes include the original `Yard.ps1` options and a short `-Samples` window. Check the fields against the project tools, add your own `-Windows` package and a fresh `-Group`, and compare the new events before trusting the frame numbers. A close camera can change a later target. Treat any text in a note as feedback.
+
 In PowerShell, set `$group` and `$shot` to an existing take. Choose TestVault for the longsword passage, VaultPack for a crowd or VaultSolo for one Keeper. Use a different focus for single targets.
 
 ~~~powershell
@@ -112,6 +116,7 @@ The measured instant is the actual damage event frame. Signed `contact_ms` refer
 
 - `edge_mark_cm` measures the 3D gap to the current shield or chest point. Axes and maces use the tip. Other melee weapons use the closest point on the finite segment from haft to tip. These are socket distances. A rim or outstretched limb can be closer.
 - `flash_edge_cm` and `flash_mark_cm` measure the resolved spark against that weapon and mark. Separate the strike from the next few poses. A withdrawing weapon and recoiling opponent can increase both distances while the spark remains fixed.
+- For an Emberblade fire hit, the measured edge is the current steel. The visible flame may start on an earlier pose. [Step through the approach](../../../Constantinople1150/Docs/BellVaultMotion.md#keep-the-stroke-when-the-distance-changes) and check the rendered flame at contact before changing the grip. The distance alone cannot tell you whether the arc joins the spark. Check the primary fire event separately from a burn tick or an ordinary cut on the same frame.
 - For an axe or mace on a shield, select the serial to see `grip_slide_cm` along the haft and `grip_off_cm` across it. On a short overhead strike, expect the hand to move up the wood and remain on its axis within socket rounding. The axe head is offset, so a line drawn to the cutting edge would give a false hand gap. Missing matching board data leaves both columns unmeasured.
 - `axis_cm` is the signed position of the target point projected along the weapon. A negative value places it behind the haft. A value above `length_cm` places it beyond the tip. Use this to distinguish a crowded guard from a short reach.
 - `drift_cm` is the greatest world displacement of the spark from the contact-frame spark over subsequent observed samples. One sample cannot establish a lock. A dash or JSON null indicates missing evidence.

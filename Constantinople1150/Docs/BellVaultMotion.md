@@ -102,6 +102,17 @@ Measure adjacent hand positions in world space from ten frames before contact th
 
 Recheck the last possible guard at 24, 30 and 60 Hz. A shield that first appears on the exact contact frame can still force a large step. Look for a visible jump, especially on a turn. The two recordings show late warnings. They cannot establish smooth contact at every angle or frame rate.
 
+### Keep the stroke when the distance changes
+
+Read the movement at game speed from the [same starting angle](BellVaultReview.md#compare-a-pack-fight-from-the-playtest-camera) first. For each frame of a strike, check the active defender and the surface the weapon actually met. The following cases all use `VaultPack` at 30 Hz.
+
+* **Staff against a late guard.** On a return cut, read the shield when the motion starts. If it starts low, ease the grip and hips into a position where either a body or a raised shield is within reach. Test the block at frame 126 and the approach near 274. Treating a shield that was already raised as a new threat made the hips jump as it came down.
+* **Shortening the axe and mace grip.** Slide the wood behind the palm as the head comes inside the usual arc. Preserve that hand position through a flinch. Applying the slide again on the first interrupted pose made the elbow snap. Check the axe against the Sentinel at 257 and the mace against a hound at 59.
+* **One-handed cuts on a retreating foe.** Let the rear leg drive the hip, then lean into the cut and let the hand follow. Only use the extra lean on a forward approach beyond the usual stance. The feet still obey the collision solver. Check the sword on the archer at frame 463 of `-VaultCatch`, then the mace at 491. A chest mark sits inside the armour. Driving a hand until the weapon reaches the centre of every body can spoil the posture.
+* **Glancing fire.** At 283 the Emberblade is already travelling past archer 8. The visible spark can be far from the current tip. Anchor the flame on the recent swept edge and let it run to the confirmed fire contact. Freeze both ends during the impact pause. If the root follows the hand, the flame can pull back toward the attacker. Check the last millisecond of the taper at a low angle because a twisting rim can fold through the core.
+
+The fire uses up to 78 ms of tip history and fades in 108 ms of action time. **Soft** keeps the fine strand. **Off** drops the sweep. Test ordinary steel, a near touch, a guard, a second target, a miss and an intervening pier. None should produce a new flame. The effect has no damage, input, camera or sound event of its own.
+
 ## Rebuild a motion around a hit
 
 1. Start with the current [fight trace](BellVaultReview.md#inspect-the-joints). Read the commitment, last steerable tick, scheduled contact and recovery from the game. Pin the first actual defender. A new cursor target during recovery must leave the struck body alone.

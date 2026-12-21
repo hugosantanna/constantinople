@@ -130,6 +130,30 @@ Report the package revision, weapon, mode, input device, view and one repeatable
 
 ## Measured playtest
 
+### Drive through the cut
+
+The First Hill Windows development package at `f31d56774cd0148898204fe542804d146203bf72` includes the Fig Court work through `b684a63`. Its game executable has SHA-256 prefix `6255cfe72afd4fed`. Start with the [roll and cleave](#try-the-roll-and-cleave-from-the-recording) at default tuning. The longsword pilot rolled on frame 50, queued a light cut on 60 and landed for 40 on 75. The heavy followed for 70 on 105. The blade traced a 219° arc with 113° of shoulder turn. Recovery finished on 122. These are displayed frames at 30 Hz, starting at zero.
+
+The [dodge check](../../.agents/skills/regia-combat-review/SKILL.md#check-a-dodge) found all 17 pairs of body and stride samples for that roll. On frames 56–58 both boots passed above the pelvis while both shoulders passed below. In a separate `-VaultRecover` take with the sword, the resident rolled out of a stagger on 216 and inverted on 223–224.
+
+Use `VaultPack` at the standard angle for these [paired contacts](BellVaultMotion.md#keep-the-stroke-when-the-distance-changes). Compare against the same input in `6223d1e`. Chest marks sit inside the body. A change in distance to a mark describes the pose. Check the edge and spark on the visible surface as well.
+
+| Weapon and frame | What to watch | Change in the recording |
+| --- | --- | --- |
+| Staff 126 | Both hands turning the shaft into a rising shield | The largest step between consecutive poses in 116–133 fell from 107.7° to 51.0°. The cut dealt 6 through the guard and 16 to a second enemy. |
+| Axe 257 | The hand slides along the wood as the Sentinel comes close. | The gap between head and chest mark fell from 38.6 to 11.3 cm. The spark moved from 20.6 cm off the weapon to the edge. |
+| Mace 491 | The hip follows the running step toward an archer. | The gap between head and chest mark fell from 27.9 to 11.6 cm. The spark moved from 9.9 cm off the weapon to the edge. |
+| Sword 463 with `-VaultCatch` | The trailing leg extends as the point reaches forward. | The gap between edge and chest mark fell from 44.0 to 22.6 cm. The spark still sits 4.6 cm off the weapon, down from 26.0 cm. |
+| Emberblade 283 | The blade passes the archer before the fire blooms. | Both hits deal 26. A strand now runs from the swept edge to the confirmed spark while the hand carries on. |
+
+The two builds matched for 11,610 recorded states, 778 player orders and 1,659 events across 17 rehearsals. The five paired contacts above account for 3,000 of those states. The remaining drills cover the Keeper, Passage, a breaking shield, a stagger, a fall, a counter, a spear, a frost staff, a bow, a longbow and a crossbow. Keep the [close view](BellVaultReview.md#compare-a-pack-fight-from-the-playtest-camera) as a separate pass. Changing the cursor projection can change the next target. In the 1080p Emberblade run at 142, fire dealt 50 to the first target and ordinary cuts dealt 25 and 12 to the others.
+
+The native tests passed 1,431 combat checks, 53 sweep checks and 59 audio checks. With no extra delay and with four frames of delay, the pilot won all 33 fights at each setting. At eight frames it lost three, the same spear and longsword cases as before. These are scripted results. Check by hand whether the landing gives enough time to aim, whether a shield obscures the axe in a crowd and whether the staff's quick finish after a parry reads clearly.
+
+The package passed 21 checks with rendering disabled, including entry from the street, all three close starts, both languages on the pause screen and both archived campaign starts. It completed 25 ground walks with 574 stops over 3,615.76 m, including [Fig Court and the cellars](FigCourt.md#checks). The door test received all 12 inputs. The return to the cistern loaded and unloaded the reservoir twice. Distances and stops matched the previous package. Some background counters varied, including 64 homecomings on the cistern approach after 63 in the previous run. The seven riding and walking trials matched throughout, including a 77.299 s ride home and two controller trials in Portuguese.
+
+The image pass covered 58 day and dusk views of Fig Court, the workshops and the harbour street, plus 32 views from the ride home and the Hippodrome trial. The racecourse run reached 894.657 m. The timings matched the earlier build. On the terrace and at the bend there is still sparse scenery beyond the parapet. At the home stop a passer-by can cross the view of the mount. The approach from the undercroft reached the landing on frame 78 and entered practice on 85.
+
 ### Clear the shield and carry into the next action
 
 The First Hill Windows development package at `6223d1e986eb96aba47fd5d3a4f3d70cadc62051` includes Fig Court through `e19a7de`. The game executable has SHA-256 prefix `1f8b1bf8274802ef`. Rehearse at 30 Hz with the default tuning. Compare the same zero-based frame in the earlier `10158e4` development package. Frame counts below include impact pause.
