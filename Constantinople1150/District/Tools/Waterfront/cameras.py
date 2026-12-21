@@ -81,7 +81,7 @@ def solve(v):
             return np.r_[((xy-p)*wt[:,None]).ravel(),prior,edge]
         guess=[yaw,0.,1180.,5.15,550+3.8*yaw,604]
         p=least_squares(residual,guess,loss='soft_l1',f_scale=10.,
-                        bounds=([yaw-17.,-11.,800.,4.4,-200,490],[yaw+17.,11.,2500.,5.7,1200,745])).x
+                        bounds=([yaw-17.,-11.,500.,4.4,-200,490],[yaw+17.,11.,2500.,5.7,1200,745])).x
         configs[name]=p.tolist()
         err=np.linalg.norm(project(pts,p)-xy,axis=1)
         print(name,p.round(2),'median px',round(np.median(err[wt>0]),1))

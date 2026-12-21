@@ -132,6 +132,7 @@ def oblique_views(scene,origin):
 
 
 def studio(scene,origin):
+    scene['portrait_pivot']=list(map(float,origin))
     scene.world = bpy.data.worlds.new('Warm grey')
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes['Background']
@@ -139,8 +140,8 @@ def studio(scene,origin):
     bg.inputs['Strength'].default_value=.525
     plaster(scene,bg)
     scene.view_settings.view_transform='AgX'
-    scene.view_settings.look='AgX - Base Contrast'
-    scene.view_settings.exposure=-.889
+    scene.view_settings.look='AgX - Medium High Contrast'
+    scene.view_settings.exposure=-.963
     for name, pos, watts, size, rgb in [
             ('Doorway',(.89,1.64,.57),55,1.39,(1.,.963,.917)),
             ('Bounce',(-1.45,1.25,.33),25,1.62,(.96,.99,1.)),
@@ -161,7 +162,7 @@ def studio(scene,origin):
     window=bpy.data.materials.new('Window reflection')
     tree=window.node_tree
     emitter=tree.nodes.new('ShaderNodeEmission')
-    emitter.inputs['Strength'].default_value=118.
+    emitter.inputs['Strength'].default_value=61.
     tree.links.new(emitter.outputs[0],tree.nodes['Material Output'].inputs[0])
     for x,width,h in [(.118,.047,.14),(.199,.083,.14),(.299,.073,.096)]:
         bpy.ops.mesh.primitive_plane_add(size=1.,location=Vector(origin)+Vector((x,.89,.208)))
@@ -169,7 +170,7 @@ def studio(scene,origin):
         pane.location.x-=.126
         pane.location.z-=.053
         pane.name='Window pane'
-        pane.scale=(width*1.08,h*1.14,1)
+        pane.scale=(width,h*1.12,1)
         orient(pane,origin)
         pane.data.materials.append(window)
         pane.visible_camera=False
@@ -223,9 +224,9 @@ def highlights(origin,name,xyz):
     rng=np.random.default_rng(1150+len(name))
     x,y,z=xyz[:,0].T
     if name=='Beard':
-        likelihood=(.09*np.exp(-((x+3.)/28.)**2-((z+99.)/19.)**2)+.014)*np.clip((y+35.)/34.,0.,1.)
+        likelihood=(.073*np.exp(-((x+3.)/28.)**2-((z+99.)/19.)**2)+.0098)*np.clip((y+35.)/34.,0.,1.)
     else:
-        likelihood=.043
+        likelihood=.0145
     q=xyz[rng.random(len(x))<likelihood].copy()
     n,m,_=q.shape
     if n==0:
@@ -284,8 +285,8 @@ def strands(origin):
             m=surface(name,(.041,.016,.008))
             tree=m.node_tree
             hair=tree.nodes.new('ShaderNodeBsdfHairPrincipled')
-            hair.inputs['Roughness'].default_value=.221
-            hair.inputs['Radial Roughness'].default_value=.314
+            hair.inputs['Roughness'].default_value=.248
+            hair.inputs['Radial Roughness'].default_value=.349
             hair.inputs['Random Roughness'].default_value=.24
             info=tree.nodes.new('ShaderNodeHairInfo')
             ramp=tree.nodes.new('ShaderNodeValToRGB')
@@ -298,9 +299,9 @@ def strands(origin):
             fair=name in ('Beard','Moustache')
             gradient=ramp.color_ramp
             gradient.elements[0].color=(.0021,.0008,.00043,1.)
-            gradient.elements[1].color=(.87,.756,.619,1.) if fair else (.19,.096,.043,1.)
-            gradient.elements.new(.62).color=(.022,.009,.004,1.) if fair else (.023,.009,.004,1.)
-            gradient.elements.new(.915).color=(.122,.057,.017,1.) if fair else (.051,.022,.011,1.)
+            gradient.elements[1].color=(.87,.756,.619,1.) if fair else (.154,.069,.029,1.)
+            gradient.elements.new(.62).color=(.023,.0088,.0031,1.) if fair else (.015,.006,.002,1.)
+            gradient.elements.new(.915).color=(.108,.047,.011,1.) if fair else (.044,.018,.008,1.)
             if fair:
                 gradient.elements.new(.944 if name=='Beard' else .975).color=(.18,.093,.034,1.)
                 gradient.elements.new(.959 if name=='Beard' else .992).color=(.62,.533,.44,1.)

@@ -71,13 +71,13 @@ def irismap():
         bundle=rng.normal(size=strands)
         index=(u/(2*math.pi)+.01*np.sin(8.*u+2*r)+.001*np.sin(46*u-21*r))*strands
         colour+=np.interp(index,np.arange(strands),bundle,period=strands)*[.17,.16,.105,.07][i]
-    col=np.array([.109,.036,.00415])*(1.+colour[:,:,None])
+    col=np.array([.112,.042,.00843])*(1.+colour[:,:,None])
     col+=np.array([.037,.015,.005])*np.exp(-((r[:,:,None]-.53)/.07)**2)
     col*=1.-.68*ease((r-.77)/.17)[:,:,None]
-    col*=.94+.126*rng.normal(size=r.shape)[:,:,None]
-    col*=1.-.768*ease((z+.49)/.81)[:,:,None]
-    pupil=ease((.308+.013*colour-r)/.034)[:,:,None]
-    col=col*(1.-pupil)+np.array([.0018,.0011,.001])*pupil
+    col*=.94+.021*rng.normal(size=r.shape)[:,:,None]
+    col*=1.-.916*ease((z+.496)/.846)[:,:,None]
+    pupil=ease((.359+.013*colour-r)/.076)[:,:,None]
+    col=col*(1.-pupil)+np.array([.00035,.00017,.00009])*pupil
     return paint('Chestnut iris',col)
 
 
@@ -96,7 +96,7 @@ def sclera_map():
         path=rng.uniform(-9.,6.)+.35*np.sin(x*rng.uniform(.7,1.89)+j)+.19*np.sin(x*3.+j)
         path+=x*rng.uniform(-.29,.29)
         veins+=np.exp(-((z-path)/rng.uniform(.025,.095))**2)*fall((r-rng.uniform(6.,13.))/.89)
-    rgb=np.array([.397,.285,.232])*shade[:,:,None]
+    rgb=np.array([.46,.368,.305])*shade[:,:,None]
     rgb*=1.-.27*fall((ax-8.)/1.3)[:,:,None]
     rgb*=1.-.34*fall((-z-3.8)/.68)[:,:,None]
     rgb+=(.068*stain+.088*veins)[:,:,None]*[1.,-.31,-.31]
@@ -107,7 +107,7 @@ def rim(a,mesh,surface):
     # Narrow raised strips at the actual lid loops.
     water=surface('Lower waterline',(.276,.094,.063),.213)
     water.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.39
-    lash=surface('Lash line',(.031,.008,.003),.46)
+    lash=surface('Lash line',(.069,.019,.009),.51)
     up=np.array([13360,13365,13363,13364,13369,13371,13359,13352,13353,
                  13358,13357,13356,13355,13354,13377])
     low=np.array([13360,13361,13362,13378,13367,13368,13370,13372,13373,
@@ -120,7 +120,7 @@ def rim(a,mesh,surface):
             theta=np.linspace(0,2*math.pi,9)[:-1]
             off=np.stack([theta*0.,np.cos(theta),np.sin(theta)],axis=1)
             span=np.linspace(0.,1.,len(ids))
-            thickness=(.000606 if upper else .000128)*np.sin(.02+3.1*span)**.54
+            thickness=(.000309 if upper else .00014)*np.sin(.02+3.1*span)**.54
             thickness*=1.+(.32*(span-.37) if upper else .29*np.sin(span*33.+j))
             v=points[:,None,:]+off[None,:,:]*thickness[:,None,None]
             rows=np.arange(len(v)*8).reshape(-1,8)
@@ -145,12 +145,13 @@ def eyes(a,mesh,surface,clay=None):
     tex.image=irismap()
     tex.location=(-380,165)
     t.links.new(tex.outputs[0],t.nodes['Principled BSDF'].inputs[0])
-    t.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.13
+    t.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.041
     glass=surface('Cornea',(1.,1.,1.),.014)
     tree=glass.node_tree
     bsdf=tree.nodes['Principled BSDF']
     bsdf.inputs['Transmission Weight'].default_value=1.
     bsdf.inputs['IOR'].default_value=1.355
+    bsdf.inputs['Specular IOR Level'].default_value=.395
     # Ray-traced corneal refraction with transparent shadow paths for the iris.
     path=tree.nodes.new('ShaderNodeLightPath')
     transparent=tree.nodes.new('ShaderNodeBsdfTransparent')
@@ -165,7 +166,7 @@ def eyes(a,mesh,surface,clay=None):
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs['Surface'])
     tear=surface('Caruncle',(.36,.105,.077),.21)
     for j,eye in enumerate(a['eyes']):
-        eye=eye+[0.,0.,-.00037]
+        eye=eye+[0.,-.000129,-.000914]
         suffix=('.L','.R')[j]
         ang=np.arange(112)[None,:]*(2*math.pi/112)
         x,z=np.cos(ang),np.sin(ang)

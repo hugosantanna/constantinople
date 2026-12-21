@@ -108,14 +108,20 @@ def bake(size):
     vertices=(a.V-origin)*1000.
     features=marks(vertices)
     views={name:photograph(name,cam,features,vertices) for name,cam in params.items()}
-    sample_skin=views['Front'][0][:,:,1]
-    grain_map=sample_skin-cv2.GaussianBlur(sample_skin,(0,0),8.4)
+    # Band-limited pigment. Two incommensurate planes give the unobserved
+    # nape and throat small, non-mirrored changes in tone without a seam.
+    rng=np.random.default_rng(3697)
+    grain_map=np.zeros((2048,2048),'f')
+    for dim,weight in [(2048,.016),(851,.014),(419,.0087),(195,.007),(53,.009)]:
+        grain_map+=cv2.resize(rng.normal(size=(dim,dim)).astype('f'),
+                             (2048,2048),interpolation=cv2.INTER_CUBIC)*weight
     with np.load(STUDY/'surface.npz') as archive:
         data=dict(archive)
     scene,shape=scene_for(data['p'],data['tri'])
     out=np.zeros((size,size,3),'f')
     mask=np.zeros(out.shape[:2],bool)
     rough=np.zeros(out.shape[:2],'f')
+    attenuation=np.ones_like(rough)
     for idx,p,n in texels(data,size):
         mask[idx]=True
         x,y,z=p.T
@@ -129,6 +135,7 @@ def bake(size):
         side=np.maximum(side,.92*nosewall)
         side=np.minimum(side,1.)
         far=ease((-y-26.)/34.)
+        ear=ease((ax-67.)/11.)*ease((-y-45.)/15.)*ease((y+110.)/12.)*ease((z+69.)/9.)*ease((15.-z)/12.)
         for name,cam in params.items():
             yaw,pitch,d=cam[:3]
             eye=basis(yaw,pitch)[2]*d
@@ -137,8 +144,12 @@ def bake(size):
             else:
                 strength=side*(far if 'Profile' in name else 1.-far)*(x*yaw>0.)
             direction=unitrow(eye-p)
-            angle=ease((np.sum(n*direction,axis=1)-.045)/.44)
-            strength=strength*angle*ease((z+121.)/28.)*ease((y+149.)/42.)
+            cosine=np.sum(n*direction,axis=1)
+            angle=ease((cosine-.045)/.44)
+            ear_weight=np.maximum(0.,cosine)**4*ease((cosine-.35)/.24)
+            if name!='Front':
+                ear_weight*=(x*yaw>0.)
+            strength=(strength*angle*(1.-ear)+ear*ear_weight)*ease((z+121.)/28.)*ease((y+149.)/42.)
             select=np.where(strength>.00005)[0]
             if not len(select):
                 continue
@@ -163,8 +174,14 @@ def bake(size):
         nape=np.array([.776,.553,.41])+detail[:,None]
         col=nape+coverage[:,None]*(col-nape)
         # Suppress secondary projections of the ear onto the neck behind it.
-        behind=ease((71.-ax)/6.2)*ease((-y-57.)/12.)*ease((z+80.)/14.)*ease((-z-23.)/16.)
+        behind=ease((74.-ax)/12.)*ease((-y-54.)/19.)*ease((z+95.)/29.)*ease((-z-16.)/24.)
         col+=(nape*.86-col)*behind[:,None]
+        # Avoid re-creating an inner ridge from a grazing view of the
+        # original ear. Let the cartilage and the lobe supply the shadows.
+        lobe=ear*ease((-z-25.)/17.)
+        warm=np.array([.751,.472,.351])+detail[:,None]
+        col+=(warm-col)*(ear*.42+lobe*.405)[:,None]
+        attenuation[idx]=1.-.73*ear
         # Soft skin in the orbit, inside the mouth and behind the groom.
         orbit=np.hypot((ax-31.)/18.,(z+1.)/7.)
         inner=ease((-y+5.)/5.)*ease((1.14-orbit)/.16)
@@ -180,9 +197,21 @@ def bake(size):
         scalp=ease((z-64.)/21.)+ease((-y-98.)/25.)*ease((z+71.)/16.)
         shade=ease((.41-col[:,1])/.24)*np.maximum(beard,ease(scalp))
         col+=shade[:,None]*(np.array([.252,.139,.089])-col)*.49
+        # The fine moustache is built out of strands. Soften the directional
+        # pigment underneath it, especially near the corners of the mouth.
+        stache=ease((36.-abs(x+3.))/11.)*ease((y-4.)/14.)*ease((-z-49.)/6.)*ease((z+74.)/9.)
+        roots=ease((.474-col[:,1])/.29)*stache
+        col+=roots[:,None]*np.array([.127,.072,.045])
+        attenuation[idx]*=1.-.38*stache
         # Lower lip and the warm lower waterline.
         vermilion=np.exp(-((x+3.)/19.)**4-((z+77.)/6.)**4)*ease((y-16.)/9.)
-        col*=1.+np.array([-.071,-.132,-.077])*vermilion[:,None]
+        col*=1.+np.array([-.058,-.238,-.141])*vermilion[:,None]
+        # A narrow fold and the scalloped shadow of the upper lid. Vary
+        # pigment along the fold instead of baking a specular line.
+        t=(ax-31.)/16.
+        fold=z-.028*x+4.1*t*t-5.46
+        crease=np.exp(-t**4-(fold/.93)**2)*ease((y-5.)/6.)
+        col*=1.-crease[:,None]*np.array([.064,.101,.117])
         # Soft shadow of the root bed, including the unseen rear of the head.
         root=ease((-y-96.)/17.)*ease((z+66.)/24.)
         root=np.maximum(root,ease((z-76.)/14.)*ease((-y+17.)/22.))
@@ -200,24 +229,21 @@ def bake(size):
         # Add small changes in tone and a local freckle to the
         # unphotographed neck. Millimetre-scale variation stays on the UVs.
         neck=ease((-z-87.)/32.)*ease((-y+22.)/36.)
-        # Continue the portrait's fine skin grain under the mandibular line.
-        # The sample region is clear of the mole, the beard and the orbit.
-        xx=np.arctan2(x,y+104.)*51.
-        u=236.+np.abs((xx*5.3+z*.72)%168.-84.)
-        v=727.+np.abs((z*5.27-.52*xx)%188.-94.)
-        freckles=sample(grain_map,np.column_stack((u,v)))[:,0]
-        col+=neck[:,None]*freckles[:,None]*.82
+        a=sample(grain_map,np.column_stack((978.+7.9*x+2.05*(y+105.),1038.+6.*(z+122.)-1.8*x)))
+        b=sample(grain_map,np.column_stack((1165.+7.66*(y+102.)-3.1*x,1022.+8.8*(z+138.)+.97*y)))
+        col+=(a*.65+b*.57)*(neck+.59*behind+.54*ear)[:,None]
         mole=np.exp(-((x-53.)/1.5)**2-((z+114.)/1.27)**2-((y+99.)/8.)**2)
         col*=1.-.32*mole[:,None]
         out[idx]=np.clip(col,0.,1.)
         nose=np.exp(-((x/19.)**2+((z+28.)/28.)**2))*ease(y/23.)
-        rough[idx]=.548-.049*nose+.117*shade-.022*lip-.078*orbit+.088*lid
+        rough[idx]=.554-.085*nose+.117*shade-.019*lip-.081*orbit+.038*lid
     # Extend the baked borders for filtering at chart seams.
     near=distance_transform_edt(~mask,return_distances=False,return_indices=True)
     out=out[tuple(near)]
     rough=rough[tuple(near)]
+    attenuation=attenuation[tuple(near)]
     g=out[:,:,1]
-    high=g-cv2.GaussianBlur(g,(0,0),size/820.)
+    high=(g-cv2.GaussianBlur(g,(0,0),size/820.))*attenuation
     rng=np.random.default_rng(1150)
     grain=rng.normal(size=rough.shape).astype('f')
     grain-=cv2.GaussianBlur(grain,(0,0),.82)

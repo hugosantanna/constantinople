@@ -115,7 +115,7 @@ def main():
     suit.cut.ornate=False
     suit.cut.sash=False
     suit.cut.bound=False
-    suit.cut.cream=np.array([.72,.558,.385])
+    suit.cut.cream=np.array([.796,.661,.492])
     suit.trunk(.486,False,True,True)
     suit.cut.work=False
     suit.sleeves(False)

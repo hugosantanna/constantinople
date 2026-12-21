@@ -3,6 +3,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from motion import ease
 from figure import unitrow
+from tailor import normals
 
 
 def gathers(suit):
@@ -28,11 +29,13 @@ def gathers(suit):
         # The reference has a low round neck and a short folded linen edge.
         yoke=ease((height-.286)/.102)*ease((.183-np.abs(x))/.084)
         delta=(r*(.63-.27*chest+.23*slack))[:,None]*radial
-        delta[:,0]+=yoke*x*.092
-        delta[:,1]+=yoke*(y-.026)*.003
+        delta[:,0]+=yoke*x*.25
+        delta[:,1]+=yoke*(y-.026)*.084
         delta[:,2]-=yoke*(.027+.0028*np.cos(2.*a)+.0018*np.sin(6.*a+1.43)+.00078*np.cos(16.*a))
-        delta[:,2]+=yoke*.011*ease((-np.cos(a)-.16)/.54)
-        delta[:,2]+=yoke*.014*ease((abs(np.sin(a))-.31)/.61)
+        slope=ease((.91-np.cos(a))/.91)
+        delta[:,2]+=yoke*(.005+.019*slope)
+        shoulder=ease((height-.267)/.103)*ease((.237-abs(x))/.157)
+        delta[:,2]+=.009*shoulder*ease((abs(x)-.068)/.061)
         delta[:,2]+=.0055*np.sin(4.*a+.84)*slack*chest
         return v+delta
     return shape
@@ -112,8 +115,42 @@ def thread(suit):
         p+=side[None,:]*(-.0011+.0024*np.sin(q*np.pi))
         p+=rng.normal(size=p.shape)*.00013
         wc=weights[3,i]+(weights[4,i+1]-weights[3,i])*q
-        tint=np.array([.482,.304,.158])*rng.uniform(.72,1.22)
+        tint=np.array([.655,.484,.303])*rng.uniform(.69,1.17)
         suit.tube('Brocade',p,wc,.00046*rng.uniform(.71,1.13),tint,n=5,tag='stitches')
+        # Short loose fibres and occasional loops interrupt the worn lip.
+        for j in range(rng.integers(1,5)):
+            z=rng.uniform(.00054,.0026)
+            t=rng.uniform(.17,.87)
+            v=top[4,i]+(top[4,i+1]-top[4,i])*t
+            tangent=top[4,i+1]-top[4,i]
+            strand=v+(q-.43)*tangent*rng.uniform(.25,.96)
+            strand+=z*np.sin(q*np.pi)*[0.,0.,1.]
+            strand+=side*(.00079*np.sin(q*5.+j)-.00036)
+            strand+=rng.normal(size=strand.shape)*.00017
+            suit.tube('Brocade',strand,wc,rng.uniform(.000079,.000159),tint,n=3,tag='stitches')
+
+
+def roll_linen(suit):
+    # Carry the warp across the upper seam, turned back on itself. At this
+    # scale a several-millimetre cord would overwhelm the unbleached linen.
+    seam,_,lip=suit.pieces['collar']
+    mat,v,w,uv,f,col,n=suit.buffers[seam]
+    points=v.reshape(-1,105,3)
+    ring=points[4].copy()
+    outward=unitrow((points[3]-[0.,.022,0.])*[1.,1.,0.])
+    # Relax the tall facing into a low rolled welt on the shoulder line.
+    a=np.arange(105)*np.pi*2./104.
+    h=.0043+.0012*np.sin(12.*a)+.00064*np.cos(31.*a)
+    points[4]=points[3]-.0056*outward+h[:,None]*[0.,0.,1.]
+    points[5]=points[4]-.0045*outward-[0.,0.,.0019]
+    col=col.copy()
+    col.reshape(-1,105,3)[4:]*=1.23
+    suit.buffers[seam]=(mat,v,w,uv,f,col,normals(v,f))
+    mat,v,w,uv,f,col,n=suit.buffers[lip]
+    # Tube vertices are arranged by ring, in the same angular order.
+    p=v.reshape(105,-1,3)
+    p[:]=points[4,:,None,:]+.47*(p-ring[:,None,:])
+    suit.buffers[lip]=(mat,v,w,uv,f,col*1.21,normals(v,f))
 
 
 def finish(suit):
@@ -127,4 +164,5 @@ def finish(suit):
     refine(suit,trunk,104,lambda v:warp(v.reshape(-1,3)).reshape(v.shape))
     for j,i in enumerate(suit.pieces['sleeves']):
         refine(suit,i,36,sleeves(1-2*j))
+    roll_linen(suit)
     thread(suit)

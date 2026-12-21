@@ -181,7 +181,7 @@ def material(slot,textures):
     if slot in ('DarkHair','SilverHair'):
         setprops(obj,shading_model=u.MaterialShadingModel.MSM_HAIR,two_sided=True)
         edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_HAIR_STRANDS,True)
-        plug([.062,.026,.009] if slot=='DarkHair' else [.46,.346,.242],'BASE_COLOR')
+        plug([.101,.047,.019] if slot=='DarkHair' else [.535,.424,.307],'BASE_COLOR')
         plug(.345,'ROUGHNESS')
         plug(.42,'SPECULAR')
     else:
@@ -200,11 +200,16 @@ def material(slot,textures):
             skin=tex('Face')
             plug(skin,'BASE_COLOR')
             plug((tex('Roughness'),'R'),'ROUGHNESS')
-            plug(mul(skin,[.92,.318,.21]),'SUBSURFACE_COLOR')
-            plug(.856,'OPACITY')
+            plug(mul(skin,[.898,.553,.39]),'SUBSURFACE_COLOR')
+            plug(.884,'OPACITY')
             plug(.325,'SPECULAR')
         elif slot in ('Hands','Nails','CopperThin'):
-            plug(expr('VertexColor'),'BASE_COLOR')
+            vertex=expr('VertexColor')
+            plug(vertex if slot=='CopperThin' else mul(vertex,[1.34,1.16,1.05]),'BASE_COLOR')
+            if slot=='Hands':
+                setprops(obj,shading_model=u.MaterialShadingModel.MSM_SUBSURFACE)
+                plug(mul(vertex,[.81,.38,.24]),'SUBSURFACE_COLOR')
+                plug(.896,'OPACITY')
             plug({'Hands':.54,'Nails':.33,'CopperThin':.365}[slot],'ROUGHNESS')
             if slot=='CopperThin':
                 plug(.781,'METALLIC')

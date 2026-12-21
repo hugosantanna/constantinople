@@ -1,6 +1,8 @@
 """Session-only Blender tools. No startup scripts, preferences or handlers."""
 import bpy
 import json
+import math
+from mathutils import Matrix,Vector
 from bpy.props import StringProperty, FloatProperty
 
 MATCHED=(('ProfileLeft','Left profile'),('ThreeQuarterLeft','Left ¾'),('Front','Front'),
@@ -90,6 +92,8 @@ def select_camera(scene,name):
     if not obj or obj.type!='CAMERA':
         raise ValueError(name)
     scene.camera=obj
+    if scene.get('lighting')=='Photo':
+        light_position(scene,'Photo')
     for space in spaces():
         space.camera=obj
         space.region_3d.view_perspective='CAMERA'
@@ -134,6 +138,30 @@ def take(scene,name):
     scene.frame_preview_start=first
     scene.frame_preview_end=last
     scene.frame_set(first)
+
+
+def light_position(scene,mode):
+    """Move the real window for matching shots. Other views use fixed light."""
+    pivot=Vector(scene.get('portrait_pivot',(0.,.12832543,1.63566568)))
+    pos=scene.camera.location-pivot
+    azimuth=0.
+    if mode=='Photo' and scene.camera.name in dict(MATCHED):
+        azimuth=-.835*math.atan2(pos.x,pos.y)
+    angle=azimuth-scene.get('window_angle',0.)
+    transform=Matrix.Translation(pivot)@Matrix.Rotation(angle,4,'Z')@Matrix.Translation(-pivot)
+    if abs(angle)>.000001:
+        for ob in scene.objects:
+            if ob.name in ('Doorway','Bounce','Courtyard','Eye light') or ob.name.startswith('Window pane'):
+                ob.matrix_world=transform@ob.matrix_world
+    scene['lighting']=mode
+    scene['window_angle']=azimuth
+
+
+def light(scene,mode):
+    light_position(scene,mode)
+    for obj,values in [('Doorway',(55.,17.,48.)),('Bounce',(25.,64.,31.)),
+                       ('Courtyard',(17.,29.,17.)),('Eye light',(3.8,2.8,2.97))]:
+        bpy.data.objects[obj].data.energy=values[('Window','Evening','Photo').index(mode)]
 
 
 class WATERFRONT_OT_camera(bpy.types.Operator):
@@ -186,9 +214,7 @@ class WATERFRONT_OT_light(bpy.types.Operator):
     name:StringProperty()
 
     def execute(self,context):
-        for obj,values in [('Doorway',(55.,17.)),('Bounce',(25.,64.)),
-                           ('Courtyard',(17.,29.)),('Eye light',(3.8,2.8))]:
-            bpy.data.objects[obj].data.energy=values[self.name=='Evening']
+        light(context.scene,self.name)
         return {'FINISHED'}
 
 
@@ -229,8 +255,8 @@ class WATERFRONT_PT_study(bpy.types.Panel):
         row.prop_enum(context.space_data.shading,'type','RENDERED',text='Cycles')
         row.operator('render.render',text='Still',icon='RENDER_STILL')
         row=layout.row(align=True)
-        row.operator('waterfront.light',text='Window').name='Window'
-        row.operator('waterfront.light',text='Side light').name='Evening'
+        for mode,label in [('Photo','Photo'),('Window','Fixed'),('Evening','Side')]:
+            row.operator('waterfront.light',text=label,depress=scene.get('lighting','Window')==mode).name=mode
         layout.label(text='Motion',icon='ARMATURE_DATA')
         row=layout.row(align=True)
         for name,(first,last) in json.loads(scene['ranges']).items():

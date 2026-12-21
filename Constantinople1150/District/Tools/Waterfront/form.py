@@ -48,6 +48,10 @@ def lids(v):
         z-=.81*ease((X-36.)/9.)
         z[len(up):]-=.66*np.exp(-((X[len(up):]-34.)/5.9)**2)
         z[:len(up)]+=.33*np.exp(-((X[:len(up)]-28.)/8.5)**2)
+        # Narrow the pale outer corners. The visible wet edge under each
+        # iris rolls up a little as it reaches the lacrimal papilla.
+        z[len(up):]+=.99*ease((abs(X[len(up):]-31.)-4.)/8.)
+        z[:len(up)]-=.34*ease((abs(X[:len(up)]-30.)-3.)/9.)
         radius = np.maximum(0.,1.-((X-31.15)/GLOBE[0])**2-(z/GLOBE[2])**2)
         y = np.maximum(GLOBE[1]*np.sqrt(radius)+.31, 10.52-.26*(X-14.5))
         y += .44*ease((6.-np.hypot(X-31.15,z))/3.8)
@@ -155,6 +159,35 @@ def anatomy():
     out[:,1]-=.73*glabella*np.exp(-((z-16.)/8.9)**2)
     out[:,1]+=.69*glabella*np.exp(-((z-28.)/8.8)**2)
     out[:,2]+=.62*ease((y-27.)/3.)*ease((-z-71.35)/.42)*np.exp(-((z+73.)/4.)**2-(xx/24.)**4)
+    # The frontal study exposes more helix on both sides. Blend the
+    # additional width back into the tragus, rounding the lower third.
+    out[:,0]+=np.sign(x)*auricle*ease((abs(x)-75.)/12.)*(3.33+2.1*ease((-z-12.)/29.))
+    out[:,2]+=bottom*ease((abs(y+72.)-2.)/7.)*1.53
+    # The bowl opens sideways. Roll the ridge between the helix and the
+    # bowl forward, then tuck the fleshy underside towards the jaw.
+    bowl=ease((abs(x)-70.)/10.)*ease((-y-50.)/12.)*ease((y+99.)/11.)
+    dy=y+74.+.118*(z+29.)
+    dz=z+29.
+    arch=dy+6.25-.025*(dz-2.5)**2
+    ridge=np.exp(-(arch/3.5)**2-((dz-1.)/15.)**4)
+    anti=np.exp(-((dy-1.)/5.3)**2-((dz+8.2)/4.5)**2)
+    recess=np.exp(-((dy-1.7)/6.)**2-((dz-1.3)/6.1)**2)
+    out[:,0]+=np.sign(x)*bowl*(2.34*ridge+2.2*anti-.79*recess)
+    out[:,1]+=bowl*(1.55*ridge-.68*recess+1.02*anti)
+    curl=bowl*ease((-z-29.)/26.)
+    out[:,0]-=np.sign(x)*curl*(2.42+3.04*ease((-z-47.)/12.))
+    out[:,1]-=curl*.21*(y+73.)
+    out[:,2]+=curl*(3.9*ease((abs(y+72.)-2.)/7.)-1.2)
+    # The hood projects over the palpebral fold, especially towards
+    # the temples. Leave the edge that contacts the globe in place.
+    fold=uv-5.46
+    out[:,1]+=f*ease((uv-2.9)/1.9)*(-1.38*np.exp(-(fold/1.53)**2)
+                                +1.7*np.exp(-((fold-3.27)/2.35)**2))
+    # Sloping underside of the chin into the throat. Keep the lower
+    # boundary within the tunic and the back clear of the folded linen.
+    throat=ease((-z-106.)/21.)*ease((z+194.)/51.)*ease((y+93.)/29.)
+    out[:,1]+=throat*(14.8+3.04*np.exp(-((z+136.)/12.)**2))*ease((y+84.)/36.)
+    out[:,0]+=x*.102*ease((-z-117.)/32.)*ease((z+193.)/31.)
     body.V = origin+out*.001
     body.eye = list(origin+PUPILS*.001)
     return body, origin
@@ -235,6 +268,12 @@ def skin(body, origin):
     factor=1.-trim*(1.-1./np.maximum(radius,1.))
     v[:,0]*=factor
     v[:,1]=(v[:,1]+104.)*factor-104.
+    # The trapezius and the sternocleidomastoids broaden below the ear
+    # towards the shoulder seam. Ease off under the facing during turns.
+    qx,qy,qz=v.T
+    broad=ease((-qz-77.)/67.)*ease((qz+192.)/46.)*ease((-qy-33.)/24.)
+    v[:,0]+=qx*broad*(.188+.031*np.sin(az*3.72))
+    v[:,1]-=7.8*broad*ease((-qy-114.)/29.)
     return dict(skin=origin+v*.001, quads=quads, ids=ids,
                 uv=chart(body.uv[body.uvw[:,::-1][keep]]), origin=origin, eyes=body.eye)
 
