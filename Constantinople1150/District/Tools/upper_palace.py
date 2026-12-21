@@ -7,7 +7,7 @@ def architecture(world):
     import palace_onopous, palace_terraces, palace_octagon, palace_augusteus
     import palace_daphne, palace_oratories, palace_vaults, palace_deposits
     import palace_depths, palace_apollo_temple, palace_hekate, palace_instruments
-    import palace_marmara
+    import palace_marmara, east_gardens
     stages=(palace_court, palace_accounts, palace_stoa, palace_banquet,
             palace_onopous, palace_terraces, palace_octagon, palace_augusteus,
             palace_daphne, palace_oratories, palace_vaults, palace_deposits,
@@ -17,6 +17,7 @@ def architecture(world):
     start=len(sw.chunks)
     lighting=len(sw.lights)
     report={m.__name__[7:]:m.build(world) for m in stages}
+    report['east']=east_gardens.build(world)
     added=set(sw.mesh_records)-before
     from surface_policy import check_architecture
     check_architecture({k:sw.mesh_records[k] for k in added},world['materials'])
@@ -37,8 +38,9 @@ def architecture(world):
 
 def build(world,sound_folder):
     import palace_finishes, palace_vault_finish, palace_lyre, palace_routes, palace_views
-    import marmara_stone
-    surfaces=[f.register(world) for f in (palace_finishes,palace_vault_finish,marmara_stone)]
+    import marmara_stone, east_tesserae
+    surfaces=[f.register(world) for f in
+              (palace_finishes,palace_vault_finish,marmara_stone,east_tesserae)]
     report=architecture(world)
     report['finishes']=surfaces
     report['sound']=palace_lyre.generate(sound_folder)

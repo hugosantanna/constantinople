@@ -30,6 +30,15 @@ The quiet places matter. Give a court enough time to fall silent before the watc
 * **B–D · the landing.** The [marble paving and harbour study](PalaceShore.md) distinguishes material and topographic evidence from reconstructions of the waterfront and stair.
 * **C–E · daily life.** [Domestic architecture and garden evidence](Quarters.md) and the [harbour street experiment](HarbourStreet.md) guide the materials and the way plots connect to work. Exact households, sounds, routes, irrigation cycles and working hours are designed for play. The underground adventure is fiction. Its content stays with the separate dungeon work.
 
+## From the reception gardens to the sea
+
+* Start with the [Magnaura, eastern galleries and bath](EastMagnaura.md). The alternatives for the reception hall and its identification remain open. Buildings meet at real changes of grade. A second route takes staff through the lower galleries.
+* The [Great Palace mosaic site](https://www.thebyzantinelegacy.com/mosaic-museum) gives the old court its scale and the idea of earlier paving lying under later work. We give it a damaged colonnade, planting, partial infill, a marble repair shelter and one small [exposed pavement](EastTesserae.md). The court’s precise state in 1150 is uncertain. No entire uncovered mosaic court is implied.
+* The Triconch and Sigma preserve a relationship between a hall and a semicircular gathering place. Here the narrow ceremonial passage opens onto an intermittent row of columns and a central spray. The whole fabric of the arc, carving, dolphin mouths, garden and colours are interpretations. Explore both the gathering space and the less formal route alongside it.
+* The [water garden](EastWater.md) has one working irrigation gate, a shaded path and two doors to the hillside. Growing, gathering and distributing fruit, herbs and flowers form a plausible chain of tasks. These planting beds, the two lanes under vines and the exact hydraulic system are invented.
+* Descend to the [Chrysotriklinos and Pharos](EastGold.md), or take the garden stair to the [Nea and Mesokepion](EastNea.md). The water clock, five domes, imagery and forms of worship have different levels of evidence. The building notes distinguish these individually.
+* The final two long rooms frame the descent. The inlaid eight-point star on the terrace turns the visitor from the palace grid onto the axis of the great stair. Its purpose is to make the turn legible without a marker. Look for the reading lodge above the harbour and the service stair from Marmara street 3069. These rooms, fittings, patterns and gates are design choices. Refer to [the harbour note](PalaceShore.md) for archaeological limits on the waterfront itself.
+
 ## How to build a district
 
 1. Fix landmarks, archaeological reservations, useful views, entry points and the footprint of existing streets first. Keep the full study and the campaign in their common metre grid. Take a before view of each change.

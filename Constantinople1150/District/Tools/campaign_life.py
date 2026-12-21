@@ -298,6 +298,8 @@ def build(world,homes,areas):
     import boukoleon_supplies, east_water
     boukoleon_supplies.add(street)
     east_water.build(world,street)
+    import east_gardens
+    east_gardens.populate(world,street)
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),

@@ -19,7 +19,11 @@ PARK=((-82.08,-9.73,UPPER,4.7),(-82.08,-1.12,UPPER,0.),
 
 def plants():
     # A small range of cut-flower shapes. Instance clumps in the planted beds.
+    # The palace also uses these flowers before the abbey is populated.
+    import stonework as sw
     for kind in range(3):
+        if 'FH_GeorgeFlower'+str(kind) in sw.mesh_records:
+            continue
         g=frame('Flower'+str(kind),df=False,nanite=False)
         r=g.rng
         for j in range(11):
