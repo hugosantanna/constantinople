@@ -76,7 +76,7 @@ void FLivingSky::Show(bool Visible)
         // at the harbour datum (-34.2 m) and leave the immediate street
         // clear. Restore the original desk defaults on leaving the cycle.
         Mist->SetStartDistance(bActive?2200.f:0.f);
-        Mist->SetFogMaxOpacity(bActive?.965f:.77f);
+        Mist->SetFogMaxOpacity(bActive?.982f:.77f);
         Mist->SetSecondFogHeightOffset(bActive?-3120.f:0.f);
         Mist->SetSecondFogHeightFalloff(bActive?.355f:.2f);
         if(!bActive)Mist->SetSecondFogDensity(0.f);
@@ -256,12 +256,13 @@ void ADistrictMode::IlluminateSky()
     // A short apricot afterglow over the water, fading earlier than the
     // last clouds. The church's fixed lamps retain the existing grades.
     const float Haze=float(RegiaSky::Ease(-6.,14.,F.Sun.Altitude));
-    const auto Air=FMath::Lerp(FLinearColor(.0013f,.0022f,.0057f),FLinearColor(.202f,.284f,.353f),Haze);
+    const auto DayAir=FMath::Lerp(FLinearColor(.202f,.284f,.353f),FLinearColor(.237f,.335f,.416f),Noon);
+    const auto Air=FMath::Lerp(FLinearColor(.0013f,.0022f,.0057f),DayAir,Haze);
     const auto Apricot=FLinearColor(.037f+.064f*Haze,.013f+.021f*Haze,.004f,0.f);
     Fog->SetFogInscatteringColor(Air+Apricot*F.Twilight);
     const float Density=LightValue(S::Haze)*.001f;
     Fog->SetFogDensity(Density*(1.f+.15f*F.Twilight));
-    Fog->SetSecondFogDensity(Density*(.281f+.121f*Gold+.10f*F.Twilight));
+    Fog->SetSecondFogDensity(Density*(.58f+.111f*Gold+.08f*F.Twilight));
     Fog->SetVolumetricFogExtinctionScale(LightValue(S::Air));
     auto* Surface=Celestial.Material.Get();
     const auto Direction=[](const FRotator& Ray)
