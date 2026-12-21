@@ -14,21 +14,48 @@ namespace Regia.PalaceLoading
         public readonly string Token = Guid.NewGuid().ToString("N");
         public readonly ProcessStartInfo Game;
 
+        public static string Destination(string route)
+        {
+            switch (route)
+            {
+                case "Gardens": return "Gardens";
+                case "Court": return "Tribunal";
+                case "OldWing": return "Daphne";
+                case "Boukoleon": return "Boukoleon";
+                default: return null;
+            }
+        }
+
         public Launch(string directory, string route)
         {
-            if (route != "Descent" && route != "Sanctuary" && route != "Tribunal")
+            string destination = Destination(route);
+            if (destination == null && route != "Descent" && route != "Sanctuary" && route != "Tribunal")
                 throw new ArgumentException("Open a palace shortcut in Play.");
             Route = route;
             Palace = Path.GetFullPath(Path.Combine(directory, ".."));
-            var fields = File.ReadAllLines(Path.Combine(directory, route + ".txt"));
+            string source = destination == null ? route : "Tribunal";
+            var fields = File.ReadAllLines(Path.Combine(directory, source + ".txt"));
             if (fields.Length != 3 || !String.Equals(Path.GetFileName(fields[0]), "UnrealEditor.exe",
                     StringComparison.OrdinalIgnoreCase) || !File.Exists(fields[0]) || !Directory.Exists(fields[1]))
                 throw new InvalidDataException("Check the original editor shortcut.");
             string args = fields[2];
-            string profile = Path.Combine(Palace, "TestProfiles", "editor-" + route);
+            string profile = Path.Combine(Palace, "TestProfiles", "editor-" + source);
             if (!args.Contains("/Game/OldCity/FirstHill -game ") ||
                 args.IndexOf("-UserDir=\"" + profile + "\"", StringComparison.OrdinalIgnoreCase) < 0)
                 throw new InvalidDataException("Check the First Hill test profile.");
+            if (destination != null)
+            {
+                if (!args.Contains(" -NoYardSave ") || !args.Contains(" -HagiaSophia ") ||
+                    args.Contains("-PalaceVisit=") || !args.Contains(profile))
+                    throw new InvalidDataException("Check the base walk and its profile.");
+                string local = Path.Combine(Palace, "TestProfiles", "editor-" + route);
+                args = args.Replace(profile, local).Replace(" -HagiaSophia ", " -PalaceVisit=" + destination + " ");
+                profile = local;
+                // This optional rig belongs only to a local development game.
+                if (File.Exists(Path.Combine(fields[1], "Saved", "TrialPortrait.ini")))
+                    args += " -TrialPortrait -Shoulder";
+                args += " -ini:Engine:[SystemSettings]:Editor.AsyncAssetCompilationMaxMemoryUsage=4,[SystemSettings]:Editor.AsyncTextureCompilationMaxConcurrency=1";
+            }
             Pt = args.IndexOf(" -PT ", StringComparison.OrdinalIgnoreCase) >= 0;
             Log = Path.Combine(profile, "Saved", "Logs", "Regia.log");
             Game = new ProcessStartInfo(fields[0], args + " -PalaceLoad=" + Token)
@@ -52,7 +79,6 @@ namespace Regia.PalaceLoading
         readonly Timer timer = new Timer { Interval = 160 };
         Process game;
         float scale;
-        bool compact;
         Rectangle area;
 
         LoadingWindow(Launch destination)
@@ -68,20 +94,18 @@ namespace Regia.PalaceLoading
             DoubleBuffered = true;
             BackColor = Color.FromArgb(9, 21, 23);
             using (var g = CreateGraphics()) scale = g.DpiX / 96f;
-            Place(Screen.FromPoint(Cursor.Position).WorkingArea, false);
+            Place(Screen.FromPoint(Cursor.Position).WorkingArea);
             timer.Tick += UpdateProgress;
         }
 
-        void Place(Rectangle bounds, bool strip)
+        void Place(Rectangle bounds)
         {
             area = bounds;
-            compact = strip;
-            var size = compact ? Card.Strip : Card.Full;
+            var size = Card.Full;
             scale = Math.Min(scale, Math.Min((area.Width - 16f) / size.Width, (area.Height - 16f) / size.Height));
             int w = (int)Math.Ceiling(size.Width * scale);
             int h = (int)Math.Ceiling(size.Height * scale);
-            Bounds = new Rectangle(area.Left + (area.Width - w) / 2,
-                compact ? area.Bottom - h - 8 : area.Top + (area.Height - h) / 2, w, h);
+            Bounds = new Rectangle(area.Left + (area.Width - w) / 2, area.Top + (area.Height - h) / 2, w, h);
         }
 
         protected override void OnShown(EventArgs e)
@@ -105,7 +129,7 @@ namespace Regia.PalaceLoading
         {
             if (game == null || game.HasExited) { Close(); return; }
             double elapsed = clock.Elapsed.TotalSeconds;
-            log.Poll(state, elapsed);
+            log.Poll(state);
             if (state.Finished(elapsed)) { Close(); return; }
 
             // Stay over our own game only. Alt-Tab must leave other applications alone.
@@ -116,8 +140,7 @@ namespace Regia.PalaceLoading
             if (TopMost != inGame) TopMost = inGame;
             if (WindowState == FormWindowState.Minimized) return;
             var bounds = inGame ? Screen.FromHandle(front).WorkingArea : area;
-            bool playing = state.Stage == Step.Playing;
-            if (playing != compact || bounds != area) Place(bounds, playing);
+            if (bounds != area) Place(bounds);
             Invalidate();
         }
 
@@ -135,7 +158,7 @@ namespace Regia.PalaceLoading
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && (compact || Card.CloseBox.Contains((int)(e.X / scale), (int)(e.Y / scale))))
+            if (e.Button == MouseButtons.Left && Card.CloseBox.Contains((int)(e.X / scale), (int)(e.Y / scale)))
                 Close();
             base.OnMouseUp(e);
         }

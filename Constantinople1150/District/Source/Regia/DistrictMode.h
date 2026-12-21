@@ -326,7 +326,8 @@ private:
     bool bFirstHill=false,bHippodromeStart=false;
     bool bManganaHome=false,bHillTour=false;
     bool bSophiaStart=false,bGeorgeStart=false;
-    bool StartChurchVisit(AVisitor* V,APlayerController* PC);
+    FString PalaceStart;
+    bool StartLandmarkVisit(AVisitor* V,APlayerController* PC);
     bool StartAtHome(AVisitor* V,APlayerController* PC);
     void ClampHillFlight();
     bool VisitHippodrome(AVisitor* V,APlayerController* PC);

@@ -210,7 +210,20 @@ void ADistrictMode::BeginPlay()
             bSophiaStart=(!bInspect||Test==TEXT("SophiaEntry"))&&FParse::Param(Args,TEXT("HagiaSophia"));
             bGeorgeStart=!bSophiaStart&&(!bInspect||Test==TEXT("GeorgeEntry"))&&FParse::Param(Args,TEXT("StGeorge"));
         }
-        if(bSophiaStart||bGeorgeStart)bHillTour=true;
+        // Named palace walks have no campaign save and never replace a home,
+        // story, rehearsal or another landmark entry.
+        if(!OldCase&&!NightStudy&&!Landmark&&!bSophiaStart&&!bGeorgeStart&&
+           !FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("Expedition"))&&
+           !FParse::Param(Args,TEXT("RideTrial"))&&!FParse::Param(Args,TEXT("RideHome"))&&
+           FParse::Param(Args,TEXT("NoYardSave")))
+        {
+            FString Entry;
+            if(FParse::Value(Args,TEXT("PalaceVisit="),Entry)&&
+               (Entry==TEXT("Gardens")||Entry==TEXT("Tribunal")||Entry==TEXT("Boukoleon")||Entry==TEXT("Daphne"))&&
+               (!bInspect||Test==Entry+TEXT("Entry")))
+                PalaceStart=Entry;
+        }
+        if(bSophiaStart||bGeorgeStart||!PalaceStart.IsEmpty())bHillTour=true;
         else if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
             Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
@@ -498,15 +511,32 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     Last=Location;
     Distance=0.f;
 }
-bool ADistrictMode::StartChurchVisit(AVisitor* V,APlayerController* PC)
+bool ADistrictMode::StartLandmarkVisit(AVisitor* V,APlayerController* PC)
 {
     // The narthex is also the first map destination. The monastery visit
     // starts on the paving at the head of the existing GeorgeWalk approach.
     if(bSophiaStart)return Visit(V,PC,0);
     FVector Floor;
-    if(!bGeorgeStart||!FindLanding(V,ManganaSite::Court,bNight,Floor,86.))return false;
+    FVector Target=ManganaSite::Court;
+    FRotator Look(8.,ManganaSite::CourtLook,0.);
+    if(!PalaceStart.IsEmpty())
+    {
+        // Garden fruit walk, north Tribunal, marble landing and old wing.
+        // Same walking clearance, live crowd and floor checks as map travel.
+        if(PalaceStart==TEXT("Gardens"))
+        {Target=FVector(14800.,40500.,-1360.);Look=FRotator(3.,78.,0.);}
+        else if(PalaceStart==TEXT("Tribunal"))
+        {Target=FVector(2776.,23384.,-34.3);Look=FRotator(4.,90.,0.);}
+        else if(PalaceStart==TEXT("Boukoleon"))
+        {Target=FVector(5757.979,75455.849,-3280.);Look=FRotator(9.,-122.5,0.);}
+        else if(PalaceStart==TEXT("Daphne"))
+        {Target=FVector(976.,34200.,-76.);Look=FRotator(4.,180.,0.);}
+        else return false;
+    }
+    else if(!bGeorgeStart)return false;
+    if(!FindLanding(V,Target,bNight,Floor,86.))return false;
     const double Height=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    Go(V,PC,Floor+FVector(0.,0.,Height+3.),FRotator(8.,ManganaSite::CourtLook,0.));
+    Go(V,PC,Floor+FVector(0.,0.,Height+3.),Look);
     Intro=0.f;
     bSkipMouse=true;
     return true;
@@ -570,9 +600,9 @@ void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
         if(!StartAtHome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
-    if(bSophiaStart||bGeorgeStart)
+    if(bSophiaStart||bGeorgeStart||!PalaceStart.IsEmpty())
     {
-        if(!StartChurchVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        if(!StartLandmarkVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
     if(bHippodromeStart)
@@ -777,11 +807,11 @@ void ADistrictMode::Tick(float Dt)
         {
             if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
         }
-        else if(bSophiaStart||bGeorgeStart)
+        else if(bSophiaStart||bGeorgeStart||!PalaceStart.IsEmpty())
         {
-            if(!StartChurchVisit(V,PC))
+            if(!StartLandmarkVisit(V,PC))
             {
-                if(bInspect){Finish(false,TEXT("Church landing unavailable"));return;}
+                if(bInspect){Finish(false,TEXT("Landmark landing unavailable"));return;}
                 Notify(RegiaGuide::ENotice::Blocked);
             }
         }
@@ -1316,7 +1346,17 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         if(W.Teleport)
         {
-            if(Test==TEXT("SophiaEntry")||Test==TEXT("GeorgeEntry"))
+            if(Test==TEXT("GardensEntry")||Test==TEXT("TribunalEntry")||
+               Test==TEXT("BoukoleonEntry")||Test==TEXT("DaphneEntry"))
+            {
+                if(Leg!=0||PalaceStart.IsEmpty()||Test!=PalaceStart+TEXT("Entry")||
+                   !bHillTour||bManganaHome||Journal||Chapter||Arrival||
+                   FVector::Dist2D(Here,W.Point)>2.||FMath::Abs(V->Feet.Z-W.Point.Z)>7.||
+                   !PC->GetControlRotation().Equals(W.Rotation,.1))
+                {Finish(false,TEXT("Palace tour spawn or orientation mismatch"));return;}
+                DiscoveryAudit+=TEXT("palaceSpawn=1\n");
+            }
+            else if(Test==TEXT("SophiaEntry")||Test==TEXT("GeorgeEntry"))
             {
                 // Do not warp from a fallback start and hide a broken shortcut.
                 if(Leg!=0||!bHillTour||bManganaHome||Journal||Chapter||Arrival||
