@@ -163,7 +163,10 @@ def views():
             u=x+sign*(2*j-1)*.446
             points.append(greet(["Niketas","Irene","Loukas","Damianos"][i*2+j],u,y+sign*1.82,u,y,True))
     points.append(greet('Encore',u,y+sign*1.82,u,y,True))
-    points.append(shot('Away',-36.63,21.473,150.,-6.3,1.64,74.))
+    # A reply lasts up to 4.6 seconds even after turning away. Leave the
+    # 6.5 m conversation radius while the second answer is still live.
+    # This mark is 7 m from Damianos on the same paved lane.
+    points.append(shot('Away',-40.15,21.473,150.,-6.3,1.64,74.))
     for loc,person in zip([
             ('Anna',-49.146,23.021),
             ('Leontios',-48.005,22.659),
