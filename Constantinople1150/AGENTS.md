@@ -1,6 +1,6 @@
 # Working on Constantinople
 
-For new 3D assets, follow [Hugo’s drawing and Blender workflow](../AGENTS.md#new-3d-artwork--owner-direction-21-december-2026). Commission original multi-angle drawings from a subagent, reconcile them and pass them to Claude Opus 5.6 for Blender modelling. Astra handles natural finishes, placement and game checks in that order.
+Follow [Hugo’s artwork workflow](../AGENTS.md#new-3d-artwork--owner-direction-21-december-2026). An artist subagent draws the schematics and angles. Claude Opus 5.6 models in Blender. Astra critiques and requests revisions until the design and model pass, then imports the result into Unreal. A separate final Claude Opus 5.6 agent blends it into the Unreal world. Astra verifies the integrated result in play.
 
 ## Start with the city
 

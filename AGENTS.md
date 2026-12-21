@@ -2,11 +2,13 @@
 
 ## New 3D artwork · owner direction, 21 December 2026
 
-1. Establish the historical evidence, intended use, scale, sightlines, reserved area and entrances. Dispatch a **2D artist subagent** to draw the same asset from multiple angles before modelling. Reconcile the drawing views, plan, scale, openings and details. Preserve original drawings and identify interpretation.
-2. Send the checked reference set to **Claude Opus 5.6** for modelling in Blender. Keep the editable Blender master, dimensions, material assignments and handoff with the artwork. If that model is unavailable, tell Hugo and retain the artwork for the handoff. Do not silently substitute a model or start direct 3D construction.
-3. Astra reviews the Blender result against the drawings, resolves mismatches with the modeller and adds natural finishes, local wear and signs of use. Then place it on the map, check collision, routes and performance, and inspect the game at eye level before release.
+1. **Draw.** Establish the evidence, use, scale, entrances, sightlines and reserved area. Dispatch a 2D artist subagent for original schematics and matching drawings from multiple angles. Resolve any disagreement between views and identify interpretation.
+2. **Model.** Send the checked drawings to a different agent, Claude Opus 5.6, for an editable Blender master. Keep the drawing set, dimensions, materials, working source and matched views together.
+3. **Critique and revise.** Astra reviews the drawings and model against the evidence, each other, the intended use and the actual site. Send design problems back to the drawing artist and modelling problems back to Claude. When a design changes, give the revised drawings to the modeller. Repeat until the result is adequate, and record the decisions.
+4. **Import.** Only after review, Astra brings the accepted model into Unreal at the intended location and scale. Check placement, lighting, access, collision and at least one approach at player height.
+5. **Blend into the world.** Dispatch a separate final Claude Opus 5.6 agent to do the natural blending in Unreal. Give that agent the in-game views and an editable, reproducible way to integrate the asset with the surrounding ground, materials, wear, planting, lighting and local activity. Astra reviews the result in the game and verifies routes and performance. Return defects to the appropriate stage before release.
 
-This is the default for new 3D work throughout Constantinople. Preserve existing approved models and continue their integration and testing.
+This is the default for new 3D work throughout Constantinople. Preserve approved models. If the requested provider is unavailable, report the gap and retain the handoff for that stage. Do not silently substitute providers or skip a stage.
 
 ## Standing rule from the owner
 
