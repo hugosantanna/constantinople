@@ -1,5 +1,6 @@
 #include "Delve.h"
 #include "DelveHUD.h"
+#include "CryptChoice.h"
 
 // Exercise ordinary controller orders, room changes and extraction on the
 // same fixed clock as the playable game. No disk or street profile is used.
@@ -12,6 +13,22 @@ bool FDelve::VerifyExpedition(FString& Report)
         ++Checks;
         if(!Success){Pass=false;Report+=TEXT("FAILED expedition ")+What+TEXT("\n");}
     };
+    Expect(FCryptChoice::ShownGain(131.2f,FCryptChoice::OnEntry(131.2f,140.f,false))==8&&
+        FCryptChoice::ShownGain(139.8f,140.f)==0&&FCryptChoice::ShownGain(57.f,78.f)==21&&
+        FCryptChoice::Rest(131.2f,140.f,false).StartsWith(TEXT("+8 "))&&
+        FCryptChoice::Rest(131.2f,140.f,true).StartsWith(TEXT("+8 ")),
+        TEXT("bell forecast and pulse use displayed health at the cap"));
+    for(bool Compact:{false,true})for(bool Narrow:{false,true})for(bool Carrying:{false,true})
+    {
+        const float Extra=Carrying?DelveHUD::WeaponRow:0.f;
+        const float Heading=DelveHUD::HeadingTop(Compact,Narrow,Extra);
+        const float Bottom=(Compact?90.f:108.f)+Extra;
+        const float Alert=DelveHUD::NoticeTop(Compact,Narrow,Extra);
+        const float LastAlert=Alert+2*DelveHUD::NoticeStep+38.f;
+        const float Cards=(Narrow?1000.f:760.f)-18.f-DelveHUD::RouteHeight(Narrow);
+        Expect((!Narrow||Heading>=Bottom+6)&&Alert>=Bottom+6&&Alert>=Heading+(Compact?48:78)+8&&
+            LastAlert+68<Cards,TEXT("satchel, reward, save retry and withdrawal leave room for three doors"));
+    }
     for(int32 Kit=0;Kit<FCryptProfile::WeaponCount;++Kit)
     {
         const bool Starter=Kit<=1;
@@ -60,6 +77,8 @@ bool FDelve::VerifyExpedition(FString& Report)
         int32 Rooms=0,Frames=0;
         bool FailedWrite=false;
         const bool Risk=Kit==1;
+        FCryptChoice Pending;
+        auto MapChoice=FCryptChoice::Preview(State.Pack,State.Room,false,Risk);
         for(;Frames<5400;++Frames)
         {
             if(State.Phase==EDelvePhase::Won||State.Phase==EDelvePhase::Fallen)break;
@@ -76,6 +95,17 @@ bool FDelve::VerifyExpedition(FString& Report)
                 Expect((Selected=="go")==(Station==Id),Name+TEXT(" only the nearby door can be clicked"));
             }
             const auto Claim=State.Pack;
+            if(Rooms>0)Expect(Pending.Room.Seed==State.Room.Seed&&Pending.Reward==State.Found&&
+                Pending.Weapon==Claim.LastWeapon,Name+TEXT(" door forecast matches the defeated room"));
+            // A failed deposit retries in this same room. Only replace the
+            // expected reward when the pilot actually chooses a new fight.
+            if(!Bank)
+            {
+                Pending=FCryptChoice::Preview(State.Pack,State.Room,true,Station==3);
+                Expect(MapChoice.Room.Seed==Pending.Room.Seed&&!Pending.Reward.Empty()&&
+                    MapChoice.Reward==Pending.Reward&&MapChoice.Weapon==Pending.Weapon&&Claim==State.Pack,
+                    Name+TEXT(" map and cleared exit preview agree without granting loot"));
+            }
             const auto Before=State.Pack.Carried;
             const auto Room=State.Room;
             const int32 Flasks=State.Flasks;
@@ -101,6 +131,7 @@ bool FDelve::VerifyExpedition(FString& Report)
                     State.Room.Seed!=Room.Seed&&State.Pack.Carried==Before&&Disk.Chest.Empty()&&
                     State.Flasks==Flasks+(Room.Boss?1:0)&&FMath::IsNearlyEqual(H.HP,Expected,.01f),
                     Name+TEXT(" preserve supplies across a door"));
+                MapChoice=FCryptChoice::Preview(State.Pack,State.Room,false,false);
             }
         }
         Report+=FString::Printf(TEXT("crypt walk %s frames=%d rooms=%d floor=%d room=%d phase=%d HP=%.1f foes=%d at %.0f %.0f\n"),

@@ -1,6 +1,7 @@
 #include "DelveHUD.h"
 #include "DelveView.h"
 #include "CryptLayout.h"
+#include "CryptChoice.h"
 #include "CryptLoot.h"
 #include "CryptThreats.h"
 #include "YardHunt.h"
@@ -46,7 +47,7 @@ struct FLayout
     }
     FRegion Route(int32 Station)const
     {
-        const float Span=FMath::Min(410.f,(W-60)/3),Tall=Narrow?154.f:124.f;
+        const float Span=FMath::Min(410.f,(W-60)/3),Tall=RouteHeight(Narrow);
         const int32 Lane=Station==1?-1:Station==2?1:0;
         return {(W-Span)*.5f+Lane*(Span+12),H-18-Tall,Span,Tall,12};
     }
@@ -187,6 +188,7 @@ struct FDelvePanel final : FPaint
         Mid(Text,B.CX(),B.CY(),Size,Chip(I),B.Wide-12);
     }
     const TCHAR* T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
+    float WeaponSpace()const{return V.Expedition&&V.Pack.FoundMask?WeaponRow:0.f;}
     FString Location()const;
     void CryptSummary(float X,float Y,float Span);
     void CryptStatus();
@@ -328,14 +330,14 @@ struct FDelvePanel final : FPaint
     }
     void Encounter()
     {
-        const float X=W*.5f,Y=Narrow?119:18;
+        const float X=W*.5f,Y=HeadingTop(false,Narrow,WeaponSpace());
         const FYardFighter* Boss=nullptr;
         for(const auto& Enemy:V.Enemies)if(Enemy.Boss&&Enemy.Body){Boss=Enemy.Body;break;}
         const auto Title=[&](){return V.Expedition?CryptThreats::Title(V.Room,PT):
             FString(T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino")));};
         if(Boss&&V.Phase==EDelvePhase::Fight&&V.Compact)
         {
-            const float PanelY=Narrow?96:17;
+            const float PanelY=HeadingTop(true,Narrow,WeaponSpace());
             Plate(X-157,PanelY,314,48,Brass,Fade(Ink,.82f),10);
             Bell(*this,X-137,PanelY+19,25);
             Label(Title(),X-112,PanelY+17,22,Ivory,188);
@@ -359,7 +361,7 @@ struct FDelvePanel final : FPaint
         }
         else if(V.Expedition)
         {
-            const float At=V.Compact?(Narrow?96.f:17.f):Y;
+            const float At=HeadingTop(V.Compact,Narrow,WeaponSpace());
             const float Height=V.Compact?48.f:78.f;
             Plate(X-196,At,392,Height,V.Room.Treasure?Gold:Edge,Back,11);
             Bell(*this,X-168,At+Height*.5f,V.Compact?31:43);
@@ -389,14 +391,14 @@ struct FDelvePanel final : FPaint
         for(const auto& Enemy:V.Enemies)if(Enemy.Threat=="echo"){Echo=true;break;}
         if(Echo||!V.Notice.IsEmpty())
         {
-            const float At=V.Compact?(Narrow?154:97):Narrow?209:119;
+            const float At=NoticeTop(V.Compact,Narrow,WeaponSpace());
             Cut(X-305,At,610,38,Fade(Ink,.82f),Fade(Ink,.72f));
             Mid(Echo?T(TEXT("Second toll  ·  Inside the blue ring or outside the red"),
                 TEXT("Segundo toque  ·  Dentro do azul ou fora do vermelho")):V.Notice,X,At+19,21,Light,578);
             if(V.Expedition&&Echo&&!V.Notice.IsEmpty())
             {
-                Cut(X-305,At+44,610,38,Fade(Ink,.89f),Fade(Ink,.85f));
-                Mid(V.Notice,X,At+63,21,Gold,578);
+                Cut(X-305,At+NoticeStep,610,38,Fade(Ink,.89f),Fade(Ink,.85f));
+                Mid(V.Notice,X,At+NoticeStep+19,21,Gold,578);
             }
         }
     }

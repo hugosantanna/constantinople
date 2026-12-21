@@ -1,6 +1,7 @@
 #include "CryptMap.h"
 #include "CryptLayout.h"
 #include "CryptLoot.h"
+#include "CryptChoice.h"
 #include "CryptThreats.h"
 #include "DelveGround.h"
 #include "DelveHUD.h"
@@ -216,21 +217,9 @@ struct FPage final : FPaint
         else End(Goods,X+Span-20,Row,21,Ivory,Span-192);
     }
 
-    FString Reward(const FCryptRoom& Next,FString& Weapon)const
+    void Branch(const FCryptChoice& Choice,float X,float Y,float Span)
     {
-        // Preview with the normal award rules on a disposable satchel.
-        // During a fight the current room's victory is still pending.
-        auto Bag=V.Pack;
-        const auto& Here=V.Room;
-        if(!Clear&&!CryptLoot::Collect(Bag,Here.Seed,Here.Depth,Here.Index,Here.Boss,Here.Treasure))return {};
-        FCryptLoot Finds;
-        if(!CryptLoot::Collect(Bag,Next.Seed,Next.Depth,Next.Index,Next.Boss,Next.Treasure,&Finds))return {};
-        if(Bag.LastWeapon!=INDEX_NONE)Weapon=CryptLoot::Label(Bag.LastWeapon,PT);
-        return CryptLoot::Summary(Finds,PT);
-    }
-
-    void Branch(const FCryptRoom& Room,float X,float Y,float Span)
-    {
+        const auto& Room=Choice.Room;
         const bool Coffer=Room.Treasure;
         const int32 Id=Coffer?3:2;
         const float CX=X+Span*.5f;
@@ -243,35 +232,26 @@ struct FPage final : FPaint
         Mid(CryptThreats::Title(Room,PT),CX,Y+214,28,Ivory,Span-22);
         if(Coffer)Mid(T(TEXT("Tougher foes · No healing"),TEXT("Luta difícil · Sem cura")),CX,Y+247,20,Down,Span-18);
         else if(!Clear)Mid(T(TEXT("Heal up to 15%"),TEXT("Cura até 15% da vida")),CX,Y+247,20,Up,Span-18);
-        else
-        {
-            const float Rested=FMath::Min(Hero.Stats.HP,Hero.HP+.15f*Hero.Stats.HP);
-            const int32 Gain=FMath::CeilToInt(Rested)-FMath::CeilToInt(Hero.HP);
-            const FString Life=Gain<=0?FString(T(TEXT("Full health"),TEXT("Vida cheia"))):
-                FString::Printf(TEXT("+%d %s  ·  %d / %d"),Gain,T(TEXT("health"),TEXT("de vida")),
-                    FMath::CeilToInt(Rested),FMath::CeilToInt(Hero.Stats.HP));
-            Mid(Life,CX,Y+247,20,Up,Span-18);
-        }
+        else Mid(FCryptChoice::Rest(Hero.HP,Hero.Stats.HP,PT),CX,Y+247,20,Up,Span-18);
         Rule(X+10,Y+268,Span-20,Edge);
-        FString Weapon;
-        const auto Materials=Reward(Room,Weapon);
-        if(!Weapon.IsEmpty())Mid(TEXT("+ ")+Weapon,CX,Y+287,19,Light,Span-20);
+        if(Choice.Weapon!=INDEX_NONE)
+            Mid(TEXT("+ ")+CryptLoot::Label(Choice.Weapon,PT),CX,Y+287,19,Light,Span-20);
         else Mid(Coffer?T(TEXT("Extra loot on victory"),TEXT("Saque extra ao vencer")):
             T(TEXT("Loot on victory"),TEXT("Saque ao vencer")),CX,Y+287,18,Tint,Span-20);
-        Mid(Materials,CX,Y+314,20,Ivory,Span-20);
+        Mid(CryptLoot::Summary(Choice.Reward,PT),CX,Y+314,20,Ivory,Span-20);
     }
 
     void Routes()
     {
         const bool Deeper=V.Room.Boss;
-        const int32 NextFloor=V.Room.Depth+(Deeper?1:0),NextIndex=Deeper?0:V.Room.Index+1;
-        const auto Bell=CryptLayout::Make(uint32(V.Pack.Serial),NextFloor,NextIndex,0);
-        const auto Coffer=CryptLayout::Make(uint32(V.Pack.Serial),NextFloor,NextIndex,1);
+        const auto Bell=FCryptChoice::Preview(V.Pack,V.Room,Clear,false);
+        const auto Coffer=FCryptChoice::Preview(V.Pack,V.Room,Clear,true);
+        const auto& Next=Bell.Room;
         const float X=Narrow?43:510,Y=Narrow?666:326,Span=(W-43-X-17)*.5f,Centre=X+Span+8.5f;
         const auto Location=Deeper?FString::Printf(TEXT("%s %d  ·  %s  ·  %s"),T(TEXT("Floor"),TEXT("Andar")),
-            NextFloor,Theme(Bell.Theme),T(TEXT("+1 flask on either route"),TEXT("+1 frasco nas duas rotas"))):
-            FString::Printf(TEXT("%s %d/%d  ·  %s"),T(TEXT("Room"),TEXT("Sala")),NextIndex+1,Bell.Count,
-                Bell.Boss?T(TEXT("Boss"),TEXT("Chefe")):T(TEXT("Next fight"),TEXT("Próxima luta")));
+            Next.Depth,Theme(Next.Theme),T(TEXT("+1 flask on either route"),TEXT("+1 frasco nas duas rotas"))):
+            FString::Printf(TEXT("%s %d/%d  ·  %s"),T(TEXT("Room"),TEXT("Sala")),Next.Index+1,Next.Count,
+                Next.Boss?T(TEXT("Boss"),TEXT("Chefe")):T(TEXT("Next fight"),TEXT("Próxima luta")));
         Mid(Location,Centre,Y-43,23,Gold,Span*2);
         // Two versions of the same step. Both lead to the next decision.
         for(int32 Side:{-1,1})

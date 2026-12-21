@@ -106,7 +106,8 @@ def build(args, system, rows, variants):
     context = None
     if getattr(args, "source", False):
         import hashlib
-        book, payload = sourcebook.prepare(ROOT, level=system.get("level", "HagiaSophia"))
+        book, payload = sourcebook.prepare(ROOT, journey=getattr(args, "journey", None),
+                                           level=system.get("level", "HagiaSophia"))
         sourcebook.finish(payload)
         sourcebook.check_sources(ROOT, book)
         key = "book-" + hashlib.sha256(payload["SHA256SUMS"]).hexdigest()[:16]

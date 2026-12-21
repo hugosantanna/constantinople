@@ -4,6 +4,8 @@
 
 Your character lives above the bakery on Vines Lane. A fictional dungeon opens off the underground approach to St George. The city and the [fixed practice hall](BellVault.md) still work independently of a descent.
 
+See the [playtest and balance report](CryptExpeditionReview.md) for the tested revision, feedback checklist and open questions.
+
 ## Play a first run
 
 1. Open **CryptExpedition.cmd** beside the development package’s Windows folder. Use **I** upstairs to open the chest. Choose the sword and shield or the two-handed longsword with **↑ / ↓** and **Enter**. Close with **Esc**.
@@ -17,14 +19,16 @@ Your character lives above the bakery on Vines Lane. A fictional dungeon opens o
 | Mark | Destination | Cost and reward |
 |---|---|---|
 | Stairs on the left | Home | Secure everything in the satchel. You can leave after any clear, including a boss. |
-| Bell on the right | Next chamber | Recover 15% of maximum health. Your satchel stays at risk. |
-| Coffer in the middle | Guarded treasure | A harder encounter, extra iron, silver and amber. No heal on entry. |
+| Bell on the right | Next chamber | Recover up to 15% of maximum health. Your satchel stays at risk. |
+| Coffer in the middle | Guarded treasure | A harder encounter with extra iron and amber. Silver is rolled separately for each door. No heal on entry. |
+
+After a clear the door cards show the coming enemies, materials and any guardian weapon. The bell shows how much health you would regain. The map previews the same offers before the current fight ends. You only earn the displayed reward by clearing that next room.
 
 Each floor has two or three chambers. The last contains a guardian. The Keeper’s bell rings twice after half health. Stay inside its second ring or get clear of it. Sidestep the Ferryman’s hook and expect a follow-up. Against the Sentinel, leave the marked lane when it rushes, then punish the recovery. It trades the raised shield for a double strike at half health. Descending after a guardian gives one extra flask on either route. Trophy bells stay in the chest as a record of your victories.
 
 **Guardians can drop a weapon.** Each one favors a weapon you have yet to unlock. The first floor favors melee, the second bows and crossbows, and the third and deeper floors enchanted weapons. If that group is complete, the guardian draws from the other unowned weapons. The coffer and bell previews use the same roll as the fight. A prize travels in the satchel until you take the stairs. Back home, look for **New** beside the weapon and use **Enter** to equip it. There are no duplicates or automatic weapon swaps. When you own the whole rack, guardians still pay materials and bells.
 
-The next expedition starts on floor one with your saved weapon and a new layout.
+The next expedition starts on floor one with your saved weapon. Each departure rolls the rooms again. Individual layouts can repeat.
 
 Death, quitting during a descent, or abandoning the fight loses all **unbanked** valuables. The chest, weapon ranks and equipped choice survive. The stairs finish the save before the success screen. An unlocked weapon and its materials use the same verified deposit. If a write fails, keep the game open and retry at the stairs. An unfinished descent does not resume after exiting.
 
@@ -93,6 +97,6 @@ $check = '.\Constantinople1150\District\Tools\CheckVault.ps1'
 
 Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation.
 
-Each **crypt balance** row records one room. Compare the same departure, route, weapon, rank and depth before and after a change. A normal defeat is a result. A blocked route, failed deposit, invalid transition or stalled fight fails the batch. The **CryptBalance** subfolder keeps these receipts separate from **VaultOnly** practice checks.
+Each **crypt balance** row records one room. Health and flasks are sampled just before using the exit. This includes any drink started while a killing shot was still in flight. Compare the same departure, route, weapon, rank and depth before and after a change. A normal defeat is a result. A blocked route, failed deposit, invalid transition or stalled fight fails the batch. The **CryptBalance** subfolder keeps these receipts separate from **VaultOnly** practice checks.
 
 Use **-CryptFirstSeed** to repeat one particular departure, **-CryptWeapons sword+longsword** to focus on starters, and **-CryptDelay 0**, **4** or **8** for frames of simulated input delay at 30 Hz. The delay affects the combat pilot alone. A pilot success rate cannot establish how an encounter feels on a physical controller.

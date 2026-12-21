@@ -245,7 +245,7 @@ class AtlasFixture(unittest.TestCase):
 
     def cli(self, *args, ok=True):
         out, err = StringIO(), StringIO()
-        system = dict(deepcopy(SYSTEM), journeys=[])
+        system = dict(deepcopy(SYSTEM), journeys=deepcopy(getattr(self, "trips", [])))
         with patch.object(atlas, "catalogue", return_value=(system, deepcopy(self.rows), self.styles)), \
              patch.object(atlas, "HERE", self.root), \
              patch.multiple(publish, WORK=self.work, TAKES=self.library, DISTRICT=self.root / "District"), \
@@ -751,6 +751,18 @@ class ExportTests(AtlasFixture):
         views = report["rows"][0]["views"]
         self.assertEqual(len(views), 8)
         self.assertEqual(len({entry["png"] for entry in views.values()}), 4)
+
+    def test_journey_gallery_in_play_order(self):
+        ids = [self.rows[i]["id"] for i in (2, 0)]
+        trip = dict(id="loft", title="Loft", purpose="Inspect equipment.",
+                    steps=[dict(screen=key, action="Look.") for key in ids])
+        self.trips = [dict(trip, id="elsewhere"), trip]
+        self.cli("build", "--journey", "outside", "--png", ok=False)
+        self.cli("build", "--journey", "loft", "--png")
+        report = cat.read(self.work / "Review/review.json")
+        self.assertEqual(report["system"]["journeys"], [trip])
+        self.assertEqual([row["id"] for row in report["rows"]], ids)
+        self.assertEqual(report["expected"], 1)
 
     def test_refuse_reserved_foreign_and_incomplete_editions(self):
         notes = self.work / "Other/index.html"

@@ -164,10 +164,11 @@ Use a First Hill development package with expeditions enabled. Set `$windows` to
 python -B atlas.py play --windows $windows --map first-hill --entry expedition
 python -B atlas.py plan --map first-hill --journey first-hill-expedition
 python -B atlas.py capture --windows $windows --map first-hill --journey first-hill-expedition --lang en pt-BR --resume
+python -B atlas.py build --map first-hill --journey first-hill-expedition --edition CryptGallery --strict --zip --source
 python -B sourcebook.py --map first-hill --journey first-hill-expedition --out ExpeditionReview --zip
 ```
 
-Each style and language gets its own group. `TestExpedition` saves the chest and improves the longsword. `TestExpeditionLoad` opens a copy of both save slots from that successful run. A reload-only selection or a partial resume prepares the chest without rendering if the first run needs no new images. A complete resume skips both runs. Cards marked **Manual** still need in-game observation. The source book above works without images.
+Each style and language gets its own group. `TestExpedition` saves the chest and improves the longsword. `TestExpeditionLoad` opens a copy of both save slots from that successful run. A reload-only selection or a partial resume prepares the chest without rendering if the first run needs no new images. A complete resume skips both runs. The gallery opens from **Work/Interface/CryptGallery/index.html**. Choose **Journeys → A descent from Vines Lane**. The arrow keys step through the trip. The source book also works without images. Use **--commit** with the package revision to exclude older screenshots from a gallery.
 
 ## Combine independent reviews
 

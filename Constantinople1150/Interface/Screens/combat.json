@@ -49,6 +49,22 @@
     "frame": 29
   },
   {
+    "id": "expedition-approach",
+    "title": "The last turn",
+    "pt": "A última curva",
+    "purpose": "Find the crypt entrance after the shortcut.",
+    "open": "Close the chest and press Y. Follow the arrow along the underground gallery.",
+    "check": "The arrow and remaining walking distance lead toward the door before the short-range action appears.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptRoute.cpp",
+      "DelveDoor.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 77
+  },
+  {
     "id": "expedition-door",
     "title": "The expedition threshold",
     "pt": "Entrada da expedição",
@@ -92,7 +108,8 @@
       "DelveStage.cpp",
       "CryptLayout.cpp",
       "CryptLoot.cpp",
-      "CryptThreats.cpp"
+      "CryptThreats.cpp",
+      "CryptChoice.h"
     ],
     "shot": "TestExpedition",
     "frame": 140
@@ -152,16 +169,17 @@
     "pt": "A bolsa em risco",
     "purpose": "Distinguish this room’s reward from the total at stake.",
     "open": "After defeating the Sentinel, stop short of the three exits.",
-    "check": "The new finds appear once. Read the satchel and remaining flasks. The stairs, coffer and bell use the same symbols on the cards and in the hall. No action is available at a distance.",
+    "check": "Each card shows a single amount for that door. Compare each fight, health change, boss weapon and material reward with the map. All three symbols match the marks in the hall. Only a nearby exit can be used.",
     "sources": [
       "CryptHUD.inl",
       "DelveHUD.cpp",
       "Delve.cpp",
       "CryptLoot.cpp",
-      "CryptHall.inl"
+      "CryptHall.inl",
+      "CryptChoice.h"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 244
   },
   {
     "id": "expedition-routes",
@@ -175,10 +193,11 @@
       "DelveStage.cpp",
       "CryptLayout.cpp",
       "CryptLoot.cpp",
-      "CryptThreats.cpp"
+      "CryptThreats.cpp",
+      "CryptChoice.h"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 251
   },
   {
     "id": "expedition-coffer",
@@ -191,10 +210,11 @@
       "CryptHUD.inl",
       "DelveHUD.cpp",
       "DelveExpedition.cpp",
-      "CryptLayout.cpp"
+      "CryptLayout.cpp",
+      "CryptChoice.h"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 331
   },
   {
     "id": "expedition-boss",
@@ -209,8 +229,25 @@
       "CryptThreats.cpp",
       "DelveMarks.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 395
+  },
+  {
+    "id": "expedition-prize",
+    "title": "The guardian’s weapon",
+    "pt": "A arma do guardião",
+    "purpose": "Distinguish a weapon in the satchel from a permanent addition to the home chest.",
+    "open": "Defeat the guardian in the treasure room. Stop before taking another door.",
+    "check": "The weapon matches the coffer forecast. Read the instruction to take the stairs and the exact health gain at the bell. The fourth satchel row stays clear of the banner. Continuing puts the weapon at risk.",
+    "sources": [
+      "CryptHUD.inl",
+      "CryptLoot.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 624
   },
   {
     "id": "expedition-stairs",
@@ -223,10 +260,11 @@
       "CryptHUD.inl",
       "DelveHUD.cpp",
       "DelveExpedition.cpp",
-      "CryptLoot.cpp"
+      "CryptLoot.cpp",
+      "CryptChoice.h"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 810
   },
   {
     "id": "expedition-stored",
@@ -242,8 +280,8 @@
       "CryptStore.cpp",
       "DelveExpedition.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 831
   },
   {
     "id": "expedition-forge",
@@ -251,15 +289,15 @@
     "pt": "Antes da primeira melhoria",
     "purpose": "Preview the cost against the deposited stock.",
     "open": "Return upstairs and open the home chest with I.",
-    "check": "The last deposit and trophy match the return. The longsword costs one iron to improve. Compare the cost and remaining stock before spending.",
+    "check": "Find the new weapon from the coffer. The longsword remains equipped. Check the trophy, deposit and one-iron price before improving it.",
     "sources": [
       "CryptResident.cpp",
       "CryptChest.cpp",
       "CryptLoot.cpp",
       "CryptRun.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 884
   },
   {
     "id": "expedition-improved",
@@ -274,8 +312,24 @@
       "CryptRun.cpp",
       "CryptStore.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpedition",
+    "frame": 921
+  },
+  {
+    "id": "expedition-homecoming",
+    "title": "Back beside the chest",
+    "pt": "De volta ao baú",
+    "purpose": "See how the interaction changes near the physical chest.",
+    "open": "Close the weapon rack and walk toward the upstairs chest after the first return.",
+    "check": "The E and gamepad A prompt appears beside the chest. Reopen it and confirm the weapon stayed equipped. The bed has a separate action.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptChest.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 984
   },
   {
     "id": "expedition-reload",
@@ -283,7 +337,7 @@
     "pt": "O baú salvo no controle",
     "purpose": "Check continuity in a second process before risking a new satchel.",
     "open": "Run TestExpeditionLoad with the saved result of TestExpedition and use D-pad up in the loft.",
-    "check": "Gamepad hints appear. Check the equipped rank-two longsword, one bell, the best floor, the receipt and the remaining materials.",
+    "check": "The rank-two longsword is equipped. Look for the newly unlocked weapon and one trophy. Compare the best floor, receipt and remaining materials.",
     "sources": [
       "CryptChest.cpp",
       "CryptStore.cpp",
@@ -306,8 +360,8 @@
       "Delve.cpp",
       "CryptWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpeditionLoad",
+    "frame": 745
   },
   {
     "id": "expedition-protected",
@@ -322,8 +376,8 @@
       "CryptStore.cpp",
       "CryptWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "TestExpeditionLoad",
+    "frame": 833
   },
   {
     "id": "vault-loft",

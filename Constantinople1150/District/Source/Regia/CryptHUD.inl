@@ -62,13 +62,13 @@ void FDelvePanel::CryptStatus()
     const float X=W-354,Y=V.Compact?17.f:18.f,Height=V.Compact?73.f:90.f;
     const float A=X+13,B=W-31,Row=Y+Height*.5f,Step=V.Compact?22.f:27.f;
     const bool Choosing=V.Phase==EDelvePhase::Offer;
-    Plate(X,Y,336,Height,Choosing?Brass:Edge,Back,11);
+    Plate(X,Y,336,Height+WeaponSpace(),Choosing?Brass:Edge,Back,11);
     Label(Location(),A,Row-Step,V.Compact?18:20,Ivory,205);
     const int32 Finds=CryptLoot::DropCount(V.Pack);
     if(Finds)
     {
-        const float PrizeY=Y+Height+4;
-        Plate(X,PrizeY,336,32,Edge,Back,7);
+        const float PrizeY=Y+Height;
+        Line(A,PrizeY,B,PrizeY,Edge);
         Label(T(TEXT("Weapons"),TEXT("Armas")),A,PrizeY+16,18,Mist,83);
         End(Finds==1?CryptLoot::WeaponSummary(V.Pack,PT):FString::FromInt(Finds),B,PrizeY+16,19,Gold,213);
     }
@@ -123,7 +123,7 @@ void StationSign(FPaint& P,int32 Station,float X,float Y,float Size)
 
 void FDelvePanel::CryptOffer()
 {
-    const float Centre=W*.5f,At=V.Compact?(Narrow?96.f:17.f):(Narrow?119.f:18.f);
+    const float Centre=W*.5f,At=HeadingTop(V.Compact,Narrow,WeaponSpace());
     const float Height=V.Compact?48.f:78.f;
     Plate(Centre-207,At,414,Height,Brass,Back,11);
     Mid(V.Room.Boss?T(TEXT("Floor cleared  ·  +1 flask if you descend"),
@@ -133,12 +133,12 @@ void FDelvePanel::CryptOffer()
     Mid(FString::Printf(TEXT("%s  ·  %s"),T(TEXT("Found"),TEXT("Achados")),*CryptLoot::Summary(V.Found,PT)),
         Centre,At+Height*.73f,V.Compact?18:21,Ivory,387);
 
-    float TopEdge=FMath::Max(At+Height+10,V.Compact?97.f:119.f);
+    float TopEdge=NoticeTop(V.Compact,Narrow,WeaponSpace());
     const auto Notice=[&](const FString& Text,FTint Tone)
     {
         Plate(Centre-337,TopEdge,674,38,Tone,Back,7);
         Mid(Text,Centre,TopEdge+19,20,Tone,650);
-        TopEdge+=44;
+        TopEdge+=NoticeStep;
     };
     if(V.Pack.LastWeapon!=INDEX_NONE)
         Notice(FString::Printf(TEXT("%s   ·   %s   ·   %s"),T(TEXT("Weapon found"),TEXT("Arma encontrada")),
@@ -186,18 +186,32 @@ void FDelvePanel::CryptOffer()
         else Diamond(X+Span-24,TitleY,6,Gold,1.4f);
         const TCHAR* Destination=V.Room.Boss?T(TEXT("Next floor"),TEXT("Próximo andar")):
             T(TEXT("Next room"),TEXT("Próxima sala"));
-        const TCHAR* Action=Stairs?T(TEXT("End the expedition"),TEXT("Encerrar a expedição")):
-            Coffer?T(TEXT("Tougher foes  ·  Extra loot"),TEXT("Luta difícil  ·  Mais tesouro")):Destination;
-        const TCHAR* Effect=Stairs?T(TEXT("Save all finds at home"),TEXT("Guarde tudo no baú")):
-            Coffer?T(TEXT("No healing"),TEXT("Sem cura")):Hero.HP>=Hero.Stats.HP?
-            T(TEXT("Already at full health"),TEXT("Vida cheia")):
-            T(TEXT("Heal up to 15%"),TEXT("Cura até 15% da vida"));
-        Mid(Action,Card.CX(),Y+(Narrow?61:47),19,Ivory,Span-24);
-        Mid(Effect,Card.CX(),Y+(Narrow?87:68),18,Coffer?Down:Up,Span-24);
+        // Keep the price of leaving and both possible prizes visible at
+        // the same time. The map uses the identical forecast before a clear.
+        FString Action,Effect,Reward;
+        if(Stairs)
+        {
+            Action=T(TEXT("Return home"),TEXT("Voltar para casa"));
+            Effect=T(TEXT("Store all finds in your chest"),TEXT("Guardar todo o saque no baú"));
+            Reward=CryptLoot::Summary(V.Pack.Carried,PT);
+        }
+        else
+        {
+            const auto Choice=FCryptChoice::Preview(V.Pack,V.Room,true,Coffer);
+            Action=CryptThreats::Title(Choice.Room,PT);
+            if(Choice.Weapon!=INDEX_NONE)
+                Action+=TEXT("  ·  + ")+CryptLoot::Label(Choice.Weapon,PT);
+            if(Coffer)Effect=T(TEXT("Tougher foes  ·  No healing"),TEXT("Luta difícil  ·  Sem cura"));
+            else Effect=FCryptChoice::Rest(Hero.HP,Hero.Stats.HP,PT);
+            Reward=CryptLoot::Summary(Choice.Reward,PT);
+        }
+        Mid(Action,Card.CX(),Y+(Narrow?59:46),20,Ivory,Span-24);
+        Mid(Effect,Card.CX(),Y+(Narrow?85:69),18,Coffer?Down:Up,Span-24);
+        Mid(Reward,Card.CX(),Y+(Narrow?111:92),18,Gold,Span-24);
         if(Near)
         {
             const TCHAR* Use=Stairs?(V.SaveFailed?T(TEXT("Retry"),TEXT("Tentar de novo")):
-                T(TEXT("Go home"),TEXT("Voltar para casa"))):
+                T(TEXT("Store loot"),TEXT("Guardar saque"))):
                 Coffer?Destination:T(TEXT("Ring the bell"),TEXT("Tocar o sino"));
             const auto& Go=L.Buttons[FLayout::Go];
             const bool On=Hot(FLayout::Go);

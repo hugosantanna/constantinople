@@ -201,6 +201,10 @@ def optional_inputs(root, rows, scoped):
             yield REGIA / (unit + ".cpp")
         yield UI.parent / "Docs/ManganaExpeditions.md"
         yield UI.parent / "Docs/CryptExpedition.md"
+        yield UI.parent / "Docs/CryptExpeditionReview.md"
+        yield TOOLS / "crypt_balance.py"
+        yield TOOLS / "crypt_receipt.py"
+        yield TOOLS / "yard_balance.py"
         yield TOOLS / "CheckVault.ps1"
         yield TOOLS / "home_check.py"
         yield TOOLS / "CryptExpedition.cmd"

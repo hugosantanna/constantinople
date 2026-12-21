@@ -70,6 +70,7 @@ def parser():
     c = commands.add_parser("build", help="Build a local offline comparison gallery")
     resolution(c)
     c.add_argument("--edition", default="Review", help="Folder name under Work/Interface")
+    c.add_argument("--journey", help="Publish only this player journey and its screens in play order")
     c.add_argument("--library", type=Path, action="append", default=[],
                    help="Also read a collaborator's Work/Interface/Takes")
     c.add_argument("--peer", nargs=2, metavar=("VARIANT", "CHECKOUT"), action="append", default=[],
@@ -135,6 +136,8 @@ def main(argv=None):
             require(tour, "Choose a journey ID in journeys.json")
             by_id = {row["id"]: row for row in rows}
             rows = [by_id[step["screen"]] for step in tour["steps"]]
+            if args.action == "build":
+                system["journeys"] = [tour]
         if hasattr(args, "size"):
             w, h = args.size
             require(640 <= w <= 7680 and 360 <= h <= 4320, "Unsupported review size")

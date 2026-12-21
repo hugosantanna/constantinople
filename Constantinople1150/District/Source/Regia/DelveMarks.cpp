@@ -1,4 +1,5 @@
 #include "DelveMarks.h"
+#include "DelveHUD.h"
 #include "Delve.h"
 #include "YardMenuPaint.h"
 
@@ -33,10 +34,15 @@ struct FLanes
         Ceiling((State.Phase==EDelvePhase::Won||State.Phase==EDelvePhase::Fallen?28.f:
             State.Compact&&!State.Expedition&&!State.Boss&&State.Phase==EDelvePhase::Fight&&State.Notice.IsEmpty()?28.f:
             State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
-            (State.Notice.IsEmpty()?0.f:44.f)+
+            (State.Expedition&&State.Pack.FoundMask&&
+                (State.Phase==EDelvePhase::Fight||State.Phase==EDelvePhase::Offer)?DelveHUD::WeaponRow:0.f)+
+            (State.Expedition&&State.Phase==EDelvePhase::Offer?
+                DelveHUD::NoticeStep*(int32(State.Pack.LastWeapon!=INDEX_NONE)+int32(State.SaveFailed)):0.f)+
+            (State.Notice.IsEmpty()?0.f:DelveHUD::NoticeStep)+
             ((State.Expedition||State.Notice.IsEmpty())&&State.Enemies.ContainsByPredicate(
                 [](const FDelveEnemy& E){return E.Threat=="echo";})?44.f:0.f)),
-        Floor(H-(State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
+        Floor(H-(State.Expedition&&State.Phase==EDelvePhase::Offer?DelveHUD::RouteHeight(Narrow)+22.f:
+            State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
     {
         if(State.Clock<History.Clock||State.Pulses.IsEmpty())History.Lanes.Reset();
         History.Clock=State.Clock;

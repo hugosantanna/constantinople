@@ -1,4 +1,5 @@
 #include "Delve.h"
+#include "CryptChoice.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -133,16 +134,16 @@ bool FDelve::BalanceCrypt(FString& Report)
                 }
             }
 
-            const float EndHP=H.HP,Dealt=Vw.Damage-StartDamage;
-            const int32 Used=Flasks-Vw.Flasks,Alive=Vw.Alive;
+            const float Dealt=Vw.Damage-StartDamage;
+            const int32 Alive=Vw.Alive;
             int32 Walk=0;
             const TCHAR* Fault=nullptr;
             const bool Fallen=Vw.Phase==EDelvePhase::Fallen;
-            if(!Count||!FMath::IsFinite(EndHP)||EndHP<0||Vw.SaveFailed||Disk!=Departed)
+            if(!Count||!FMath::IsFinite(H.HP)||H.HP<0||Vw.SaveFailed||Disk!=Departed)
                 Fault=TEXT("state");
             else if(Fallen)
             {
-                if(EndHP>0||Home->Secured())Fault=TEXT("death");
+                if(H.HP>0||Home->Secured())Fault=TEXT("death");
             }
             else if(Vw.Phase==EDelvePhase::Offer)
             {
@@ -158,6 +159,12 @@ bool FDelve::BalanceCrypt(FString& Report)
             }
             else if(Vw.Phase!=EDelvePhase::Fight)Fault=TEXT("phase");
 
+            // A bolt can finish the last enemy while a flask is being
+            // lifted. Its heal and cost land together on the walk out.
+            // Read both before using the door or granting the next flask.
+            const float EndHP=H.HP;
+            const int32 OnHand=Vw.Flasks,Used=Flasks-OnHand;
+            if(!Fault&&(!FMath::IsFinite(EndHP)||EndHP<0||OnHand<0||Used<0))Fault=TEXT("supplies");
             const bool FightStall=Vw.Phase==EDelvePhase::Fight;
             const bool DoorStall=Walk==20*Hz;
             const auto At=H.Feet-Vw.Centre;
@@ -177,6 +184,9 @@ bool FDelve::BalanceCrypt(FString& Report)
                     else if(Vw.Phase!=EDelvePhase::Fight||Vw.Room.Depth!=Room.Depth+int32(Room.Boss)||
                         Vw.Room.Index!=(Room.Boss?0:Room.Index+1)||Vw.Room.Treasure!=Coffer||
                         Vw.Pack.Carried!=Bag||Disk!=Departed)Fault=TEXT("advance");
+                    else if(Vw.Flasks!=OnHand+int32(Room.Boss)||
+                        !FMath::IsNearlyEqual(H.HP,FCryptChoice::OnEntry(EndHP,H.Stats.HP,Coffer),.01f))
+                        Fault=TEXT("supplies");
                 }
             }
             const TCHAR* Outcome=Fault?TEXT("error"):FightStall||DoorStall?TEXT("stall"):

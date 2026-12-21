@@ -65,6 +65,13 @@ FString FCryptResident::Notice(bool PT)const
     case EMessage::Lost:
         return PT?TEXT("De volta sem saque. Seu baú está a salvo."):TEXT("Returned empty-handed. Your chest is safe.");
     case EMessage::Secured:
+        if(Chest.Open)
+        {
+            if(Chest.NewWeapons)return PT?TEXT("Arma nova no baú. Selecione e aperte Equipar."):
+                TEXT("New weapon stored. Select it and press Equip.");
+            return PT?TEXT("Saque guardado. Escolha uma arma para ver as opções."):
+                TEXT("Loot stored. Select a weapon to see your options.");
+        }
         if(Chest.NewWeapons)return PT?TEXT("Nova arma no baú. Abra para equipar."):
             TEXT("New weapon stored. Open your chest to equip it.");
         return PT?TEXT("Saque guardado. Abra o baú para melhorar suas armas."):
