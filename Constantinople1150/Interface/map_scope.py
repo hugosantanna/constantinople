@@ -95,7 +95,7 @@ def apply(system, rows, policy, current):
     if current == "FirstHill" and "TestCampaign" in system["shots"]:
         system["shots"]["TestCampaign"] = 1890
     used = {r["shot"] for r in cards if r["shot"]}
-    for key in ("shots", "rehearsals"):
+    for key in ("shots", "rehearsals", "daphne"):
         if key in system:
             system[key] = {k: v for k, v in system[key].items() if k in used}
     system["level"] = current

@@ -1,5 +1,48 @@
 [
   {
+    "id": "first-hill-daphne",
+    "title": "Two paths beneath Daphne",
+    "purpose": "Follow the palace stair to a winch. Compare the sheltered Watchers path on seed 1150 with the Coffer patrol on seed 1151 and see what reaches the home chest.",
+    "steps": [
+      {
+        "screen": "daphne-stair",
+        "action": "Start seed 1150 in the loft. Equip the longsword, press J and follow the stair down."
+      },
+      {
+        "screen": "daphne-workshop",
+        "action": "At the workshop, read the invitation. Press E or gamepad A, then follow the guide to the rope drum."
+      },
+      {
+        "screen": "daphne-winch",
+        "action": "Open the winch. Select levers and toggle weights until the raised total equals the target."
+      },
+      {
+        "screen": "daphne-routes",
+        "action": "Compare Watchers and the weapon rack. Keep Watchers selected and confirm with Enter or gamepad A."
+      },
+      {
+        "screen": "daphne-watchers",
+        "action": "Walk to the statues. Check the option to retreat, then press E to face one sentinel."
+      },
+      {
+        "screen": "daphne-risk",
+        "action": "Start a separate run with seed 1151. Balance the winch, select Coffer and read the clue before confirming."
+      },
+      {
+        "screen": "daphne-coffer",
+        "action": "Find the coffer beyond the weapon rack. Face the patrol, clear the room and take the stairs to secure the finds."
+      },
+      {
+        "screen": "daphne-landing",
+        "action": "Leave the result screen. Look for the home shortcut on the safe workshop landing."
+      },
+      {
+        "screen": "daphne-deposit",
+        "action": "Return with J, then open the home chest and compare its receipt with the Coffer reward."
+      }
+    ]
+  },
+  {
     "id": "first-hill-expedition",
     "title": "A descent from Vines Lane",
     "purpose": "Follow the longsword from the upstairs chest to a successful return. Reopen the saved chest in a second run and compare what survives a defeat.",

@@ -170,6 +170,18 @@ python -B sourcebook.py --map first-hill --journey first-hill-expedition --out E
 
 Each style and language gets its own group. `TestExpedition` saves the chest and improves the longsword. `TestExpeditionLoad` opens a copy of both save slots from that successful run. A reload-only selection or a partial resume prepares the chest without rendering if the first run needs no new images. A complete resume skips both runs. The gallery opens from **Work/Interface/CryptGallery/index.html**. Choose **Journeys → A descent from Vines Lane**. The arrow keys step through the trip. The source book also works without images. Use **--commit** with the package revision to exclude older screenshots from a gallery.
 
+### Compare the two Daphne paths
+
+Open **Journeys → Two paths beneath Daphne** in the First Hill review. The first visitor balances the winch on seed 1150 and follows the three statues to the Watchers. A second visitor uses seed 1151, chooses the Coffer and returns to the workshop. Compare the promised reward with the deposit upstairs. The [source book](sourcebook.py) includes the puzzle, palace walk, room fixtures and save logic.
+
+```powershell
+python -B atlas.py plan --map first-hill --journey first-hill-daphne
+python -B sourcebook.py --map first-hill --journey first-hill-daphne --out DaphneReview --zip
+python -B atlas.py build --map first-hill --journey first-hill-daphne --edition DaphneGallery --zip --source
+```
+
+Open `Work/Interface/DaphneGallery/index.html` offline. Cards labelled **Manual** still need a confirmed frame. Once both [palace captures](Implementation.md#first-hill) have assigned frames, run `python -B atlas.py capture --map first-hill --journey first-hill-daphne --windows $windows --lang en pt-BR --resume`. Rebuild the gallery with a fresh edition name, `--strict` and `--commit` followed by the package revision.
+
 ## Combine independent reviews
 
 In **Single**, select **Mark area** and drag on the first design to save one rectangle. For keyboard marking, use the arrows to move, Shift with arrows to resize and Ctrl for ten-pixel steps. Enter saves and Esc cancels. **Clear area** keeps the text and vote.

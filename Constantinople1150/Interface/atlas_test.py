@@ -17,6 +17,7 @@ import zlib
 
 import atlas
 import catalogue as cat
+import daphne
 import map_scope
 import publish
 import rehearsal as rec
@@ -72,6 +73,13 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("vault-echo" in books[label], hill)
             self.assertEqual("vault-current" in books[label], hill)
             self.assertEqual("first-hill-expedition" in {j["id"] for j in system["journeys"]}, hill)
+            self.assertEqual("first-hill-daphne" in {j["id"] for j in system["journeys"]}, hill)
+            self.assertEqual(set(daphne.STOPS).intersection(books[label]), set(daphne.STOPS) if hill else set())
+            if hill:
+                tours = {j["id"]: [books[label][s["screen"]] for s in j["steps"]] for j in system["journeys"]}
+                self.assertEqual([r["id"] for r in tours["first-hill-daphne"]], list(daphne.STOPS))
+                self.assertEqual([j["shot"] for j in cat.plan(system, tours["first-hill-expedition"])],
+                                 ["TestExpedition", "TestExpeditionLoad"])
             for screen in ("expedition-chest", "expedition-map", "expedition-offer", "expedition-routes",
                            "expedition-reload", "expedition-protected"):
                 self.assertEqual(screen in books[label], hill)
@@ -254,9 +262,9 @@ class AtlasFixture(unittest.TestCase):
         self.assertEqual(status, 0 if ok else 1, out.getvalue() + err.getvalue())
         return out.getvalue()
 
-    def yard_run(self, group="take", lang="en", frames=(12, 42), *, legacy=False):
-        base = self.yard / group / "TestPause"
-        folder = base / "Saved/DistrictReview/Yard" / group / "TestPause"
+    def yard_run(self, group="take", lang="en", frames=(12, 42), *, legacy=False, shot="TestPause"):
+        base = self.yard / group / shot
+        folder = base / "Saved/DistrictReview/Yard" / group / shot
         folder.mkdir(parents=True)
         samples = "_".join(map(str, frames))
         result = folder / "result.txt"
@@ -265,7 +273,7 @@ class AtlasFixture(unittest.TestCase):
         hashes = {}
         for frame in frames:
             data = png(frame % 256)
-            (folder / f"TestPause_{frame:05d}.png").write_bytes(data)
+            (folder / f"{shot}_{frame:05d}.png").write_bytes(data)
             hashes[str(frame)] = sha256(data).hexdigest()
         evidence = dict(result_sha256=cat.digest(result), images_checked=len(frames), failed_lines=0,
                         result=result.relative_to(base).as_posix(), pass_lines=1)
@@ -274,7 +282,7 @@ class AtlasFixture(unittest.TestCase):
         request = dict(style=self.style["wire"], samples=samples, frames=576, width=1600, height=900,
                        view="Player", step=1, fps=30, clean=False, system_font=False, logic_only=False,
                        meet_at_well=False, night=False, arrival=False, district_walk=False, mix=False)
-        run = dict(group=group, shot="TestPause", language=lang, schema=1, status="passed", exit_code=0,
+        run = dict(group=group, shot=shot, language=lang, schema=1, status="passed", exit_code=0,
                    renderer="offscreen", target="packaged", request=request, build=deepcopy(self.stamp),
                    finished_utc=TIME, evidence=evidence)
         path = base / "run.json"
@@ -309,6 +317,128 @@ class AtlasFixture(unittest.TestCase):
     def inspect_walk(self, base, lang="en"):
         job = dict(route="Flight", samples=[STOP[lang]])
         return rec.inspect_walk(base, "walk-" + lang, job, self.style, lang)
+
+
+class DaphneTests(AtlasFixture):
+    def visit(self, shot):
+        seed, risk, room = daphne.ROUTES[shot]
+        # Synthetic observation times only. No checkout frame is inferred from this fixture.
+        events = ("palace stair", "walked down to workshop", "winch unlatched", "winch balanced",
+                  "route selected", "landmark on foot", "palace briefing and patrol", "banked at stairs",
+                  "safe workshop landing", "workshop chest saved")
+        lines = ["UI map v1 FirstHill", f"daphne seed={seed} rich={int(risk)} retreat=0 load=0"]
+        lines += [f"PASS {i * 50} crypt {event}" for i, event in enumerate(events, 1)]
+        lines += [f"daphne landmark 300 room={room}", "PASS expedition walk"]
+        plan = daphne.propose(shot, [*lines, "complete=1"])
+        path, result, run = self.yard_run(shot, frames=plan["samples"], shot="TestExpedition")
+        result.write_text("\n".join(lines) + "\n" + result.read_text("utf-8-sig"), encoding="utf-8-sig")
+        run["build"]["level"] = "FirstHill"
+        run["request"].update(daphne_seed=seed, daphne_risk=risk, daphne_retreat=False,
+                              expedition_walk=False, frames=2160)
+        run["evidence"]["result_sha256"] = cat.digest(result)
+        cat.save(path, run)
+        return path, result, run, {str(frame): key for key, frame in plan["candidates"].items()}
+
+    def test_palace_receipts_are_distinct_from_each_other_and_the_bell_vault(self):
+        system = dict(level="FirstHill", shots=dict.fromkeys(daphne.ROUTES, 2160), daphne={})
+        for shot in daphne.ROUTES:
+            _, _, run, assignments = self.visit(shot)
+            system["daphne"][shot] = assignments
+            with self.assertRaises(ValueError):
+                rec.inspect(shot, "TestExpedition", self.style, "en", self.yard)
+            expected = dict(samples=sorted(map(int, assignments)), size=SIZE, binary=BINARY, commit=REV)
+            with self.assertRaises(ValueError):
+                rec.inspect(shot, shot, self.style, "en", self.yard, expected=dict(expected, binary="0" * 64))
+            self.assertEqual(rec.record(shot, shot, self.style, "en", yard=self.yard, library=self.library,
+                                        expected=expected, screens=assignments), len(assignments))
+        def images():
+            return rec.collect(system, self.styles, [self.library], SIZE, revision=REV, binary=BINARY)
+        self.assertEqual(len(images()), len(daphne.STOPS))
+        self.assertEqual({k[2] for k in images()}, set(daphne.ROUTES))
+        self.assertEqual({k[2] for k in images() if k[3] == 299}, set(daphne.ROUTES))
+        path = self.library / "DaphneCoffer/DaphneCoffer/take.json"
+        meta = cat.read(path)
+        meta["daphne"]["ticks"]["daphne-coffer"] += 40
+        cat.save(path, meta)
+        self.assertNotIn(("regia", "en", "DaphneCoffer", 299), images())
+        meta["daphne"]["risk"] = False
+        cat.save(path, meta)
+        self.assertEqual({k[2] for k in images()}, {"DaphneWatchers"})
+
+    def test_assigning_palace_cards_preserves_both_map_plans(self):
+        read = cat.read
+        cards = read(cat.HERE / "Screens/combat.json")
+        by_id = {row["id"]: row for row in cards}
+        for shot in daphne.ROUTES:
+            _, _, _, screens = self.visit(shot)
+            for frame, screen in screens.items():
+                by_id[screen].update(shot=shot, frame=int(frame))
+        with patch.object(cat, "read", side_effect=lambda file: cards if file.name == "combat.json" else read(file)):
+            template, rows, _ = cat.catalogue()
+            for level in ("HagiaSophia", "FirstHill"):
+                system = deepcopy(template)
+                selected = map_scope.apply(system, rows, read(cat.HERE / "maps.json"), level)
+                shots = {job["shot"] for job in cat.plan(system, selected)}
+                planned = set(daphne.ROUTES) if level == "FirstHill" else set()
+                self.assertEqual(shots.intersection(daphne.ROUTES), planned)
+                self.assertEqual(set(system["daphne"]), planned)
+            by_id["daphne-winch"]["shot"] = "TestExpedition"
+            with self.assertRaisesRegex(ValueError, "Wrong palace route"):
+                cat.catalogue()
+
+    def test_guard_against_unrelated_or_shifted_native_proof(self):
+        shot = "DaphneWatchers"
+        path, result, run, screens = self.visit(shot)
+        def inspect():
+            rec.inspect(shot, shot, self.style, "en", self.yard)
+        for change in (dict(daphne_seed=1151), dict(daphne_risk=True), dict(daphne_retreat=True),
+                       dict(expedition_walk=True), dict(daphne_risk=0), dict(fps=60)):
+            cat.save(path, dict(run, request=dict(run["request"], **change)))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                inspect()
+        cat.save(path, run)
+        with self.assertRaisesRegex(ValueError, "native timing"):
+            rec.record(shot, shot, self.style, "en", yard=self.yard, library=self.library,
+                       screens=dict(screens, **{"299": "daphne-winch"}))
+        original = result.read_text("utf-8-sig")
+        for old, new in (("room=3", "room=7"), ("rich=0", "rich=1"), ("load=0", "load=1"),
+                         ("winch balanced", "other"), ("PASS 300", "PASS 250"), ("PASS expedition walk", "")):
+            result.write_text(original.replace(old, new), encoding="utf-8-sig")
+            run["evidence"]["result_sha256"] = cat.digest(result)
+            cat.save(path, run)
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                inspect()
+
+    def test_palace_commands_have_independent_groups_and_resume_keys(self):
+        system = dict(shots=dict.fromkeys([*daphne.ROUTES, "TestExpedition"], 2160), daphne={})
+        rows = [dict(SCREEN, shot="TestExpedition")]
+        for shot in daphne.ROUTES:
+            _, _, _, screens = self.visit(shot)
+            system["daphne"][shot] = screens
+            rows.extend(dict(SCREEN, id=key, shot=shot, frame=int(frame)) for frame, key in screens.items())
+        jobs = cat.plan(system, rows)
+        stamp = dict(self.stamp, schema=1, level="FirstHill")
+        cat.save(self.root / "RegiaBuild.json", stamp)
+        args = SimpleNamespace(windows=self.root, level="FirstHill", variant=["regia"], lang=["pt-BR"],
+                               size=SIZE, resume=False, keep_going=False)
+        with patch.object(rec, "os") as host, patch.object(rec, "shell", return_value="pwsh"), \
+             patch.object(rec, "pack"), patch.object(rec, "digest", return_value=BINARY), \
+             patch.object(rec.subprocess, "run") as run, redirect_stdout(StringIO()), \
+             patch.object(rec, "record", side_effect=lambda *a, **kw: len(kw["expected"]["samples"])):
+            host.name = "nt"
+            run.return_value.returncode = 0
+            rec.capture(jobs, args, self.styles)
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(len({cmd[cmd.index("-Group") + 1] for cmd in commands}), 3)
+            for cmd in commands:
+                self.assertTrue({"-Portuguese", "-FirstHill"} <= set(cmd))
+                self.assertEqual(cmd[cmd.index("-Shot") + 1], "TestExpedition")
+            self.assertNotIn("-DaphneSeed", commands[0])
+            for cmd, seed in zip(commands[1:], ("1150", "1151")):
+                self.assertEqual(cmd[cmd.index("-DaphneSeed") + 1], seed)
+                self.assertEqual("-DaphneRisk" in cmd, seed == "1151")
+            args.resume = stamp, {("regia", "pt-BR", "DaphneWatchers", n) for n in jobs[1]["samples"]}
+            self.assertEqual(rec.pending_jobs(jobs, args, stamp, "regia", "pt-BR"), [jobs[0], jobs[2]])
 
 
 class CommandTests(AtlasFixture):

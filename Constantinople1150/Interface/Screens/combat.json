@@ -1,5 +1,148 @@
 [
   {
+    "id": "daphne-stair",
+    "title": "Stairs beneath Daphne",
+    "pt": "Escada sob Dafne",
+    "purpose": "Find the way from the palace stair to the leather workshop.",
+    "open": "Use seed 1150. In the loft equip the longsword, close the chest and press J or hold RB and press D-pad up.",
+    "check": "The guide names Daphne workshop. Its arrow should lead down the stair and the remaining distance should fall as you descend.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-workshop",
+    "title": "The leather workshop",
+    "pt": "A oficina de couro",
+    "purpose": "Distinguish an invitation to descend from the ordinary palace walk.",
+    "open": "Follow the stair to the workshop. Stop when the distance changes to E or gamepad A.",
+    "check": "Look for the choice to start a descent or keep exploring. Walk past the prompt and return without starting a fight.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "CryptResident.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-winch",
+    "title": "Balance the winch",
+    "pt": "Equilibre o guincho",
+    "purpose": "Read the target and change a weight without losing track of the raised total.",
+    "open": "Use E or gamepad A at the rope drum. Move with Left and Right or the D-pad. E, Enter or gamepad A toggles a weight.",
+    "check": "Seed 1150 and three weights are visible. Check the raised total, the target and the shortfall. Raise an extra weight, then lower it. P switches languages without resetting the puzzle.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "DaphneSound.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-routes",
+    "title": "Choose a route",
+    "pt": "Escolha uma rota",
+    "purpose": "Compare the two landmarks, patrol sizes and rewards offered by seed 1150.",
+    "open": "Balance the winch, then leave the initial selection on Watchers.",
+    "check": "Watchers has one sentinel and the clue Three statues. The weapon rack offers a fight against three foes. Compare loot and focus before confirming. Esc or gamepad B closes the panel.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "CryptLoot.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-watchers",
+    "title": "The three Watchers",
+    "pt": "Os três vigias",
+    "purpose": "Check the landmark against the clue on the sheltered path.",
+    "open": "On seed 1150 follow the Watchers guide to the statues around the iron coffin.",
+    "check": "At the statues the action changes to Face the sentinel. Check the retreat hint before committing. Walking up to the landmark alone starts no combat.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-risk",
+    "title": "The Coffer route",
+    "pt": "A rota do cofre",
+    "purpose": "Compare the changed clue and reward for the riskier choice on a second seed.",
+    "open": "Begin a fresh review on seed 1151. Balance the winch again and move Right to select Coffer.",
+    "check": "The focus moves to the Coffer with the bronze lock. Read the three foes and the iron, silver and amber promised on victory. Check the other choice is still available.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "CryptLoot.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-coffer",
+    "title": "The bronze lock",
+    "pt": "A fechadura de bronze",
+    "purpose": "Trace the second choice to a different encounter entrance.",
+    "open": "Follow the guide past the weapon rack to the coffer with iron bands and a bronze lock.",
+    "check": "At the destination the action changes to Face the patrol. The retreat hint remains available and the first fight has three foes.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-landing",
+    "title": "Back at the workshop",
+    "pt": "De volta à oficina",
+    "purpose": "Find the way home after securing the satchel.",
+    "open": "After the Coffer fight, take the stairs and leave the result screen with F or gamepad Y.",
+    "check": "Check the safe workshop landing. The prompt offers a new descent and J for the home chest. The route panel and combat HUD have closed.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "CryptResident.cpp",
+      "DelveExpedition.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "daphne-deposit",
+    "title": "The palace deposit",
+    "pt": "O depósito do palácio",
+    "purpose": "Compare the Coffer reward with the receipt upstairs.",
+    "open": "Use J at the safe workshop landing, then open the chest with I or D-pad up.",
+    "check": "The longsword is still equipped. Check one safe return and a deposit of two iron, two to four silver and one amber against the Coffer preview.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptStore.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "expedition-loft",
     "title": "The chest in the loft",
     "pt": "O baú no sótão",
