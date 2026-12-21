@@ -39,6 +39,26 @@ namespace
     constexpr int32 Sword=0,Longsword=1,DamageStep=8,FittingStep=10;
     bool InRack(int32 Index){return Index>=0&&Index<FCryptProfile::WeaponCount;}
 
+    // Version 1 stores the three groups contiguously after the two starters.
+    constexpr int32 Axe=2,Bow=6,Ember=9,Rime=10;
+    static_assert(FCryptProfile::WeaponCount<32);
+    constexpr uint32 KitRange(int32 First,int32 End){return (1u<<End)-(1u<<First);}
+    constexpr uint32 Melee=KitRange(Axe,Bow),Ranged=KitRange(Bow,Ember),Magic=KitRange(Ember,FCryptProfile::WeaponCount);
+    constexpr uint32 Findable=Melee|Ranged|Magic;
+
+    int32 BossWeapon(const FCryptSatchel& Bag,uint32 Seed,int32 Floor)
+    {
+        uint32 Choices=Bag.LockedMask&~Bag.FoundMask;
+        if(!Choices)return INDEX_NONE;
+        const uint32 Preferred=Floor==1?Melee:Floor==2?Ranged:Magic;
+        if(Choices&Preferred)Choices&=Preferred;
+        // Select the Nth available rack bit. Fold in the high bits to avoid
+        // reusing the silver roll when choosing among three bows.
+        const uint32 Pick=(Seed^(Seed>>16))%uint32(FMath::CountBits(Choices));
+        for(uint32 I=0;I<Pick;++I)Choices&=Choices-1;
+        return int32(FMath::CountTrailingZeros(Choices));
+    }
+
     bool Nonnegative(const FCryptLoot& A)
     {
         return A.Iron>=0&&A.Silver>=0&&A.Amber>=0&&A.Trophies>=0;
@@ -58,9 +78,15 @@ namespace
     bool Ready(const FCryptSatchel& Bag)
     {
         if(Bag.Serial<=0||Bag.Deepest<0||!Nonnegative(Bag.Carried))return false;
+        const int32 Candidates=FMath::CountBits(Bag.LockedMask);
+        if((Bag.LockedMask&~Findable)||(Bag.FoundMask&~Bag.LockedMask)||
+            DropCount(Bag)!=FMath::Min(Bag.Carried.Trophies,Candidates))return false;
+        const bool Cleared=Bag.Carried.Trophies==Bag.Deepest;
+        const bool Dropped=Cleared&&Bag.Deepest>0&&Bag.Deepest<=Candidates;
+        if(Dropped!=(Bag.LastWeapon!=INDEX_NONE))return false;
+        if(Dropped&&!FoundWeapon(Bag,Bag.LastWeapon))return false;
         if(!Bag.Deepest)return Bag.LastSlot==INDEX_NONE&&Bag.Carried.Empty();
         // One bell closes each floor, in the second or third chamber.
-        const bool Cleared=Bag.Carried.Trophies==Bag.Deepest;
         return Bag.Carried.Iron>0&&Bag.Carried.Silver>0&&
             (Cleared?(Bag.LastSlot==1||Bag.LastSlot==2):
                 Bag.Carried.Trophies==Bag.Deepest-1&&(Bag.LastSlot==0||Bag.LastSlot==1));
@@ -92,6 +118,8 @@ bool Depart(FCryptProfile& Home,FCryptSatchel& Bag)
     if(!Valid(Home)||Home.Serial==MAX_int32)return false;
     Bag=FCryptSatchel{};
     Bag.Serial=++Home.Serial;
+    for(int32 I=Axe;I<FCryptProfile::WeaponCount;++I)
+        if(!Home.Ranks[I])Bag.LockedMask|=1u<<I;
     return true;
 }
 
@@ -118,6 +146,8 @@ bool Collect(FCryptSatchel& Bag,uint32 Seed,int32 Floor,int32 Slot,bool Boss,boo
     Drop.Trophies=Boss?1:0;
     if(!Add(Bag.Carried,Drop))return false;
     Bag.Deepest=Floor;Bag.LastSlot=Slot;
+    Bag.LastWeapon=Boss?BossWeapon(Bag,Seed,Floor):INDEX_NONE;
+    if(Bag.LastWeapon!=INDEX_NONE)Bag.FoundMask|=1u<<Bag.LastWeapon;
     if(Found)*Found=Drop;
     return true;
 }
@@ -126,12 +156,36 @@ bool Deposit(FCryptProfile& Home,FCryptSatchel& Bag)
 {
     if(!Valid(Home)||!Ready(Bag)||Bag.Carried.Empty()||Bag.Serial!=Home.Serial||
         Bag.Serial<=Home.LastDeposit||!Add(Home.Chest,Bag.Carried))return false;
+    for(int32 I=Axe;I<FCryptProfile::WeaponCount;++I)
+        if(FoundWeapon(Bag,I)&&!Home.Ranks[I])Home.Ranks[I]=1;
     Home.Receipt=Bag.Carried;
     Home.LastDeposit=Bag.Serial;
     ++Home.Returns; // bounded by LastDeposit
     Home.BestFloor=FMath::Max(Home.BestFloor,Bag.Deepest);
     Bag=FCryptSatchel{};
     return true;
+}
+
+int32 DropCount(const FCryptSatchel& Bag)
+{
+    return FMath::CountBits(Bag.FoundMask&Findable);
+}
+
+bool FoundWeapon(const FCryptSatchel& Bag,int32 Index)
+{
+    return Index>=Axe&&InRack(Index)&&(Bag.FoundMask&(1u<<Index))!=0;
+}
+
+FString WeaponSummary(const FCryptSatchel& Bag,bool PT)
+{
+    FString Line;
+    for(int32 I=Axe;I<FCryptProfile::WeaponCount;++I)
+    {
+        if(!FoundWeapon(Bag,I))continue;
+        if(!Line.IsEmpty())Line+=TEXT(" · ");
+        Line+=Label(I,PT);
+    }
+    return Line;
 }
 
 FName Weapon(int32 Index)
@@ -278,18 +332,84 @@ bool Verify(FString& Report)
         TEXT("shield grip stays with the sword"));
     const auto Fitted=Home;
     Expect(Depart(Home,Bag)&&Collect(Bag,2,1,0,false)&&Collect(Bag,3,1,1,true,true)&&
-        Bag.Carried.Trophies==1&&Bag.Carried.Amber==2&&!Collect(Bag,4,1,2,true),TEXT("treasure boss closes floor"));
+        Bag.Carried.Trophies==1&&Bag.Carried.Amber==2&&DropCount(Bag)==1&&
+        FoundWeapon(Bag,Bag.LastWeapon)&&!Collect(Bag,4,1,2,true),TEXT("treasure boss closes floor"));
     Bag={};
     auto Survived=Fitted;
     ++Survived.Serial;
-    Expect(Home==Survived&&!Deposit(Home,Bag),TEXT("death preserves stored loot, fittings and receipt"));
+    Expect(Home==Survived&&!Deposit(Home,Bag)&&!DropCount(Bag)&&WeaponSummary(Bag,false).IsEmpty(),
+        TEXT("death loses the new weapon and keeps prior fittings and receipt"));
+
+    {
+        FCryptProfile Resident;
+        FCryptSatchel Trip;
+        Expect(Depart(Resident,Trip)&&Trip.LockedMask==Findable&&!DropCount(Trip)&&
+            Trip.LastWeapon==INDEX_NONE,TEXT("all nine unowned weapons eligible at departure"));
+        const auto Ticket=Trip;
+        const auto Departed=Resident;
+        // The map can preview the next boss even before this room is claimed.
+        auto Preview=Trip;
+        Expect(Collect(Preview,7,1,0,false)&&Collect(Preview,0,1,1,true)&&Preview.LastWeapon==Axe&&
+            WeaponSummary(Preview,false)==Label(Axe,false)&&Trip==Ticket&&Resident==Departed,
+            TEXT("preview a seeded melee drop without changing the trip"));
+        Expect(Collect(Trip,7,1,0,false)&&Collect(Trip,0,1,1,true)&&Trip==Preview&&
+            !Collect(Trip,1,1,1,true,true)&&Trip==Preview,TEXT("live drop matches preview and cannot be rerolled"));
+        auto Alternate=Ticket;
+        Expect(Collect(Alternate,7,1,0,false)&&Collect(Alternate,1,1,1,true)&&
+            Alternate.LastWeapon!=Trip.LastWeapon,TEXT("room seed varies the weapon"));
+        Expect(Collect(Trip,0,2,0,false,true)&&Trip.LastWeapon==INDEX_NONE&&
+            FoundWeapon(Trip,Axe)&&DropCount(Trip)==1&&!FoundWeapon(Trip,INDEX_NONE)&&
+            !FoundWeapon(Trip,MAX_int32),TEXT("ordinary rooms retain earlier weapons without announcing them again"));
+        Expect(Collect(Trip,0,2,1,true)&&Trip.LastWeapon==Bow&&DropCount(Trip)==2&&
+            FoundWeapon(Trip,Bow)&&WeaponSummary(Trip,true)==Label(Axe,true)+TEXT(" · ")+Label(Bow,true)&&
+            Resident==Departed,TEXT("second boss adds a ranged weapon, both still at risk"));
+        auto Invalid=Trip;Invalid.FoundMask|=1u<<Sword;
+        Expect(!Deposit(Resident,Invalid)&&Resident==Departed,TEXT("reject starter bit in found weapons"));
+        Invalid=Trip;Invalid.FoundMask=1u<<Axe;
+        Expect(!Deposit(Resident,Invalid)&&Resident==Departed,TEXT("reject missing weapon after two bosses"));
+        Invalid=Trip;Invalid.LockedMask&=~(1u<<Bow);
+        Expect(!Deposit(Resident,Invalid)&&Resident==Departed,TEXT("reject a weapon owned at departure"));
+        Invalid=Trip;Invalid.LastWeapon=MAX_int32;
+        Expect(!Deposit(Resident,Invalid)&&Resident==Departed,TEXT("reject inconsistent latest pickup"));
+        auto Upgraded=Resident;
+        Upgraded.Ranks[Axe]=FCryptProfile::MaxRank;
+        auto Overlap=Trip;
+        Expect(Deposit(Upgraded,Overlap)&&Upgraded.Ranks[Axe]==FCryptProfile::MaxRank&&
+            Upgraded.Ranks[Bow]==1,TEXT("never replace an improved weapon with a plain find"));
+        auto Held=Trip;
+        Expect(Deposit(Resident,Trip)&&Trip==FCryptSatchel{}&&Resident.Ranks[Axe]==1&&
+            Resident.Ranks[Bow]==1&&Resident.Equipped==Sword&&!Deposit(Resident,Held),
+            TEXT("bank two kits once without equipping them"));
+        Resident.Ranks[Axe]=FCryptProfile::MaxRank;
+        Expect(Equip(Resident,Axe)&&Depart(Resident,Trip)&&!(Trip.LockedMask&Held.FoundMask),
+            TEXT("new trip excludes earlier finds"));
+        bool Unique=true;
+        for(int32 Floor=1;Floor<=8;++Floor)
+        {
+            const auto Before=Trip;
+            Unique&=Collect(Trip,0,Floor,0,false)&&Collect(Trip,0,Floor,1,true)&&
+                DropCount(Trip)==FMath::Min(Floor,7)&&!FoundWeapon(Before,Trip.LastWeapon);
+            if(Floor==3)Unique&=Trip.LastWeapon==Ember;
+            if(Floor==4)Unique&=Trip.LastWeapon==Rime;
+        }
+        Expect(Unique&&Trip.LastWeapon==INDEX_NONE&&Trip.FoundMask==Trip.LockedMask&&
+            Trip.Carried.Trophies==8&&Deposit(Resident,Trip)&&Resident.Equipped==Axe&&
+            Resident.Ranks[Axe]==FCryptProfile::MaxRank,TEXT("enchanted weapons, fallback and no duplicate or downgrade"));
+        Expect(Depart(Resident,Trip)&&!Trip.LockedMask&&Collect(Trip,0,1,0,false)&&
+            Collect(Trip,0,1,1,true)&&Trip.LastWeapon==INDEX_NONE&&!DropCount(Trip)&&
+            Trip.Carried==FCryptLoot{2,3,1,1}&&Deposit(Resident,Trip),
+            TEXT("full rack still earns the usual materials and boss bell"));
+        Resident.Ranks[Rime]=0;
+        Expect(Depart(Resident,Trip)&&Collect(Trip,7,1,0,false)&&Collect(Trip,0,1,1,true)&&
+            Trip.LastWeapon==Rime&&DropCount(Trip)==1&&Deposit(Resident,Trip)&&Resident.Ranks[Rime]==1,
+            TEXT("first boss can drop the only missing weapon even if enchanted"));
+    }
 
     Home={};
     Expect(Depart(Home,Bag)&&Collect(Bag,0,1,0,false)&&Collect(Bag,0,1,1,true)&&
         Deposit(Home,Bag)&&Home.Chest==FCryptLoot{2,3,1,1}&&
         Summary(Home.Chest,false)==TEXT("2 iron · 3 silver · 1 amber · 1 bell")&&
         Summary(Home.Chest,true)==TEXT("2 ferro · 3 prata · 1 âmbar · 1 sino"),TEXT("poorest boss return in both languages"));
-    constexpr int32 Ember=9,Rime=10;
     Expect(Weapon(Ember)=="emberblade"&&Weapon(Rime)=="froststaff",TEXT("enchanted kits"));
     for(int32 Index:{Ember,Rime})
     {
@@ -306,6 +426,7 @@ bool Verify(FString& Report)
             Choice.Chest==FCryptLoot{0,0,0,1}&&!Improve(Choice,Index==Ember?Rime:Ember)&&Choice.Receipt==Home.Receipt&&
             Valid(Choice),TEXT("choose one enchantment and retain the bell"));
     }
+    const auto Prior=Home;
     bool Route=Depart(Home,Bag);
     for(int32 Floor=1;Floor<=5;++Floor)
     {
@@ -314,6 +435,7 @@ bool Verify(FString& Report)
             Route&=Collect(Bag,17*Floor+Slot,Floor,Slot,Slot==Last,Slot>0);
     }
     const auto Haul=Bag.Carried;
+    const auto Drops=Bag;
     Expect(Route&&Haul.Trophies==5&&Deposit(Home,Bag)&&Home.Receipt==Haul&&
         Home.BestFloor==5&&Home.Returns==2&&Home.Chest.Iron==Haul.Iron+2&&
         Home.Chest.Silver==Haul.Silver+3&&Home.Chest.Amber==Haul.Amber+1&&
@@ -321,7 +443,9 @@ bool Verify(FString& Report)
     for(int32 I=0;I<FCryptProfile::WeaponCount;++I)
     {
         auto Kit=Home;
-        bool Good=!Weapon(I).IsNone()&&Kit.Ranks[I]==(I<2?1:0);
+        bool Good=!Weapon(I).IsNone()&&Kit.Ranks[I]==(FoundWeapon(Drops,I)?1:Prior.Ranks[I]);
+        // Test every shop price even when this run already found the weapon.
+        if(I>=Axe)Kit.Ranks[I]=0;
         for(int32 J=0;J<I;++J)Good&=Weapon(I)!=Weapon(J);
         for(int32 Rank=Kit.Ranks[I];Rank<FCryptProfile::MaxRank;++Rank)
         {
@@ -348,10 +472,16 @@ bool Verify(FString& Report)
     Bad=Home;Bad.Receipt.Amber=-1;Expect(!Valid(Bad),TEXT("negative receipt"));
     Bad=Home;Bad.Serial=MAX_int32;Expect(!Depart(Bad,Bag)&&Bad.Serial==MAX_int32,TEXT("serial never wraps"));
     Bad=Home;Bad.Chest.Silver=MAX_int32;
-    Expect(Depart(Bad,Bag)&&Collect(Bag,5,1,0,false),TEXT("start overflow test"));
+    Expect(Depart(Bad,Bag)&&Collect(Bag,5,1,0,false)&&Collect(Bag,6,1,1,true)&&
+        DropCount(Bag)==1,TEXT("start overflow test with an unbanked weapon"));
     const auto Full=Bad;
     const auto Pending=Bag;
-    Expect(!Deposit(Bad,Bag)&&Bad==Full&&Bag.Carried==Pending.Carried,TEXT("full chest refuses the whole transfer"));
+    Expect(!Deposit(Bad,Bag)&&Bad==Full&&Bag==Pending,TEXT("full chest refuses the whole transfer"));
+    auto Retry=Bad;
+    Retry.Chest.Silver=Home.Chest.Silver;
+    auto Retained=Bag;
+    Expect(Deposit(Retry,Retained)&&InRack(Pending.LastWeapon)&&Retry.Ranks[Pending.LastWeapon]==1&&
+        Retry.Receipt==Pending.Carried&&Retained==FCryptSatchel{},TEXT("retry deposits the original weapon and materials"));
     Bag.Carried.Iron=-1;
     Expect(!Deposit(Bad,Bag)&&Bad==Full&&!Collect(Bag,1,1,1,true),TEXT("negative award rejected"));
     Report+=FString::Printf(TEXT("crypt loot checks=%d failed=%d\n"),Checks,Failed);
