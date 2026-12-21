@@ -7,6 +7,7 @@
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -78,6 +79,31 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
         const double Reach=Full?278.:Coat?154.:149.;
         Out.Location=Aim+FRotator(0.,4.,0.).Vector()*Reach+FVector(0.,0.,Full?41.:5.);
         Out.Rotation=(Aim-Out.Location).Rotation();
+        Arm=float(Reach);
+        bBody=true;
+        bResetCamera=false;
+        Crowd->ShowTraveller(true);
+        return;
+    }
+    if(Mode->bInspect&&Mode->ReviewDirectory().EndsWith(TEXT("/TravellerStreet"))&&bShoulder)
+    {
+        // Review the same face at a longer focal length in direct morning
+        // light, then step to conversational distance and back to the hem.
+        const bool Full=Out.FOV>51.f;
+        const bool Talk=Out.FOV>42.f&&!Full;
+        const bool Waist=Out.FOV>28.f&&!Talk&&!Full;
+        const double Reach=Full?389.:Talk?138.:Waist?271.:245.;
+        const double Height=Full?86.:Talk?142.:Waist?132.:Out.FOV>21.f?149.:155.;
+        const auto Facing=FRotator(0.,Yaw,0.).Vector();
+        const FVector Aim=Feet+Facing*(Full?1.:7.)+FVector(0.,0.,Height);
+        Out.Location=Aim+FRotator(0.,7.,0.).Vector()*Reach+FVector(0.,0.,Full?53.:Talk?16.:Waist?24.:4.);
+        Out.Rotation=(Aim-Out.Location).Rotation();
+        auto& Lens=Out.PostProcessSettings;
+        Lens.bOverride_DepthOfFieldFstop=true;
+        Lens.DepthOfFieldFstop=Full?5.6f:Talk?3.5f:Waist?4.5f:8.f;
+        Lens.bOverride_DepthOfFieldFocalDistance=true;
+        Lens.DepthOfFieldFocalDistance=float(Reach-6.);
+        Out.PostProcessBlendWeight=1.f;
         Arm=float(Reach);
         bBody=true;
         bResetCamera=false;
@@ -333,9 +359,26 @@ void APassers::BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(!TravellerBounce)return;
     const FVector X=FRotator(0.,Pawn->Yaw,0.).Vector();
     const FVector Y=FVector::CrossProduct(FVector::UpVector,X);
-    const FVector Where=Pawn->Feet-X*148.-Y*66.+FVector(0.,0.,161.);
+    FVector Where=Pawn->Feet-X*148.-Y*66.+FVector(0.,0.,161.);
+    double Front=0.;
+    if(TravellerLook.bRequested)
+    {
+        // The fill stays on the camera side during an orbit. Keep the
+        // radius fixed so it cannot cross the face and flash on a turn.
+        const auto* PC=Cast<APlayerController>(Pawn->GetController());
+        if(PC&&PC->PlayerCameraManager)
+        {
+            const auto Eye=(PC->PlayerCameraManager->GetCameraLocation()-Pawn->Feet).GetSafeNormal2D();
+            if(!Eye.IsNearlyZero())
+            {
+                const auto Side=FVector::CrossProduct(FVector::UpVector,Eye);
+                Where=Pawn->Feet+Eye*148.+Side*66.+FVector(0.,0.,161.);
+                Front=FMath::Max(0.,FVector::DotProduct(Eye,X));
+            }
+        }
+    }
     const float Day=Mode->LightValue(FLightStudy::Energy);
-    const float Target=Mode->bNight?.093f:FMath::Clamp(Day*.106f,.14f,4.5f);
+    const float Target=Mode->bNight?.093f:FMath::Clamp(Day*float(.106+.042*Front),.14f,4.5f);
     BouncePower=FMath::FInterpTo(BouncePower,Target,Dt,5.8f);
     TravellerBounce->SetWorldLocation(Where);
     TravellerBounce->SetIntensity(BouncePower);
@@ -356,7 +399,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         return;
     }
     const bool Seated=Mode->Ride&&Mode->Ride->InSaddle();
-    const bool Lit=!Seated&&TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
+    const bool Lit=!Seated&&TorchMesh&&Mode->WantsTorch()&&!Mode->AerialCrowd()&&!Held&&!Carry&&
         Mode->RelicView<=.05f&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
     const bool ViewingStones=Lit&&Mode->RoomVisit&&Mode->RoomVisit->AtCarving(*Pawn);
     TorchAside=Lit?FMath::FInterpConstantTo(TorchAside,ViewingStones?1.f:0.f,Dt,2.95f):0.f;
@@ -385,7 +428,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
             TravellerBounce->SetAttenuationRadius(339.f);
             TravellerBounce->SetSourceRadius(57.f);
             TravellerBounce->SetSoftSourceRadius(92.f);
-            TravellerBounce->SetSpecularScale(.057f);
+            TravellerBounce->SetSpecularScale(TravellerLook.bRequested?.162f:.057f);
             TravellerBounce->SetIndirectLightingIntensity(0.f);
             TravellerBounce->SetVolumetricScatteringIntensity(0.f);
             TravellerBounce->SetLightColor(FLinearColor(.824f,.894f,1.f),false);
