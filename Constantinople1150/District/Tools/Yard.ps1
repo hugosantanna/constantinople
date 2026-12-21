@@ -33,6 +33,7 @@ param(
     [switch]$VaultCloseView,
     [switch]$ExpeditionWalk,
     [switch]$ExpeditionAudio,
+    [switch]$CryptDeep,
     [ValidateRange(1,2147483647)][int]$DaphneSeed,
     [switch]$DaphneRisk,[switch]$DaphneRetreat,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
@@ -54,6 +55,13 @@ if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
 $expedition=$Shot -in 'TestExpedition','TestExpeditionLoad'
+if($CryptDeep){
+    if($Shot -ne 'TestExpedition' -or $DaphneSeed -or $ExpeditionWalk){
+        throw 'Use CryptDeep with a fresh TestExpedition, without DaphneSeed or ExpeditionWalk.'
+    }
+    if($Frames -eq 1){$Frames=3600}
+    if($Frames -ne 3600){throw 'Allow 3600 frames for four guardian fights and the return home.'}
+}
 if($DaphneSeed -and (!$expedition -or $ExpeditionWalk)){
     throw 'Use DaphneSeed with a First Hill TestExpedition or TestExpeditionLoad, without ExpeditionWalk.'
 }
@@ -210,6 +218,7 @@ if($VaultBind){$flags+='-VaultBind'}
 if($VaultCloseView){$flags+='-VaultCloseView'}
 if($ExpeditionWalk){$flags+='-ExpeditionWalk'}
 if($ExpeditionAudio){$flags+='-ExpeditionAudio'}
+if($CryptDeep){$flags+='-CryptDeep'}
 if($DaphneSeed){$flags+="-DaphneSeed=$DaphneSeed"}
 if($DaphneRisk){$flags+='-DaphneRisk'}
 if($DaphneRetreat){$flags+='-DaphneRetreat'}
@@ -249,6 +258,7 @@ if($Shot -eq 'TestExpeditionLoad'){
     if($previous.status -cne 'passed' -or $previous.shot -cne 'TestExpedition' -or $previous.group -cne $Group){
         throw 'TestExpeditionLoad requires a successful TestExpedition in this group.'
     }
+    if($previous.request.crypt_deep){throw 'The four-guardian take is standalone. Reload a standard expedition group.'}
     if([int]$previous.request.daphne_seed -ne $DaphneSeed -or
        [bool]$previous.request.daphne_risk -ne [bool]$DaphneRisk -or $previous.request.daphne_retreat){
         throw 'Reload must match the expedition seed, route and successful bank.'
@@ -284,6 +294,7 @@ $run=[ordered]@{
         vault_close_view=[bool]$VaultCloseView
         expedition_walk=[bool]$ExpeditionWalk
         expedition_audio=[bool]$ExpeditionAudio
+        crypt_deep=[bool]$CryptDeep
         daphne_seed=$DaphneSeed;daphne_risk=[bool]$DaphneRisk;daphne_retreat=[bool]$DaphneRetreat
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
@@ -397,6 +408,19 @@ if($Shot -eq 'Check'){
             if($ExpeditionWalk){$expected+='loft to crypt without shortcut'}else{$expected+='south wing'}
             if($Shot -eq 'TestExpeditionLoad'){
                 $expected+=@('saved rank and trophies','saved boss weapon','lost satchel','chest protected after death')
+            }elseif($CryptDeep){
+                $expected+=@('fresh chest','guardian defeated','boss weapon at risk','four guardians banked at stairs',
+                    'inspect home chest','four trophies saved at home')
+                # The first departure takes nine bells and the stairs. Check the victims, not just the forecast.
+                $guardians=$proof -match '^crypt guardian ' -replace '^crypt guardian \d+ floor=(\d+) kind=(\w+) layout=v2$','$1/$2'
+                $drops=$proof -match '^crypt drop ' -replace '^crypt drop \d+ weapon=',''
+                $rooms=@($proof -match '^crypt room ')
+                if(($guardians -join ',') -ne '1/keeper,2/sentinel,3/ferryman,4/sentinel' -or
+                   ($drops -join ',') -ne 'axe,longbow,emberblade,froststaff' -or
+                   (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -notmatch '^(2,){9}1$' -or
+                   $rooms.Count -ne 10 -or $rooms[-1] -notmatch '^crypt room \d+ floor=4 slot=2 count=3 .* boss=1 treasure=0 kills=19 .* iron=16 silver=42 amber=4 bells=4$'){
+                    throw 'Check the four defeated guardians, weapon drops, bell route and final satchel.'
+                }
             }else{
                 $expected+=@('boss weapon at risk','banked at stairs','forge paid once')
                 if(!($proof -match '^crypt room \d+ floor=1 .*boss=1 ') -or
