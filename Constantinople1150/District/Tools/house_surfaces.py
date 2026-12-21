@@ -12,7 +12,7 @@ import struct
 
 import numpy as np
 
-import house_craft as craft
+import east_house_finish as craft
 from campaign_mesh import load
 from district_surfaces import material
 from mesh_record import matches_piece
@@ -22,7 +22,7 @@ import stonework as sw
 
 PREFIX = 'FH_Dwelling'
 # These are craft groupings within the campaign only, not period boundaries.
-REGION = {'Mangana':'Dyers', 'Marmara':'Porters', 'East gardens':'Cypress',
+REGION = {'Mangana':'Dyers', 'Marmara':'Porters', 'East gardens':'Gardens',
           'First hill':'Market', 'Mese':'Mese'}
 LOCAL = re.compile(r'FH_(House|Joinery)(?:East|Marmara|Mangana)?[123][0-7]')
 SLOPE = re.compile(r'Quarter(Home|Hill|Joinery)(?:[a-zA-Z]+)?[123][0-7]')
@@ -35,6 +35,7 @@ SHUTTER = ('FH_ShutterL','FH_ShutterR')
 WALL = {
     'Porters': ((.86,.96,1.),(.56,.80,.91),(.84,.82,.69),(1.,.98,.93)),
     'Dyers': ((.70,.83,.98),(.99,.70,.71),(.66,.90,.82),(.99,.98,.94)),
+    'Gardens': ((.91,.98,.88),(1.,.89,.83),(.82,.96,1.),(.99,.98,.97)),
     'Cypress': ((.83,.94,1.),(.73,.83,.79),(1.,.90,.69),(.77,.90,.68)),
     'Market': ((1.,.97,.91),(.78,.96,.83),(.77,.87,1.),(.98,.75,.76)),
     'Mese': ((.68,.83,1.),(1.,.99,.93),(.76,.89,.72),(.97,.74,.69)),
@@ -42,6 +43,7 @@ WALL = {
 LACQUER = {
     'Porters': ((.24,.65,.74),(.42,.59,.76),(.74,.48,.34)),
     'Dyers': ((.25,.37,.82),(.79,.29,.32),(.39,.71,.56)),
+    'Gardens': ((.28,.65,.66),(.64,.56,.35),(.42,.59,.48)),
     'Cypress': ((.24,.43,.36),(.61,.68,.39),(.36,.43,.54)),
     'Market': ((.79,.36,.22),(.56,.65,.30),(.22,.55,.61)),
     'Mese': ((.22,.40,.65),(.68,.36,.32),(.55,.67,.59)),
@@ -57,6 +59,7 @@ LOWER = {
 }
 STONE_TINT = {
     'Porters': (.90,.96,1.), 'Dyers': (.98,.925,.93),
+    'Gardens': (.95,.99,.94),
     'Cypress': (.78,.84,.75), 'Market': (1.,.97,.89), 'Mese': (.985,.972,.998),
 }
 PAN_COLOUR = {
@@ -66,9 +69,9 @@ PAN_COLOUR = {
     'BurntTiles': (.52,.64,.87),
 }
 assert set(PANS)==PAN_COLOUR.keys()
-RECIPES = {**dict.fromkeys(craft.WASH,1024), 'Rake':1024, 'Bond':1024, 'Ashlar':1024,
+RECIPES = {**dict.fromkeys(craft.common.WASH,1024), 'Rake':1024, 'Bond':1024, 'Ashlar':1024,
            'Kiln':2048, 'Shutters':1024, 'Door':1024, 'DoorPlain':1024,
-           'Screen':1024, 'Valance':1024}
+           'Screen':1024, 'Valance':1024, **craft.EXTRA}
 
 
 def register():
@@ -76,12 +79,14 @@ def register():
     recipes={}
     for key,n in RECIPES.items():
         flags={}
-        if key in craft.WASH or key in ('Rake','Bond','Ashlar','Kiln'):
+        if key in craft.WASH or key in ('Rake','Bond','Ashlar','Kiln','GardenBase'):
             flags['weathered']=True
         if key=='Valance':
             flags['both']=True
         name=PREFIX+key
-        material(craft,key,name,n,**flags)
+        # Only the three East maps use the new source digest.
+        module=craft if key in craft.EXTRA else craft.common
+        material(module,key,name,n,**flags)
         recipes[name]=sw.surfaces[name]
     return recipes
 
@@ -296,6 +301,14 @@ class Surface:
                 self.plaster(faces)
             elif self.joinery and (old=='Linen' or old.endswith('Cloth')):
                 self.awning(faces)
+            elif self.ward=='Gardens' and old in ('Battered','Blocks','Rubble','OldBrick','PaleBrick'):
+                # Include the broad brick ground storeys. Keep brick arches,
+                # jambs and stone caps in their original, much finer bond.
+                span=np.ptp(self.p[self.f[faces,:3]],axis=1)
+                broad=faces[(span[:,:2].max(1)>1.74)&(span[:,2]>.31)]
+                if len(broad):
+                    ids=self.set(broad,'GardenBase',STONE_TINT[self.ward])
+                    self.scale(ids,craft.BASE,(self.salt,.53+self.salt*.61))
             elif (self.joinery and old=='Rubble' or
                   (self.generic or self.base) and old in ('Battered','Blocks','Rubble')):
                 # Preserve the fine dressed stone on the jambs. Only broad
@@ -315,6 +328,12 @@ class Surface:
             elif self.name in SHUTTER and old.endswith('Timber'):
                 ids=self.set(faces,'Shutters',(.67,.82,.74))
                 self.scale(ids,(1.08,1.95),(.01,.67))
+        if self.ward=='Gardens':
+            # The carved doors and closed panels have just been separated.
+            # Preserve their UVs and the existing cross-grain beam correction.
+            wood=np.flatnonzero(np.isin(self.keys,('Wood','WardEastTimber')))
+            if len(wood):
+                self.set(wood,'GardenTimber',craft.PAINT[(self.seed//17)%4])
         return self
 
     def write(self,directory,name):
@@ -395,6 +414,11 @@ def dress(world, *, source=None, scene=None, checks=None):
     current.update(targets)
     used={k for rec in targets.values() for k in rec['materials'] if k.startswith(PREFIX)}
     world['materials'].update({k:v for k,v in recipes.items() if k in used})
+    # Grouped working households, garden returns and court furniture are
+    # generated campaign pieces. They have no full-city prototype to clone.
+    if 'eastHouseholds' in world:
+        from east_house_finish_work import workshops
+        workshops(world,scene,Surface,recipes,PREFIX)
     sw.emit(scene.parent/'HouseSurfaces.json',
             dict(areas=homes,instances=instances,models=len(targets),usage=changes,sources=indexed,
                  textures={k:RECIPES[k[len(PREFIX):]] for k in sorted(used)}))
