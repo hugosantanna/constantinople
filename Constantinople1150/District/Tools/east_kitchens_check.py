@@ -21,6 +21,7 @@ def shell(scene,folder):
           'Press','Store','Crossing','ReceptionStair')
     expected={f'FH_Kitchen{name}{end}':1 for name in keys for end in ('','Body')}
     expected.update(FH_PalaceRations=1,FH_PalaceRationsBody=1)
+    expected.update(FH_PalaceRationBlind=1,FH_PalaceRationRail=1)
     expected['FH_KitchenDraught']=2
     counts=Counter(r[0] for r in scene['actors'] if r[0] in expected)
     assert counts==expected,counts
@@ -45,6 +46,36 @@ def shell(scene,folder):
             continue
         over=(xyz[:,0]<=33.)&(xyz[:,1]>=300.)&(xyz[:,1]<=337.)
         assert np.all(xyz[over,2]>=-2.551),name
+
+
+def ration_cover(scene):
+    """The four folds must meet the same moving rail without striking the wares."""
+    cloth,rail=('FH_PalaceRationBlind','FH_PalaceRationRail')
+    rows=[next(p for p in scene['actors'] if p[0]==name) for name in (cloth,rail)]
+    assert [r[-1] for r in rows]==['QuayBlind','QuayBar']
+    assert rows[0][1:8]==rows[1][1:8] and not any(r[-2] for r in rows)
+    x,y,z=rows[0][1:4]
+    assert rows[0][4:8]==[0.,1.,1.,1.]
+    lower,upper=np.asarray(scene['meshes'][cloth]['bbox'])
+    rail_low,rail_high=np.asarray(scene['meshes'][rail]['bbox'])
+    assert np.all(upper[:2]-lower[:2]>[4.36,1.25])
+    # Runtime scales the cloth around the top spindle. The spar is rigid.
+    for fraction in np.linspace(0.,1.,121):
+        hem=lower[2]*max(.013,fraction)
+        assert rail_low[2]-1.51*fraction<=hem<=rail_high[2]-1.51*fraction
+    assert z+rail_low[2]>east_kitchens.HIGH+2.22
+    assert .76<z+rail_low[2]-1.51-east_kitchens.HIGH<.85
+    goods=[]
+    for name,u,v,h,angle,kx,ky,kz,*_ in scene['actors']:
+        if abs(x-u)>2.2 or abs(y-v)>.65 or not name.startswith(('BreadBatch','Ware_','ReedGrain')):
+            continue
+        box=np.max(np.abs(scene['meshes'][name]['bbox']),axis=0)*[kx,ky,kz]
+        a=np.radians(angle)
+        extents=np.abs([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])@box[:2]
+        assert np.all(np.abs([x-u,y-v])+extents<[2.15,.60]),name
+        assert h+box[2]<z+rail_low[2],name
+        goods.append(name)
+    assert len(goods)==14 and sum(k.startswith('BreadBatch') for k in goods)==8
 
 
 def staff(records,raw):
@@ -134,6 +165,7 @@ def walk(probe,name,pts,margin=.0):
 
 def check(scene,folder,activity,visits):
     shell(scene,folder)
+    ration_cover(scene)
     routes=east_kitchens.walks()
     people=staff(activity,visits)
     probe=sight.Probe(False,bounds=([15.,198.,-12.],[109.,357.,9.]),

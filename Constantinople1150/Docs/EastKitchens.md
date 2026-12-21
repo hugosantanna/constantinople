@@ -2,6 +2,8 @@
 
 First Hill campaign · east of Daphne · circa 1150
 
+At the striped awning, the carved wheat ear marks the ration counter. Watch the bread carrier cross from the ovens. After the last daylight shift, a single timber frame draws linen down on all four sides of the counter. It rises again in the morning. The cloth uses the same clock as the shutters along the waterfront. The counter, its working hours and the hoist are artistic choices, grade D. The [neighbours' dialogue](EastTalk.md) is fiction.
+
 Follow the two chimney pots from the Tribunal. The cookhouse opens through five arches. Look inside for firewood, baking peels, bread and low red pots. Across the lane a timber stair runs up to the room where the staff sleep. A common table sits beneath it. The small herb plot behind that house drains through channels between the beds.
 
 The same street turns downhill towards the palace gardens. A shorter stair leads past fruit trees to the wine court, where baskets stand on the raised treading floor. Further east the delivery lane passes under the high walk to the Magnaura. Look up from the jars and beams of the seven-bay portico. The orange-red fruit trees on the terrace above mark the other walk.

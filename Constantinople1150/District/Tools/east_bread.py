@@ -42,6 +42,55 @@ def mark(p):
         p.drum('Bronze',46.644,y,tip-.087,.031,.064,n=9)
 
 
+def close_counter(p):
+    """Draw linen around the table with the same hoist used by the quay.
+
+    Two moving meshes. The four cloth faces share one corner frame so the
+    bottom spar stays level as the shutters come down, even on reversal.
+    """
+    import stonework as sw
+    from mason import Frame
+    top=2.391
+    half,depth=2.222,.654
+    p=p.sub(43.6,281.43,top)
+    cloth=Frame(sw.Piece('FH_PalaceRationBlind',nanite=False,df=False))
+    bar=Frame(sw.Piece('FH_PalaceRationRail',nanite=False,df=False))
+    # Webbing and oak tie the narrow ends to the awning's pitched beams.
+    for s in (-1,1):
+        for k in (-1,1):
+            x=s*half
+            y=k*depth
+            bx=.14+s*2.939
+            bz=2.836+.797*(281.43+y-279.37)/3.96-top
+            p.rod('Rope',(x,y,.031),(bx,y,bz-.019),.017,n=6)
+            p.rod('Rope',(x-.082*s,y,.031),(bx,y+.061,bz-.003),.011,n=6)
+            p.box('Bronze',x,y,-.015,.145,.143,.096,.009,c=.72)
+            bar.box('Bronze',x,y,-.094,.103,.103,.101,.009,c=.71)
+    for angle,side,span,panels in ((0,depth,half,11),(180,depth,half,11),
+                                   (90,half,depth,3),(270,half,depth,3)):
+        a=p.sub(a=angle)
+        u=cloth.sub(a=angle)
+        v=bar.sub(a=angle)
+        a.rod('Cedar',(-span,-side,.032),(span,-side,.032),.043,n=9)
+        v.box('WardEastTimber',0.,-side,-.088,span*2,.074,.092,.008,c=.813,grain=1)
+        for x in (-span*.73,0.,span*.73):
+            v.box('Bronze',x,-side,-.09,.05,.083,.096,.004,c=.737)
+        # Folded panels with a woven border and a lighter selvedge. Each
+        # panel has a reverse so it can also be seen from the upper gallery.
+        n=panels*4
+        for j in range(n):
+            x0,x1=(span*(2.*k/n-1.) for k in (j,j+1))
+            y0,y1=(-side+(0.,-.024,-.009,.012)[k%4] for k in (j,j+1))
+            color='MilkCloth' if (j//4)%2 else 'WardEastCloth'
+            for low,high,mat in ((-1.53,-1.439,color),(-1.439,-1.411,'ReefBand'),
+                                 (-1.411,-.146,color),(-.146,-.118,'ReefBand'),(-.118,0.,color)):
+                vertices=[(x0,y0,low),(x1,y1,low),(x1,y1,high),(x0,y0,high)]
+                u.face(mat,vertices,(201,193,174))
+                u.face(mat,[(x,y+.005,z) for x,y,z in vertices[::-1]],(158,150,133))
+    for mesh,tag in ((cloth,'QuayBlind'),(bar,'QuayBar')):
+        p.instance(mesh.mesh.save(False),limit=75.,static=False,style=tag)
+
+
 def ration(p,q):
     # Two shaded sides. Keep the people on the far side visible over the scale.
     from bakehouse import cloth_edge
@@ -75,6 +124,7 @@ def ration(p,q):
         p.instance('FlourStore'+str(int(x)%4),x,282.631,.096,x*11.,.939,limit=37.)
         q.drum('Collision',x,282.631,-.01,.307,.917,n=10)
     lantern(p,45.657,283.33,3.528,.559,.797,'Hood',102,435)
+    close_counter(p)
 
 
 def fuel(p,q):
