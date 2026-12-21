@@ -136,7 +136,7 @@ FStep Guide(const FVector& Feet,EStop Target)
     }
     const FVector Aim=Gap>95.?Feet+(On-Feet).GetClampedToMaxSize(185.):
         On+(At[End]-On).GetClampedToMaxSize(185.);
-    return {Arrived?At[Goal]:Aim,FMath::RoundToInt((Left+Gap)*.01),Arrived,true};
+    return {Arrived?At[Goal]:Aim,int32(FMath::RoundToInt((Left+Gap)*.01)),Arrived,true};
 }
 
 bool Verify(FString& Reason)
