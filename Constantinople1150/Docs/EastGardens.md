@@ -41,6 +41,8 @@ The quiet places matter. Give a court enough time to fall silent before the watc
 * Descend to the [Chrysotriklinos and Pharos](EastGold.md), or take the garden stair to the [Nea and Mesokepion](EastNea.md). The water clock, five domes, imagery and forms of worship have different levels of evidence. The building notes distinguish these individually.
 * The final two long rooms frame the descent. The inlaid eight-point star on the terrace turns the visitor from the palace grid onto the axis of the great stair. Its purpose is to make the turn legible without a marker. Look for the reading lodge above the harbour and the service stair from Marmara street 3069. These rooms, fittings, patterns and gates are design choices. Refer to [the harbour note](PalaceShore.md) for archaeological limits on the waterfront itself.
 
+From the [Porphyra](EastPorphyra.md), use the sea windows to pick out the harbour. Continue to the [lion and bull](EastLion.md) and find the sail makers beside the [curtain wall](EastShore.md). Follow the strip of pale paving past the timber and rigging. It ends at the stair back to the battlements.
+
 ## How to build a district
 
 1. Fix landmarks, archaeological reservations, useful views, entry points and the footprint of existing streets first. Keep the full study and the campaign in their common metre grid. Take a before view of each change.

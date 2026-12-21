@@ -42,6 +42,7 @@ EXTERIORS = frozenset("""
     BoukoleonImperialStair BoukoleonServiceGate BoukoleonLanding
     BoukoleonWestWalls BoukoleonWestWindows BoukoleonWestCourt
     BoukoleonEastWalls BoukoleonEastWindows BoukoleonEastCourt
+    BoukoleonWestReturn BoukoleonSeaCurtain BoukoleonWallRepairs BoukoleonGardenLane
 """.split())
 
 # Layers in print order, with a fine inner edge where a change of surface
@@ -173,7 +174,7 @@ LANES = ('DaphneGate','GroveDaphneSigma','LowerLink','KitchenStores','KitchenDel
 def harbour():
     """Flood only the shore lowered by the two campaign terrain meshes."""
     from district_land import ground_z
-    x,y = np.meshgrid(np.arange(-101.,222.),np.arange(621.,872.))
+    x,y = np.meshgrid(np.arange(-175.,487.),np.arange(450.,872.))
     z = ground_z(x,y)
     points = np.column_stack((x.ravel(),y.ravel(),z.ravel()))
     # Same positions and cut as campaign_mesh, with one-metre sampling.
@@ -183,7 +184,7 @@ def harbour():
     # old coastline stroke cannot run across the inner face of the moles.
     wet = cv2.dilate(wet.astype('uint8'),np.ones((3,3),'uint8'))
     contours,_ = cv2.findContours(wet,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
-    return [cv2.approxPolyDP(c,.64,True)[:,0,:]+[-101.,621.]
+    return [cv2.approxPolyDP(c,.64,True)[:,0,:]+[-175.,450.]
             for c in contours if cv2.contourArea(c)>4.]
 
 

@@ -9,6 +9,9 @@ from east_gold import CAMERAS as GOLD
 from east_grove import CAMERAS as GROVE
 from east_enclosure import CAMERAS as WALL
 from east_porphyra import CAMERAS as PURPLE
+from east_seawall import CAMERAS as TOWERS
+from east_ropeyard import CAMERAS as REPAIRS
+from east_hawsers import CAMERAS as LANES
 from marmara_site import world as coast
 import stonework as sw
 
@@ -117,13 +120,15 @@ SERVICES=[
 
 def write():
     groups={'EastViews':GARDENS,'EastCourtViews':PALACE,'EastHouseViews':SERVICES,
-            'EastHarbourViews':list(shores())}
+            'EastHarbourViews':list(shores()),
+            'MarmaraViews':[(name,*pose) for part in (TOWERS,REPAIRS,LANES) for name,pose in part.items()]}
     table={name:(eye,aim,angle) for group in groups.values() for name,eye,aim,angle in group}
     assert len(table)==sum(map(len,groups.values()))
     groups['EastNight']=list(select(table,
         'SouthHill Pool Vines GardenArcade SpringCourt Sigma Spouts LowerGallery Ovens '
         'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading '
-        'PurpleOuterCourt PurpleBedchamber PurpleSea Stair Harbour HarbourLion Flank Sea'))
+        'PurpleOuterCourt PurpleBedchamber PurpleSea Stair Harbour HarbourLion Flank Sea '
+        'RiggingLoft TowerBench WesternHoist'))
     for route,shots in groups.items():
         stops=[]
         for name,(x,y,z),(tx,ty,tz),angle in shots:
