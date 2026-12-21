@@ -429,6 +429,11 @@ def makeparent(label,r):
     if r.get('patina'):
         from water_material import growth
         base,rough,normal=growth(globals(),r,base,rough,normal)
+    if r.get('castPatina'):
+        # The new Justinian uses vertex albedo. Its alpha is oxidised
+        # coverage, from polished alloy to a rough, porous crust.
+        rough=add(rough,mul((v,'A'),.48,4),5)
+        metal=add(metal,mul((v,'A'),-.78,4),5)
     if normal:plug(normal,'NORMAL')
     plug(rough,'ROUGHNESS')
     plug(metal,'METALLIC')
@@ -478,6 +483,9 @@ def use(name,r):
     if r.get('patina'):
         label+='_Littoral01'+r['patina']
         sig+='-littoral01'
+    if r.get('castPatina'):
+        label+='_CastPatina01'
+        sig+='-cast-patina01'
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'

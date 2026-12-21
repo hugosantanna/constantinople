@@ -146,6 +146,8 @@ def build():
     from guardians import hall
     report['guardians']=hall(world,SOURCE)
     from civic_relief import fittings,finishes
+    import justinian_rider
+    report['justinian']=justinian_rider.build(world,SOURCE)
     report['fittings']=fittings(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
