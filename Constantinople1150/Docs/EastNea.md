@@ -17,6 +17,8 @@ The descriptions span centuries. Confidence in the arrangement under Basil I is 
 
 Broilo also discusses a later transfer of a serpent basin from the palace gardens under Andronikos I and a possible surviving counterpart. That identification is uncertain. We have used the earlier description for the Nea and have assigned no excavated dimensions to the basin.
 
+The [fountain comparison](EastSpouts.md) separates these animal spouts from the bronze lions described at the Sigma and records the water and clearance checks for both courts.
+
 ## Integration
 
 Use [east_nea.build(world)](../District/Tools/east_nea.py) after palace materials and Marmara stone are available. The new components use the `FH_EastNea` prefix. The architecture, icon geometry and furniture use the district material library. The planted areas also instance existing city trees and ferns.
@@ -43,6 +45,6 @@ The district owns resident schedules and sound. These positions are suggested an
 
 An isolated CPU build tested the sixteen named walks and twenty-five independent approaches, circulation and standing checks against both visible and collision geometry. Each pass used 30,300 samples at intervals of at most 4.3 cm, with overhead rays and horizontal clearances at several heights. All 41 checks passed on each model. The 5 m perimeter walk and four 5.5 m landing approaches cleared the prescribed test widths. The narrowest checked upper bypass cleared 0.525 m sideways in visible geometry and 0.531 m in collision. The screen passage had 2.752 m collision headroom.
 
-The terrace and all placed meshes stayed within X 127–199 and Y 473–546, with Z from −27.503 to +6.747. The historical ground survey and installed campaign geometry were checked below the deck. The isolated build used 30 generated meshes, 267,884 distinct generated triangles and twelve light entries. Placed visual geometry including existing vegetation totalled 1,421,291 triangles, with 25,394 collision triangles. Material checks passed. No degenerate faces were detected.
+The terrace and all placed meshes stayed within X 127–199 and Y 473–546, with Z from −27.503 to +6.747. The historical ground survey and installed campaign geometry were checked below the deck. The isolated build used 30 generated meshes, 270,222 distinct generated triangles and twelve light entries. Placed visual geometry including existing vegetation totalled 1,425,659 triangles, with 25,394 collision triangles. Material checks passed. No degenerate faces were detected.
 
 CPU sightlines and mesh checks establish local geometry. The district build still needs to verify linked approaches, streaming, character movement, night lighting and performance in the engine.

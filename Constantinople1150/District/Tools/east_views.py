@@ -25,6 +25,8 @@ def shores():
         ('Fisher',(-65.437,53.31,1.689),(-62.345,47.417,.971),59),
         ('Launch',(-34.35,13.27,3.252),(-46,11.25,1.587),74),
         ('WestGate',(-66.753,12.83,3.182),(-66.,0.,4.62),81),
+        ('HarbourLion',(-66.3,16.8,3.62),(-69.67,7.83,5.026),35),
+        ('HarbourColumns',(-65.913,18.74,3.829),(-69.85,7.89,3.85),51),
         ('WestEntry',(-65.779,-3.04,3.059),(-66.,-19.,3.71),77),
         ('Shade',(36.16,6.815,3.03),(36.79,2.184,2.52),63),
         ('West',(-22,13.5,4.3),(-59,0,9),72),
@@ -54,6 +56,9 @@ GARDENS=[
     *select(GROVE,'Threshold Vines GardenArcade Sledge SpringCourt BronzeBird CypressBend Underpass'),
     ('HalfMoon',(111.,548.,53.),(58.,484.,-5.),69),
     ('Spouts',(76.9,487.5,-6.579),(42.45,484.,-3.325),82),
+    ('SigmaAxis',(76.28,484.32,-6.375),(61.28,484.105,-6.158),81),
+    ('SigmaLion',(62.675,472.896,-6.644),(52.972,475.315,-7.107),74),
+    ('NeaRam',(150.048,522.790,-13.364),(144.323,520.992,-13.731),53),
     ('Sigma',(49.33,482.76,-6.65),(30.51,484.05,-3.77),77),
     ('Ceremony',(71.51,477.914,-6.54),(66.534,483.407,-6.22),72),
     ('WaterGardens',(228.,484.,57.),(156.,413.,-10.813),67),
@@ -115,7 +120,7 @@ def write():
     assert len(table)==sum(map(len,groups.values()))
     groups['EastNight']=list(select(table,
         'SouthHill Pool Vines GardenArcade SpringCourt Sigma Spouts LowerGallery Ovens '
-        'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading Stair Harbour Flank Sea'))
+        'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading Stair Harbour HarbourLion Flank Sea'))
     for route,shots in groups.items():
         stops=[]
         for name,(x,y,z),(tx,ty,tz),angle in shots:
