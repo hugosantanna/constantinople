@@ -479,7 +479,7 @@ def published_masters(root):
     return masters
 
 
-def assemble(root, atelier, published=False):
+def assemble(root, atelier, published=False, check_ground=False):
     """Resolve all five approvals before emitting a usable package."""
     from galata_walk import walking_proxies
     from surface_policy import check_architecture
@@ -506,6 +506,15 @@ def assemble(root, atelier, published=False):
         scene['materials'].update(part['materials'])
         scene['actors'].extend(part['actors'])
     sources.update(walking_proxies(scene, root / 'Art/Scene'))
+    from galata_context import apply
+    if check_ground:
+        from copy import deepcopy
+        from galata_context_check import check as compare_ground
+        original = deepcopy(dict(actors=scene['actors'], meshes=scene['meshes']))
+        initial = dict(sources)
+    context = apply(root, stage / 'Scene', scene, sources, root / SITE)
+    if check_ground:
+        compare_ground(root, stage / 'Ground', original, initial, scene, dict(sources))
     scene.update(start=entry['start'], aim=entry['aim'])
     used = {a[0] for a in scene['actors']}
     if scene.get('watch'):
@@ -520,10 +529,10 @@ def assemble(root, atelier, published=False):
     check_architecture(scene['meshes'], scene['materials'])
     require(set(sources) <= used, 'A placed mesh disappeared')
     require({'GT_S_TieEast', 'GT_S_TieWest', 'GT_Base_Walk', 'Kentenarion',
-             'GT_S_Mark03_HagiaSophia', 'KastellionPair', 'GT_P_Ground_Bank'} <= used,
+             'GT_S_Mark03_HagiaSophia', 'KastellionPair', 'GT_P_Ground_Bank', 'GT_Blend_Walk_Verge'} <= used,
             'Incomplete Galata scenery')
     write(stage / 'Scene/world.json', scene)
-    bundle = dict(format=STAMP, entry=sha(root / ENTRY), masters=documents, survey=floor_report,
+    bundle = dict(format=STAMP, entry=sha(root / ENTRY), masters=documents, survey=floor_report, context=context,
                   scene=sha(stage / 'Scene/world.json'), parts=proof,
                   assets={n: {'path': str(p.resolve()), 'sha256': sha(p)} for n, p in sources.items()},
                   textures={n: {'path': str(p.resolve()), 'sha256': sha(p)} for n, p in textures.items()})
@@ -539,6 +548,8 @@ def main():
     p.add_argument('atelier', type=Path)
     p.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     p.add_argument('--check', nargs='+', choices=list(PARTS))
+    p.add_argument('--check-ground', action='store_true',
+                   help='Compare walking height, lane coverage and planting against the original export.')
     p.add_argument('--published', action='store_true',
                    help='Use the five approved Blender hashes in the game checkout.')
     args = p.parse_args()
@@ -550,7 +561,7 @@ def main():
     else:
         from galata_walk import prepare
         prepare(args.root)
-        assemble(args.root, args.atelier, args.published)
+        assemble(args.root, args.atelier, args.published, args.check_ground)
 
 
 if __name__ == '__main__':

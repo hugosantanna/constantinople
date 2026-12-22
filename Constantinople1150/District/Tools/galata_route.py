@@ -134,6 +134,23 @@ def sweep(scene, files, studies, output, review=None):
     print('Sweep', report['0.0'], len(flags), 'issues. First', flags[:3], flush=True)
     if review is not None:
         review_paths(review, labels, chainages, foot, np.degrees(hd))
+        # Exercise both shoulders in Unreal, including the woods-to-meadow join
+        # and the paved lane where the grass gives way to the market.
+        crossings = []
+        for section, stations in (('Ridge', (24, 54, 90, 114, 150, 176, 191, 226, 301, 355)),
+                                  ('Quay', (25, 54, 86, 105, 126))):
+            for station in stations:
+                i = int(np.argmin(np.where(labels == section, abs(chainages - station), 1.e7)))
+                strip = road[i] + np.linspace(-3., 3., 13)[:, None] * lateral[i]
+                down, _ = cast(engine, names, strip + [0., 0., .72], [0., 0., -1.])
+                if not np.isfinite(down).all():
+                    raise ValueError(f'No shoulder at {section} {station} m')
+                strip[:, 2] += .72 - down
+                for j, position in enumerate(strip):
+                    crossings.append([f'{section}{station}X{j}', *position.tolist(), -12.,
+                                      float(np.degrees(hd[i])) + 90., .55 if not j else .13,
+                                      j == 0, False, 72., False])
+        write(review / 'GalataVerge.json', dict(stops=crossings))
     return flags
 
 
