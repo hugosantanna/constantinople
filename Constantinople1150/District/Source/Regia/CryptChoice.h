@@ -10,6 +10,20 @@ struct FCryptChoice
     FCryptLoot Reward;
     int32 Weapon=INDEX_NONE;
 
+    // Predict the first patrol on a disposable satchel. The winch preview
+    // must never reserve a real serial or commit a departure to the chest.
+    static FCryptChoice PalaceEntrance(uint32 Seed,bool Treasure)
+    {
+        FCryptChoice Choice;
+        FCryptSatchel Bag;
+        Bag.Serial=1;
+        Bag.PalaceSeed=Seed;
+        Bag.TreasureEntry=Treasure;
+        Choice.Room=CryptLayout::Make(Bag.LayoutSeed(),1,0,int32(Treasure));
+        CryptLoot::Collect(Bag,Choice.Room.Seed,1,0,false,Treasure,&Choice.Reward);
+        return Choice;
+    }
+
     static FCryptRoom Beyond(uint32 Serial,const FCryptRoom& Here,bool Treasure)
     {
         return CryptLayout::Make(Serial,Here.Depth+int32(Here.Boss),
@@ -19,7 +33,7 @@ struct FCryptChoice
     static FCryptChoice Preview(FCryptSatchel Bag,const FCryptRoom& Here,bool Cleared,bool Treasure)
     {
         FCryptChoice Choice;
-        Choice.Room=Beyond(uint32(Bag.Serial),Here,Treasure);
+        Choice.Room=Beyond(Bag.LayoutSeed(),Here,Treasure);
         if(!Cleared&&!CryptLoot::Collect(Bag,Here.Seed,Here.Depth,Here.Index,Here.Boss,Here.Treasure))
             return Choice;
         const auto& Next=Choice.Room;

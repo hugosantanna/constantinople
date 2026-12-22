@@ -26,6 +26,7 @@ struct FCryptResident::FReplay
     double Travel=0;
     FVector Last=FVector::ZeroVector;
     int32 Prize=INDEX_NONE;
+    uint32 Prizes=0;
     bool Done=false,Sprint=false,Gap=false,Foot=false;
 };
 
@@ -35,6 +36,19 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     const bool Loading=M.FilmShot=="TestExpeditionLoad";
     if(F==-110)M.SetLight(FParse::Param(FCommandLine::Get(),TEXT("YardNight")));
     if(F<0)return;
+    const bool Deep=FParse::Param(FCommandLine::Get(),TEXT("CryptDeep"));
+    int32 PalaceSeed=0;
+    const bool Workshop=FParse::Value(FCommandLine::Get(),TEXT("DaphneSeed="),PalaceSeed)&&PalaceSeed>0;
+    if(Deep&&(Loading||Workshop||FParse::Param(FCommandLine::Get(),TEXT("ExpeditionWalk"))))
+    {
+        if(!F)M.FilmNotes+=TEXT("FAILED CryptDeep needs a fresh Bell Vault shortcut take\n");
+        return;
+    }
+    if(Workshop)
+    {
+        WalkPalace(M,V,PC,PalaceSeed);
+        return;
+    }
     if(!Replay)Replay=MakeShared<FReplay>();
     auto& T=*Replay;
     auto& Log=M.FilmNotes;
@@ -180,6 +194,15 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
                 T.Result=F;
                 if(Loading)Check(S.Phase==EDelvePhase::Fallen&&!S.Pack.Carried.Empty()&&T.Cleared==1&&
                     !Run->Secured()&&Profile.Chest==T.Before.Chest,TEXT("lost satchel"));
+                else if(Deep)
+                {
+                    bool Stored=S.Phase==EDelvePhase::Won&&S.Room.Depth==4&&S.Room.Boss&&Run->Secured()&&
+                        Profile.BestFloor==4&&Profile.Chest==S.Pack.Carried&&Profile.Receipt==Profile.Chest&&
+                        Profile.Chest.Trophies==4&&T.Prizes==S.Pack.FoundMask&&CryptLoot::DropCount(S.Pack)==4;
+                    for(int32 I=2;I<FCryptProfile::WeaponCount;++I)
+                        Stored&=Profile.Ranks[I]==int32((T.Prizes>>I)&1u);
+                    Check(Stored,TEXT("four guardians banked at stairs"));
+                }
                 else Check(S.Phase==EDelvePhase::Won&&Profile.BestFloor==2&&Profile.Chest==S.Pack.Carried&&
                     Profile.Chest.Trophies==1&&T.Cleared>=3&&Run->Secured()&&T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&
                     Profile.Ranks[T.Prize]==1&&Profile.Equipped==1,TEXT("banked at stairs"));
@@ -189,7 +212,9 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
         }
         if(S.Phase!=EDelvePhase::Fight&&S.Phase!=EDelvePhase::Offer)return;
         Game->Playback=true;
-        const int32 Choice=Loading?2:S.Room.Depth>=2?1:S.Room.Index==0?3:2;
+        // A fresh serial-one run takes the bell at every exit until the fourth duel.
+        const int32 Choice=Deep?(S.Room.Depth==4&&S.Room.Boss?1:2):
+            Loading?2:S.Room.Depth>=2?1:S.Room.Index==0?3:2;
         auto Frame=Loading&&T.Cleared>0&&S.Phase==EDelvePhase::Fight?FDelveInput{}:D->Pilot(false,Choice);
         if(S.Phase==EDelvePhase::Offer)
         {
@@ -202,14 +227,28 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
                     S.Pack.Carried.Amber,S.Pack.Carried.Trophies);
                 if(S.Room.Boss)
                 {
+                    if(Deep)
+                    {
+                        // Record the actual victim and require the player's lethal hit.
+                        const auto* Boss=D->Foes.Num()==1?&D->Foes[0]:nullptr;
+                        const bool Killed=Boss&&Boss->Info.Boss&&Boss->Body.HP<=0&&S.Alive==0&&
+                            S.Pulses.ContainsByPredicate([Boss](const FDelvePulse& P)
+                            {return P.Kind=="kill"&&P.Actor==0&&P.Target==Boss->Info.Id&&P.Amount>0;});
+                        Check(Killed,TEXT("guardian defeated"));
+                        if(Killed)Log+=FString::Printf(TEXT("crypt guardian %d floor=%d kind=%s layout=v%d\n"),
+                            M.FilmFrame,S.Room.Depth,*Boss->Body.Creature.ToString(),CryptLayout::Version);
+                    }
                     T.Prize=S.Pack.LastWeapon;
                     Check(T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&
                         CryptLoot::FoundWeapon(S.Pack,T.Prize)&&!Profile.Ranks[T.Prize],TEXT("boss weapon at risk"));
                     if(T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount)
+                    {
+                        T.Prizes|=1u<<T.Prize;
                         Log+=FString::Printf(TEXT("crypt drop %d weapon=%s\n"),M.FilmFrame,*CryptLoot::Weapon(T.Prize).ToString());
+                    }
                 }
                 Check(!S.Found.Empty()&&S.Pack.Deepest==S.Room.Depth&&S.Pack.LastSlot==S.Room.Index&&
-                    Profile.Chest==T.Before.Chest&&S.Room.Treasure==(!Loading&&S.Room.Depth==1&&S.Room.Index==1),
+                    Profile.Chest==T.Before.Chest&&S.Room.Treasure==(!Loading&&!Deep&&S.Room.Depth==1&&S.Room.Index==1),
                     TEXT("room loot at risk"));
             }
             if(T.Cleared==1&&T.Wait>=11&&T.Wait<=22)
@@ -221,7 +260,8 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
                 if(T.Wait==22)Check(!D->RouteOpen&&!M.PauseMenu->Open,TEXT("resume at doors"));
                 return;
             }
-            if(T.Wait<26)Frame={};
+            // Allow the delayed trophy cue to play even if the duel ends beside the exit.
+            if(T.Wait<(Deep&&S.Room.Boss?42:26))Frame={};
             if(Frame.Go)
             {
                 Check(S.Near==Choice,TEXT("reach chosen station"));
@@ -244,12 +284,15 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
         TEXT("loft after expedition"));
     if(At==20)Tap(EKeys::I);
     if(At==29)Check(Chest.Open&&Chest.Selected==1&&T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&
-        Profile.Ranks[T.Prize]==1&&(Loading?Chest.NewWeapons==0:Chest.NewWeapons==(1u<<T.Prize)),TEXT("inspect home chest"));
-    if(At==49&&!Loading)Tap(EKeys::F);
+        Profile.Ranks[T.Prize]==1&&Chest.NewWeapons==T.Prizes,TEXT("inspect home chest"));
+    if(At==49&&!Loading&&!Deep)Tap(EKeys::F);
     if(At==62)
     {
         FCryptProfile Saved;
-        Check(CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Profile==Saved&&Saved.Returns==1&&
+        const bool Reloaded=CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Profile==Saved&&Saved.Returns==1;
+        if(Deep)Check(Reloaded&&Saved.Serial==1&&Saved.LastDeposit==1&&Saved.Equipped==1&&Saved.Ranks[1]==1&&
+            Saved.Chest==Saved.Receipt&&Saved.Chest.Trophies==4,TEXT("four trophies saved at home"));
+        else Check(Reloaded&&
             Saved.Ranks[1]==2&&T.Prize>=2&&T.Prize<FCryptProfile::WeaponCount&&Saved.Ranks[T.Prize]==1&&Saved.Equipped==1&&Saved.Chest.Iron+1==Saved.Receipt.Iron&&
             (!Loading||(Saved.Chest==T.Before.Chest&&Saved.Receipt==T.Before.Receipt&&Saved.Serial==T.Before.Serial+1)),
             Loading?TEXT("chest protected after death"):TEXT("forge paid once"));

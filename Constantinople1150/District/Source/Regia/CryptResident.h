@@ -11,8 +11,11 @@ struct FCryptResident
 {
     TSharedPtr<FCryptRun> Run;
     FCryptChest Chest;
+    TSharedPtr<struct FDaphneVisit> Palace;
     FCryptResident();
-    bool Depart();
+    bool Depart(bool FromPalace=false);
+    bool PalaceDoor(const ADistrictMode& M,const AVisitor& V)const;
+    bool MenuOpen()const;
     void Return(ADistrictMode& M,AVisitor& V,APlayerController& PC);
     bool Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt);
     void Draw(AHUD& Hud,UCanvas& Canvas,bool PT);
@@ -28,6 +31,9 @@ private:
     float Remaining=0;
     void Tell(EMessage Kind);
     FString Notice(bool PT)const;
+    struct FPalaceReplay;
+    TSharedPtr<FPalaceReplay> PalaceReplay;
+    void WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& PC,int32 Seed);
     struct FReplay;
     TSharedPtr<FReplay> Replay;
 };

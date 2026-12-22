@@ -171,7 +171,8 @@ struct FPanel final : FPaint
         Label(CryptLoot::Label(Focus,PT),NameX,190,37,Ivory,Space);
         Paragraph(CryptLoot::Style(Focus,PT),NameX,231,Space,21,Mist,2);
 
-        const auto Caption=!Rank?T(TEXT("Unlock"),TEXT("Desbloquear")):
+        const auto Caption=CryptLoot::NeedsBell(Home,Focus)?T(TEXT("Trophy required · you keep it"),TEXT("Troféu necessário · fica no baú")):
+            !Rank?T(TEXT("Unlock"),TEXT("Desbloquear")):
             Rank==FCryptProfile::MaxRank?T(TEXT("Maximum rank"),TEXT("Nível máximo")):
                 T(TEXT("Next rank"),TEXT("Próximo nível"));
         Plate(X,278,W,79,Edge,Slate,8);
@@ -241,6 +242,7 @@ struct FPanel final : FPaint
             T(TEXT("Equipped"),TEXT("Em uso")):T(TEXT("Equip"),TEXT("Equipar"));
         const bool Ready=CryptLoot::CanImprove(Home,Focus);
         const auto Improve=Rank==FCryptProfile::MaxRank?T(TEXT("Maximum rank"),TEXT("Nível máximo")):
+            CryptLoot::NeedsBell(Home,Focus)?T(TEXT("Need a bell"),TEXT("Falta um sino")):
             !Ready?T(TEXT("Need materials"),TEXT("Faltam materiais")):
             !Rank?T(TEXT("Unlock"),TEXT("Desbloquear")):T(TEXT("Improve"),TEXT("Melhorar"));
         Button(FLayout::Equip,Pad?TEXT("A"):TEXT("Enter"),Equip,CanEquip(Home,Focus));

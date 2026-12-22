@@ -9,11 +9,12 @@
 
 // A live walker for captures and balance checks. It can only submit ordinary
 // input. No damage, health, animation, movement, spawn or camera overrides.
-FDelveInput FDelve::Pilot(bool ReturnHome,int32 Station) const
+FDelveInput FDelve::Pilot(bool ReturnHome,int32 Station,EPilot Policy) const
 {
     FDelveInput I;
     const auto& H=G.Fighters[0];
     const bool Shot=Ranged(H.Weapon());
+    const float BlockAt=Policy==EPilot::EarlyGuard ? .40f : .72f;
     const auto& A=H.Action;
     if(V.Phase==EDelvePhase::Offer)
     {
@@ -72,7 +73,7 @@ FDelveInput FDelve::Pilot(bool ReturnHome,int32 Station) const
                 return I;
             }
         }
-        else if(E.Threat!="arrow"&&E.Warning>.72f&&InArc(E.Body->Feet,E.Aim,H.Feet,HeroSize,E.Reach,E.HalfAngle))
+        else if(E.Threat!="arrow"&&E.Warning>BlockAt&&InArc(E.Body->Feet,E.Aim,H.Feet,HeroSize,E.Reach,E.HalfAngle))
         {
             I.Cursor=E.Body->Feet;
             I.Block=true;
@@ -82,7 +83,9 @@ FDelveInput FDelve::Pilot(bool ReturnHome,int32 Station) const
     if(H.HP<H.Stats.HP*.55f&&V.Flasks>0&&V.Flask<=0&&Free)
     {I.Press="red";return I;}
     if(Selected->Primed||Selected->Lit){I.Press="heavy";return I;}
-    if(Shot&&Gap<306)I.Move=-Direction;
+    // NoKite removes only the retreat at short range. The same pilot can
+    // still react to a storm or echo, aim, heal and walk to each exit.
+    if(Shot&&Gap<306&&Policy!=EPilot::NoKite)I.Move=-Direction;
     if(!Shot&&Gap>H.Stats.Reach+38&&Gap<407&&Free)I.Move=Direction;
     if(A.Kind=="idle"&&!H.Guarding)
     {

@@ -7,6 +7,8 @@
 #include "StoryGuide.h"
 #include "StoryHUD.h"
 #include "YardMenuPaint.h"
+#include "CryptResident.h"
+#include "DaphneVisit.h"
 #include "HillHelp.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
@@ -1141,6 +1143,7 @@ namespace RegiaGuide
            (P.X>=-90.&&P.X< -30.&&P.Y>=58.&&P.Y<62.))return VinesLane;
         return Default;
     }
+    #include "DaphneInset.inl"
     static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
     static_assert(Columns*1024<=4096 && Rows*444<=4096 && Regions*120<=4096);
 }
@@ -1329,6 +1332,8 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         return;
     }
     if(Mode->bInspect&&Mode->bSignsHidden)return;
+    if(Mode->CryptHome&&!Mode->bFlying&&!Mode->bSignsHidden&&
+        DrawDaphneInset(*this,*Canvas,*Mode->CryptHome,*Pawn,float(PlayerOwner->GetControlRotation().Yaw),PT))return;
     const bool Hill=Mode->IsFirstHill();
     if(Mode->Area<0||Mode->Area>=(Hill?Extra+RegiaAtlas::PlaceCount:Regions))return;
     auto Title=[&](int32 Slot,float Mid,float Top,float K,float Alpha)

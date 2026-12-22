@@ -49,6 +49,26 @@ class CryptBalance(unittest.TestCase):
         self.assertEqual(lost['boss_floors'], {})
         self.assertIsNone(lost['rank4_minus_rank1']['seconds'])
 
+    def test_legacy_and_alternate_pilots(self):
+        settings = dict(first=1, count=1, floors=1, weapons='sword', delay=4)
+        original = example()
+        self.assertEqual(balance.summarize(*balance.parse(original, settings))['pilot'], 'baseline')
+
+        def label(name):
+            return original.replace('commandlet\n', f'commandlet\ncrypt pilot {name}\n')
+
+        for pilot in ('nokite', 'earlyguard'):
+            chosen = settings | dict(pilot=pilot)
+            for receipt in (chosen, None):
+                self.assertEqual(balance.summarize(*balance.parse(label(pilot), receipt))['pilot'], pilot)
+            with self.assertRaisesRegex(ValueError, 'pilot'):
+                balance.parse(original, chosen)
+            with self.assertRaisesRegex(ValueError, 'pilot'):
+                balance.parse(label(pilot), settings)
+        for invalid in ('unknown', '', 'baseline', 'earlyguard\ncrypt pilot nokite'):
+            with self.assertRaises(ValueError):
+                balance.parse(label(invalid))
+
     def test_progression_and_trial_coverage(self):
         lines = example().splitlines()
         for variant in (lines[:1] + lines[2:], lines[:2] + lines[3:], lines[:3] + lines[1:],
@@ -98,6 +118,68 @@ class CryptBalance(unittest.TestCase):
         failed = example().replace('outcome=win stage=advance', 'outcome=stall stage=door', 1)
         with self.assertRaisesRegex(ValueError, 'stall at door'):
             balance.parse(failed.replace('success=1', 'success=0').replace('PASS crypt', 'FAILED crypt'))
+
+    def test_paired_pilot_receipts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            engine = dict(executable_sha256='1' * 64, editor_module_sha256='2' * 64)
+            settings = dict(first=1, count=1, floors=1, delay=4, weapons='sword')
+
+            def record(group, text, plan=settings, build=engine):
+                path = root / 'Checks/Yard' / group / 'CryptBalance' / balance.RESULT
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding='utf-8')
+                data = dict(schema=1, group=group, target='commandlet', renderer='nullrhi', status='passed',
+                            exit_code=0, crypt=plan, result=balance.RESULT, build=build,
+                            result_sha256=sha256(path.read_bytes()).hexdigest())
+                (path.parents[3] / 'run.json').write_text(json.dumps(data), encoding='utf-8')
+                return path
+
+            def comparison(name='Guard', ref='Control'):
+                return balance.read(name=name, against=ref, root=root)['comparison']
+
+            record('Control', example(all_lost=True))
+            guard = example().replace('commandlet\n', 'commandlet\ncrypt pilot earlyguard\n')
+            target = settings | dict(pilot='earlyguard')
+            path = record('Guard', guard, target)
+            result = comparison()
+            self.assertEqual((result['group'], result['pilot'], result['delay']), ('Control', 'baseline', 4))
+            self.assertEqual(result['groups']['all'],
+                             dict(runs=4, shared_rooms=4, before=0, after=3, gained=3, lost=0))
+            self.assertEqual(result['groups']['other'], result['groups']['sword'])
+            self.assertEqual(result['groups']['rank_1']['gained'], 1)
+            self.assertEqual(result['groups']['rank_4']['gained'], 2)
+            self.assertEqual(result['groups']['standard']['gained'], 2)
+            self.assertEqual(comparison('Control', 'Guard')['groups']['coffer']['lost'], 1)
+            with self.assertRaisesRegex(ValueError, 'named receipts'):
+                balance.read(result=path, against='Control', root=root)
+            record('Lag', example(8), settings | dict(delay=8))
+            self.assertEqual(comparison('Lag')['groups']['all']['after'], 3)
+            with self.assertRaisesRegex(ValueError, 'separately'):
+                comparison('Lag', 'Guard')
+            for build in ({}, engine | dict(editor_module_sha256='3' * 64), engine | dict(executable_sha256=None)):
+                record('Bad', example(), settings, build)
+                with self.assertRaisesRegex(ValueError, 'editor'):
+                    comparison('Bad')
+            record('First', example(all_lost=True), settings | dict(floors=4))
+            with self.assertRaisesRegex(ValueError, 'target floor'):
+                comparison('First')
+            record('Other', example().replace('sword', 'bow'), settings | dict(weapons='bow'))
+            with self.assertRaisesRegex(ValueError, 'weapons'):
+                comparison('Other')
+            record('Moved', example().replace('layout=7', 'layout=4'))
+            with self.assertRaisesRegex(ValueError, 'Changed encounter'):
+                comparison('Moved')
+            # Same total, different deposits. Reordering ranks cannot fake an improvement.
+            swapped = example().replace('rank=1', 'rank=x').replace('rank=4', 'rank=1').replace('rank=x', 'rank=4')
+            record('Swapped', swapped)
+            record('Steady', example())
+            paired = comparison('Swapped', 'Steady')['groups']['all']
+            self.assertEqual(paired, dict(runs=4, shared_rooms=8, before=3, after=3, gained=1, lost=1))
+            self.assertEqual(comparison('Other', 'Other')['groups']['bows']['runs'], 4)
+            path.write_bytes(path.read_bytes() + b'\n')
+            with self.assertRaisesRegex(ValueError, 'receipt'):
+                comparison('Control', 'Guard')
 
     def test_named_receipt_and_detached_file(self):
         with tempfile.TemporaryDirectory() as temp:

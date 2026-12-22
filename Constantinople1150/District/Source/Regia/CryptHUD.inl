@@ -49,7 +49,10 @@ void FDelvePanel::CryptSummary(float X,float Y,float Span)
         Stat(2,T(TEXT("Weapons"),TEXT("Armas")),Finds==1?CryptLoot::WeaponSummary(V.Pack,PT):FString::FromInt(Finds));
     else Stat(2,T(TEXT("Damage"),TEXT("Dano")),Amount(V.Damage));
     Rule(X+23,Y+221,Span-46);
-    Mid(Won?T(TEXT("Improve your weapons at the chest upstairs."),
+    Mid(V.Pack.PalaceSeed?(Pad?
+        T(TEXT("Workshop to chest   ·   Hold RB + D-pad up"),TEXT("Oficina ao baú   ·   Segure RB + Direcional cima")):
+        T(TEXT("At the workshop press J to visit your chest."),TEXT("Na oficina, aperte J para visitar o baú."))):
+        Won?T(TEXT("Improve your weapons at the chest upstairs."),
         TEXT("Melhore as armas no baú no andar de cima.")):
         T(TEXT("Your gear and home chest are safe."),TEXT("Seu equipamento e o baú de casa estão a salvo.")),
         X+Span*.5f,Y+248,20,Mist,Span-42);
@@ -191,7 +194,8 @@ void FDelvePanel::CryptOffer()
         FString Action,Effect,Reward;
         if(Stairs)
         {
-            Action=T(TEXT("Return home"),TEXT("Voltar para casa"));
+            Action=V.Pack.PalaceSeed?T(TEXT("To workshop"),TEXT("À oficina")):
+                T(TEXT("Return home"),TEXT("Voltar para casa"));
             Effect=T(TEXT("Store all finds in your chest"),TEXT("Guardar todo o saque no baú"));
             Reward=CryptLoot::Summary(V.Pack.Carried,PT);
         }

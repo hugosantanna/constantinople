@@ -116,6 +116,11 @@ try {
         }
         $marker.close_view=$true
         $marker.expedition=$true
+        # The player needs the new interaction and the palace walk in this cook.
+        $marker.daphne=(Test-Path -LiteralPath "$project/Source/Regia/DaphneVisit.cpp" -PathType Leaf) -and
+            (Test-Path -LiteralPath "$project/Content/Architecture/FH_DaphnePassages.uasset" -PathType Leaf) -and
+            (Test-Path -LiteralPath "$project/Content/Architecture/FH_VaultFinds.uasset" -PathType Leaf) -and
+            (Test-Path -LiteralPath "$project/Content/Architecture/FH_DaphneGuardians.uasset" -PathType Leaf)
         Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1","$PSScriptRoot/CryptExpedition.cmd" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }

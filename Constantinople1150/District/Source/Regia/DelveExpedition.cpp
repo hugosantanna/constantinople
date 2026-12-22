@@ -5,7 +5,10 @@ bool FDelve::CheckWithdrawal()
 {
     if(!V.Expedition||V.Phase==EDelvePhase::Won||V.Phase==EDelvePhase::Fallen||
         V.Phase==EDelvePhase::Ready||Withdraw>0.f)return true;
-    Hint(TEXT("Abandon your finds? Press B again to return home."),
+    if(V.Pack.PalaceSeed)
+        Hint(TEXT("Abandon your finds? Press B again for the workshop."),
+            TEXT("Abandonar o saque? Aperte B de novo para ir à oficina."),2.6f);
+    else Hint(TEXT("Abandon your finds? Press B again to return home."),
         TEXT("Abandonar o saque? Aperte B de novo para voltar."),2.6f);
     Withdraw=2.6f;
     return false;

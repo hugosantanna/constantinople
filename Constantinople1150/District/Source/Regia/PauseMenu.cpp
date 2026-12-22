@@ -2,6 +2,7 @@
 #include "Delve.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
+#include "CryptResident.h"
 #include "DistrictMode.h"
 #include "YardJournal.h"
 #include "Engine/World.h"
@@ -157,11 +158,13 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
         View.Chapter=InChapter;
         View.FirstHill=Mode.IsFirstHill();View.Cistern=Mode.BelowHill();
-        View.HasChest=Mode.CryptHome.IsValid()&&!Mode.Yard&&!View.Cistern;
+        View.SetChest(Mode.CryptHome.IsValid()&&!Mode.Yard&&!View.Cistern,
+            Mode.CryptHome&&Mode.CryptHome->Run.IsValid());
         if(Mode.Yard&&Mode.Yard->Vault)
         {
             const auto& State=Mode.Yard->Vault->Read();
             View.Expedition=State.Expedition;
+            View.Palace=State.Pack.PalaceSeed!=0;
             View.Banked=State.Phase==EDelvePhase::Won;
         }
         View.CanLeave=InChapter||(!Landing&&Mode.Yard.IsValid());
@@ -169,6 +172,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         else if(InChapter&&Mode.Chapter->Outside)View.Scene=View.PT?TEXT("Alto vale do Lico"):TEXT("Upper Lykos Valley");
         else if(InChapter&&Mode.Chapter->Under)View.Scene=View.PT?TEXT("Cripta de Santa Tecla"):TEXT("Saint Thekla’s crypt");
         else if(InChapter)View.Scene=View.PT?TEXT("Santa Tecla"):TEXT("Saint Thekla’s");
+        else if(View.Palace)View.Scene=View.PT?TEXT("Sob Dafne"):TEXT("Beneath Daphne");
         else if(Mode.Yard&&Mode.Yard->Vault)View.Scene=View.PT?TEXT("A cripta do sino"):TEXT("The Bell Vault");
         else if(Mode.Yard)View.Scene=View.PT?TEXT("Pátio de Bronze"):TEXT("The Bronze Yard");
         else if(View.Cistern)View.Scene=View.PT?TEXT("Cisterna da Basílica"):TEXT("Basilica Cistern");
@@ -270,6 +274,12 @@ bool FRegiaPause::Verify(FString& Notes)
 {
     bool OK=true;
     FRegiaPause Test;
+    for(bool Resident:{false,true})for(bool Available:{false,true})
+    {
+        Test.View.SetChest(Resident,Available);
+        OK&=Test.View.HasChest==(Resident&&Available)&&Test.View.ChestUnavailable==(Resident&&!Available);
+    }
+    Test.View.SetChest(false,false);
     Test.Navigate(-1);OK&=Test.View.Row==4;
     Test.Navigate(-1);OK&=Test.View.Row==2;
     Test.Navigate(1);OK&=Test.View.Row==4;

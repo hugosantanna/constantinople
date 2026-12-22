@@ -1,19 +1,20 @@
 #include "CryptThreats.h"
+#include "CryptChoice.h"
 #include "CryptLayout.h"
 #include "Delve.h"
 #include "YardHunt.h"
 
 namespace CryptThreats
 {
-    // The last room is a duel. The precincts alternate parity, so each
-    // three-floor circuit gives one of each boss even across a theme shuffle.
+    // The door preview and the duel read the same generated guardian.
     static FName Guardian(const FCryptRoom& Room)
     {
-        if((Room.Depth-1)%3==0)return "keeper";
-        return Room.Theme%2?"ferryman":"sentinel";
+        if(Room.Guardian==ECryptGuardian::Ferryman)return "ferryman";
+        if(Room.Guardian==ECryptGuardian::Sentinel)return "sentinel";
+        return "keeper";
     }
 
-    static bool First(const FCryptRoom& Room){return Room.Depth==1&&Room.Index==0;}
+    static bool First(const FCryptRoom& Room){return Room.Depth==1&&Room.Index==0&&!Room.Treasure;}
 
     // Start with a readable pair. Deeper versions keep the pair and add
     // support in order. One archer at most, even in the treasure rooms.
@@ -146,7 +147,7 @@ bool CryptThreats::Verify(FString& Report)
         }
         const int32 Count=CryptLayout::Make(Seed,Depth,0).Count;
         for(int32 I=0;I<Count;++I)
-        for(int32 Route=0;Route<=(I>0?1:0);++Route)
+        for(int32 Route=0;Route<=1;++Route)
         {
             const auto Room=CryptLayout::Make(Seed,Depth,I,Route);
             ++Rooms;
@@ -158,6 +159,7 @@ bool CryptThreats::Verify(FString& Report)
                 D.V.Alive>=1&&D.V.Alive<=6&&D.V.Alive==Previous.Num();
             if(First(Room)||Room.Boss)Valid&=D.V.Alive==1;
             else {Groups.AddUnique(EN);Valid&=D.V.Alive>=2;}
+            if(Room.Depth==1&&Room.Index==0&&Room.Treasure)Valid&=D.V.Alive==3;
             int32 Bows=0;
             for(int32 J=0;Valid&&J<D.Foes.Num();++J)
             {
@@ -167,7 +169,14 @@ bool CryptThreats::Verify(FString& Report)
                 const auto& Old=Previous[J];
                 if(F.Creature=="archer")++Bows;
                 if(First(Room))Valid&=F.Creature=="sentinel"&&F.HP<=100;
-                if(Room.Boss)Valid&=YardHunt::Find(F.Creature)->Name(false)==EN&&F.HP>=420.f;
+                if(Room.Boss)
+                {
+                    const auto Here=CryptLayout::Make(Seed,Depth,I-1);
+                    const auto Forecast=FCryptChoice::Beyond(Seed,Here,Room.Treasure);
+                    const auto* Boss=YardHunt::Find(F.Creature);
+                    Valid&=Forecast.Seed==Room.Seed&&Guardian(Forecast)==F.Creature&&F.HP>=420.f&&
+                        Boss->Name(false)==EN&&Boss->Name(true)==Title(Forecast,true);
+                }
                 Valid&=E.Info.Id==J+1&&E.Info.Boss==Room.Boss&&E.Recovery>=1.f&&
                     F.HP==F.Stats.HP&&F.HP>0&&F.HP<=(Room.Boss?950.f:155.f)&&F.Stats.Damage>0&&F.Stats.Damage<40&&
                     F.Creature==Old.Body.Creature&&F.HP==Old.Body.HP&&F.Feet==Old.Body.Feet&&
@@ -202,10 +211,10 @@ bool CryptThreats::Verify(FString& Report)
 
     // Keep the target planted. Advance real 120 Hz decisions, run-ups and
     // impacts. Never call the attack selector or resolver on their own.
-    auto Duel=[&](int32 Depth,int32 Theme,float Gap)->FDelveFoe&
+    auto Duel=[&](int32 Depth,ECryptGuardian Kind,float Gap)->FDelveFoe&
     {
         FCryptRoom Room;
-        Room.Boss=true;Room.Index=1;Room.Depth=Depth;Room.Theme=Theme;
+        Room.Boss=true;Room.Index=1;Room.Depth=Depth;Room.Guardian=Kind;
         Reset(Room);
         auto& E=D.Foes[0];
         E.Body.Feet=H.Feet+FVector(Gap,0,0);
@@ -223,17 +232,17 @@ bool CryptThreats::Verify(FString& Report)
         }
         return false;
     };
-    auto& Bell=Duel(1,0,600);
+    auto& Bell=Duel(1,ECryptGuardian::Keeper,600);
     Bell.Body.HP*=.49f;
     Check(WaitFor("storm",1)&&WaitFor("echo",175)&&Bell.Info.Inner>FDelve::HeroSize,
         TEXT("Keeper answers the storm with a hollow ring"));
-    auto& Hook=Duel(2,1,270);
+    auto& Hook=Duel(2,ECryptGuardian::Ferryman,270);
     Hook.Body.HP*=.49f;
     Check(WaitFor("lunge",1)&&WaitFor("cut",165)&&H.Impulse.X>0&&
         H.Effects.FindRef("silence")==0&&WaitFor("lunge",240)&&
         FVector::Dist2D(Hook.Body.Feet,H.Feet)>208,
         TEXT("Ferryman hooks, strikes and backs out for the next hook"));
-    auto& Charge=Duel(2,2,398);
+    auto& Charge=Duel(2,ECryptGuardian::Sentinel,398);
     const auto Before=Charge.Body.Feet;
     const auto Health=H.HP;
     const bool Tell=WaitFor("lunge",1)&&Charge.Body.Action.Contact>.8f&&Charge.RunUp>200.f;
@@ -244,11 +253,11 @@ bool CryptThreats::Verify(FString& Report)
         FVector::Dist2D(Charge.Body.Feet,Before)>200.&&Charge.Info.Aim==Aim&&
         FVector::Dist2D(Charge.Body.Feet,Before)+Charge.Info.Reach<=Reach+.1f,
         TEXT("Sentinel rush commits to a visible lane and misses a sidestep"));
-    auto& Centre=Duel(2,2,398);
+    auto& Centre=Duel(2,ECryptGuardian::Sentinel,398);
     const float Planted=H.HP;
     Check(WaitFor("lunge",1)&&WaitFor(NAME_None,168)&&H.HP<Planted&&Centre.Recovery>1.f,
         TEXT("Sentinel closes on a stationary target"));
-    auto& Shield=Duel(2,2,135);
+    auto& Shield=Duel(2,ECryptGuardian::Sentinel,135);
     Shield.Recovery=1;
     Check(WaitFor(NAME_None,1)&&Shield.Body.Guarding,TEXT("Sentinel braces"));
     Shield.Body.HP*=.49f;Shield.Recovery=0;

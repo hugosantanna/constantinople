@@ -18,6 +18,8 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
+    "DaphneWatchers",
+    "DaphneCoffer",
     "TestExpedition",
     "TestExpeditionLoad",
     "TestVaultDoor",
@@ -64,6 +66,7 @@
     "galata-harbour"
   ],
   "hill_only_journeys": [
+    "first-hill-daphne",
     "first-hill-expedition",
     "first-hill-vault",
     "first-hill-trial",

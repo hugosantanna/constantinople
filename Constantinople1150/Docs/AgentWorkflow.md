@@ -32,6 +32,7 @@ The offline comparison uses the last fetched remote heads. It includes local tra
 | --- | --- | --- |
 | Dialogue and quest text | `Develop.cmd CheckStoryText` and `python -B -X utf8 Constantinople1150/District/Tools/street_textcheck.py --transcript` | Play both conversations, leave without accepting, switch language and return. |
 | Build and tooling | `Develop.cmd AgentCheck` | Read the list of suites and skips. These are offline fixtures and source checks. |
+| Procedural expeditions | `Develop.cmd AgentCheck` runs the crypt balance, save, guardian and palace receipt fixtures | [Repeat the paired combat trials](CryptExpedition.md#measure-a-balance-change), then [walk the packaged palace routes](DaphnePlaytest.md#verify-a-development-build) with disposable residents. |
 | World placement | Look up the row and generating recipe, then run the relevant geometry check | Revisit the approach and the obstruction in Unreal. |
 | Combat, pause and progress | Run the package suite below | Inspect HUD, cursor interaction, animations, inventory focus, audio and the two endings on rendered runs. |
 | Shared C++ types | Compile Editor and Shipping after the final header edit | Run `python -B -X utf8 Constantinople1150/District/Tools/check_regia_layout.py --target both`. Verify the actual archived executable too. |

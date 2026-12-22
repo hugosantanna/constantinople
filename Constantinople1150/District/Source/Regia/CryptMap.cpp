@@ -2,6 +2,8 @@
 #include "CryptLayout.h"
 #include "CryptLoot.h"
 #include "CryptChoice.h"
+#include "DaphnePanel.h"
+#include "DaphneWinch.h"
 #include "CryptThreats.h"
 #include "DelveGround.h"
 #include "DelveHUD.h"
@@ -49,7 +51,15 @@ struct FPage final : FPaint
         const auto& Room=V.Room;
         Label(FString::Printf(TEXT("%s %d   ·   %s %d/%d"),T(TEXT("Floor"),TEXT("Andar")),Room.Depth,
             T(TEXT("Room"),TEXT("Sala")),Room.Index+1,Room.Count),44,44,20,Gold,295);
-        Label(Theme(Room.Theme),42,82,43,Ivory,210);
+        // Only the opening encounter belongs to the chosen palace landmark.
+        // Its room theme is independent of the clue on the winch.
+        const TCHAR* Title=Theme(Room.Theme);
+        if(V.Pack.PalaceSeed&&Room.Depth==1&&Room.Index==0)
+        {
+            const DaphneWinch::FState Entry(V.Pack.PalaceSeed);
+            Title=DaphnePanel::RouteName(Entry.Route(int32(V.Pack.TreasureEntry)),PT);
+        }
+        Label(Title,42,82,43,Ivory,210);
         if(Room.Treasure)DelveHUD::StationSign(*this,3,267,80,43);
 
         // Progress only. Previous doors aren't stored, so don't draw a
@@ -197,7 +207,8 @@ struct FPage final : FPaint
         const float X=Narrow?400:510,Y=Narrow?224:141,Span=W-43-X;
         Plate(X,Y,Span,Narrow?238:117,Clear&&V.Near==1?Light:Edge,Ink,11);
         DelveHUD::StationSign(*this,1,X+33,Y+34,45);
-        Label(T(TEXT("Stairs · Return home"),TEXT("Escada · Voltar para casa")),X+64,Y+32,27,Azure,Span-82);
+        Label(V.Pack.PalaceSeed?T(TEXT("Stairs · Workshop"),TEXT("Escada · Oficina")):
+            T(TEXT("Stairs · Return home"),TEXT("Escada · Voltar para casa")),X+64,Y+32,27,Azure,Span-82);
         const int32 Finds=CryptLoot::DropCount(V.Pack);
         FString Action=T(TEXT("Store your finds in the home chest."),TEXT("Guarde os achados no baú de casa."));
         if(Finds)Action=FString::Printf(TEXT("%s  ·  %s"),T(TEXT("Weapons"),TEXT("Armas")),

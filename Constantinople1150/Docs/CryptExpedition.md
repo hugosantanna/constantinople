@@ -26,9 +26,9 @@ After a clear the door cards show the coming enemies, materials and any guardian
 
 Each floor has two or three chambers. The last contains a guardian. The Keeper’s bell rings twice after half health. Stay inside its second ring or get clear of it. Sidestep the Ferryman’s hook and expect a follow-up. Against the Sentinel, leave the marked lane when it rushes, then punish the recovery. It trades the raised shield for a double strike at half health. Descending after a guardian gives one extra flask on either route. Trophy bells stay in the chest as a record of your victories.
 
-**Guardians can drop a weapon.** Each one favors a weapon you have yet to unlock. The first floor favors melee, the second bows and crossbows, and the third and deeper floors enchanted weapons. If that group is complete, the guardian draws from the other unowned weapons. The coffer and bell previews use the same roll as the fight. A prize travels in the satchel until you take the stairs. Back home, look for **New** beside the weapon and use **Enter** to equip it. There are no duplicates or automatic weapon swaps. When you own the whole rack, guardians still pay materials and bells.
+**Guardians can drop a weapon.** Each one favors a weapon you have yet to unlock. The first floor favors melee, the second bows and crossbows, and the third and deeper floors enchanted weapons. If that group is complete, the guardian draws from the other unowned weapons. The coffer and bell previews use the same roll as the fight. A prize travels in the satchel until you take the stairs. On the immediate return, look for **New** beside the weapon and use **Enter** to equip it. The badge clears after restarting or returning from another run. The weapon stays unlocked. There are no duplicates or automatic weapon swaps. When you own the whole rack, guardians still pay materials and bells.
 
-The next expedition starts on floor one with your saved weapon. Each departure rolls the rooms again. Individual layouts can repeat.
+The next expedition starts on floor one with your saved weapon. Each departure rolls the rooms again. Individual layouts can repeat. The first three floors feature the Keeper followed by the Ferryman and Sentinel in either order. Each later set of three floors includes all three guardians, with no consecutive repeats across floors or identical sets in the same order back to back.
 
 Death, quitting during a descent, or abandoning the fight loses all **unbanked** valuables. The chest, weapon ranks and equipped choice survive. The stairs finish the save before the success screen. An unlocked weapon and its materials use the same verified deposit. If a write fails, keep the game open and retry at the stairs. An unfinished descent does not resume after exiting.
 
@@ -96,7 +96,27 @@ $check = '.\Constantinople1150\District\Tools\CheckVault.ps1'
 & $check -Engine $engine -Name BeforeLate -CryptBalance -CryptSeeds 3 -CryptFloors 5 -CryptWeapons all -CryptDelay 8
 ~~~
 
-Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation.
+For a controlled comparison, repeat the late run with only one decision changed. **NoKite** removes the automatic retreat inside 306 cm for projectile weapons. The pilot can still dodge area attacks. **EarlyGuard** raises guard at 40% of an incoming melee warning, compared with 72% for **Baseline**. It still checks the attack arc. Neither switch changes the player controls, enemy timing, damage or the filmed rehearsals.
+
+~~~powershell
+$trial = @{ Engine=$engine; CryptBalance=$true; CryptSeeds=3; CryptFloors=5; CryptWeapons='all'; CryptDelay=8 }
+& $check @trial -Name LateWithoutRetreat -CryptPilot NoKite
+& $check @trial -Name LateWithGuard -CryptPilot EarlyGuard
+~~~
+
+Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation. The pilot is recorded in the receipt. Alternate runs also name it in the native report. Reports from before this option use the baseline.
+
+To compare paired outcomes, run the following commands from the checkout root.
+
+~~~powershell
+$read = '.\Constantinople1150\District\Tools\crypt_balance.py'
+python -B -X utf8 $read --name LateWithGuard --against BeforeLate
+python -B -X utf8 $read --name LateWithoutRetreat --against BeforeLate --json
+~~~
+
+**Gained** counts departures that died in the reference run and banked in the new run. **Lost** counts the reverse. **Shared rooms** includes only chambers both pilots reached. The totals still include every departure, even when one pilot fell in the first room. The three bow weapons share one row. The eight remaining weapons include both staves.
+
+Use two named results from the same editor and Regia module. Hold the requested floor, weapons, departure numbers, routes and ranks fixed. Vary the pilot or the delay one at a time. The reader rejects different encounter rolls on shared rooms. For separate builds use individual summaries and record both source revisions.
 
 Each **crypt balance** row records one room. Health and flasks are sampled just before using the exit. This includes any drink started while a killing shot was still in flight. Compare the same departure, route, weapon, rank and depth before and after a change. A normal defeat is a result. A blocked route, failed deposit, invalid transition or stalled fight fails the batch. The **CryptBalance** subfolder keeps these receipts separate from **VaultOnly** practice checks.
 

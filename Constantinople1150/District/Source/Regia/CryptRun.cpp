@@ -1,4 +1,5 @@
 #include "CryptRun.h"
+#include "CryptLayout.h"
 
 bool FCryptRun::Commit(FCryptProfile& Change)
 {
@@ -7,12 +8,14 @@ bool FCryptRun::Commit(FCryptProfile& Change)
     return true;
 }
 
-bool FCryptRun::Depart()
+bool FCryptRun::Depart(uint32 PalaceSeed,bool TreasureEntry)
 {
-    if(Away())return false;
+    if(Away()||(TreasureEntry&&!PalaceSeed))return false;
     auto Copy=Home;
     FCryptSatchel Bag;
     if(!CryptLoot::Depart(Copy,Bag)||!Commit(Copy))return false;
+    Bag.PalaceSeed=PalaceSeed;
+    Bag.TreasureEntry=TreasureEntry;
     Ticket=Bag;
     return true;
 }
@@ -21,7 +24,8 @@ bool FCryptRun::Secure(const FCryptSatchel& Pack)
 {
     // Keep the last room visible until the player reads the result. A
     // failed write must leave the full bag available to retry at the stairs.
-    if(!Away()||Secured()||Pack.Serial!=Ticket.Serial)return false;
+    if(!Away()||Secured()||Pack.Serial!=Ticket.Serial||Pack.PalaceSeed!=Ticket.PalaceSeed||
+        Pack.TreasureEntry!=Ticket.TreasureEntry)return false;
     auto Copy=Home;
     auto Bag=Pack;
     if(!CryptLoot::Deposit(Copy,Bag)||!Commit(Copy))return false;
@@ -75,6 +79,25 @@ bool FCryptRun::Verify(FString& Report)
     OK&=Run.Change(1,false)&&Run.Read()==Disk&&Disk.Equipped==1&&Run.Depart()&&!Run.Secured();
     Run.Return();
     OK&=Disk.Chest==Secured.Chest&&Disk.Returns==1;
+    OK&=!Run.Depart(0,true)&&Run.Depart(1150,true);
+    auto Palace=Run.Start();
+    const uint32 Replay=Run.Seed();
+    const auto Room=CryptLayout::Make(Replay,1,0,1);
+    OK&=Palace.PalaceSeed==1150&&Palace.TreasureEntry&&!Room.Boss&&Room.Treasure&&
+        CryptLoot::Collect(Palace,Room.Seed,Room.Depth,Room.Index,Room.Boss,Room.Treasure)&&
+        Palace.Carried.Iron==2&&Palace.Carried.Amber==1;
+    Run.Return();
+    OK&=Run.Depart(1150,true)&&Run.Seed()==Replay&&Run.Start().Serial!=Palace.Serial&&!Run.Secure(Palace);
+    Palace.Serial=Run.Start().Serial;
+    Palace.TreasureEntry=false;
+    OK&=!Run.Secure(Palace);
+    Palace.TreasureEntry=true;
+    OK&=Run.Secure(Palace)&&!Run.Secure(Palace)&&Disk.Returns==2&&Disk.Receipt==Palace.Carried;
+    Run.Return();
+    OK&=Run.Depart(1150,false)&&Run.Seed()!=Replay;
+    Run.Return();
+    OK&=Run.Depart()&&Run.Seed()==uint32(Run.Start().Serial)&&!Run.Start().PalaceSeed;
+    Run.Return();
     Report+=OK?TEXT("PASS crypt departure, loss, extraction retry and equipment\n"):
         TEXT("FAILED crypt departure, loss, extraction retry or equipment\n");
     return OK;

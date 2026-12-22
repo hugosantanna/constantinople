@@ -19,14 +19,14 @@ struct FCryptRun
         return Commit(First);
     }
     const FCryptProfile& Read()const{return Home;}
-    bool Depart();
+    bool Depart(uint32 PalaceSeed=0,bool TreasureEntry=false);
     bool Secure(const FCryptSatchel& Pack);
     bool Change(int32 Weapon,bool Improve);
     bool Away()const{return Ticket.Serial!=0;}
     bool Secured()const{return Away()&&Home.LastDeposit==Ticket.Serial;}
     void Return(){Ticket={};}
     const FCryptSatchel& Start()const{return Ticket;}
-    uint32 Seed()const{return static_cast<uint32>(Ticket.Serial);}
+    uint32 Seed()const{return Ticket.LayoutSeed();}
     static bool Verify(FString& Report);
 
 private:

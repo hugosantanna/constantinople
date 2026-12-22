@@ -34,6 +34,9 @@ param(
     [switch]$VaultCloseView,
     [switch]$ExpeditionWalk,
     [switch]$ExpeditionAudio,
+    [switch]$CryptDeep,
+    [ValidateRange(1,2147483647)][int]$DaphneSeed,
+    [switch]$DaphneRisk,[switch]$DaphneRetreat,[switch]$DaphneCarry,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -53,6 +56,21 @@ if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
 $expedition=$Shot -in 'TestExpedition','TestExpeditionLoad'
+if($CryptDeep){
+    if($Shot -ne 'TestExpedition' -or $DaphneSeed -or $ExpeditionWalk){
+        throw 'Use CryptDeep with a fresh TestExpedition, without DaphneSeed or ExpeditionWalk.'
+    }
+    if($Frames -eq 1){$Frames=3600}
+    if($Frames -ne 3600){throw 'Allow 3600 frames for four guardian fights and the return home.'}
+}
+if($DaphneSeed -and (!$expedition -or $ExpeditionWalk)){
+    throw 'Use DaphneSeed with a First Hill TestExpedition or TestExpeditionLoad, without ExpeditionWalk.'
+}
+if($DaphneCarry -and ($Shot -ne 'TestExpeditionLoad' -or $DaphneSeed -ne 1150 -or $DaphneRisk -or $DaphneRetreat)){
+    throw 'Use DaphneCarry only with TestExpeditionLoad -DaphneSeed 1150 on the west route.'
+}
+if(($DaphneRisk -or $DaphneRetreat) -and !$DaphneSeed){throw 'Specify the palace seed for these options.'}
+if($DaphneRetreat -and $Shot -eq 'TestExpeditionLoad'){throw 'The palace reload test always checks loss by defeat.'}
 if($ExpeditionAudio -and !$expedition){throw 'ExpeditionAudio requires an expedition take.'}
 if($ExpeditionWalk){
     if(!$expedition){throw 'Use ExpeditionWalk with TestExpedition or TestExpeditionLoad.'}
@@ -60,8 +78,15 @@ if($ExpeditionWalk){
     if($Frames -ne 3600){throw 'Allow 3600 frames to walk the streets on foot.'}
 }
 if($expedition){
-    if(!$FirstHill -or $Clean -or $Mix){throw 'Expedition walks require First Hill with the HUD visible and no mix.'}
-    if($Frames -eq 1){$Frames=2160}
+    if(!$FirstHill -or $Clean){throw 'Expedition walks require First Hill with the HUD visible.'}
+    if($Mix -and (!$ExpeditionAudio -or $LogicOnly)){throw 'For a city track use -Mix with -ExpeditionAudio on a rendered expedition.'}
+    # The southern approach and three foes take longer than the Bell Vault.
+    # Leave time for the return, guardian requirement, controls and quit card.
+    # A reload also fights the first patrol, takes the bell and waits for
+    # the following enemies to inflict a real defeat before checking the save.
+    if($Frames -eq 1){
+        $Frames=if(!$DaphneSeed){2160}elseif($Shot -eq 'TestExpeditionLoad'){3600}else{2700}
+    }
     if($Frames -lt 600 -or $Frames -gt 3600){throw 'Use 600 to 3600 frames for an expedition.'}
     if(!$LogicOnly -and !$Samples -and !$PSBoundParameters.ContainsKey('Step')){$Step=30}
 }
@@ -207,6 +232,11 @@ if($VaultBind){$flags+='-VaultBind'}
 if($VaultCloseView){$flags+='-VaultCloseView'}
 if($ExpeditionWalk){$flags+='-ExpeditionWalk'}
 if($ExpeditionAudio){$flags+='-ExpeditionAudio'}
+if($CryptDeep){$flags+='-CryptDeep'}
+if($DaphneSeed){$flags+="-DaphneSeed=$DaphneSeed"}
+if($DaphneRisk){$flags+='-DaphneRisk'}
+if($DaphneRetreat){$flags+='-DaphneRetreat'}
+if($DaphneCarry){$flags+='-DaphneCarry'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -265,6 +295,16 @@ if($Shot -eq 'TestExpeditionLoad'){
     if($previous.status -cne 'passed' -or $previous.shot -cne 'TestExpedition' -or $previous.group -cne $Group){
         throw 'TestExpeditionLoad requires a successful TestExpedition in this group.'
     }
+    if($previous.request.crypt_deep){throw 'The four-guardian take is standalone. Reload a standard expedition group.'}
+    if($DaphneCarry){
+        if(!$previous.request -or $previous.request.expedition_walk -or $previous.request.daphne_seed -or
+           $previous.request.daphne_risk -or $previous.request.daphne_retreat -or $previous.request.daphne_carry){
+            throw 'DaphneCarry requires the ordinary Bell Vault shortcut TestExpedition in this group.'
+        }
+    }elseif([int]$previous.request.daphne_seed -ne $DaphneSeed -or
+       [bool]$previous.request.daphne_risk -ne [bool]$DaphneRisk -or $previous.request.daphne_retreat){
+        throw 'Reload must match the expedition seed, route and successful bank.'
+    }
     $saves=foreach($slot in 'ChestA.sav','ChestB.sav'){
         $file=Get-Item -LiteralPath (Join-Path $source "Saved/ManganaExpeditions/$slot")
         if($file.PSIsContainer -or !$file.Length -or $file.Length -gt 65536 -or $file.LinkType){throw 'Invalid expedition test save.'}
@@ -297,6 +337,9 @@ $run=[ordered]@{
         expedition_walk=[bool]$ExpeditionWalk
         arrival_label=$ArrivalLabel
         expedition_audio=[bool]$ExpeditionAudio
+        crypt_deep=[bool]$CryptDeep
+        daphne_seed=$DaphneSeed;daphne_risk=[bool]$DaphneRisk;daphne_retreat=[bool]$DaphneRetreat
+        daphne_carry=[bool]$DaphneCarry
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -388,19 +431,59 @@ if($Shot -eq 'Check'){
     }
     if($expedition){
         $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
-        $expected=@('resident upstairs','landing on foot','briefing and fitted weapon','first encounter',
-            'room loot at risk','loft after expedition','ready to leave again',
-            'map before descent','preview doors safely','resume at doors','use physical chest')
-        if($ExpeditionWalk){$expected+='loft to crypt without shortcut'}else{$expected+='south wing'}
-        if($Shot -eq 'TestExpeditionLoad'){
-            $expected+=@('saved rank and trophies','saved boss weapon','lost satchel','chest protected after death')
+        if($DaphneSeed){
+            $expected=@('resident upstairs','palace trail graph','home chest available','equipped at home',
+                'palace stair','walked down to workshop','winch unlatched','winch balanced','route selected',
+                'landmark on foot','palace briefing and patrol','map before descent','workshop pause','first encounter',
+                'room loot at risk','safe workshop landing','loft after expedition','workshop chest saved','ready to leave again')
+            if($DaphneCarry){
+                $expected+=@('bell vault chest reloaded','guardian bell permits rime','rime forged without spending bell',
+                    'rime equipped and saved','rime cleared west patrol','lost satchel','chest protected after death',
+                    'rime and bell kept after death')
+                $before='weapon=longsword rank=2 iron=3 silver=9 amber=2 bells=1'
+                $after='weapon=froststaff rank=1 iron=1 silver=6 amber=1 bells=1'
+                if($proof -notcontains 'daphne seed=1150 rich=0 retreat=0 load=1' -or
+                   (($proof -match '^daphne carry ') -join '|') -ne "daphne carry loaded $before|daphne carry equipped $after|daphne carry home $after" -or
+                   (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -ne '2'){
+                    throw 'Check the imported Bell Vault chest, staff purchase, west bell and balance after defeat.'
+                }
+            }elseif($Shot -eq 'TestExpeditionLoad'){
+                $expected+=@('palace chest reloaded','lost satchel','chest protected after death')
+            }elseif($DaphneRetreat){
+                $expected+=@('fresh chest','retreat confirmation','chest protected after retreat')
+            }else{$expected+=@('fresh chest','banked at stairs')}
+            $room=if(!$DaphneRisk){3}elseif($DaphneSeed%2){7}else{6}
+            if(!($proof -match "^daphne landmark \d+ room=$room$")){
+                throw 'The player did not reach the promised landmark.'
+            }
         }else{
-            $expected+=@('boss weapon at risk','banked at stairs','forge paid once')
-            if(!($proof -match '^crypt room \d+ floor=1 .*boss=1 ') -or
-               !($proof -match '^crypt room \d+ floor=1 .*treasure=1 ') -or
-               !($proof -match '^crypt room \d+ floor=2 ') -or
-               (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -notmatch '^3,(2,)+1$'){
-                throw 'Check the coffer, guardian, next floor and stairs in the expedition report.'
+            $expected=@('resident upstairs','landing on foot','briefing and fitted weapon','first encounter',
+                'room loot at risk','loft after expedition','ready to leave again',
+                'map before descent','preview doors safely','resume at doors','use physical chest')
+            if($ExpeditionWalk){$expected+='loft to crypt without shortcut'}else{$expected+='south wing'}
+            if($Shot -eq 'TestExpeditionLoad'){
+                $expected+=@('saved rank and trophies','saved boss weapon','lost satchel','chest protected after death')
+            }elseif($CryptDeep){
+                $expected+=@('fresh chest','guardian defeated','boss weapon at risk','four guardians banked at stairs',
+                    'inspect home chest','four trophies saved at home')
+                # The first departure takes nine bells and the stairs. Check the victims, not just the forecast.
+                $guardians=$proof -match '^crypt guardian ' -replace '^crypt guardian \d+ floor=(\d+) kind=(\w+) layout=v2$','$1/$2'
+                $drops=$proof -match '^crypt drop ' -replace '^crypt drop \d+ weapon=',''
+                $rooms=@($proof -match '^crypt room ')
+                if(($guardians -join ',') -ne '1/keeper,2/sentinel,3/ferryman,4/sentinel' -or
+                   ($drops -join ',') -ne 'axe,longbow,emberblade,froststaff' -or
+                   (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -notmatch '^(2,){9}1$' -or
+                   $rooms.Count -ne 10 -or $rooms[-1] -notmatch '^crypt room \d+ floor=4 slot=2 count=3 .* boss=1 treasure=0 kills=19 .* iron=16 silver=42 amber=4 bells=4$'){
+                    throw 'Check the four defeated guardians, weapon drops, bell route and final satchel.'
+                }
+            }else{
+                $expected+=@('boss weapon at risk','banked at stairs','forge paid once')
+                if(!($proof -match '^crypt room \d+ floor=1 .*boss=1 ') -or
+                   !($proof -match '^crypt room \d+ floor=1 .*treasure=1 ') -or
+                   !($proof -match '^crypt room \d+ floor=2 ') -or
+                   (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -notmatch '^3,(2,)+1$'){
+                    throw 'Check the coffer, guardian, next floor and stairs in the expedition report.'
+                }
             }
         }
         if($ExpeditionAudio){
@@ -422,6 +505,10 @@ if($Shot -eq 'Check'){
             }
             $run.evidence.crypt_sound=$counts
             $run.evidence.crypt_wave_sha256=(Get-FileHash -LiteralPath $wave.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if($Mix){
+                $failure='expedition room track'
+                $run.evidence.room_track=Get-YardRoomTrack "$dest/Room.wav" $proof $Frames
+            }
         }
         if($ArrivalLabel){$expected+='saved arrival at the bakery'}
         foreach($action in $expected){

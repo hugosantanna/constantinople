@@ -30,6 +30,14 @@ struct FCryptSatchel
     int32 Serial=0,Deepest=0,LastSlot=INDEX_NONE;
     // Rack bits fixed at departure, then discoveries carried at risk.
     uint32 LockedMask=0,FoundMask=0;
+    // Replay keys only select rooms. A fresh serial still owns every visit
+    // and is the only deposit authority. Neither field enters the save.
+    uint32 PalaceSeed=0;
+    bool TreasureEntry=false;
+    uint32 LayoutSeed()const
+    {
+        return PalaceSeed?(PalaceSeed^(TreasureEntry?0xda771b29u:0x6a7130a8u)):uint32(Serial);
+    }
     int32 LastWeapon=INDEX_NONE; // only the most recently cleared room
     bool operator==(const FCryptSatchel&)const=default;
 };
@@ -52,6 +60,9 @@ namespace CryptLoot
     FName Weapon(int32 Index);
     bool Equip(FCryptProfile& Home,int32 Index);
     FCryptLoot Cost(const FCryptProfile& Home,int32 Index);
+    // An enchanted weapon already owned on an older save remains usable.
+    // The bell authorizes a new unlock and is never spent.
+    bool NeedsBell(const FCryptProfile& Home,int32 Index);
     bool CanImprove(const FCryptProfile& Home,int32 Index);
     bool Improve(FCryptProfile& Home,int32 Index);
     // Multipliers for outgoing damage, stamina spent blocking and recovery

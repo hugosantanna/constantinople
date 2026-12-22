@@ -11,12 +11,14 @@ try {
     $profiles=Join-Path $root 'Private sessions'
     $play=Join-Path $root 'BellVault.ps1'
     $cmd=Join-Path $root 'BellVault.cmd'
+    $expedition=Join-Path $root 'CryptExpedition.cmd'
     $mark=Join-Path $root 'BellVault.json'
     $stamp=Join-Path $windows 'RegiaBuild.json'
     $bin=Join-Path $windows 'Regia/Binaries/Win64'
     $exe=Join-Path $bin 'Regia-Win64-Shipping.exe'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BellVault.ps1') -Destination $play
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BellVault.cmd') -Destination $cmd
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CryptExpedition.cmd') -Destination $expedition
     New-Item -ItemType Directory -Path $bin | Out-Null
     [IO.File]::WriteAllText($exe,'Inert text sample. No executable code.')
     $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -92,6 +94,42 @@ try {
     Assert-VaultFixture ($one.UserDir -ceq $two.UserDir -and $one.UserDir -ceq (Join-Path $profiles 'Resident') -and
         $one.UserDir -cne $resident.UserDir -and $one.Arguments.StartsWith('-ManganaHome -Expedition -NoYardSave -DistrictWalk -EN ') -and
         $two.Arguments.Contains('-DistrictWalk -PT') -and !$two.Arguments.Contains('-VaultWeapon')) 'stable resident profile'
+    Assert-VaultFixture (!$one.Arguments.Contains('DaphneSeed') -and !$two.Arguments.Contains('DaphneSeed')) 'unspecified seed stays unset'
+    # Keep the old marker and game together. An explicit -Windows selects
+    # the target's capabilities even when this launcher supports Daphne.
+    $older=Join-Path $root 'Older'
+    New-Item -ItemType Directory -Path $older | Out-Null
+    Copy-Item -LiteralPath $mark -Destination $older
+    Copy-Item -LiteralPath $windows -Destination $older -Recurse
+    $prior=Join-Path $older 'Windows'
+    foreach($flag in $null,$false,'true',1){
+        if($null -ne $flag){$feature.daphne=$flag}
+        Write-VaultFixture
+        $bad=& $play -Windows $windows -Expedition -DaphneSeed 1151 -Profiles $profiles -Language PT -DryRun
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'missing or invalid Daphne marker'
+    }
+    $feature.daphne=$true
+    Write-VaultFixture
+    $bad=& $play -Windows $prior -Expedition -DaphneSeed 1150 -Profiles $profiles -Language EN -DryRun
+    Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'new launcher refuses a palace seed in an older package'
+    $legacy=& $play -Windows $prior -Expedition -Profiles $profiles -Language EN -DryRun
+    Assert-VaultFixture ($legacy.Arguments -ceq $one.Arguments -and $legacy.Executable.StartsWith($prior)) 'older expedition keeps the resident'
+    foreach($seed in 1,1150,1151,2147483647){
+        foreach($plain in $one,$two){
+            $plan=& $play -Expedition -DaphneSeed $seed -Profiles $profiles -Language $plain.Language -DryRun
+            $expected=$plain.Arguments.Replace('-Expedition ',"-Expedition -DaphneSeed=$seed ")
+            Assert-VaultFixture ($plan.Arguments -ceq $expected -and $plan.UserDir -ceq $one.UserDir -and
+                $plan.Weapon -ceq 'Chest' -and $plan.Mode -ceq 'Expedition') "resident seed $seed in $($plain.Language)"
+        }
+    }
+    foreach($seed in '0','-1','2147483648','1150.5','1e3','0x47e','1150 -FromPier',''){
+        $bad=& $play -Expedition -DaphneSeed $seed -Profiles $profiles -DryRun -Language PT
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) "invalid seed '$seed'"
+    }
+    $refused=$false
+    try{& $play -Expedition -Profiles $profiles -DryRun -DaphneSeed | Out-Null}
+    catch [System.Management.Automation.ParameterBindingException]{$refused=$true}
+    Assert-VaultFixture $refused 'missing seed value'
     $feature.riding=$true
     foreach($flag in $null,$false,'true'){
         if($null -ne $flag){$feature.first_hill_game=$flag}
@@ -108,6 +146,12 @@ try {
         $feature[$key]=$true
     }
     Write-VaultFixture
+    foreach($option in @(@{},@{FromHome=$true},@{FromPier=$true},@{RideTrial=$true},
+        @{Expedition=$true;FromPier=$true},@{Expedition=$true;RideTrial=$true},
+        @{Expedition=$true;Mode='Passage'},@{Expedition=$true;Weapon='sword'})){
+        $bad=& $play @option -DaphneSeed 1150 -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'seed outside the saved expedition or conflicting options'
+    }
     foreach($start in @(@{FromHome=$true;FromPier=$true},@{FromPier=$true;RideTrial=$true},@{RideTrial=$true;FromHome=$true})){
         $value=& $play @start -Profiles $profiles -DryRun -Language EN
         Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'conflicting destinations'
@@ -160,6 +204,13 @@ try {
             ($entry -join ' ') -match '-DistrictWalk -PT') 'cmd handoff'
         $entry=& $cmd -DryRun -FromHome -Profiles $profiles -Language EN
         Assert-VaultFixture ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match '-ManganaHome -VaultMode=Passage') 'cmd resident'
+        foreach($language in 'EN','PT'){
+            $seed=if($language -eq 'EN'){1150}else{1151}
+            $entry=& $expedition -DaphneSeed $seed -Profiles $profiles -Language $language -DryRun
+            $line=($entry -join ' ') -replace '\s+',' '
+            Assert-VaultFixture ($LASTEXITCODE -eq 0 -and
+                $line.Contains("-ManganaHome -Expedition -DaphneSeed=$seed -NoYardSave -DistrictWalk -$language ")) "cmd seed $seed in $language"
+        }
     }
     foreach($wrong in 'HagiaSophia','firsthill',''){
         $build.level=$wrong

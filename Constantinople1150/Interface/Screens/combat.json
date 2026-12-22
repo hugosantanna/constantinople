@@ -1,5 +1,211 @@
 [
   {
+    "id": "daphne-stair",
+    "title": "Stairs beneath Daphne",
+    "pt": "Escada sob Dafne",
+    "purpose": "Find the way from the palace stair to the leather workshop.",
+    "open": "Use seed 1150. In the loft equip the longsword, close the chest and press J or hold RB and press D-pad up.",
+    "check": "Check the Palace of Daphne inset and its highlighted path to the workshop. The arrow turns with the camera. Remaining distance should fall as you descend.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 69
+  },
+  {
+    "id": "daphne-workshop",
+    "title": "The leather workshop",
+    "pt": "A oficina de couro",
+    "purpose": "Distinguish an invitation to descend from the ordinary palace walk.",
+    "open": "Follow the stair to the workshop. Stop when the distance changes to E or gamepad A.",
+    "check": "Look for the choice to start a descent or keep exploring. Walk past the prompt and return without starting a fight.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 624
+  },
+  {
+    "id": "daphne-winch",
+    "title": "Balance the winch",
+    "pt": "Equilibre o guincho",
+    "purpose": "Read the target and change a weight without losing track of the raised total.",
+    "open": "Use E or gamepad A at the rope drum. Move with Left and Right or the D-pad. E, Enter or gamepad A toggles a weight.",
+    "check": "Seed 1150 shows weights 3, 6 and 5 with a target of 8. Raise 3 and 6 to check the excess, lower 6, then raise 5. P switches languages without resetting the puzzle.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "DaphneSound.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 1050
+  },
+  {
+    "id": "daphne-routes",
+    "title": "Choose a route",
+    "pt": "Escolha uma rota",
+    "purpose": "Compare the two landmarks, patrol sizes and rewards offered by seed 1150.",
+    "open": "Balance the winch, then leave the initial selection on Watchers.",
+    "check": "Watchers is selected. Check Three statues, the Hollow Sentinel (Sentinela Vazia), 1 foe and the forecast of 1 iron and 2 silver. Compare the three foes at the weapon rack before confirming.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "CryptChoice.h",
+      "CryptThreats.cpp",
+      "YardHunt.cpp",
+      "CryptLoot.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 1153
+  },
+  {
+    "id": "daphne-watchers",
+    "title": "The three Watchers",
+    "pt": "Os três vigias",
+    "purpose": "Check the landmark against the clue on the sheltered path.",
+    "open": "On seed 1150 follow the west route to the three statues around the iron coffin.",
+    "check": "At the statues the action changes to Face the sentinel. Check the retreat hint. Press E or gamepad A to face the Hollow Sentinel. Taking the stairs after victory stores 1 iron and 2 silver.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 1542
+  },
+  {
+    "id": "daphne-risk",
+    "title": "The Coffer route",
+    "pt": "A rota do cofre",
+    "purpose": "Compare the changed clue and reward for the riskier choice on a second seed.",
+    "open": "Start seed 1151 in a fresh profile. Raise the 7 and 4 weights to reach 11, then move Right to select Coffer.",
+    "check": "The bronze lock marks the Coffer. Check Hook and bow (Gancho e arco), 3 foes and the forecast of 2 iron, 4 silver and 1 amber. The sheltered route remains available.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "CryptChoice.h",
+      "CryptThreats.cpp",
+      "CryptLoot.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 1153
+  },
+  {
+    "id": "daphne-coffer",
+    "title": "The bronze lock",
+    "pt": "A fechadura de bronze",
+    "purpose": "Trace the second choice to a different encounter entrance.",
+    "open": "Follow the south route past the weapon rack to the coffer with iron bands and a bronze lock.",
+    "check": "At the bronze lock the action changes to Face the patrol. The retreat hint remains available. Confirm that Hook and bow opens with three foes and that Tab names the Coffer in the first room.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 1622
+  },
+  {
+    "id": "daphne-landing",
+    "title": "Back at the workshop",
+    "pt": "De volta à oficina",
+    "purpose": "Find the way home after securing the satchel.",
+    "open": "After the Coffer fight, take the stairs and leave the result screen with F or gamepad Y.",
+    "check": "Check the safe workshop landing. The prompt offers a new descent and J for the home chest. The route panel and combat HUD have closed.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DelveExpedition.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 1998
+  },
+  {
+    "id": "daphne-deposit",
+    "title": "The palace deposit",
+    "pt": "O depósito do palácio",
+    "purpose": "Compare the Coffer reward with the receipt upstairs.",
+    "open": "Use J at the safe workshop landing, then open the chest with I or D-pad up.",
+    "check": "The longsword is still equipped. Check one safe return and zero bells. Last deposit and Stored both show the Coffer reward of 2 iron, 4 silver and 1 amber.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptStore.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2059
+  },
+  {
+    "id": "daphne-forge-bell",
+    "title": "A guardian’s bell for the Staff of rime",
+    "pt": "Um sino de guardião para o Bastão de geada",
+    "purpose": "A guardian bell in the home chest allows the first forging of either enchanted weapon. The bell stays in the chest.",
+    "open": "From the longsword, press Up or D-pad up twice to select the Staff of rime. Try F or gamepad Y once.",
+    "check": "The staff costs 2 iron, 3 silver and 1 amber. The chest can cover the price but holds no bell. Check the disabled Need a bell or Falta um sino action. Stored still shows 2 iron, 4 silver and 1 amber, and the longsword stays equipped.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptLoot.cpp",
+      "CryptStore.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2100
+  },
+  {
+    "id": "daphne-home-controls",
+    "title": "Travel shortcuts at home",
+    "pt": "Atalhos de viagem em casa",
+    "purpose": "Find both routes from the loft after the Coffer deposit.",
+    "open": "Close the home chest. Press Esc or Menu and choose Key guide.",
+    "check": "The guide shows the home chest and both shortcuts. Bell Vault uses Y or View then RB. Daphne uses J or RB held with D-pad up. Check that the guide has switched back from combat to city controls.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "DaphneVisit.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2149
+  },
+  {
+    "id": "daphne-home-quit",
+    "title": "What quitting saves",
+    "pt": "O que fica salvo ao sair",
+    "purpose": "Check what the resident keeps and what resets on quitting.",
+    "open": "Go back from the key guide and choose Quit game in the loft. Stop at the confirmation.",
+    "check": "Cancel has initial focus. The chest, weapon and upgrades stay saved. The workshop winch resets. Cancel and resume, then check that the same deposit is still in the chest.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "CryptStore.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2189
+  },
+  {
     "id": "expedition-loft",
     "title": "The chest in the loft",
     "pt": "O baú no sótão",

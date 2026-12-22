@@ -1,5 +1,60 @@
 [
   {
+    "id": "first-hill-daphne",
+    "title": "Two paths beneath Daphne",
+    "purpose": "Follow the palace stair to a winch. Compare the sheltered Watchers path on seed 1150 with the Coffer patrol on seed 1151 and see what reaches the home chest.",
+    "steps": [
+      {
+        "screen": "daphne-stair",
+        "action": "Start seed 1150 in the loft. Equip the longsword, press J and follow the stair down."
+      },
+      {
+        "screen": "daphne-workshop",
+        "action": "At the workshop, read the invitation. Press E or gamepad A, then follow the guide to the rope drum."
+      },
+      {
+        "screen": "daphne-winch",
+        "action": "Open the winch. Raise the weights marked 3 and 5 to reach the target of 8."
+      },
+      {
+        "screen": "daphne-routes",
+        "action": "Choose Watchers. Check the Hollow Sentinel and the forecast of 1 iron and 2 silver before confirming."
+      },
+      {
+        "screen": "daphne-watchers",
+        "action": "Follow the west route to the three statues. Check the option to retreat, then press E to face the sentinel."
+      },
+      {
+        "screen": "daphne-risk",
+        "action": "Start seed 1151. Raise 7 and 4 to reach 11. Select Coffer and check the Hook and bow patrol and its reward."
+      },
+      {
+        "screen": "daphne-coffer",
+        "action": "Follow the south route to the bronze lock. Defeat the three foes and take the stairs to secure the finds."
+      },
+      {
+        "screen": "daphne-landing",
+        "action": "Leave the result screen. Look for the home shortcut on the safe workshop landing."
+      },
+      {
+        "screen": "daphne-deposit",
+        "action": "Return with J. Check that the chest received 2 iron, 4 silver and 1 amber from the Coffer fight."
+      },
+      {
+        "screen": "daphne-forge-bell",
+        "action": "Move up twice to the Staff of rime. The first forging requires a guardian bell. Try F and check that the materials stay in the chest."
+      },
+      {
+        "screen": "daphne-home-controls",
+        "action": "Close the chest and pause at home. In the key guide, compare the keyboard and controller shortcuts for Bell Vault and Daphne."
+      },
+      {
+        "screen": "daphne-home-quit",
+        "action": "Go back and choose Quit game. Read what carries over, then cancel and resume in the loft."
+      }
+    ]
+  },
+  {
     "id": "first-hill-expedition",
     "title": "A descent from Vines Lane",
     "purpose": "Follow the longsword from the upstairs chest to a successful return. Reopen the saved chest in a second run and compare what survives a defeat.",

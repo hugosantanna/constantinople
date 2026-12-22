@@ -10,6 +10,7 @@ param(
     [string]$Profiles,
     [switch]$FromHome,
     [switch]$Expedition,
+    [string]$DaphneSeed,
     [switch]$FromPier,
     [switch]$RideTrial,
     [switch]$CloseView,
@@ -39,6 +40,17 @@ function Read-BellVaultStamp([string]$File) {
 }
 
 try {
+    $hasSeed=$PSBoundParameters.ContainsKey('DaphneSeed')
+    if($hasSeed){
+        if(!$Expedition){
+            throw (Get-BellVaultText 'Use -DaphneSeed with CryptExpedition.cmd or -Expedition.' 'Use -DaphneSeed com CryptExpedition.cmd ou -Expedition.')
+        }
+        # Parse decimal digits directly. PowerShell can round fractions bound to [int].
+        $seed=0
+        if(![int]::TryParse($DaphneSeed,[Globalization.NumberStyles]::None,[Globalization.CultureInfo]::InvariantCulture,[ref]$seed) -or $seed -lt 1){
+            throw (Get-BellVaultText 'Use a whole number from 1 to 2147483647 for -DaphneSeed.' 'Use um número inteiro de 1 a 2147483647 para -DaphneSeed.')
+        }
+    }
     # Windows PowerShell 5.1 can leave PSScriptRoot empty in parameter defaults.
     if(!$Windows){$Windows=Join-Path $PSScriptRoot 'Windows'}
     if(!(Test-Path -LiteralPath $Windows -PathType Container)){
@@ -70,6 +82,9 @@ try {
         }
         if($feature.expedition -isnot [bool] -or !$feature.expedition){
             throw (Get-BellVaultText 'This build predates saved expeditions.' 'Este pacote ainda não inclui expedições salvas.')
+        }
+        if($hasSeed -and ($feature.daphne -isnot [bool] -or !$feature.daphne)){
+            throw (Get-BellVaultText 'This package has no Daphne expedition. Use a Daphne build or omit -DaphneSeed.' 'Este pacote não tem a expedição de Dafne. Use uma versão com Dafne ou retire -DaphneSeed.')
         }
         $FromHome=$true
     }
@@ -104,6 +119,7 @@ try {
     $entry=if($FirstHillGame){'-FirstHillGame'}elseif($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
     if($Expedition){
         $flags=@($entry,'-Expedition')
+        if($hasSeed){$flags+="-DaphneSeed=$seed"}
     }else{
         $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon")
     }

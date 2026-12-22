@@ -336,7 +336,8 @@ struct FMenu final : FPaint
         Button(0,PAUSE_TX("Resume","Continuar"));
         Button(1,PAUSE_TX("Controls & settings","Controles e ajustes"));
         Button(2,PAUSE_TX("Key guide","Guia de comandos"));
-        Button(3,View.Expedition?PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Return to the street","Voltar à rua"));
+        Button(3,View.Palace?PAUSE_TX("Return to workshop","Voltar à oficina"):
+            View.Expedition?PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Return to the street","Voltar à rua"));
         Button(4,PAUSE_TX("Quit game","Sair do jogo"));
     }
 
@@ -347,7 +348,8 @@ struct FMenu final : FPaint
         Disk(Centre,Y-97,38,Garnet,Deep,32);
         Arc(Centre,Y-97,37,0,360,Bronze,1.5f,38);
         Icon(Quit?4:3,Centre,Y-97,Light);
-        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):View.Expedition?
+        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):
+            View.Palace?PAUSE_TX("Return to workshop?","Voltar à oficina?"):View.Expedition?
             PAUSE_TX("Return home?","Voltar para casa?"):PAUSE_TX("Return to the street?","Voltar à rua?"),
             Centre,Y,47,Ivory,L.Span);
         Mid(View.Scene,Centre,Y+57,25,Gold,L.Span-20);
@@ -356,9 +358,12 @@ struct FMenu final : FPaint
             (View.Banked?PAUSE_TX("Your loot is safe in the home chest.","Seu saque está guardado no baú de casa."):
             PAUSE_TX("You will lose everything in your satchel. Your home chest and weapons are safe.",
                      "Você perderá todo o saque da bolsa. Seu baú e suas armas estão a salvo.")):
+            View.ChestUnavailable?
+            PAUSE_TX("This session could not open the home chest. Your expedition saves are unchanged.",
+                     "Esta sessão não pôde abrir o baú de casa. Seus dados de expedição estão intactos."):
             View.HasChest?
-            PAUSE_TX("Your home chest, equipped weapon and upgrades are saved.",
-                     "Seu baú, sua arma equipada e as melhorias ficam salvos."):
+            PAUSE_TX("Your chest, weapon and upgrades are saved. The workshop winch resets when you quit.",
+                     "Seu baú, sua arma e melhorias ficam salvos. O guincho reinicia ao sair."):
             View.Chapter?
             PAUSE_TX("Completed objectives carry over. Any unfinished fight starts again when you return.",
                      "Os objetivos concluídos ficam registrados. Ao voltar, a luta em andamento recomeça."):
@@ -369,7 +374,8 @@ struct FMenu final : FPaint
                      "O jogo será fechado. As alterações feitas na prévia são temporárias.");
         Paragraph(Note,Centre,Y+151,L.Span-48,27,Mist,3,true);
         Button(0,PAUSE_TX("Cancel","Cancelar"));
-        Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):View.Expedition?
+        Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):
+            View.Palace?PAUSE_TX("To workshop","À oficina"):View.Expedition?
             PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Leave","Voltar à rua"),true);
     }
 
@@ -478,9 +484,14 @@ struct FMenu final : FPaint
             Entry(PAUSE_TX("Abandon loot","Deixar saque"),TEXT("B  × 2"),TEXT("Menu"));
             return;
         }
-        if(View.HasChest)
+        if(View.HasChest||View.ChestUnavailable)
         {
-            if(Combat)
+            if(Combat&&View.ChestUnavailable)
+            {
+                Entry(PAUSE_TX("Chest unavailable","Baú indisponível"),TEXT("—"),TEXT("—"));
+                Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
+            }
+            else if(Combat)
             {
                 Entry(PAUSE_TX("Home chest","Baú de casa"),TEXT("I"),PAUSE_TX("D-pad up","Dir. cima"));
                 Entry(PAUSE_TX("Select a weapon","Selecionar arma"),TEXT("W / S"),PAUSE_TX("D-pad","Direcional"));
@@ -488,6 +499,7 @@ struct FMenu final : FPaint
                 Entry(PAUSE_TX("Forge / improve","Forjar / melhorar"),TEXT("F"),TEXT("Y"));
                 Entry(PAUSE_TX("Close chest","Fechar baú"),TEXT("Esc"),TEXT("B"));
                 Entry(PAUSE_TX("Bell Vault shortcut","Atalho à cripta"),TEXT("Y"),PAUSE_TX("View then RB","View e RB"));
+                Entry(PAUSE_TX("Daphne shortcut","Atalho para Dafne"),TEXT("J"),PAUSE_TX("RB + D-pad up","RB + Dir. cima"));
                 Entry(PAUSE_TX("Enter the crypt","Entrar na cripta"),TEXT("E"),TEXT("A"));
                 Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
             }

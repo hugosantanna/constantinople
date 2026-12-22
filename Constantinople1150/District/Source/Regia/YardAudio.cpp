@@ -2833,7 +2833,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
     const auto Voice=Kind=="dodge"&&Event.Resource=="vault_roll"?Event.Resource:Kind;
     if(Kind=="pause"){Release();return;}
     if(Kind=="equip"||Kind=="start")ListenAt=-1.f;
-    const bool Live=World&&World->GetAudioDeviceRaw();
+    const bool Live=!bCaptureOnly&&World&&World->GetAudioDeviceRaw();
     if(!Live&&!bRecording)return;
     const auto Shape=RegiaYardSound::Cue(Event);
     if(!Shape.Priority)return;
@@ -2923,7 +2923,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
 
 void FYardAudio::Update(UWorld* World,const FYard& Game,float Dt)
 {
-    if((!bRecording&&(!World||!World->GetAudioDeviceRaw()))||!Game.Sound||!Game.Active()||Game.Page=="pause")
+    if((!bRecording&&(bCaptureOnly||!World||!World->GetAudioDeviceRaw()))||!Game.Sound||!Game.Active()||Game.Page=="pause")
     {
         Release();
         return;

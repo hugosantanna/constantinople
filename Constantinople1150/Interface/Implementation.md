@@ -82,6 +82,17 @@ Keep English and Brazilian Portuguese beside each other in the owning generator 
 
 ## First Hill
 
+**[Daphne](../Docs/DaphneExpeditions.md)** follows `first-hill-daphne`. [DaphneVisit](../District/Source/Regia/DaphneVisit.cpp) handles the J shortcut, workshop and return landing. [DaphneTrail](../District/Source/Regia/DaphneTrail.cpp) supplies the bearing and the walk shown by [DaphneInset](../District/Source/Regia/DaphneInset.inl). The blue triangle follows the camera. The diamond marks the destination. [Guide](../District/Source/Regia/Guide.cpp) keeps the street chart orientation and restores it when the resident leaves the walk. [CryptMap](../District/Source/Regia/CryptMap.cpp) names the chosen landmark in the first chamber and the room theme thereafter. [DaphnePanel](../District/Source/Regia/DaphnePanel.cpp) draws `daphne-winch` and `daphne-routes` from the same [weights and clues](../District/Source/Regia/DaphneWinch.h) that [DaphneWalk](../District/Source/Regia/DaphneWalk.cpp) exercises.
+
+| Atlas shot | Yard take | Landmark and patrol | Reward |
+| --- | --- | --- | --- |
+| `DaphneWatchers` | `TestExpedition -DaphneSeed 1150 -Frames 2700` | Three statues in room 3, Hollow Sentinel | 1 iron, 2 silver |
+| `DaphneCoffer` | `TestExpedition -DaphneSeed 1151 -DaphneRisk -Frames 2700` | Bronze lock in room 7, Hook and bow | 2 iron, 4 silver, 1 amber |
+
+Use separate Yard groups. Run `python -B daphne.py DaphneWatchers $result` with the path to that walk’s `result.txt`. Repeat with `DaphneCoffer` and its own result. The [planner](daphne.py) suggests frames inside the native observation windows. Compare them with `python -B atlas.py plan --map first-hill --journey first-hill-daphne` and check both languages before adjusting [combat.json](Screens/combat.json). The home quit prompt occurs after tick 2160 in the south walk. Keep the ordinary Bell Vault takes at 2160.
+
+For an existing packaged group rendered with the requested style and samples, use `python -B atlas.py register $group --map first-hill --variant regia --lang en --shot DaphneWatchers` with the matching group, language and atlas shot. If Yard used `-YardRoot`, pass the same directory with `--yard-root`. Registration checks the verified build stamp, native seed and route, image hashes and event timing. Editor logs can guide frame selection. Only verified packaged captures supply preview images.
+
 **[Bell Vault](../Docs/BellVault.md)** has its own journey, `first-hill-vault`. [DelveDoor](../District/Source/Regia/DelveDoor.cpp) gates the resident shortcut, distance and vault input. [DistrictMode](../District/Source/Regia/DistrictMode.cpp) creates the isolated practice instance before the normal equipment loader. [DelveStage](../District/Source/Regia/DelveStage.cpp) owns the input device, pointer ray and camera. [DelveHUD](../District/Source/Regia/DelveHUD.cpp) maps each painted button to its action. [DelveMarks](../District/Source/Regia/DelveMarks.cpp) projects combat feedback from the same simulation pulses that drive sound and weapon effects.
 
 Use TestVaultDoor for actual transitions and pause behaviour. TestVault selects the longsword, exercises both overlay panels and runs the bell encounter. VaultPack and VaultSolo compare different starting kits. Direct launches and returns from the street are separate runs. Live timing edits apply to the next action and reset on leaving.

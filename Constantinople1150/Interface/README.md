@@ -170,6 +170,24 @@ python -B sourcebook.py --map first-hill --journey first-hill-expedition --out E
 
 Each style and language gets its own group. `TestExpedition` saves the chest and improves the longsword. `TestExpeditionLoad` opens a copy of both save slots from that successful run. A reload-only selection or a partial resume prepares the chest without rendering if the first run needs no new images. A complete resume skips both runs. The gallery opens from **Work/Interface/CryptGallery/index.html**. Choose **Journeys → A descent from Vines Lane**. The arrow keys step through the trip. The source book also works without images. Use **--commit** with the package revision to exclude older screenshots from a gallery.
 
+### Compare the two Daphne paths
+
+Open **Journeys → Two paths beneath Daphne** in the First Hill review. On seed 1150, follow the three statues west to the Hollow Sentinel for 1 iron and 2 silver. A second visitor on seed 1151 goes south to the Coffer and faces Hook and bow. Check that the upstairs receipt matches the forecast of 2 iron, 4 silver and 1 amber.
+
+Select the Staff of rime. A first forging needs a guardian bell stored at home. The bell stays in the chest. With no bell, check that the materials remain untouched. The last two screens show the city travel shortcuts and explain what persists after quitting.
+
+Set `$windows` to the Windows folder of a stamped First Hill package. These [two captures](Implementation.md#first-hill) take 2700 ticks each. Use a fresh edition name for each gallery.
+
+```powershell
+python -B atlas.py plan --map first-hill --journey first-hill-daphne
+python -B atlas.py capture --map first-hill --journey first-hill-daphne --windows $windows --lang en pt-BR --resume
+$build = Get-Content -Raw -LiteralPath (Join-Path $windows RegiaBuild.json) | ConvertFrom-Json
+python -B atlas.py build --map first-hill --journey first-hill-daphne --commit $build.git_commit --edition DaphneGallery --strict --zip --source
+python -B sourcebook.py --map first-hill --journey first-hill-daphne --out DaphneReview --zip
+```
+
+Open `Work/Interface/DaphneGallery/index.html` offline. The 12 cards cover the winch, both landmarks, the workshop return, the deposit and the resident’s controls. The [source book](sourcebook.py) can also be built independently of the images.
+
 ## Combine independent reviews
 
 In **Single**, select **Mark area** and drag on the first design to save one rectangle. For keyboard marking, use the arrows to move, Shift with arrows to resize and Ctrl for ten-pixel steps. Enter saves and Esc cancels. **Clear area** keeps the text and vote.

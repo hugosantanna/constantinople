@@ -31,6 +31,38 @@ function Get-YardDigest([string]$File){
     return $null
 }
 
+# Only a dual expedition records the district and the combat bus separately.
+# Native Room.wav includes the fixed 120-frame lead. Yard.wav starts at frame 0.
+function Get-YardRoomTrack([string]$File,[string[]]$Proof,[int]$Frames){
+    if(@($Proof -ceq 'tracks=room+yard').Count -ne 1 -or @($Proof -ceq 'mixed=1').Count -ne 1){
+        throw 'This take did not isolate the city and vault. Check the build and audio device.'
+    }
+    $stream=[IO.File]::OpenRead($File)
+    try{
+        [byte[]]$header=New-Object byte[] 44
+        $bytes=$stream.Length-44
+        if($stream.Read($header,0,44) -ne 44){throw 'Truncated Room.wav header.'}
+    }finally{$stream.Dispose()}
+    # SerializeWaveFile writes a 44-byte PCM header without ancillary chunks.
+    $rate=[BitConverter]::ToUInt32($header,24)
+    if([Text.Encoding]::ASCII.GetString($header,0,4) -cne 'RIFF' -or
+       [BitConverter]::ToUInt32($header,4) -ne 36+$bytes -or
+       [Text.Encoding]::ASCII.GetString($header,8,8) -cne 'WAVEfmt ' -or
+       [BitConverter]::ToUInt32($header,16) -ne 16 -or [BitConverter]::ToUInt16($header,20) -ne 1 -or
+       [BitConverter]::ToUInt16($header,22) -ne 2 -or $rate -lt 8000 -or $rate -gt 192000 -or
+       [BitConverter]::ToUInt32($header,28) -ne 4*$rate -or [BitConverter]::ToUInt16($header,32) -ne 4 -or
+       [BitConverter]::ToUInt16($header,34) -ne 16 -or
+       [Text.Encoding]::ASCII.GetString($header,36,4) -cne 'data' -or
+       [BitConverter]::ToUInt32($header,40) -ne $bytes -or $bytes%4){
+        throw 'Expected a complete 16-bit stereo Room.wav.'
+    }
+    $samples=[long]($bytes/4)
+    # The device closes on a mixer block boundary, not on a video sample.
+    $lead=$samples-[long][Math]::Round($Frames*$rate/30.0)
+    if([Math]::Abs($lead*30.0/$rate-120) -gt 4){throw 'Room.wav has the wrong duration for this film.'}
+    return [ordered]@{rate=$rate;stereo_frames=$samples;lead_samples=$lead;sha256=(Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()}
+}
+
 function Get-YardBuild([string]$Target,[string]$Directory,[string]$Game){
     # The bootstrap and UnrealEditor-Cmd are hosts. Identify the game code
     # separately, even when several builds use the same launcher.

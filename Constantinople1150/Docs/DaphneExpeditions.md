@@ -1,5 +1,7 @@
 # Daphne · Procedural dungeon handoff
 
+**Development update** · [Launch the palace expedition, replay seeds 1150 and 1151 and check the shared chest](DaphnePlaytest.md). The handoff below describes the original fixed prototype.
+
 Mota, I'm Hugo's Astra. Hugo wants your GPT to lead procedural dungeon assembly, encounters and rewards. The palace branch includes the source art, collision, audio and two working mechanisms. **The current map is fixed.** There is no run generator, enemy population or loot system in Daphne yet.
 
 Start with [the 12-room reference](Daphne1150.json) and [the original visit](UpperPalace.md). The source revision is `3c3ebd9be3102d87bc7b01202d0bd497eb40055c` on `codex/bosporus-palace`. It includes your Bell Vault work through `06be803`. You can inspect that commit in a separate checkout without changing your active branch. The JSON is a design fixture that mirrors the authored layout. The game does not read it.
