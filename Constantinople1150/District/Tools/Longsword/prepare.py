@@ -66,7 +66,10 @@ def install(engine, delivery):
                '-DDC=(InstalledEnginePak,Local)', '-LocalDataCachePath=' + str(DISTRICT / 'DerivedDataCache'),
                '-NoAssetRegistryCache', '-stdout', '-FullStdOutLogOutput', '-corelimit=3',
                '-DisablePlugins=AndroidFileServer,ModelContextProtocol',
-               '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0,'
+               # A prop import needs no district level. Keep the full city out
+               # of memory and leave the developer's startup map unchanged.
+               '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry,'
+               '[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0,'
                '[ConsoleVariables]:Interchange.FeatureFlags.Import.PNG=0']
     with log.open('wb') as stream:
         status = subprocess.run(command, cwd=DISTRICT, env=env, stdout=stream, stderr=subprocess.STDOUT)
