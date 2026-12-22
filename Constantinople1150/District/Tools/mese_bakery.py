@@ -314,6 +314,7 @@ def oven(a,b):
     # Package C: replaced pieces still run in their places, into sinks that
     # share this piece's generator, so every later draw is unchanged.
     import mese_shell,mese_masonry
+    import mese_soot as old              # smoke and age on the oven's front
     x0,y0,h=OVEN
     f=a.sub(x0,y0);g=b.sub(x0,y0);hidden=mese_shell.sink(f)
     W=3.376;r=.807
@@ -342,15 +343,17 @@ def oven(a,b):
     # Smoke chamber under the frozen outer arch. Sides, soffit and voussoirs
     # are blackened, most strongly under the crown where the smoke leaves.
     for s in (-1,1):
-        m.box('MeseOvenBrick',1.489*s,-.887,-.038,.393,1.767,.616,.016,c=.524,chip=1.079)
+        old.smoked(m,old.flank,old.FLANK).box('MeseOvenFront',1.489*s,-.887,-.038,.393,1.767,.616,.016,c=.524,chip=1.079)
         m.box('MeseOvenSoot',1.234*s,-.132,-.008,.866,.424,.576,.012,c=.12,chip=1.154)
         for j in range(4):
             hidden.box('ArchBrick',s*(r+.106),.163,j*.083,.199,.217,.079,.006,c=.704-.051*j,chip=1.082)
         for j in range(3):
-            m.box('Limestone' if j==1 else 'MeseOvenPale',s*1.366,.046,.201*j,.657,.172,.194,.019,c=.646,chip=1.137)
+            (old.smoked(m,old.stone(.34)) if j==1 else m).box('MeseSootStone' if j==1 else 'MeseOvenFront',s*1.366,.046,.201*j,.657,.172,.194,.019,c=.548,chip=1.137)
     m.arch('Mortar',0,-.089,.321,r,.446,.278,.012,31,rise=.449)
     front=[(.843*cos(i*pi/32),.324+.476*sin(i*pi/32)) for i in range(33)]+[(-.843,1.294),(.843,1.294)]
-    m.profile('MeseOvenBrick',front,-.121,.43,.548,ends=False)
+    # Hidden behind the face, but a crack a pixel wide beside the arch lets it
+    # through: dark, or it draws a pale dotted line on the sooty front.
+    m.profile('MeseOvenBrick',front,-.121,.43,.02,ends=False)
     loop=front if signedsweep(front)>0 else front[::-1]
     for t in triangulate(tuple(tuple(q) for q in loop)):
         m.face('MeseOvenBrick',[(loop[i][0],-.336,loop[i][1]) for i in t],.548)
@@ -358,7 +361,8 @@ def oven(a,b):
     # plane (y .094) so the bond runs on without a step; sooted in a fan.
     edge=.8525
     face=[(edge,.324)]+front[:33]+[(-edge,.324),(-edge,1.294),(edge,1.294)]
-    sheet(m,'MeseOvenBrick',face,lambda x,z:sooty(.548,max(smoke_film(z),plume(x,z))),.045,'y',.094)
+    # The smoke lies in the front's own map (mese_soot), brick by brick.
+    sheet(m,'MeseOvenFront',face,lambda x,z:sooty(.548,0.),.045,'y',.094)
     voussoir_ring(hidden,r)
     mese_masonry.oven_arch(m,r)
     # In place of a smooth stone moulding (five m.arch pieces, no draws).
@@ -366,12 +370,12 @@ def oven(a,b):
     for s in [-1,1]:
         # Side blocks beside the arch: the front face is re-laid with soot,
         # flush with the face above the arch.
-        m.box('MeseOvenBrick',s*1.261,-.206,.506,.851,.6,.791,.017,c=.536,omit=(7,))
+        old.smoked(m,old.flank,old.FLANK).box('MeseOvenFront',s*1.261,-.206,.506,.851,.6,.791,.017,c=.536,omit=(7,))
         x0_,x1_=sorted((s*edge,s*(1.261+.4255-.017)))
-        sheet(m,'MeseOvenBrick',[(x0_,.523),(x1_,.523),(x1_,1.28),(x0_,1.28)],
-              lambda x,z:sooty(.548,max(smoke_film(z),plume(x,z))),.05,'y',.094)
-        m.box('Rubble',s*1.506,-.886,.489,.359,1.724,.818,c=.517)
-        m.box('Bedrock',s*1.347,.038,.57,.688,.309,.119,.013,c=.711)
+        sheet(m,'MeseOvenFront',[(x0_,.523),(x1_,.523),(x1_,1.28),(x0_,1.28)],
+              lambda x,z:sooty(.548,0.),.05,'y',.094)
+        old.smoked(m,old.rubble).box('Rubble',s*1.506,-.886,.489,.359,1.724,.818,c=.517)
+        old.smoked(m,old.stone(.2)).box('MeseSootStone',s*1.347,.038,.57,.688,.309,.119,.013,c=.711)
     m.box('MeseOvenBrick',0,-.883,1.162,3.369,1.749,.186,.027,c=.661)
     hidden.box('Bedrock',0,-.833,1.288,3.581,2.067,.142,.021,c=.713,chip=1.316)
     # The dome and its front wall with the bread mouth.

@@ -49,6 +49,7 @@ from shapely.geometry import Polygon,Point,box as cell
 from shapely.ops import unary_union
 from mese_bakery import rgba,raw,quad,mixc,_s,plume,smoke_film,Lean,MOUTH,WALL
 from mese_shell import own,_field
+import mese_soot
 
 TEX=TEXTURES
 _save=writeimage
@@ -134,8 +135,8 @@ def materials():
     # The street front is built with a browner lime and a paler brick (OldBrick).
     clone('MeseStreetBrick','MeseArchBrick',[1.02,.98,.9])
     clone('MeseStreetMortar','MeseArchMortar',[1.12,.98,.85])
-    # Clay and lime render on the breast, crazed by the heat of the flue.
-    clone('MeseFlueRender','Lime',[.64,.5,.37],rough=1.1)
+    # The oven's front, its arch and the coat on the breast after years of smoke.
+    mese_soot.materials()
     _iron_maps('MeseOvenIronB')
     finish('MeseOvenIron',[1.,1.,1.],1.,1.,(.6,.6),colorMap='MeseOvenIronB_C',normalMap='MeseOvenIronB_N',armMap='MeseOvenIronB_M')
     # Split wood: the project's rough_wood scan, warmer and paler than the
@@ -371,9 +372,9 @@ def joint_ring(f,mat,ring,y,colour,side=1.,under=None,over=None,clip=None,t0=Non
 
 # ------------------------------------------------------------ 2: oven arch, jambs, log store
 def arch_soot(x,y,z):
-    """Soot on the oven's outer arch: the plume over the crown, heavier on the
-    faces that look down into the smoke."""
-    return min(.93,max(smoke_film(z),.97*plume(x,z)))
+    """Smoke on the oven's outer arch: thickest at the crown, where it rolls
+    out, thinner down to the springing (the same smoke as on the front)."""
+    return mese_soot.on(x,z)
 def oven_arch(m,r):
     """The frozen outer arch (half width r, springing .326, rise .448) in thin
     bricks, the crown blackened, on jambs of thin bricks. The clear opening is
@@ -382,11 +383,11 @@ def oven_arch(m,r):
     ring=Ring(0.,.326,r,.448,.206)
     face=.28;units,joint=pattern(ring,0,27,0.)
     def colour(kind,tone):
-        c=.6*tone
-        return lambda x,y,z:sooty(c,arch_soot(x,y,z))
-    lay_ring(f,ring,units,face,.15,dict(brick='MeseArchBrick'),colour,rng,bent=True)
-    bed=lambda x,y,z:sooty(.52,arch_soot(x,y,z))
-    joint_ring(f,'MeseArchMortar',ring,face-RECESS,bed,under=.128,over=.2,bent=True)
+        c,ks,kh=mese_soot.brick(tone)        # each brick took smoke and heat its own way
+        return lambda x,y,z:mese_soot.fired(c,ks*arch_soot(x,y,z),kh*mese_soot.scorch(x,z))
+    lay_ring(f,ring,units,face,.15,dict(brick='MeseArchBrickOld'),colour,rng,bent=True)
+    bed=lambda x,y,z:mese_soot.fired(.5,.08+arch_soot(x,y,z))
+    joint_ring(f,'MeseArchMortarOld',ring,face-RECESS,bed,under=.128,over=.2,bent=True)
     # Jambs: four thin bricks a side on beds of mortar, in the place of the four
     # old blocks; their inner ends stand where the old reveal stood.
     for sd in (-1,1):
@@ -395,16 +396,16 @@ def oven_arch(m,r):
             z0=.014+.0845*k+rng.uniform(-.0015,.0015);h=BRICK_T*rng.uniform(.95,1.05)
             a,b=x0+rng.uniform(0.,.004),x1+rng.uniform(-.006,.003)
             P=[(sd*a,z0),(sd*b,z0+rng.uniform(-.001,.001)),(sd*b,z0+h),(sd*a,z0+h+rng.uniform(-.001,.001))]
-            c=.6*rng.uniform(.84,1.1)*(1.-.06*k)
+            c,ks,kh=mese_soot.brick(rng.uniform(.84,1.1));c*=1.-.06*k
             # The reveal is as deep as the old one and blacker towards the back.
-            reveal=lambda x,y,z,c=c:sooty(c,min(.9,max(smoke_film(z),.12+.75*_s((.262-y)/.12)*_s((.86-abs(x))/.02))))
-            unit_block(f,'MeseArchBrick',P,.2715+rng.uniform(-.003,.003),.36,reveal,rng,axis=(1.,0.),step=.07)
-        bed=lambda x,y,z:sooty(.5,min(.9,.12+.75*_s((.262-y)/.12)*_s((.86-abs(x))/.02)))
+            reveal=lambda x,y,z,c=c,ks=ks,kh=kh:mese_soot.fired(c,min(.93,max(ks*arch_soot(x,y,z),.12+.78*_s((.262-y)/.12)*_s((.86-abs(x))/.02))),kh*mese_soot.scorch(x,z))
+            unit_block(f,'MeseArchBrickOld',P,.2715+rng.uniform(-.003,.003),.36,reveal,rng,axis=(1.,0.),step=.07)
+        bed=lambda x,y,z:mese_soot.fired(.5,min(.93,max(.08+arch_soot(x,y,z),.12+.78*_s((.262-y)/.12)*_s((.86-abs(x))/.02))))
         a,b=sorted((sd*(x0+.007),sd*(x1-.006)))
-        _panel(f,'MeseArchMortar',(a,b),(0.,.352),.2635,bed)
+        _panel(f,'MeseArchMortarOld',(a,b),(0.,.352),.2635,bed)
         # Its returns into the opening and back to the oven's face outside.
-        _reveal(f,'MeseArchMortar',sd*(x0+.007),(.07,.2635),(0.,.352),bed,-sd)
-        _reveal(f,'MeseArchMortar',sd*(x1-.009),(.09,.2635),(0.,.352),lambda x,y,z:sooty(.5,.1),sd)
+        _reveal(f,'MeseArchMortarOld',sd*(x0+.007),(.07,.2635),(0.,.352),bed,-sd)
+        _reveal(f,'MeseArchMortarOld',sd*(x1-.009),(.09,.2635),(0.,.352),lambda x,y,z:mese_soot.fired(.5,.5),sd)
 def band(m,r):
     """In place of the smooth grey moulding round the oven arch: one course of
     bricks laid flat on the back of the ring, on a bed of mortar, its
@@ -415,19 +416,18 @@ def band(m,r):
     bed,front=.03,.2185
     ring=Ring(0.,.326,r+.206+bed,.448+.206+bed,BRICK_T);n=14
     w=(ring.length-n*.0415)/n;j=(ring.length-n*w)/n
-    soot=lambda x,y,z:min(.93,max(smoke_film(z),plume(x,z)))
     for i in range(n):
         k=rng.uniform(.93,1.05);P,axis=ring.unit((i+.5)*(w+j)+rng.uniform(-.004,.004),w*k,rng.uniform(-.012,.012),rng.uniform(0.,.003),rng.uniform(.003,.008))     # clear of the mortar ring behind
-        c=.6*rng.uniform(.84,1.1)
+        c,ks,kh=mese_soot.brick(rng.uniform(.84,1.1))
         cx,cz=sum(p[0] for p in P)/4.,sum(p[1] for p in P)/4.
         # Its back, out of the wall, is seen from the side and lies in soot and dust.
-        unit_block(f,'MeseArchBrick',P,front+rng.uniform(-.003,.003),.14,lambda x,y,z,c=c:sooty(c,soot(x,y,z)),rng,
+        unit_block(f,'MeseArchBrickOld',P,front+rng.uniform(-.003,.003),.14,lambda x,y,z,c=c,ks=ks,kh=kh:mese_soot.fired(c,ks*arch_soot(x,y,z),kh*mese_soot.scorch(x,z)),rng,
                    axis=(-axis[1],axis[0]),joint=lambda q,cx=cx,cz=cz:q[0]*cx/ring.a**2+q[1]*(cz-ring.z)/ring.b**2<.55*hypot(cx/ring.a**2,(cz-ring.z)/ring.b**2),bent=True)
     under=Ring(0.,.326,r+.2045,.448+.2045,bed+BRICK_T)
-    joint_ring(f,'MeseArchMortar',under,front-RECESS,lambda x,y,z:sooty(.52,soot(x,y,z)),over=.09)
+    joint_ring(f,'MeseArchMortarOld',under,front-RECESS,lambda x,y,z:mese_soot.fired(.5,.08+arch_soot(x,y,z)),over=.09,bent=True)
     for sd in (-1,1):
         P=[(sd*(r+.208),.281),(sd*(r+.31),.281),(sd*(r+.31),.325),(sd*(r+.208),.325)]
-        unit_block(f,'MeseArchBrick',P,front+.004,.14,lambda x,y,z,c=.6*rng.uniform(.9,1.05):sooty(c,smoke_film(z)),rng,axis=(1.,0.),joint=lambda q:False)
+        unit_block(f,'MeseArchBrickOld',P,front+.004,.14,lambda x,y,z,c=.45*rng.uniform(.9,1.05):mese_soot.fired(c,arch_soot(x,y,z)),rng,axis=(1.,0.),joint=lambda q:False)
 def _panel(f,mat,xs,zs,y,colour,side=1.,step=.05):
     mx,my=matfactors(mat);nu=max(1,int(ceil((xs[1]-xs[0])/step)));nv=max(1,int(ceil((zs[1]-zs[0])/step)))
     for i in range(nu):
@@ -524,27 +524,9 @@ def mouth(m):
 # are above the hearth, half widths to the left and right of the oven's axis.
 FOOT,FACE=1.294,.094
 WIDTHS=((1.29,1.02,1.0),(1.72,1.,.985),(1.86,.93,.9),(2.05,.79,.755),(2.24,.625,.59),(2.39,.53,.445),(2.8,.5,.435))
-# How black the breast is: the plume's loss of strength on its way up, the film
-# over all of it (reached half a metre above the foot, where it still has the
-# tone of the face below), and the soot that gathers under the boards (each 0
-# to 1). The first frames in the engine, with .55, .14 and .6, showed a tidy,
-# clean brick chimney; the audit asks for heavy soot.
-SOOT_FADE,SOOT_FILM,SOOT_TOP=.25,.36,.65
 def _width(z):
     return tuple(float(np.interp(z,[p[0] for p in WIDTHS],[p[k] for p in WIDTHS])) for k in (1,2))
-# The black tongues that climb out of the plume: place at the foot, strength,
-# height at which each is lost.
-TONGUES=((-.36,.88,2.2),(.03,.97,2.55),(.41,.92,2.32))
-def breast_soot(x,z):
-    """The plume of the face below, breaking into tongues and thinning as it
-    climbs, over the brown film of years; black again where it gathers under
-    the boards."""
-    up=_s((z-1.24)/.34);s=plume(x,z)*(1.-SOOT_FADE*_s((z-1.35)/.65))
-    lick=max(a*exp(-((x-c-.05*sin(4.3*z+9.*c)+.06*c*(z-1.3))/(.115+.07*(z-1.3)+.02*sin(7.*z+5.*c)))**2)*(1.-_s((z-t+.5)/.5)) for c,a,t in TONGUES)
-    s=s*(1.-up)+up*max(.72*s,lick)
-    film=(SOOT_FILM+.06*sin(3.1*x+2.*z)+.05*sin(7.7*x-5.3*z))*_s((z-1.29)/.5)
-    top=SOOT_TOP*_s((z-2.02)/.4)
-    return min(.9,1.-(1.-min(.97,s))*(1.-film)*(1.-top))
+# How the smoke lies on the breast: mese_soot.smoke, one field for the whole front.
 def _around(xl,xr,yf,yb,rad,nf,ns):
     """Plan outline of the breast: (x, y, outward normal), from the back left
     corner round the front to the back right corner; the back closes it."""
@@ -577,7 +559,6 @@ def breast(m):
     lower down it has fallen away from the brick. The capping slabs of the oven
     stop against it on both sides. It is closed: the flue inside is hidden."""
     f=own(m,'MeseBreast');rng=f.rng
-    base=.548                      # vertex value of the face below
     z0w=m.pt(0.,0.,0.)[2]          # beds lie at whole courses above the world's zero
     first=int(ceil((FOOT+z0w)/COURSE-.5))
     rows=[(FOOT,0.,0.,0.)]
@@ -591,14 +572,22 @@ def breast(m):
         k+=1
     nf,ns=28,6
     R=[(z,_shape(z,0.,nf,ns,dl,dr,df)) for z,dl,dr,df in rows]
-    col=lambda x,y,z:sooty(base,breast_soot(x,z) if y>FACE-.05 else min(.9,breast_soot(x,z)+.08))
-    for (za,A),(zb,B) in zip(R,R[1:]):
+    # The smoke lies in the front's own map (mese_soot). Seen from the front it
+    # continues the map of the face below; round the corners it is unrolled.
+    tone=mese_soot.fired(mese_soot.WALL,0.);wx=lambda x:m.pt(x,FACE,0.)[0]/mese_soot.TILE
+    def unrolled(P):
+        n=len(P);X=[p[0] for p in P];a,b=ns+4,n-ns-4
+        for i in range(a-1,-1,-1):X[i]=X[i+1]-hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1])
+        for i in range(b,n):X[i]=X[i-1]+hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])
+        return [wx(x) for x in X]
+    R=[(z,A,unrolled(A),-(z0w+z)/mese_soot.TILE) for z,A in R]
+    for (za,A,ua,va),(zb,B,ub,vb) in zip(R,R[1:]):
         for i in range(len(A)-1):
             p,q,r_,s_=A[i],A[i+1],B[i+1],B[i]
             pts=[(p[0],p[1],za),(q[0],q[1],za),(r_[0],r_[1],zb),(s_[0],s_[1],zb)]
-            quad(f,'MeseOvenBrick',pts,[col(*v) for v in pts],(p[2]+q[2],p[3]+q[3],.2))
+            quad(f,'MeseOvenFront',pts,tone,(p[2]+q[2],p[3]+q[3],.2),[(ua[i],va),(ua[i+1],va),(ub[i+1],vb),(ub[i],vb)])
         p,q,r_,s_=A[-1],A[0],B[0],B[-1]
-        quad(f,'MeseOvenBrick',[(p[0],p[1],za),(q[0],q[1],za),(r_[0],r_[1],zb),(s_[0],s_[1],zb)],sooty(base,.6),(0.,-1.,0.))
+        quad(f,'MeseOvenFront',[(p[0],p[1],za),(q[0],q[1],za),(r_[0],r_[1],zb),(s_[0],s_[1],zb)],tone,(0.,-1.,0.))
     _render(f,rng,nf,ns)
     _capping(f,rng)
 def _render(f,rng,nf,ns):
@@ -633,19 +622,20 @@ def _render(f,rng,nf,ns):
     # Three pieces that still cling below the edge, close to it.
     for u,z0,a_,b_ in ((.405,1.6,.075,.045),(.655,1.8,.09,.05),(.735,1.6,.05,.04)):
         coats.append(ragged([(u*L+a_*cos(t)*rng.uniform(.55,1.3),z0+b_*sin(t)*rng.uniform(.55,1.3)) for t in (tau*(k+rng.uniform(-.3,.3))/6 for k in range(6))],rng,.3,2))
-    whole=unary_union(coats);tile=matfactors('MeseFlueRender')[0]
+    whole=unary_union(coats);tile=matfactors('MeseFlueCoat')[0]
     rims=[g.exterior for g in getattr(whole,'geoms',[whole])]
     def col(s,z):
         p,_=at(s,z);d=min(r.distance(Point(s,z)) for r in rims) if z<2.7 else 1.
-        k=.8+.2*_s(d/.05)+.08*sin(7.*s+5.*z+ph[1])*sin(6.*z-4.*s)
+        k=.86+.14*_s(d/.08)+.1*sin(7.*s+5.*z+ph[1])*sin(6.*z-4.*s)
         # Under the boards, where two slivers of it show over the girder, it is
         # as black as the timber beside it.
-        s_=max(min(.93,.86*breast_soot(p[0],p[2])+.05),.97*_s((z-2.34)/.2))
-        return sooty(.62*k,s_,.05)
+        # Smoked from below: darkest along the broken edge and over the arch.
+        s_=max(mese_soot.coat(p[0],p[2],d),.97*_s((z-2.34)/.2))
+        return mese_soot.fired(.62*k,s_)
     for q in _pieces(whole,.062):
         if abs(signedsweep(q))<4e-6:continue
         pts=[at(*k) for k in q];want=(sum(n[0] for _,n in pts),sum(n[1] for _,n in pts),.2);c=[col(*k) for k in q]
-        for i in range(1,len(q)-1):quad3(f,'MeseFlueRender',[pts[k][0] for k in (0,i,i+1)],[c[k] for k in (0,i,i+1)],want,[(q[k][0]/tile,-q[k][1]/tile) for k in (0,i,i+1)])
+        for i in range(1,len(q)-1):quad3(f,'MeseFlueCoat',[pts[k][0] for k in (0,i,i+1)],[c[k] for k in (0,i,i+1)],want,[(q[k][0]/tile,-q[k][1]/tile) for k in (0,i,i+1)])
     # Its broken edge, back to the brick.
     for r in rims:
         ring=[(float(x),float(z)) for x,z in list(r.coords)[:-1]];ccw=1. if signedsweep(ring)>0 else -1.
@@ -656,7 +646,7 @@ def _render(f,rng,nf,ns):
             os_,oz=ccw*(z1-z0),-ccw*(s1-s0)       # outward in the skin, then in space
             uv=[(s0/tile,0.),(s1/tile,0.),(s1/tile,t/tile),(s0/tile,t/tile)]
             for i,j,k in ((0,1,2),(0,2,3)):
-                e=(A,B,C,D);quad3(f,'MeseFlueRender',[e[i],e[j],e[k]],[sooty(.055,.5)]*3,(na[1]*os_,-na[0]*os_,oz),[uv[i],uv[j],uv[k]])
+                e=(A,B,C,D);quad3(f,'MeseFlueCoat',[e[i],e[j],e[k]],[mese_soot.fired(.055,.5)]*3,(na[1]*os_,-na[0]*os_,oz),[uv[i],uv[j],uv[k]])
 def slab(f,mat,x0,x1,y0,y1,z0,z1,b,colour,rng,step=.09):
     """A stone slab lying along x, its front at y1: front, top, underside and
     both ends, with worn arrises about b wide that vary along it, cut across
@@ -688,12 +678,12 @@ def _capping(f,rng):
     blackens them beside the breast, their undersides and the ends that look
     at it most."""
     xl,xr=_width(1.4)
-    for mat,x1,y0,y1,z0,z1,b,c in (('Bedrock',1.7905,-1.866,.2005,1.288,1.43,.013,.713),('Limestone',1.719,-1.816,.154,1.417,1.481,.007,.724)):
+    for mat,x1,y0,y1,z0,z1,b,c in (('MeseSootStone',1.7905,-1.866,.2005,1.288,1.43,.013,.3),('MeseSootStone',1.719,-1.816,.154,1.417,1.481,.007,.34)):
         def colour(x,y,z,c=c,z0=z0):
-            s=plume(x,z)*_s((1.62-abs(x))/.5)
+            s=mese_soot.slab(x,z)*(1.-.1*_s((abs(x)-1.45)/.3))
             under=.85*_s((z0+.03-z)/.02)*(.5+.5*_s((1.8-abs(x))/.6))
             end=.7*_s(((xr if x>0 else xl)+.004-abs(x))/.004)
-            return sooty(c,min(.93,1.-(1.-s)*(1.-under)*(1.-end)))
+            return mese_soot.fired(c*(1.-.2*mese_soot.HEAVY),min(.93,1.-(1.-s)*(1.-under)*(1.-end)))
         slab(f,mat,-x1,-xl+.004,y0,y1,z0,z1,b,colour,rng);slab(f,mat,xr-.004,x1,y0,y1,z0,z1,b,colour,rng)
     # The top of the oven behind the breast, never seen from the floor.
     f.box('Limestone',.5*(xr-xl),-1.13,1.348,xl+xr-.02,1.37,.13,.0,c=.6)

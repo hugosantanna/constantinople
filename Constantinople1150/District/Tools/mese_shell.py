@@ -61,6 +61,7 @@ WALL_Y=-D+.4265        # inner face of the back wall, shop y -8.2125
 FRONT=-.515            # back faces of the front piers
 SPLIT=-3.16            # stone flags in front of the girder line, pavers behind
 SKIN=.006
+SOOTED_WALL=.3         # pigment of MeseSootLimewash against MeseLimewash
 FLUE=(.699,-6.427)
 LAMPS=((-2.54,-3.62),(2.773,-3.133),(-.71,-4.7))
 # The front: pier centres, and each arch as (centre x, radius, crown z of
@@ -187,6 +188,10 @@ def materials():
     _limewash_maps('MeseLimewashB')
     finish('MeseLimewash',[.93,.87,.75],1.,0.,(2.,2.),colorMap='MeseLimewashB_C',
            normalMap='MeseLimewashB_N',armMap='MeseLimewashB_M')
+    # The back wall where the smoke of the oven hangs: the same wash with three
+    # tenths of its pigment. Vertex colour has 8 bits, and soot used only the
+    # last three of its steps: beside a dark chimney that wall looked clean.
+    clone('MeseSootLimewash','MeseLimewash',[SOOTED_WALL*v for v in (.93,.87,.75)])
     _paver_maps('MesePaverA')
     finish('MesePaver',[.85,.83,.8],1.,0.,(.9,.9),colorMap='MesePaverA_C',
            normalMap='MesePaverA_N',armMap='MesePaverA_M')
@@ -234,14 +239,14 @@ def _seg(px,py,a,b):
 def lin(c):
     """Shader factor of a project-style vertex value c (box(c=...))."""
     return c**(1./2.2)
-def sooty(c):
+def sooty(c,pigment=1.):
     """Vertex colour of a soot-darkened factor c, made exactly grey as it
     nears black. Vertex colour is stored as 8-bit linear values, so a dark
     warm colour rounds channel by channel to codes such as (1, 0, 0) or
     (1, 1, 0) and renders as red and green streaks; soot is neutral anyway,
     and equal channels round alike."""
     lum=.3*c[0]+.59*c[1]+.11*c[2]
-    return rgba(*mixc(c,(lum,lum,lum),1.-_up(lum,.16,.3)))
+    return rgba(*(v/pigment for v in mixc(c,(lum,lum,lum),1.-_up(lum,.16,.3))))
 HOOD_X=.72             # centre of the smoke hood; its lip front is at shop y -5.887
 def ceiling_soot(x,y):
     """0..1. Round 2: the soot sits where the cameras see it. Smoke that
@@ -277,7 +282,9 @@ def wall_soot(x,y,z):
     beyond=max(0.,abs(x-HOOD_X)-2.)
     # Package C: .55 of it. The canopy used to hide the blackest part, which
     # showed as hard-edged black cells beside the narrower masonry breast.
-    oven=.55*_g(beyond,.6+.8*max(0.,z-2.2))*_up(z,1.75,2.5)*backwall*min(1.,streak+.1)
+    # After the ageing of the oven: .75, so that a dark chimney does not stand
+    # on a clean wall.
+    oven=.75*_g(beyond,.6+.8*max(0.,z-2.2))*_up(z,1.75,2.5)*backwall*min(1.,streak+.1)
     film=_any(.4*_up(z,2.45,3.15),.18*_up(z,1.,2.6))*(.9+.1*_wob(x,y,z))
     back=.45*_up(-y,5.6,8.1)*_up(z,1.9,3.1)
     front=.55*_up(y,-3.,-.7)*_up(z,1.85,3.1)
@@ -321,14 +328,16 @@ LIME=(.62,.565,.48)
 FLOUR=(1.,.995,.975)
 SOOT=(.06,.058,.056)
 GREASE=(.34,.27,.17)
-def wall_colour(x,y,z):
+def wall_colour(x,y,z,smoke=0.,pigment=1.):
     n=_wob(1.3*x,1.3*y,1.6*z)
     c=tuple(v*(1.+.06*n) for v in LIME)
     c=mixc(c,FLOUR,wall_flour(x,y,z))
     c=mixc(c,GREASE,wall_grease(x,y,z))
     damp=.3*_up(-y,7.9,8.1)*_g(x+2.48,1.25)*(1.-_up(z,1.15,1.55))
     c=(c[0]*(1.-.2*damp),c[1]*(1.-.18*damp),c[2]*(1.-.15*damp))
-    return sooty(mixc(c,SOOT,min(1.,wall_soot(x,y,z))))
+    if smoke<=0.:return sooty(mixc(c,SOOT,min(1.,wall_soot(x,y,z))),pigment)
+    # Where the smoke of the oven hangs it has laid a crust, blacker than a film.
+    return sooty(tuple(v*(1.-.45*smoke) for v in mixc(c,SOOT,_any(wall_soot(x,y,z),smoke))),pigment)
 
 
 # ------------------------------------------------------------ mesh helpers
@@ -748,8 +757,15 @@ def walls(a):
         return poly
     place=lambda u,v:(u,WALL_Y+SKIN,v)
     poly=opened(cell(-WALL_X,lo,WALL_X,hi),BACK_WINDOWS,BACK_SILLS,place,(0.,-.007,0.))
-    skin(a,'MeseLimewash',poly,lambda u,v:under_sill(wall_colour(u,WALL_Y,v),u,v,BACK_WINDOWS,BACK_SILLS),.12,
-         place,(0.,1.,0.))
+    from mese_soot import beside
+    def wash(u,v,pigment=1.):
+        return under_sill(wall_colour(u,WALL_Y,v,beside(u,v),pigment),u,v,BACK_WINDOWS,BACK_SILLS)
+    # A small face that is dark at every corner is laid in the darker finish, its
+    # vertex colour raised by as much: the two meet without a seam.
+    limit=rgba(*(SOOTED_WALL,)*3)[0]
+    for q in _pieces(poly,.12):
+        k=SOOTED_WALL if all(max(wash(*p)[:3])<=limit for p in q) else 1.
+        quad(a,'MeseSootLimewash' if k<1. else 'MeseLimewash',[place(*p) for p in q],[wash(*p,k) for p in q],(0.,1.,0.))
     for s in (-1,1):
         x=s*(WALL_X-SKIN);place=lambda u,v,x=x:(x,u,v)
         poly=cell(WALL_Y,lo,FRONT,hi) if s<0 else _niche_wall(lo,hi);colour=lambda u,v,x=x:wall_colour(x,u,v)
