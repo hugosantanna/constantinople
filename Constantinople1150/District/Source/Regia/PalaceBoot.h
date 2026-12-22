@@ -37,16 +37,14 @@ public:
         // Shipping ignores command-line map URLs. Choose only the cooked
         // north bank, only for an isolated survey, before the first load.
         // SetGameDefaultMap changes the in-memory default for this run.
-        if (FParse::Param(Args,TEXT("GalataWalk")) && FParse::Param(Args,TEXT("DistrictWalk")) &&
+        bNorthBank = FParse::Param(Args,TEXT("GalataWalk")) && FParse::Param(Args,TEXT("DistrictWalk")) &&
             FParse::Param(Args,TEXT("NoYardSave")) && !IsRunningCommandlet() &&
-            FPackageName::DoesPackageExist(TEXT("/Game/OldCity/GalataWalk")))
-        {
+            FPackageName::DoesPackageExist(TEXT("/Game/OldCity/GalataWalk"));
+        if (bNorthBank)
             UGameMapsSettings::SetGameDefaultMap(TEXT("/Game/OldCity/GalataWalk.GalataWalk"));
-            return;
-        }
         FGuid Session;
         FString Token;
-        if (!FParse::Param(Args,TEXT("FirstHill")) ||
+        if ((!bNorthBank && !FParse::Param(Args,TEXT("FirstHill"))) ||
             !FParse::Param(Args,TEXT("NoYardSave")) ||
             !FParse::Value(Args,TEXT("PalaceBoot="),Token) ||
             !FGuid::ParseExact(Token,EGuidFormats::Digits,Session) || !Session.IsValid())
@@ -79,7 +77,7 @@ private:
     double Started=0.,Changed=0.;
     uint64 TextureKB=0;
     int32 Draws=0;
-    bool bProbe=false;
+    bool bProbe=false, bNorthBank=false;
 
     void Mark(int32 Stage)
     {
@@ -100,7 +98,10 @@ private:
         }
     }
 
-    void Map(const FString& Name) { if (Name.Contains(TEXT("/OldCity/FirstHill"))) Mark(2); }
+    void Map(const FString& Name)
+    {
+        if (Name.Contains(bNorthBank?TEXT("/OldCity/GalataWalk"):TEXT("/OldCity/FirstHill"))) Mark(2);
+    }
     void World(UWorld* Loaded, const UWorld::InitializationValues)
     {
         if (Last >= 2 && Loaded && Loaded->IsGameWorld()) Mark(3);
