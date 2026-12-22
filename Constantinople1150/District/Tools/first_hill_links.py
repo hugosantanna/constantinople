@@ -38,6 +38,33 @@ def route(name, points, dusk=False):
     print(f'{name}   {len(result)} stops   {distance:.1f} m planned')
 
 
+def palace_round_trip():
+    """Leave the church, visit the palace, lap the arena and return on foot."""
+    palace = section('ChalkeToCourt', 'View000', '_Step014')
+    street = section('EastCoast', 'Clerks_48', 'Clerks_50')
+    street += section('Headway', 'North', 'Start')
+    street += section('SideWalk', '_Main', 'Overhang')
+    street += section('Exchange', 'ToWest', 'Stalls')
+    path = palace + palace[-2::-1] + street
+    # MarketGate and Racecourse share the west track. On exit the gate
+    # view already stands on the setts, facing the lane into the market.
+    path += section('MarketGate', 'Market', 'West')
+    path += section('Racecourse', 'AtTheStand', 'GateView')
+    path += section('GateMarket', 'Lane', 'Exchange')
+    path += street[-2::-1] + palace[:1]
+
+    # Bound the distance between checks on the long arena straights.
+    # These intermediate stops stay on the original line and never teleport.
+    points = [path[0]]
+    for start, end in zip(path, path[1:]):
+        steps = math.ceil(math.dist(start[1:3], end[1:3]) / 20.)
+        for j in range(1, steps):
+            xyz = [a + (b - a) * j / steps for a, b in zip(start[1:], end[1:])]
+            points.append((f'{end[0]}_Approach{j}', *xyz))
+        points.append(end)
+    return points
+
+
 def build(scene):
     # Leave the shop on the same paving used by the arriving donkey. At
     # the fork, take the dyers' street uphill and skirt the north portico.
@@ -63,6 +90,7 @@ def build(scene):
     route('MilionToHome', city[::-1], True)
     route('MilionToSea', sea)
     route('SeaToMilion', sea[::-1], True)
+    route('PalaceRoundTrip', palace_round_trip())
 
 
 if __name__ == '__main__':
