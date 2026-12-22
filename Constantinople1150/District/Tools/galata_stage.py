@@ -284,7 +284,7 @@ def physical_surface(name, meta):
         return 'landing'
     if name.startswith(('GT_F_Ground_', 'GT_F_Terrain')):
         return 'villa'
-    if name.startswith(('GT_R_Track', 'GT_R_Meadow', 'GT_R_OrchardPaths')):
+    if name.startswith('GT_R_Ground_'):
         return 'verge'
     return None
 
