@@ -119,7 +119,7 @@ struct FPanel final : FPaint
             const bool Pale=X>=R-2&&Y>=PanelTop&&Y+H<=Bottom&&Menu.Tab!="train";
             // A selected filter is a retained state, not the main action.
             const bool Marked=Folio::Iron()&&Active&&!Bright&&T.Op!="sell";
-            const bool Priority=Bright&&(!Folio::Iron()||T.Op!="fight"||Menu.Tab=="train");
+            const bool Priority=Bright&&(!Folio::Iron()||T.Op!="fight"||(Menu.Tab=="train"&&(!Folio::Polished()||!Trying)));
             const auto C=Folio::Button(*this,X,Y,Width,H,Hover||(Marked&&!Folio::Polished()),!Disabled,Priority||(Active&&!Marked),Pale);
             if(Marked)Rect(X+1,Y+H-3,Width-2,3,Folio::Polished()?Folio::Foil:Folio::Wax);
             const float TextSize=Bright?22.f:H>43?20.f:19.f;
@@ -482,7 +482,18 @@ struct FPanel final : FPaint
         else if(Menu.Tab=="train")ClassRibbon();
         if(Menu.Tab=="spells")SpellRibbon();
         if(Context())return;
-        if(Game.Feedback>0&&!Game.Notice.IsEmpty())
+        if(Folio::Polished()&&Menu.Tab=="train"&&Trying&&!Game.HuntPreview())
+        {
+            const float Size=FMath::Min(516.f,Middle-20);
+            const bool Reset=Target(Half-Size*.5f,742,Size,39,{"view",NAME_None});
+            const auto Apply=Menu.Controller?FString(TEXT("X")):FString(TEXT("E"));
+            const auto Switch=Apply+YARD("   Apply ","   Usar ")+Class(Menu.Selected);
+            const auto Equipped=YARD("Current   ·   ","Em uso   ·   ")+Class(Profile.Build);
+            Rect(Half-Size*.5f,742,Size,39,Fade(Ink,.97f));
+            Mid(Reset?FString(YARD("Reset view","Restaurar visão")):Equipped+TEXT("     /     ")+Switch,
+                Half,762,19,Reset?Light:Ivory,Size-22);
+        }
+        else if(Game.Feedback>0&&!Game.Notice.IsEmpty()&&(!Folio::Polished()||Menu.Purchase.IsNone()))
         {
             Plate(Half-Middle*.45f,735,Middle*.9f,49,Honey,Ink,16);
             Mid(Game.Notice,Half,760,21,Light,Middle*.9f-32);
@@ -1378,7 +1389,8 @@ struct FPanel final : FPaint
                 Mid(Name(Game.Spells,Chosen->Spells[J]),X,660,16.5f,Mist,Inside/3-6);
             }
         }
-        const FString Action=Trying?Prompt(YARD("Apply class","Aplicar classe")):FString(YARD("Class equipped","Classe em uso"));
+        const FString Action=Trying?Prompt(Folio::Polished()?YARD("Apply ","Usar ")+Chosen->Name(Portuguese):
+            FString(YARD("Apply class","Aplicar classe"))):FString(YARD("Class equipped","Classe em uso"));
         Button(L,685,Inside,53,Action,{"action",NAME_None},false,true,Profile.Locked||!Trying);
         Mid(YARD("Replaces gear, spells and talents","Substitui itens, feitiços e talentos"),L+Inside*.5f,762,17,Mist,Inside);
     }
@@ -1393,7 +1405,8 @@ struct FPanel final : FPaint
         const bool Disabled=Profile.Locked;
         const auto Title=[this](float Y,const FString& S)
         {
-            Label(S.ToUpper(),R,Y,17.5f,Gold,Inside);
+            if(Folio::Polished())Label(S,R,Y,20,Ivory,Inside);
+            else Label(S.ToUpper(),R,Y,17.5f,Gold,Inside);
         };
         const float X=R+Inside*.5f,Span=(Inside+6)/3;
         const auto Cue=Game.LeonCue();
@@ -1419,41 +1432,61 @@ struct FPanel final : FPaint
                 Number(Stories)+YARD(" / 6 stories"," / 6 relatos"),R+Inside,291,17,Mist,Inside*.52f);
         }
         else Title(291,YARD("Trainer","Instrutor"));
-        Button(R,312,44,54,TEXT("<"),{"cycle",NAME_None,-1},false,false,Disabled||!Duel);
-        Button(R+Inside-44,312,44,54,TEXT(">"),{"cycle",NAME_None,1},false,false,Disabled||!Duel);
-        if(Q)
+        if(Folio::Polished()&&!Duel)
         {
-            Mid(Q->Name(Portuguese),X,327,23,Ivory,Inside-100);
-            Mid(Q->Trait(Portuguese),X,353,17.5f,Mist,Inside-100);
-        }
-        else if(Duel||Drill)
-        {
-            Mid(Class(Trainer),X,327,23,Ivory,Inside-100);
-            const auto* B=Game.Builds.Find(Trainer);
-            if(B)Mid(Name(Game.Items,B->Gear.FindRef("weapon")),X,353,17.5f,Mist,Inside-100);
-        }
-        else Mid(YARD("Stationary target","Alvo imóvel"),X,339,20,Smoke,Inside-96);
-        Title(405,YARD("Difficulty","Dificuldade"));
-        const FName Difficulty[]={"easy","regular","expert"};
-        for(int32 I=0;I<3;++I)
-            Button(R+I*Span,427,Span-6,43,Name(Game.Difficulties,Difficulty[I]),{"difficulty",Difficulty[I]},Profile.Difficulty==Difficulty[I],false,Disabled||!Duel);
-        FString Details;
-        if(Q)Details=Q->Hint(Portuguese);
-        else if(!Duel)Details=Drill?YARD("Practise parrying and dodging the warden.","Treine aparar e esquivar do guardião."):
-            YARD("Try a weapon against a stationary target.","Teste uma arma contra um alvo imóvel.");
-        else if(const auto* Skill=Game.Difficulties.Find(Profile.Difficulty))Details=Skill->Description(Portuguese);
-        Paragraph(Details,R,Q?492.f:497.f,Inside,Q?17.5f:18.5f,Mist,Q?3:2);
-        if(Q&&YardHunt::Guardian(Q->Id))
-        {
-            Title(570,YARD("The Last Crossing","A Última Travessia"));
-            Button(R,592,Span-6,43,YARD("Solo","Só um"),{"relay",NAME_None,0},!Game.Crossing(),false,Disabled);
-            const FString Both=Menu.Controller?YARD("Both guards","Dois guardas"):YARD("Both guards    C","Dois guardas    C");
-            Button(R+Span,592,2*Span-6,43,Both,{"relay",NAME_None,1},Game.Crossing(),false,Disabled);
+            const FName Arm=Profile.Gear.FindRef("weapon");
+            const float C=R+Inside*.5f;
+            Mid(Drill?Class(Trainer):FString(YARD("Stationary target","Alvo imóvel")),C,335,24,Light,Inside);
+            Rule(R,371,Inside,Folio::Ruling);
+            Title(405,Drill?YARD("Five defences","Cinco defesas"):YARD("Free practice","Prática livre"));
+            const FString Goal=Drill?YARD("Parry or dodge five attacks from the Warden. Both count toward the same goal.",
+                "Apare ou esquive de cinco golpes do Guardião. As duas defesas contam para o mesmo objetivo."):
+                YARD("Try your attacks and spells against a target that stays still.",
+                "Teste seus ataques e feitiços em um alvo que fica parado.");
+            Folio::TextBlock(*this,Goal,R,427,Inside,79,19.5f,Mist,0,false);
+            Rule(R,525,Inside,Folio::Ruling);
+            FMark(*this,R+41,586,70).Item(Arm);
+            Label(YARD("Starting weapon","Arma inicial"),R+94,566,18.5f,Mist,Inside-94);
+            Label(Name(Game.Items,Arm),R+94,598,23,Ivory,Inside-94);
         }
         else
         {
-            Title(570,YARD("Best of","Melhor de"));
-            for(int32 I=0;I<3;++I)Button(R+I*Span,592,Span-6,43,Number(1+2*I),{"rounds",NAME_None,1+2*I},Profile.Rounds==1+2*I,false,Disabled||!Duel);
+            Button(R,312,44,54,TEXT("<"),{"cycle",NAME_None,-1},false,false,Disabled||!Duel);
+            Button(R+Inside-44,312,44,54,TEXT(">"),{"cycle",NAME_None,1},false,false,Disabled||!Duel);
+            if(Q)
+            {
+                Mid(Q->Name(Portuguese),X,327,23,Ivory,Inside-100);
+                Mid(Q->Trait(Portuguese),X,353,17.5f,Mist,Inside-100);
+            }
+            else if(Duel||Drill)
+            {
+                Mid(Class(Trainer),X,327,23,Ivory,Inside-100);
+                const auto* B=Game.Builds.Find(Trainer);
+                if(B)Mid(Name(Game.Items,B->Gear.FindRef("weapon")),X,353,17.5f,Mist,Inside-100);
+            }
+            else Mid(YARD("Stationary target","Alvo imóvel"),X,339,20,Smoke,Inside-96);
+            Title(405,YARD("Difficulty","Dificuldade"));
+            const FName Difficulty[]={"easy","regular","expert"};
+            for(int32 I=0;I<3;++I)
+                Button(R+I*Span,427,Span-6,43,Name(Game.Difficulties,Difficulty[I]),{"difficulty",Difficulty[I]},Profile.Difficulty==Difficulty[I],false,Disabled||!Duel);
+            FString Details;
+            if(Q)Details=Q->Hint(Portuguese);
+            else if(!Duel)Details=Drill?YARD("Practise parrying and dodging the warden.","Treine aparar e esquivar do guardião."):
+                YARD("Try a weapon against a stationary target.","Teste uma arma contra um alvo imóvel.");
+            else if(const auto* Skill=Game.Difficulties.Find(Profile.Difficulty))Details=Skill->Description(Portuguese);
+            Paragraph(Details,R,Q?492.f:497.f,Inside,Q?17.5f:18.5f,Mist,Q?3:2);
+            if(Q&&YardHunt::Guardian(Q->Id))
+            {
+                Title(570,YARD("The Last Crossing","A Última Travessia"));
+                Button(R,592,Span-6,43,YARD("Solo","Só um"),{"relay",NAME_None,0},!Game.Crossing(),false,Disabled);
+                const FString Both=Menu.Controller?YARD("Both guards","Dois guardas"):YARD("Both guards    C","Dois guardas    C");
+                Button(R+Span,592,2*Span-6,43,Both,{"relay",NAME_None,1},Game.Crossing(),false,Disabled);
+            }
+            else
+            {
+                Title(570,YARD("Best of","Melhor de"));
+                for(int32 I=0;I<3;++I)Button(R+I*Span,592,Span-6,43,Number(1+2*I),{"rounds",NAME_None,1+2*I},Profile.Rounds==1+2*I,false,Disabled||!Duel);
+            }
         }
         Title(675,YARD("Training ground","Local de treino"));
         const FString Ground=Game.Site==0?TEXT("Augustaion"):YARD("Chalke approach","Acesso à Chalke");
@@ -1513,8 +1546,8 @@ struct FPanel final : FPaint
             {
                 if(Active||Hot)
                 {
-                    Gradient(A,B,Wide,Tall,Fade(Ink,0),Active?Pigment(0x4b211f,.91f):Folio::Lapis);
-                    Rect(A,B+Tall-2,Wide,2,Active?Folio::Wax:Folio::Foil);
+                    Gradient(A,B,Wide,Tall,Fade(Ink,0),Active&&!Folio::Polished()?Pigment(0x4b211f,.91f):Folio::Lapis);
+                    Rect(A,B+Tall-2,Wide,2,Active?(Folio::Polished()?Light:Folio::Wax):Folio::Foil);
                     if(Hot)Folio::Border(*this,A,B,Wide,Tall,Fade(Folio::Foil,.62f));
                 }
             }
@@ -1529,11 +1562,11 @@ struct FPanel final : FPaint
             }
             const auto Colour=Active||Hot?Light:N.Learned?C:N.Ready?Mist:Smoke;
             const float X0=N.X,Y0=N.Y-(Folio::On()?8.f:0.f);
-            if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(Folio::Iron()?Folio::Wax:C,Active?.27f:.15f),Fade(C,0),18);
+            if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(Folio::Iron()&&!Folio::Polished()?Folio::Wax:C,Active?.27f:.15f),Fade(C,0),18);
             Disk(X0,Y0,40,Slate,Ink,12);
             const auto Rim=Folio::On()?(N.Learned?Up:N.Ready?Gold:Smoke):N.Learned?C:Fade(Colour,.76f);
             Arc(X0,Y0,40,0,360,Rim,N.Learned?3.4f:1.5f,Folio::On()?32:12);
-            if((Active||Hot)&&Folio::Iron())Arc(X0,Y0,44,0,360,Hot?Light:Folio::Wax,2.2f,40);
+            if((Active||Hot)&&Folio::Iron())Arc(X0,Y0,44,0,360,Hot||Folio::Polished()?Light:Folio::Wax,2.2f,40);
             else if(Active||Hot)
             {
                 for(int32 I=0;I<4;++I)Arc(X0,Y0,46,I*90.f-31,I*90.f+31,Gold,2.1f,6);

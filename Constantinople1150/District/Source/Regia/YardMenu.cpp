@@ -271,6 +271,8 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
 {
     if(T.Op.IsNone())return;
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
+    if(RegiaInterface::IronPolishActive()&&Confirm.Op=="reset"&&
+        (T.Op=="action"||T.Op=="learn"||T.Op=="refund"))return;
     if(IronGear&&Confirm.Op=="sell")
     {
         // E/X means equip. It must never accept a sale or change what
@@ -844,7 +846,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(211,Game&&Game->Phase=="fight"&&Intent->Block&&Visitor->Guarding,TEXT("hold guard"));
     Key(213,EKeys::Gamepad_Special_Right);
     Check(217,Game&&Game->Page=="pause"&&Released,TEXT("pause clears held input"));
-    Key(227,EKeys::Gamepad_Special_Right);
+    Key(227,RegiaInterface::IronPolishActive()?EKeys::Gamepad_FaceButton_Bottom:EKeys::Gamepad_Special_Right);
     Check(233,Game&&Game->Page=="arena"&&Released&&!Visitor->Guarding,TEXT("resume without guard"));
     Key(236,EKeys::Gamepad_DPad_Up);
     Check(244,Visitor&&Visitor->Action.Spell=="spark"&&Visitor->Mana<Visitor->Stats.Mana,TEXT("cast with up"));
@@ -868,7 +870,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         Visitor->Weapon()=="sword"&&Visitor->Mana==Game->Kept[0].Mana&&Released&&
         Visitor->Stock.FindRef("red")==3&&Visitor->Stock.FindRef("blue")==3&&Visitor->Stock.FindRef("green")==3,
         TEXT("return to previous fighter"));
-    Key(295,EKeys::Gamepad_Special_Right);
+    Key(295,RegiaInterface::IronPolishActive()?EKeys::Enter:EKeys::Gamepad_Special_Right);
     Check(301,Game&&Game->Page=="arena"&&Released&&Visitor->Weapon()=="sword"&&Visitor->Mana<Visitor->Stats.Mana&&
         Visitor->Stock.FindRef("green")==3,TEXT("resume without using flask"));
     Key(304,EKeys::Gamepad_Special_Left);

@@ -1,6 +1,7 @@
     void IronArena()
     {
-        UseGuideType();FineLines=true;
+        const bool Polish=Folio::Polished()&&!Game.ChapterCombat;
+        UseGuideType(Polish);FineLines=true;
         // The training bar has three spells and a group of three flasks.
         // Daphne uses a smaller bar with a single heal and different keys.
         const float Y=H-84,X=MidX;
@@ -19,8 +20,12 @@
             const float Time=Bottle?Pause:You.Cooldowns.FindRef(Id);
             const bool Low=Bottle?!Count:!S||You.Mana<S->Cost;
             const bool Cast=S&&You.Action.Spell==Id&&!You.Action.Fired;
-            Gradient(U-39,Y-33,78,68,Cast?Pigment(0x51382a):Fade(Slate,.9f),Fade(Ink,.94f));
-            Folio::Border(*this,U-39,Y-33,78,68,Cast?Gold:Edge,Cast?1.8f:1.f);
+            if(Polish)Folio::Well(*this,U-39,Y-33,78,68,Fade(Slate,.94f),Cast,false);
+            else
+            {
+                Gradient(U-39,Y-33,78,68,Cast?Pigment(0x51382a):Fade(Slate,.9f),Fade(Ink,.94f));
+                Folio::Border(*this,U-39,Y-33,78,68,Cast?Gold:Edge,Cast?1.8f:1.f);
+            }
             if(Bottle)FMark(*this,U,Y+3,42).Flask(Id);
             else if(S)FMark(*this,U,Y+3,39).Spell(Id);
             if(Low||Time>0)Disk(U,Y+3,24,Fade(Ink,.92f),Fade(Ink,.6f),18);
@@ -39,7 +44,13 @@
                 End(Mark,U+34,Y-19,16.5f,Low?Down:Bottle?Ivory:Azure,22);
             }
         }
-        IronHUD::Stamina(*this,X-253,Y-45,506,You.Stamina,You.Stats.Stamina);
+        const auto StaminaHue=IronHUD::Stamina(*this,X-253,Y-45,506,You.Stamina,You.Stats.Stamina);
+        const auto StaminaText=T(TEXT("Stamina "),TEXT("Vigor "))+Amount(You.Stamina);
+        if(Polish)
+        {
+            Gradient(X-254,Y-73,193,27,Fade(Ink,.94f),Fade(Ink,0),true);
+            Label(StaminaText,X-248,Y-60,18.5f,StaminaHue,143);
+        }
         if(Pause>0)
         {
             Rect(X+7,Y-71,246,24,Fade(Ink,.97f));
@@ -55,7 +66,7 @@
         const float Wing=FMath::Min(X-423,285.f);
         Label(Weapon(You),24,H-74,20,Ivory,Wing);
         Label(RangeText(),24,H-45,17,Mist,Wing*.39f);
-        End(T(TEXT("Stamina "),TEXT("Vigor "))+Amount(You.Stamina),24+Wing,H-45,17,Up,Wing*.60f);
+        if(!Polish)End(StaminaText,24+Wing,H-45,17,Up,Wing*.60f);
         End(Game.UsingPad?T(TEXT("Menu   Pause"),TEXT("Menu   Pausa")):
             T(TEXT("Esc   Pause"),TEXT("Esc   Pausa")),W-24,H-45,17,Ivory,Wing);
         if(!Game.ChapterCombat)End(Game.UsingPad?T(TEXT("View   Gear"),TEXT("View   Itens")):
@@ -70,7 +81,9 @@
         if(!Game.ChapterCombat)
         {
             const auto Match=FString::Printf(TEXT("   ·   %d / %d     %d – %d"),Game.Round,FMath::Max(1,Game.ContestLength()),Game.Score[0],Game.Score[1]);
-            Label(Kind+Match,24,58,18,Gold,Rail);
+            const auto Summary=Polish&&Game.Profile.Mode=="dummy"?T(TEXT("Free practice"),TEXT("Prática livre")):
+                Polish&&Game.Profile.Mode=="drill"?Kind:Kind+Match;
+            Label(Summary,24,58,18,Polish?Mist:Gold,Rail);
         }
         if(Game.Profile.Mode=="drill")Label(T(TEXT("Parry or dodge   "),TEXT("Apare ou esquive   "))+
             FString::Printf(TEXT("%d / 5"),Game.Passes),24,86,17,Light,Rail);

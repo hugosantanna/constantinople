@@ -13,6 +13,9 @@ void BoutPage(bool Pause,bool WrongMode)
     const auto& Record=Game.Record[0];
     Folio::Shade(*this,.42f);
     const bool Iron=Folio::Iron();
+    const bool Polish=Folio::Polished()&&!Game.ChapterCombat;
+    const bool Free=Polish&&Game.Profile.Mode=="dummy";
+    const bool Drill=Polish&&Game.Profile.Mode=="drill";
     if(Iron)
     {
         Folio::Stone(*this,X,Y,980,620,.955f);
@@ -31,7 +34,8 @@ void BoutPage(bool Pause,bool WrongMode)
     }
     const float HeadingX=Iron?LeftX:LeftX+79;
     Label(Title().ToUpper(),HeadingX,Y+32,19,Gold,Iron?351:272);
-    End(Difficulty,EdgeX,Y+32,19,Ivory,167);
+    End(Free?T(TEXT("Free practice"),TEXT("Prática livre")):Drill?T(TEXT("Drill"),TEXT("Exercício")):
+        Difficulty,EdgeX,Y+32,19,Ivory,167);
     Label(Heading,HeadingX,Iron?Y+76:Y+80,53,Ivory,Iron?528:454);
     const float CX=X+311;
     const auto Badge=[&](float U,FName Item)
@@ -46,7 +50,8 @@ void BoutPage(bool Pause,bool WrongMode)
     Label(Weapon(You),L,Y+162,20,Ivory,141);
     End(T(TEXT("OPPONENT"),TEXT("OPONENTE")),R,Y+136,16,Gold,139);
     End(Trainer(),R,Y+162,20,Ivory,142);
-    Mid(FString::Printf(TEXT("%d    /    %d"),Game.Score[0],Game.Score[1]),CX,Y+150,35,Prize,115);
+    if(Drill)Mid(FString::Printf(TEXT("%d / 5"),Game.Passes),CX,Y+150,31,Prize,115);
+    else if(!Free)Mid(FString::Printf(TEXT("%d    /    %d"),Game.Score[0],Game.Score[1]),CX,Y+150,35,Prize,115);
     Folio::Band(*this,LeftX,Y+199,EdgeX-LeftX,Folio::Foil,.9f);
 
     if(!Iron)Folio::Leaf(*this,X+17,Y+211,585,390);
@@ -74,6 +79,11 @@ void BoutPage(bool Pause,bool WrongMode)
     {
         Note=Game.HasNext?T(TEXT("Changes apply to the next bout"),TEXT("Mudanças valem no próximo combate")):
             T(TEXT("Current equipment"),TEXT("Equipamento atual"));
+        if(Polish&&Game.HasNext)
+        {
+            if(const auto* Next=Game.Items.Find(Game.NextBuild.Gear.FindRef("weapon"));Next&&Next->Id!=You.Weapon())
+                Note=T(TEXT("Next bout   ·   "),TEXT("Próximo combate   ·   "))+Next->Name(PT);
+        }
         Advice=WrongMode?(Game.UsingPad?T(TEXT("The Blue Knot   ·   View, then LB for Training. Pick Duel or Drill."),
             TEXT("O nó azul   ·   View e LB para Treino. Escolha Duelo ou Exercício.")):
             T(TEXT("The Blue Knot   ·   I, then 4 for Training. Pick Duel or Drill."),
@@ -114,12 +124,12 @@ void BoutPage(bool Pause,bool WrongMode)
                          Pad?TEXT(""):TEXT("K"),Pad?TEXT(""):TEXT("P"),Pad?TEXT("L3"):TEXT("B")};
     for(int32 I=0;I<FolioBout::Count;++I)
     {
-        const bool Active=I==Ring.Choice,Hot=I==Ring.Hover||Active;
+        const bool Active=I==(Polish?Ring.Current(Pause):Ring.Choice),Hot=I==Ring.Hover||Active;
         const float V=Page.Top(I);
-        const auto C=Folio::Button(*this,A,V,S,Page.Height,Hot,true,I==FolioBout::Return);
+        const auto C=Folio::Button(*this,A,V,S,Page.Height,Hot,true,Polish?Active:I==FolioBout::Return);
         const float At=V+Page.Height*.5f;
         if(Active)Folio::Pointer(*this,A-9,At,Folio::Foil,4);
-        const FString Key=Active||(I==FolioBout::Again&&Ring.Choice==INDEX_NONE)?
+        const FString Key=Active||(!Polish&&I==FolioBout::Again&&Ring.Choice==INDEX_NONE)?
             FString(Pad?TEXT("A"):TEXT("Enter")):I==FolioBout::Again?FString():FString(Keys[I]);
         Label(Names[I],A+17,At,22,C,S-(Key.IsEmpty()?35:105));
         if(!Key.IsEmpty())End(Key,A+S-17,At,18,C,78);

@@ -30,6 +30,12 @@ struct FFocus
 {
     int32 Choice=INDEX_NONE,Hover=INDEX_NONE;
     FVector2D Pointer{-1.,-1.},Probe{-1.,-1.};
+    int32 Current(bool Pause)const
+    {
+        if(Choice!=INDEX_NONE)return Choice;
+        if(Hover!=INDEX_NONE)return Hover;
+        return Pause?Return:Again;
+    }
     void Reset(){Choice=Hover=INDEX_NONE;Pointer=Probe=FVector2D(-1.,-1.);}
 };
 }

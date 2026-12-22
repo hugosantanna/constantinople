@@ -374,6 +374,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     if(!Playback&&!Pending&&EndScreen&&Menu)
     {
         auto& Ring=Menu->Bout;
+        const bool Iron=RegiaInterface::IronPolishActive()&&!ChapterCombat;
         const bool Prev=Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up);
         const bool Next=Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down);
         const bool Click=Press(EKeys::LeftMouseButton);
@@ -385,7 +386,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         if(Mouse)Ring.Pointer=FVector2D(X,Y);
         if(Prev||Next)
         {
-            const int32 From=Ring.Choice==INDEX_NONE?(Prev?0:-1):Ring.Choice;
+            const int32 From=Iron?Ring.Current(Page=="pause"):Ring.Choice==INDEX_NONE?(Prev?0:-1):Ring.Choice;
             Ring.Choice=(From+FolioBout::Count+int32(Next)-int32(Prev))%FolioBout::Count;
             Ring.Hover=INDEX_NONE;
         }
@@ -395,11 +396,12 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             Ring.Choice=INDEX_NONE;
             Ring.Hover=FolioBout::FLayout(Width,Height).Pick(X,Y);
         }
-        // Moving across a row does not change the keyboard's default Enter action.
+        // The same visible row drives Enter and A. A click outside all
+        // rows must still do nothing, even when a default is highlighted.
         if(Click)Picked=Ring.Hover;
         else if(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right))Picked=FolioBout::Return;
         else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
-            Picked=Ring.Choice==INDEX_NONE?FolioBout::Again:Ring.Choice;
+            Picked=Iron?Ring.Current(Page=="pause"):Ring.Choice==INDEX_NONE?FolioBout::Again:Ring.Choice;
     }
     if(!Playback&&!Pending)
     {

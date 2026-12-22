@@ -64,12 +64,14 @@
             Button(U,569,Step-8,43,Bind(J),{"slot",NAME_None,J},J==N);
         }
         const auto OldName=Name(Game.Spells,Old);
-        const FString From=Bind(N)+TEXT("    ·    ")+OldName;
+        const FString From=Folio::Polished()&&!Already?OldName+TEXT("   →   ")+D.Name(Portuguese):
+            Bind(N)+TEXT("    ·    ")+OldName;
         Mid(From,X,639,20,Folio::Script,Inside-4);
         const auto Hint=Profile.Locked?FString(YARD("Spells locked during the bout","Feitiços bloqueados na luta")):
             Already?FString(Menu.Controller?YARD("Choose another direction","Escolha outra direção"):YARD("Choose another key to move it","Escolha outra tecla para mover")):
             Swap?OldName+YARD(" moves to "," vai para ")+Bind(Previous):
-                FString(YARD("Replaces this spell","Substitui este feitiço"));
+                Folio::Polished()?D.Name(Portuguese)+YARD(" goes to "," vai para ")+Bind(N):
+                    FString(YARD("Replaces this spell","Substitui este feitiço"));
         Mid(Hint,X,667,19,Folio::Rubric,Inside-4);
         const auto Action=Already?FString(YARD("Assigned","Atribuído")):
             Prompt(Swap?YARD("Swap spells","Trocar feitiços"):YARD("Assign spell","Atribuir feitiço"));
@@ -104,8 +106,10 @@
             X,578,20,Folio::Verdigris,Inside);
         const FTarget Reset{"reset",NAME_None};
         const bool Confirming=Menu.Confirm==Reset;
-        Button(R,600,Inside,53,Prompt(Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento")),
-            {"action",NAME_None},false,!Confirming,!Can);
+        const FString Verb=Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento");
+        const bool Unavailable=!Can||(Folio::Polished()&&Confirming);
+        Button(R,600,Inside,53,Folio::Polished()&&Unavailable?Verb:Prompt(Verb),
+            {"action",NAME_None},false,!Confirming,Unavailable);
         Rule(R,670,Inside,Folio::Ruling);
         Button(R,688,Inside,46,Confirming?YARD("Refund all points?","Devolver todos os pontos?"):YARD("Reset talents","Zerar talentos"),
             Reset,Confirming,false,Profile.Talents.IsEmpty()||Profile.Locked);
