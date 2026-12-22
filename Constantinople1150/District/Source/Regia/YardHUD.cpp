@@ -306,15 +306,20 @@ struct FPanel : FPaint
         return FMath::Clamp(Action.Elapsed/FMath::Max(.001f,End),0.f,1.f);
     }
 
-    FString Stagger(const FYardFighter& F)const
+    bool GuardBroke(const FYardFighter& F)const
     {
         for(int32 I=Game.Events.Num()-1;I>=0;--I)
         {
             const auto& Event=Game.Events[I];
             if(Game.Clock-Event.Clock>F.Action.Elapsed+.015f)break;
-            if(Event.Target==F.Side&&Event.Kind=="break")
-                return T(TEXT("Guard broken"),TEXT("Guarda rompida"));
+            if(Event.Target==F.Side&&Event.Kind=="break")return true;
         }
+        return false;
+    }
+
+    FString Stagger(const FYardFighter& F)const
+    {
+        if(GuardBroke(F))return T(TEXT("Guard broken"),TEXT("Guarda rompida"));
         return T(TEXT("Off balance"),TEXT("Em desequilíbrio"));
     }
 
@@ -326,6 +331,7 @@ struct FPanel : FPaint
         const bool Incoming=!A.Fired&&(K=="heavy"||K=="light"||K=="bash"||K=="attack"||
             K=="draw"||K=="shoot"||K=="charge"||K=="cast"||K=="fire");
         const bool Open=You.CounterTime>0;
+        if(WardrobeBout()&&!Incoming&&WardrobeResponse(!Foe.Effects.IsEmpty()))return;
         FString S;
         FTint Color=Gold;
         if(Incoming)
@@ -348,6 +354,7 @@ struct FPanel : FPaint
         // The two illuminated ends meet at the estimated contact instant.
         const bool Status=Foe.Effects.FindRef("ward")>0||Foe.Effects.FindRef("burn")>0||
             Foe.Effects.FindRef("chill")>0||Foe.Effects.FindRef("shock")>0||Foe.Effects.FindRef("sunder")>0;
+        if(WardrobeBout()){WardrobeTell(S,Color,Incoming,Status||!Foe.Effects.IsEmpty());return;}
         const float Y=Status?131.f:104.f;
         const float Width=FMath::Max(124.f,Measure(S,18)+35.f);
         Cut(MidX-Width*.5f,Y-13,Width,27,Fade(Ink,.94f),Night,5);
@@ -382,7 +389,7 @@ struct FPanel : FPaint
             Mid(Name,MidX,Y,18,Hue,210);
             Gauge(MidX-104,Y+16,208,5,Hue,U);
         }
-        else if(You.Guarding||YardEffort::Recovering(You))
+        else if(!WardrobeBout()&&(You.Guarding||YardEffort::Recovering(You)))
         {
             const bool Open=!You.Guarding;
             const FString Text=Open?Stagger(You):
@@ -452,6 +459,9 @@ struct FPanel : FPaint
                 ++Count[Side];
             }
             if(Caption||Game.Feedback>0.f||Age>.75f)continue;
+            // The fighter's state is already printed on the correct side.
+            // Preserve damage, edge flashes and distinct combat events.
+            if(WardrobeBout()&&(E.Kind=="break"||(E.Kind=="parry"&&E.Target==0)))continue;
             FString LineText;
             FTint Tone=Ivory;
             if(E.Kind=="block")LineText=T(TEXT("Blocked"),TEXT("Bloqueio"));
@@ -525,6 +535,14 @@ struct FPanel : FPaint
     void RoundBanner()
     {
         const bool Ready=Game.Phase=="ready";
+        if(WardrobeBout()&&(Game.Profile.Mode=="dummy"||Game.Profile.Mode=="drill"))
+        {
+            const auto Activity=Game.Profile.Mode=="dummy"?T(TEXT("Free practice"),TEXT("Prática livre")):
+                T(TEXT("Defence drill"),TEXT("Treino de defesa"));
+            Halo(Ready?Activity:T(TEXT("Drill complete"),TEXT("Exercício concluído")),MidX,.31f*H,28,Ivory,410);
+            if(Ready)Halo(Amount(Game.Countdown),MidX,.31f*H+46,37,Gold);
+            return;
+        }
         const bool Practice=Folio::Polished()&&(Game.Profile.Mode=="drill"||Game.Profile.Mode=="dummy");
         const FString Heading=Practice?(Game.Profile.Mode=="dummy"?T(TEXT("Free practice"),TEXT("Prática livre")):
             T(TEXT("Parry or dodge"),TEXT("Apare ou esquive"))):Ready&&Game.Crossing()?Trainer():
@@ -621,12 +639,13 @@ struct FPanel : FPaint
     void Curtain()
     {
         // Match the journal and equipment sheets without adding font measurement to combat.
-        UseGuideType(Folio::Polished()&&!Game.ChapterCombat);
+        UseGuideType(WardrobeBout()||(Folio::Polished()&&!Game.ChapterCombat));
         const bool Pause=Game.Page=="pause";
         const bool Won=Game.Winner==0;
         const bool WrongMode=Pause&&(Game.Profile.Mode=="dummy"||Game.Hunting())&&
             !(Game.HasNext&&(Game.NextBuild.Mode=="duel"||Game.NextBuild.Mode=="drill"))&&
             Game.LeonCue()==FYard::ELeonCue::Trial;
+        if(WardrobeBout()){WardrobePage(Pause,WrongMode);return;}
         if(Folio::On()){BoutPage(Pause,WrongMode);return;}
         const bool Review=!Pause||Game.FightSeconds>0||WrongMode;
         const float Extra=Review?(Pause&&!WrongMode?85.f:123.f):0.f;
@@ -678,11 +697,13 @@ struct FPanel : FPaint
     }
 
 #include "IronArena.inl"
+#include "WardrobeArena.inl"
     void Paint()
     {
         if(Game.Page=="pause"||Game.Page=="result"){Curtain();Flush();return;}
         if(Game.Page!="arena")return;
-        if(Folio::Iron())IronArena();
+        if(WardrobeBout())WardrobeFight();
+        else if(Folio::Iron())IronArena();
         else
         {
             TopLine();

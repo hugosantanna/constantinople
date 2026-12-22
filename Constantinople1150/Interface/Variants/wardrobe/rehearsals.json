@@ -1,0 +1,14 @@
+{
+  "drills": [
+    [156, "Right", null],
+    [168, "Left", null],
+    [222, "Right", "Down"],
+    [228, "Right", "Down"],
+    [234, "Right", null]
+  ],
+  "trial": [
+    [1056, "Right", "Down"],
+    [1062, "Right", "Down"],
+    [1068, "Right", null]
+  ]
+}

@@ -35,22 +35,31 @@ struct FMark
     float U(float X)const{return OX+X*K;}
     float V(float Y)const{return OY+Y*K;}
     FPoint Pt(float X,float Y)const{return {U(X),V(Y)};}
-    void L(float X,float Y,float A,float B,FTint C,float W=3){P.Line(U(X),V(Y),U(A),V(B),C,W*K);}
-    void T(float X,float Y,float A,float B,float D,float E,FTint C){P.Tri(Pt(X,Y),Pt(A,B),Pt(D,E),C);}
+    // Keep hue differences between materials and spells at a lower
+    // saturation than the actual gear on the trial fighter.
+    FTint Colour(FTint C)const
+    {
+        if(!P.QuietMarks)return C;
+        const float Luma=.2126f*C.R+.7152f*C.G+.0722f*C.B;
+        return Mix(C,FTint(Luma,Luma,Luma,C.A),.63f);
+    }
+    void L(float X,float Y,float A,float B,FTint C,float W=3){P.Line(U(X),V(Y),U(A),V(B),Colour(C),W*K);}
+    void T(float X,float Y,float A,float B,float D,float E,FTint C){P.Tri(Pt(X,Y),Pt(A,B),Pt(D,E),Colour(C));}
     void Q(float X,float Y,float A,float B,float D,float E,float F,float G,FTint C,FTint Shade)
     {
+        C=Colour(C);Shade=Colour(Shade);
         P.Quad(Pt(X,Y),Pt(A,B),Pt(D,E),Pt(F,G),C,Shade,Shade,C);
     }
     void Dot(float X,float Y,float R,FTint C,FTint EdgeColor,int32 N=10)
     {
-        P.Disk(U(X),V(Y),R*K,C,EdgeColor,N);
+        P.Disk(U(X),V(Y),R*K,Colour(C),Colour(EdgeColor),N);
     }
     void Arc(float X,float Y,float R,float A,float B,FTint C,float Thickness=3,int32 N=14)
     {
-        P.Arc(U(X),V(Y),R*K,A,B,C,K*Thickness,N);
+        P.Arc(U(X),V(Y),R*K,A,B,Colour(C),K*Thickness,N);
     }
-    void Sun(float X,float Y,float R,FTint C){P.Star(U(X),V(Y),R*K,C);}
-    void Jewel(float X,float Y,float R,FTint C){P.Diamond(U(X),V(Y),R*K,C,1.35f);}
+    void Sun(float X,float Y,float R,FTint C){P.Star(U(X),V(Y),R*K,Colour(C));}
+    void Jewel(float X,float Y,float R,FTint C){P.Diamond(U(X),V(Y),R*K,Colour(C),1.35f);}
 
     void Sword(FName Id)
     {

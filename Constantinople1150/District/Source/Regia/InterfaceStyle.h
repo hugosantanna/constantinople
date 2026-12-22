@@ -10,6 +10,9 @@ namespace RegiaInterface
     // selections are local to this process and share the same saves.
     bool FolioActive();
     bool IronActive();
+    // Development study for the Bronze Yard. Other screens use Iron.
+    bool WardrobeActive();
+    const TCHAR* WardrobeStyle();
     const TCHAR* IronStyle();
     bool IronPolishActive();
     const TCHAR* IronPolishStyle();

@@ -4,6 +4,7 @@
 #include "YardArms.h"
 #include "YardHunt.h"
 #include "YardMenu.h"
+#include "InterfaceStyle.h"
 
 // The previous paint supplies logical hit rectangles at the current aspect.
 // Playback never moves the desktop pointer or reads a player's save.
@@ -90,6 +91,7 @@ struct FShowroomProbe
             G.Seals.AddUnique("ferryman");
             G.Seals.AddUnique("keeper");
         }
+        if(F==145&&RegiaInterface::WardrobeActive())Point({"classes",NAME_None},true);
         if(F==148)Point({"mode","hunt"},true);
         if(F==176||F==188)Point({"cycle",NAME_None,-1},true);
         if(F==168||F==216)
