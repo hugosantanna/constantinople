@@ -13,6 +13,8 @@ namespace RegiaInterface
     bool FolioActive();
     bool IronActive();
     const TCHAR* IronStyle();
+    bool IronPolishActive();
+    const TCHAR* IronPolishStyle();
     bool RequestedStyle(FString& Wire);
     const TCHAR* FolioStyle();
     bool ReadSamples(const FString& Text,int32 Length,TSet<int32>& Frames);

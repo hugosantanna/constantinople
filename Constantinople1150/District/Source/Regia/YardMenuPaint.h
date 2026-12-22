@@ -82,10 +82,10 @@ struct FPaint
 #if REGIA_YARD_FONTS
     const FGuideType* Type=nullptr;
 #endif
-    void UseGuideType()
+    void UseGuideType(bool Yard=false)
     {
 #if REGIA_YARD_FONTS
-        Type=FGuideType::Get();
+        if(!Type)Type=FGuideType::Get(Yard);
 #endif
     }
 
@@ -229,7 +229,7 @@ struct FPaint
 #if REGIA_YARD_FONTS
         if(Type)
         {
-            const bool Heading=Size>=29;
+            const bool Heading=Type->IsHeading(S,Size);
             return float(Type->Extent(S,Type->Points(Size*Scale,Heading),Heading).X)/Scale;
         }
 #endif
@@ -244,7 +244,7 @@ struct FPaint
 #if REGIA_YARD_FONTS
         if(Type)
         {
-            const bool Heading=Size>=29;
+            const bool Heading=Type->IsHeading(S,Size);
             const float Points=Type->Points(Size*Scale,Heading);
             const auto Dim=Type->Extent(S,Points,Heading);
             const float Fit=Max>0&&Dim.X>Max*Scale?(Max*Scale/float(Dim.X)):1.f;

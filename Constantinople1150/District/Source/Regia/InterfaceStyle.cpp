@@ -7,12 +7,18 @@ namespace RegiaInterface
 static bool bAlternative=false;
 static bool bFolio=false;
 static bool bIron=false;
+static bool bIronPolish=false;
 
 const TCHAR* IronStyle()
 {
     return TEXT("e9e3d6d5bb91b097708172630b0b0e1e1e22c4c0b7a6a39c65605afff3df89d5a2ff998d95c3ebd77569056400");
 }
 bool IronActive(){return bIron;}
+bool IronPolishActive(){return bIronPolish;}
+const TCHAR* IronPolishStyle()
+{
+    return TEXT("edeae1dfbd80bac4c6727b7d0c101320262ac9cccaaab2b4525e62fff6df98d6b3ff9f899cc6e8dc806f056400");
+}
 
 const TCHAR* FolioStyle()
 {
@@ -23,6 +29,11 @@ bool FolioActive(){return bFolio;}
 bool RequestedStyle(FString& Wire)
 {
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),Wire))return true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIronPolish")))
+    {
+        Wire=IronPolishStyle();
+        return true;
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIron")))
     {
         Wire=IronStyle();
@@ -68,7 +79,8 @@ bool ApplyStyle(const FString& Text)
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
     // Designers can vary the inks without exchanging the whole layout.
-    bIron=Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
+    bIronPolish=Text.Equals(IronPolishStyle(),ESearchCase::IgnoreCase);
+    bIron=bIronPolish||Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
         FParse::Param(FCommandLine::Get(),TEXT("RegiaIron"));
     Folio::SelectMaterial(bIron);
     bFolio=bIron||Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||
