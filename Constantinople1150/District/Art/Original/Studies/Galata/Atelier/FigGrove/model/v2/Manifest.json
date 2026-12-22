@@ -1,0 +1,7171 @@
+{
+ "master": "SpringLane_Farm_v2.blend",
+ "units": "metres, Z up",
+ "frame": "X right, Y uphill, Z up. Bank U=201+X, V=-688.5-Y, model height=57.47+Z",
+ "materials": {
+  "M_Bark_Grey": {
+   "diffuse_linear": [
+    0.1824,
+    0.1397,
+    0.085
+   ],
+   "roughness": 0.88,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_GreyBark_BC.png",
+    "T_GreyBark_N.png",
+    "T_GreyBark_R.png"
+   ]
+  },
+  "M_Bark_Plane": {
+   "diffuse_linear": [
+    0.3294,
+    0.2621,
+    0.1448
+   ],
+   "roughness": 0.82,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.6,
+   "textures": [
+    "T_PlaneBark_BC.png",
+    "T_PlaneBark_N.png",
+    "T_PlaneBark_R.png"
+   ]
+  },
+  "M_Brick_Rose": {
+   "diffuse_linear": [
+    0.5094,
+    0.1763,
+    0.0859
+   ],
+   "roughness": 0.824,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Clay_BC.png",
+    "T_Clay_N.png",
+    "T_Clay_R.png"
+   ]
+  },
+  "M_Charcoal_Soot": {
+   "diffuse_linear": [
+    0.0411,
+    0.0253,
+    0.0115
+   ],
+   "roughness": 0.929,
+   "metallic": 0.0,
+   "uv_tile_metres": 2.0,
+   "textures": [
+    "T_Earth_BC.png",
+    "T_Earth_N.png",
+    "T_Earth_R.png"
+   ]
+  },
+  "M_Chestnut_Sawn": {
+   "diffuse_linear": [
+    0.1926,
+    0.1078,
+    0.0532
+   ],
+   "roughness": 0.762,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Timber_BC.png",
+    "T_Timber_N.png",
+    "T_Timber_R.png"
+   ]
+  },
+  "M_Clay_Pottery": {
+   "diffuse_linear": [
+    0.5094,
+    0.1799,
+    0.0877
+   ],
+   "roughness": 0.824,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Clay_BC.png",
+    "T_Clay_N.png",
+    "T_Clay_R.png"
+   ]
+  },
+  "M_Clay_RoofTile": {
+   "diffuse_linear": [
+    0.5094,
+    0.1799,
+    0.0877
+   ],
+   "roughness": 0.824,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Clay_BC.png",
+    "T_Clay_N.png",
+    "T_Clay_R.png"
+   ]
+  },
+  "M_Flagstone_Worn": {
+   "diffuse_linear": [
+    0.4088,
+    0.3446,
+    0.2282
+   ],
+   "roughness": 0.72,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.5,
+   "textures": [
+    "T_Flagstone_BC.png",
+    "T_Flagstone_N.png",
+    "T_Flagstone_R.png"
+   ]
+  },
+  "M_Ground_Composite": {
+   "diffuse_linear": [
+    0.2246,
+    0.1588,
+    0.0592
+   ],
+   "roughness": 0.941,
+   "metallic": 0.0,
+   "uv_tile_metres": 32.0,
+   "textures": [
+    "T_Earth_BC.png",
+    "T_Earth_N.png",
+    "T_Ground_BC.png",
+    "T_Ground_Mask.png",
+    "T_Ground_N.png",
+    "T_Ground_R.png",
+    "T_Turf_BC.png",
+    "T_Turf_N.png"
+   ]
+  },
+  "M_Iron_Forged": {
+   "diffuse_linear": [
+    0.0543,
+    0.0429,
+    0.0364
+   ],
+   "roughness": 0.591,
+   "metallic": 0.8500000238418579,
+   "uv_tile_metres": 0.5,
+   "textures": [
+    "T_Iron_BC.png",
+    "T_Iron_N.png",
+    "T_Iron_R.png"
+   ]
+  },
+  "M_Leaf_Atlas": {
+   "diffuse_linear": [
+    0.5541,
+    0.5951,
+    0.3553
+   ],
+   "roughness": 0.62,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Leaves_BC.png",
+    "T_Leaves_N.png",
+    "T_Leaves_R.png"
+   ]
+  },
+  "M_Lime_Mortar": {
+   "diffuse_linear": [
+    0.6102,
+    0.4738,
+    0.2652
+   ],
+   "roughness": 0.879,
+   "metallic": 0.0,
+   "uv_tile_metres": 2.0,
+   "textures": [
+    "T_Limewash_BC.png",
+    "T_Limewash_N.png",
+    "T_Limewash_R.png"
+   ]
+  },
+  "M_Limestone_Dressed": {
+   "diffuse_linear": [
+    0.5506,
+    0.4382,
+    0.2667
+   ],
+   "roughness": 0.838,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.5,
+   "textures": [
+    "T_Limestone_BC.png",
+    "T_Limestone_N.png",
+    "T_Limestone_R.png"
+   ]
+  },
+  "M_Limestone_Rubble": {
+   "diffuse_linear": [
+    0.5506,
+    0.4472,
+    0.2807
+   ],
+   "roughness": 0.838,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.5,
+   "textures": [
+    "T_Limestone_BC.png",
+    "T_Limestone_N.png",
+    "T_Limestone_R.png"
+   ]
+  },
+  "M_Limewash_Patched": {
+   "diffuse_linear": [
+    0.7628,
+    0.6317,
+    0.39
+   ],
+   "roughness": 0.879,
+   "metallic": 0.0,
+   "uv_tile_metres": 2.0,
+   "textures": [
+    "T_Limewash_BC.png",
+    "T_Limewash_N.png",
+    "T_Limewash_R.png"
+   ]
+  },
+  "M_Linen_Wool": {
+   "diffuse_linear": [
+    0.7146,
+    0.6421,
+    0.51
+   ],
+   "roughness": 0.922,
+   "metallic": 0.0,
+   "uv_tile_metres": 0.5,
+   "textures": [
+    "T_Cloth_BC.png",
+    "T_Cloth_N.png",
+    "T_Cloth_R.png"
+   ]
+  },
+  "M_Plank_Weathered": {
+   "diffuse_linear": [
+    0.1772,
+    0.0991,
+    0.0489
+   ],
+   "roughness": 0.762,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Timber_BC.png",
+    "T_Timber_N.png",
+    "T_Timber_R.png"
+   ]
+  },
+  "M_Preview_Earth": {
+   "diffuse_linear": [
+    0.4107,
+    0.266,
+    0.1274
+   ],
+   "roughness": 0.929,
+   "metallic": 0.0,
+   "uv_tile_metres": 2.0,
+   "textures": [
+    "T_Earth_BC.png",
+    "T_Earth_N.png",
+    "T_Earth_R.png"
+   ]
+  },
+  "M_Preview_North": {
+   "diffuse_linear": [
+    0.2084,
+    0.1546,
+    0.0533
+   ],
+   "roughness": 0.949,
+   "metallic": 0.0,
+   "uv_tile_metres": 32.0,
+   "textures": [
+    "T_Earth_BC.png",
+    "T_Earth_N.png",
+    "T_PreviewNorth_BC.png",
+    "T_PreviewNorth_Mask.png",
+    "T_PreviewNorth_N.png",
+    "T_PreviewNorth_R.png",
+    "T_Turf_BC.png",
+    "T_Turf_N.png"
+   ]
+  },
+  "M_Preview_South": {
+   "diffuse_linear": [
+    0.1325,
+    0.0958,
+    0.0345
+   ],
+   "roughness": 0.949,
+   "metallic": 0.0,
+   "uv_tile_metres": 32.0,
+   "textures": [
+    "T_Earth_BC.png",
+    "T_Earth_N.png",
+    "T_PreviewSouth_BC.png",
+    "T_PreviewSouth_Mask.png",
+    "T_PreviewSouth_N.png",
+    "T_PreviewSouth_R.png",
+    "T_Turf_BC.png",
+    "T_Turf_N.png"
+   ]
+  },
+  "M_Preview_Turf": {
+   "diffuse_linear": [
+    0.2141,
+    0.1968,
+    0.0661
+   ],
+   "roughness": 0.949,
+   "metallic": 0.0,
+   "uv_tile_metres": 2.0,
+   "textures": [
+    "T_Turf_BC.png",
+    "T_Turf_N.png",
+    "T_Turf_R.png"
+   ]
+  },
+  "M_Soil_Tilled": {
+   "diffuse_linear": [
+    0.2053,
+    0.117,
+    0.051
+   ],
+   "roughness": 0.929,
+   "metallic": 0.0,
+   "uv_tile_metres": 2.0,
+   "textures": [
+    "T_Earth_BC.png",
+    "T_Earth_N.png",
+    "T_Earth_R.png"
+   ]
+  },
+  "M_Straw_Dry": {
+   "diffuse_linear": [
+    0.5358,
+    0.3549,
+    0.1218
+   ],
+   "roughness": 0.851,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Straw_BC.png",
+    "T_Straw_N.png",
+    "T_Straw_R.png"
+   ]
+  },
+  "M_Water_Falling": {
+   "diffuse_linear": [
+    0.7,
+    0.78,
+    0.8
+   ],
+   "roughness": 0.12,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": []
+  },
+  "M_Water_Spring": {
+   "diffuse_linear": [
+    0.055,
+    0.1,
+    0.095
+   ],
+   "roughness": 0.06,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": []
+  },
+  "M_Wicker_Hazel": {
+   "diffuse_linear": [
+    0.1926,
+    0.1002,
+    0.0425
+   ],
+   "roughness": 0.762,
+   "metallic": 0.0,
+   "uv_tile_metres": 1.0,
+   "textures": [
+    "T_Timber_BC.png",
+    "T_Timber_N.png",
+    "T_Timber_R.png"
+   ]
+  }
+ },
+ "collections": {
+  "01_Architecture": {
+   "objects": 25,
+   "unique_triangles": 482276,
+   "placed_triangles": 482276,
+   "items": [
+    {
+     "name": "SM_Villa_Hearth",
+     "mesh": "SM_Villa_Hearth",
+     "triangles": 13272,
+     "instances": 1,
+     "materials": [
+      "M_Lime_Mortar",
+      "M_Charcoal_Soot",
+      "M_Limestone_Rubble",
+      "M_Chestnut_Sawn",
+      "M_Brick_Rose",
+      "M_Limestone_Dressed",
+      "M_Limewash_Patched"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Villa_LowerWalls",
+     "mesh": "SM_Villa_LowerWalls",
+     "triangles": 61952,
+     "instances": 1,
+     "materials": [
+      "M_Lime_Mortar",
+      "M_Limewash_Patched",
+      "M_Limestone_Dressed",
+      "M_Brick_Rose",
+      "M_Flagstone_Worn",
+      "M_Chestnut_Sawn",
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Villa_UpperWalls",
+     "mesh": "SM_Villa_UpperWalls",
+     "triangles": 17588,
+     "instances": 1,
+     "materials": [
+      "M_Limewash_Patched",
+      "M_Limestone_Rubble",
+      "M_Chestnut_Sawn",
+      "M_Flagstone_Worn",
+      "M_Brick_Rose"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Villa_Floors",
+     "mesh": "SM_Villa_Floors",
+     "triangles": 15712,
+     "instances": 1,
+     "materials": [
+      "M_Flagstone_Worn",
+      "M_Lime_Mortar",
+      "M_Plank_Weathered"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Villa_Frame",
+     "mesh": "SM_Villa_Frame",
+     "triangles": 1196,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Dressed",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Villa_RoofFrame",
+     "mesh": "SM_Villa_RoofFrame",
+     "triangles": 3828,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Villa_RoofTiles",
+     "mesh": "SM_Villa_RoofTiles",
+     "triangles": 34466,
+     "instances": 1,
+     "materials": [
+      "M_Clay_RoofTile",
+      "M_Plank_Weathered",
+      "M_Lime_Mortar"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_CoolStore_Walls",
+     "mesh": "SM_CoolStore_Walls",
+     "triangles": 20500,
+     "instances": 1,
+     "materials": [
+      "M_Lime_Mortar",
+      "M_Limewash_Patched",
+      "M_Limestone_Rubble",
+      "M_Limestone_Dressed",
+      "M_Chestnut_Sawn",
+      "M_Flagstone_Worn",
+      "M_Soil_Tilled"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Gallery_RoofTiles",
+     "mesh": "SM_Gallery_RoofTiles",
+     "triangles": 5616,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Clay_RoofTile",
+      "M_Lime_Mortar"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Stair",
+     "mesh": "SM_Stair",
+     "triangles": 2192,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Limestone_Dressed"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Gallery",
+     "mesh": "SM_Gallery",
+     "triangles": 3956,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Byre_RoofTiles",
+     "mesh": "SM_Byre_RoofTiles",
+     "triangles": 17388,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Clay_RoofTile",
+      "M_Lime_Mortar"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Byre",
+     "mesh": "SM_Byre",
+     "triangles": 49978,
+     "instances": 1,
+     "materials": [
+      "M_Lime_Mortar",
+      "M_Limestone_Dressed",
+      "M_Limestone_Rubble",
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Soil_Tilled"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Terrace",
+     "mesh": "SM_Terrace",
+     "triangles": 29314,
+     "instances": 1,
+     "materials": [
+      "M_Soil_Tilled",
+      "M_Flagstone_Worn",
+      "M_Lime_Mortar",
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_VineShade",
+     "mesh": "SM_VineShade",
+     "triangles": 916,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_StrawShade",
+     "mesh": "SM_Cottage_C1_StrawShade",
+     "triangles": 16352,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Wicker_Hazel",
+      "M_Straw_Dry"
+     ],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_Walls",
+     "mesh": "SM_Cottage_C1_Walls",
+     "triangles": 32176,
+     "instances": 1,
+     "materials": [
+      "M_Limewash_Patched",
+      "M_Limestone_Rubble",
+      "M_Brick_Rose",
+      "M_Chestnut_Sawn",
+      "M_Flagstone_Worn",
+      "M_Limestone_Dressed",
+      "M_Soil_Tilled"
+     ],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_RoofTiles",
+     "mesh": "SM_Cottage_C1_RoofTiles",
+     "triangles": 20984,
+     "instances": 1,
+     "materials": [
+      "M_Clay_RoofTile",
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Lime_Mortar"
+     ],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_StrawShade",
+     "mesh": "SM_Cottage_C2_StrawShade",
+     "triangles": 16352,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Wicker_Hazel",
+      "M_Straw_Dry"
+     ],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_Walls",
+     "mesh": "SM_Cottage_C2_Walls",
+     "triangles": 28624,
+     "instances": 1,
+     "materials": [
+      "M_Limewash_Patched",
+      "M_Limestone_Rubble",
+      "M_Brick_Rose",
+      "M_Chestnut_Sawn",
+      "M_Flagstone_Worn",
+      "M_Limestone_Dressed",
+      "M_Soil_Tilled"
+     ],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_RoofTiles",
+     "mesh": "SM_Cottage_C2_RoofTiles",
+     "triangles": 18612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_RoofTile",
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Lime_Mortar"
+     ],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_StrawShade",
+     "mesh": "SM_Cottage_C3_StrawShade",
+     "triangles": 16352,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Wicker_Hazel",
+      "M_Straw_Dry"
+     ],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_Walls",
+     "mesh": "SM_Cottage_C3_Walls",
+     "triangles": 27652,
+     "instances": 1,
+     "materials": [
+      "M_Limewash_Patched",
+      "M_Limestone_Rubble",
+      "M_Brick_Rose",
+      "M_Chestnut_Sawn",
+      "M_Flagstone_Worn",
+      "M_Limestone_Dressed",
+      "M_Soil_Tilled"
+     ],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_RoofTiles",
+     "mesh": "SM_Cottage_C3_RoofTiles",
+     "triangles": 18436,
+     "instances": 1,
+     "materials": [
+      "M_Clay_RoofTile",
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Lime_Mortar"
+     ],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "SM_Spring_Tank",
+     "mesh": "SM_Spring_Tank",
+     "triangles": 8862,
+     "instances": 1,
+     "materials": [
+      "M_Lime_Mortar",
+      "M_Limestone_Dressed",
+      "M_Limestone_Rubble",
+      "M_Iron_Forged",
+      "M_Charcoal_Soot",
+      "M_Clay_Pottery",
+      "M_Flagstone_Worn"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "02_Grounds": {
+   "objects": 23,
+   "unique_triangles": 159627,
+   "placed_triangles": 166039,
+   "items": [
+    {
+     "name": "SM_EavesDrains",
+     "mesh": "SM_EavesDrains",
+     "triangles": 6438,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble",
+      "M_Flagstone_Worn"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Spring_WaterSurface",
+     "mesh": "SM_Spring_WaterSurface",
+     "triangles": 1120,
+     "instances": 1,
+     "materials": [
+      "M_Water_Spring"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Spring_WaterJets",
+     "mesh": "SM_Spring_WaterJets",
+     "triangles": 124,
+     "instances": 1,
+     "materials": [
+      "M_Water_Falling"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Garden_Beds",
+     "mesh": "SM_Garden_Beds",
+     "triangles": 13920,
+     "instances": 1,
+     "materials": [
+      "M_Soil_Tilled",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Ground_Finished",
+     "mesh": "SM_Ground_Finished",
+     "triangles": 132682,
+     "instances": 1,
+     "materials": [
+      "M_Ground_Composite"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_VergeRock_01",
+     "mesh": "SM_VergeRock_1",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      19.3,
+      2.4,
+      -0.3648
+     ]
+    },
+    {
+     "name": "SM_VergeRock_02",
+     "mesh": "SM_VergeRock_2",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      20.2,
+      1.5,
+      -0.4138
+     ]
+    },
+    {
+     "name": "SM_VergeRock_03",
+     "mesh": "SM_VergeRock_3",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      18.7,
+      1.1,
+      -0.3836
+     ]
+    },
+    {
+     "name": "SM_VergeRock_04",
+     "mesh": "SM_VergeRock_1",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      21.7,
+      3.6,
+      -0.3929
+     ]
+    },
+    {
+     "name": "SM_VergeRock_05",
+     "mesh": "SM_VergeRock_2",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      12.9,
+      1.2,
+      -0.1737
+     ]
+    },
+    {
+     "name": "SM_VergeRock_06",
+     "mesh": "SM_VergeRock_3",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      12.2,
+      2.1,
+      -0.1259
+     ]
+    },
+    {
+     "name": "SM_VergeRock_07",
+     "mesh": "SM_VergeRock_1",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      16.95,
+      17.0,
+      -0.0346
+     ]
+    },
+    {
+     "name": "SM_VergeRock_08",
+     "mesh": "SM_VergeRock_2",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      16.98,
+      19.4,
+      -0.0409
+     ]
+    },
+    {
+     "name": "SM_VergeRock_09",
+     "mesh": "SM_VergeRock_3",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      20.3,
+      15.1,
+      -0.1074
+     ]
+    },
+    {
+     "name": "SM_VergeRock_10",
+     "mesh": "SM_VergeRock_1",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      23.2,
+      5.2,
+      -0.3738
+     ]
+    },
+    {
+     "name": "SM_VergeRock_11",
+     "mesh": "SM_VergeRock_2",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      22.9,
+      0.8,
+      -0.4763
+     ]
+    },
+    {
+     "name": "SM_VergeRock_12",
+     "mesh": "SM_VergeRock_3",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      9.0,
+      10.35,
+      0.086
+     ]
+    },
+    {
+     "name": "SM_VergeRock_13",
+     "mesh": "SM_VergeRock_1",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      9.35,
+      10.75,
+      0.077
+     ]
+    },
+    {
+     "name": "SM_VergeRock_14",
+     "mesh": "SM_VergeRock_2",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      16.95,
+      27.2,
+      -0.0239
+     ]
+    },
+    {
+     "name": "SM_VergeRock_15",
+     "mesh": "SM_VergeRock_3",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      18.6,
+      27.6,
+      -0.0289
+     ]
+    },
+    {
+     "name": "SM_VergeRock_16",
+     "mesh": "SM_VergeRock_1",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      1.0,
+      7.1,
+      0.0617
+     ]
+    },
+    {
+     "name": "SM_VergeRock_17",
+     "mesh": "SM_VergeRock_2",
+     "triangles": 458,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      3.2,
+      6.9,
+      0.0964
+     ]
+    },
+    {
+     "name": "SM_LanePebbles",
+     "mesh": "SM_LanePebbles",
+     "triangles": 3969,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "03_Growth_Wood": {
+   "objects": 30,
+   "unique_triangles": 21832,
+   "placed_triangles": 44148,
+   "items": [
+    {
+     "name": "SM_CottageRose_Wood",
+     "mesh": "SM_CottageRose_Wood",
+     "triangles": 336,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "SM_PlaneTree_Wood",
+     "mesh": "SM_PlaneTree_Wood",
+     "triangles": 15068,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Plane"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_YardVine_Wood",
+     "mesh": "SM_YardVine_Wood",
+     "triangles": 712,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Fig_Wood_1",
+     "mesh": "SM_Fig_Wood",
+     "triangles": 2840,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      2.0,
+      2.0,
+      0.1148
+     ]
+    },
+    {
+     "name": "SM_Fig_Wood_2",
+     "mesh": "SM_Fig_Wood",
+     "triangles": 2840,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      6.7,
+      1.9,
+      0.0655
+     ]
+    },
+    {
+     "name": "SM_Fig_Wood_3",
+     "mesh": "SM_Fig_Wood",
+     "triangles": 2840,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      9.6,
+      3.0,
+      0.0183
+     ]
+    },
+    {
+     "name": "SM_Fig_Wood_4",
+     "mesh": "SM_Fig_Wood",
+     "triangles": 2840,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      1.9,
+      5.3,
+      0.1254
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Wood_1",
+     "mesh": "SM_OrchardTree_Wood",
+     "triangles": 710,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      28.5,
+      27.0,
+      0.049
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Wood_2",
+     "mesh": "SM_OrchardTree_Wood",
+     "triangles": 710,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      30.7,
+      27.9,
+      0.1081
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Wood_3",
+     "mesh": "SM_OrchardTree_Wood",
+     "triangles": 710,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      10.1,
+      27.3,
+      -0.0265
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Wood_4",
+     "mesh": "SM_TrainedFruit_Wood",
+     "triangles": 710,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      1.16,
+      15.18,
+      -0.0916
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_01",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      0.62,
+      11.7,
+      -0.0118
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_02",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      0.62,
+      21.1,
+      -0.2602
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_03",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      10.9,
+      17.3,
+      0.0535
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_04",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      11.2,
+      19.6,
+      0.0253
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_05",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      10.6,
+      22.2,
+      -0.0055
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_06",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      0.95,
+      24.3,
+      -0.2872
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_07",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      3.5,
+      3.9,
+      0.1288
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_08",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      0.8,
+      3.7,
+      0.1133
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_09",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      10.9,
+      1.1,
+      -0.0765
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_10",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      12.6,
+      0.55,
+      -0.1555
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_11",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      19.4,
+      0.7,
+      -0.3878
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_12",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      21.2,
+      2.6,
+      -0.3768
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_13",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      17.05,
+      24.9,
+      -0.0074
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_14",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      18.1,
+      28.1,
+      0.0163
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_15",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      20.9,
+      27.7,
+      0.0046
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_16",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      24.6,
+      27.9,
+      0.0136
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_17",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      31.3,
+      14.9,
+      -0.0522
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_18",
+     "mesh": "SM_Shrub492_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      31.4,
+      8.6,
+      -0.2174
+     ]
+    },
+    {
+     "name": "SM_Shrub_Wood_19",
+     "mesh": "SM_Shrub490_Wood",
+     "triangles": 728,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      30.7,
+      7.2,
+      -0.2599
+     ]
+    }
+   ]
+  },
+  "04_Leaves_Dynamic": {
+   "objects": 49,
+   "unique_triangles": 64404,
+   "placed_triangles": 2418299,
+   "items": [
+    {
+     "name": "SM_CottageRose_Leaves",
+     "mesh": "SM_CottageRose_Leaves",
+     "triangles": 6684,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "SRC_PlaneTree_Leaves_A",
+     "mesh": "SM_PlaneLeafCluster_A",
+     "triangles": 302,
+     "instances": 652,
+     "materials": [
+      "M_Bark_Grey",
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_PlaneTree_Leaves_B",
+     "mesh": "SM_PlaneLeafCluster_B",
+     "triangles": 302,
+     "instances": 548,
+     "materials": [
+      "M_Bark_Grey",
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_PlaneTree_Leaves_C",
+     "mesh": "SM_PlaneLeafCluster_C",
+     "triangles": 302,
+     "instances": 252,
+     "materials": [
+      "M_Bark_Grey",
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_YardVine_Leaves",
+     "mesh": "SM_YardVine_Leaves",
+     "triangles": 12500,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Fig_Leaves_1",
+     "mesh": "SM_Fig_Leaves",
+     "triangles": 10570,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      2.0,
+      2.0,
+      0.1148
+     ]
+    },
+    {
+     "name": "SM_Fig_Leaves_2",
+     "mesh": "SM_Fig_Leaves",
+     "triangles": 10570,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      6.7,
+      1.9,
+      0.0655
+     ]
+    },
+    {
+     "name": "SM_Fig_Leaves_3",
+     "mesh": "SM_Fig_Leaves",
+     "triangles": 10570,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      9.6,
+      3.0,
+      0.0183
+     ]
+    },
+    {
+     "name": "SM_Fig_Leaves_4",
+     "mesh": "SM_Fig_Leaves",
+     "triangles": 10570,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      1.9,
+      5.3,
+      0.1254
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Leaves_1",
+     "mesh": "SM_OrchardTree_Leaves",
+     "triangles": 12000,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      28.5,
+      27.0,
+      0.049
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Leaves_2",
+     "mesh": "SM_OrchardTree_Leaves",
+     "triangles": 12000,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      30.7,
+      27.9,
+      0.1081
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Leaves_3",
+     "mesh": "SM_OrchardTree_Leaves",
+     "triangles": 12000,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      10.1,
+      27.3,
+      -0.0265
+     ]
+    },
+    {
+     "name": "SM_OrchardTree_Leaves_4",
+     "mesh": "SM_TrainedFruit_Leaves",
+     "triangles": 5120,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      1.16,
+      15.18,
+      -0.0916
+     ]
+    },
+    {
+     "name": "SRC_Crop_Cabbage",
+     "mesh": "SM_Crop_Cabbage",
+     "triangles": 170,
+     "instances": 33,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Crop_Leek",
+     "mesh": "SM_Crop_Leek",
+     "triangles": 69,
+     "instances": 120,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Crop_Bean",
+     "mesh": "SM_Crop_BeanPoles",
+     "triangles": 1296,
+     "instances": 16,
+     "materials": [
+      "M_Wicker_Hazel",
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Crop_Chard",
+     "mesh": "SM_Crop_Chard",
+     "triangles": 130,
+     "instances": 60,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_GrassA",
+     "mesh": "SM_Verge_GrassA",
+     "triangles": 72,
+     "instances": 6387,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_GrassB",
+     "mesh": "SM_Verge_GrassB",
+     "triangles": 60,
+     "instances": 918,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Lavender",
+     "mesh": "SM_Verge_Lavender",
+     "triangles": 1326,
+     "instances": 63,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_YellowDaisy",
+     "mesh": "SM_Verge_YellowDaisy",
+     "triangles": 720,
+     "instances": 151,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Mint",
+     "mesh": "SM_Verge_Mint",
+     "triangles": 980,
+     "instances": 66,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Trampled",
+     "mesh": "SM_Verge_Trampled",
+     "triangles": 45,
+     "instances": 3901,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_ShortTuft",
+     "mesh": "SM_Verge_ShortTuft",
+     "triangles": 33,
+     "instances": 4088,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_SeedGrass",
+     "mesh": "SM_Verge_SeedGrass",
+     "triangles": 503,
+     "instances": 400,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Plantain",
+     "mesh": "SM_Verge_Plantain",
+     "triangles": 72,
+     "instances": 1340,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Clods",
+     "mesh": "SM_Verge_Clods",
+     "triangles": 126,
+     "instances": 450,
+     "materials": [
+      "M_Soil_Tilled"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Grit",
+     "mesh": "SM_Verge_Grit",
+     "triangles": 126,
+     "instances": 2093,
+     "materials": [
+      "M_Limestone_Rubble"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_Litter",
+     "mesh": "SM_Verge_Litter",
+     "triangles": 62,
+     "instances": 387,
+     "materials": [
+      "M_Leaf_Atlas",
+      "M_Bark_Grey"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SRC_Verge_FallenLeaf",
+     "mesh": "SM_FallenPlaneLeaf",
+     "triangles": 14,
+     "instances": 573,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_01",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.62,
+      11.7,
+      -0.0118
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_02",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.62,
+      21.1,
+      -0.2602
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_03",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      10.9,
+      17.3,
+      0.0535
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_04",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      11.2,
+      19.6,
+      0.0253
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_05",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      10.6,
+      22.2,
+      -0.0055
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_06",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.95,
+      24.3,
+      -0.2872
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_07",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      3.5,
+      3.9,
+      0.1288
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_08",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      0.8,
+      3.7,
+      0.1133
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_09",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      10.9,
+      1.1,
+      -0.0765
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_10",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      12.6,
+      0.55,
+      -0.1555
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_11",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      19.4,
+      0.7,
+      -0.3878
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_12",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      21.2,
+      2.6,
+      -0.3768
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_13",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      17.05,
+      24.9,
+      -0.0074
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_14",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      18.1,
+      28.1,
+      0.0163
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_15",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      20.9,
+      27.7,
+      0.0046
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_16",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      24.6,
+      27.9,
+      0.0136
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_17",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      31.3,
+      14.9,
+      -0.0522
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_18",
+     "mesh": "SM_Shrub492_Leaves",
+     "triangles": 5860,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      31.4,
+      8.6,
+      -0.2174
+     ]
+    },
+    {
+     "name": "SM_Shrub_Leaves_19",
+     "mesh": "SM_Shrub490_Leaves",
+     "triangles": 4960,
+     "instances": 1,
+     "materials": [
+      "M_Leaf_Atlas"
+     ],
+     "pivot": [
+      30.7,
+      7.2,
+      -0.2599
+     ]
+    }
+   ]
+  },
+  "05_Props": {
+   "objects": 112,
+   "unique_triangles": 89812,
+   "placed_triangles": 167608,
+   "items": [
+    {
+     "name": "SM_Gallery_Linen",
+     "mesh": "SM_Gallery_Linen",
+     "triangles": 624,
+     "instances": 1,
+     "materials": [
+      "M_Linen_Wool"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "PROP_Bed_01",
+     "mesh": "SM_Bed",
+     "triangles": 1492,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Linen_Wool"
+     ],
+     "pivot": [
+      2.6323,
+      11.9472,
+      0.21
+     ]
+    },
+    {
+     "name": "PROP_TableSmall_01",
+     "mesh": "SM_TableSmall",
+     "triangles": 308,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      4.3165,
+      12.0885,
+      0.21
+     ]
+    },
+    {
+     "name": "PROP_Stool_01",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      4.1428,
+      11.4829,
+      0.21
+     ]
+    },
+    {
+     "name": "PROP_Bowl_01",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.2259,
+      12.1353,
+      0.967
+     ]
+    },
+    {
+     "name": "PROP_Jug_01",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.6269,
+      12.0827,
+      0.967
+     ]
+    },
+    {
+     "name": "PROP_Loaf_01",
+     "mesh": "SM_Loaf",
+     "triangles": 112,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      3.9718,
+      12.1561,
+      0.967
+     ]
+    },
+    {
+     "name": "SM_CottageHearth_C1",
+     "mesh": "SM_CottageHearth_C1",
+     "triangles": 658,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble",
+      "M_Charcoal_Soot",
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "PROP_CookPot_01",
+     "mesh": "SM_CookPot",
+     "triangles": 420,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      1.7405,
+      8.7284,
+      0.34
+     ]
+    },
+    {
+     "name": "PROP_Bowl_02",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      2.7578,
+      8.1038,
+      1.576
+     ]
+    },
+    {
+     "name": "PROP_Jug_02",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      3.145,
+      8.0031,
+      1.576
+     ]
+    },
+    {
+     "name": "PROP_Basket_01",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      2.5726,
+      8.3649,
+      0.21
+     ]
+    },
+    {
+     "name": "PROP_Bed_02",
+     "mesh": "SM_Bed",
+     "triangles": 1492,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Linen_Wool"
+     ],
+     "pivot": [
+      4.387,
+      20.2486,
+      0.1
+     ]
+    },
+    {
+     "name": "PROP_TableSmall_02",
+     "mesh": "SM_TableSmall",
+     "triangles": 308,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      5.7507,
+      19.2503,
+      0.1
+     ]
+    },
+    {
+     "name": "PROP_Stool_02",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      5.2224,
+      18.9072,
+      0.1
+     ]
+    },
+    {
+     "name": "PROP_Bowl_03",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      5.713,
+      19.3451,
+      0.857
+     ]
+    },
+    {
+     "name": "PROP_Jug_03",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      5.9812,
+      19.0423,
+      0.857
+     ]
+    },
+    {
+     "name": "PROP_Loaf_02",
+     "mesh": "SM_Loaf",
+     "triangles": 112,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      5.5349,
+      19.5275,
+      0.857
+     ]
+    },
+    {
+     "name": "SM_CottageHearth_C2",
+     "mesh": "SM_CottageHearth_C2",
+     "triangles": 658,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble",
+      "M_Charcoal_Soot",
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "PROP_CookPot_02",
+     "mesh": "SM_CookPot",
+     "triangles": 420,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      2.0215,
+      18.6767,
+      0.23
+     ]
+    },
+    {
+     "name": "PROP_Bowl_04",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      2.3795,
+      17.538,
+      1.466
+     ]
+    },
+    {
+     "name": "PROP_Jug_04",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      2.6057,
+      17.2079,
+      1.466
+     ]
+    },
+    {
+     "name": "PROP_Basket_02",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      2.411,
+      17.8565,
+      0.1
+     ]
+    },
+    {
+     "name": "PROP_Bed_03",
+     "mesh": "SM_Bed",
+     "triangles": 1492,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Linen_Wool"
+     ],
+     "pivot": [
+      2.7293,
+      25.7447,
+      0.02
+     ]
+    },
+    {
+     "name": "PROP_TableSmall_03",
+     "mesh": "SM_TableSmall",
+     "triangles": 308,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      4.1172,
+      26.7091,
+      0.02
+     ]
+    },
+    {
+     "name": "PROP_Stool_03",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      4.2696,
+      26.0979,
+      0.02
+     ]
+    },
+    {
+     "name": "PROP_Bowl_05",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.0153,
+      26.7044,
+      0.777
+     ]
+    },
+    {
+     "name": "PROP_Jug_05",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.3889,
+      26.8593,
+      0.777
+     ]
+    },
+    {
+     "name": "PROP_Loaf_03",
+     "mesh": "SM_Loaf",
+     "triangles": 112,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      3.7848,
+      26.5954,
+      0.777
+     ]
+    },
+    {
+     "name": "SM_CottageHearth_C3",
+     "mesh": "SM_CottageHearth_C3",
+     "triangles": 658,
+     "instances": 1,
+     "materials": [
+      "M_Limestone_Rubble",
+      "M_Charcoal_Soot",
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "PROP_CookPot_03",
+     "mesh": "SM_CookPot",
+     "triangles": 420,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      3.2761,
+      23.6756,
+      0.15
+     ]
+    },
+    {
+     "name": "PROP_Bowl_06",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.4693,
+      23.6433,
+      1.386
+     ]
+    },
+    {
+     "name": "PROP_Jug_06",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.855,
+      23.7497,
+      1.386
+     ]
+    },
+    {
+     "name": "PROP_Basket_03",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      4.1784,
+      23.7769,
+      0.02
+     ]
+    },
+    {
+     "name": "PROP_Barrel_01",
+     "mesh": "SM_Barrel",
+     "triangles": 1120,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      20.83,
+      21.35,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Barrel_02",
+     "mesh": "SM_Barrel",
+     "triangles": 1120,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      20.84,
+      22.05,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Barrel_03",
+     "mesh": "SM_Barrel",
+     "triangles": 1120,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      20.82,
+      22.76,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Pithos_01",
+     "mesh": "SM_Pithos",
+     "triangles": 808,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      20.93,
+      25.08,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Pithos_02",
+     "mesh": "SM_Pithos",
+     "triangles": 808,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      21.76,
+      25.1,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Amphora_01",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      22.42,
+      25.32,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Amphora_02",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      22.78,
+      25.3,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Amphora_03",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      23.16,
+      25.33,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Amphora_04",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      23.52,
+      25.3,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_StoreShelf",
+     "mesh": "SM_ShelfUnit",
+     "triangles": 348,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      25.74,
+      22.7,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Jug_07",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      21.9,
+      0.83
+     ]
+    },
+    {
+     "name": "PROP_Jug_08",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      22.2,
+      0.83
+     ]
+    },
+    {
+     "name": "PROP_Basket_04",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      25.74,
+      23.3,
+      0.83
+     ]
+    },
+    {
+     "name": "PROP_Bowl_07",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      22.05,
+      1.33
+     ]
+    },
+    {
+     "name": "PROP_Bowl_08",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      22.35,
+      1.33
+     ]
+    },
+    {
+     "name": "PROP_CookPot_04",
+     "mesh": "SM_CookPot",
+     "triangles": 420,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      22.95,
+      1.33
+     ]
+    },
+    {
+     "name": "PROP_Jug_09",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      23.45,
+      1.33
+     ]
+    },
+    {
+     "name": "PROP_Basket_05",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      25.74,
+      22.2,
+      1.78
+     ]
+    },
+    {
+     "name": "PROP_Jug_10",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.74,
+      23.2,
+      1.78
+     ]
+    },
+    {
+     "name": "PROP_Sack_01",
+     "mesh": "SM_Sack",
+     "triangles": 364,
+     "instances": 1,
+     "materials": [
+      "M_Linen_Wool",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      25.55,
+      24.35,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Sack_02",
+     "mesh": "SM_Sack",
+     "triangles": 364,
+     "instances": 1,
+     "materials": [
+      "M_Linen_Wool",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      25.15,
+      24.75,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Sack_03",
+     "mesh": "SM_Sack",
+     "triangles": 364,
+     "instances": 1,
+     "materials": [
+      "M_Linen_Wool",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      25.6,
+      24.95,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_OnionString_01",
+     "mesh": "SM_OnionString",
+     "triangles": 986,
+     "instances": 1,
+     "materials": [
+      "M_Straw_Dry",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      21.75,
+      21.2,
+      3.1
+     ]
+    },
+    {
+     "name": "PROP_OnionString_02",
+     "mesh": "SM_OnionString",
+     "triangles": 986,
+     "instances": 1,
+     "materials": [
+      "M_Straw_Dry",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      22.0,
+      21.4,
+      3.1
+     ]
+    },
+    {
+     "name": "PROP_OnionString_03",
+     "mesh": "SM_OnionString",
+     "triangles": 986,
+     "instances": 1,
+     "materials": [
+      "M_Straw_Dry",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      24.75,
+      21.6,
+      3.1
+     ]
+    },
+    {
+     "name": "PROP_Stool_04",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      24.35,
+      23.3,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Basket_06",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      24.55,
+      25.1,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Pithos_03",
+     "mesh": "SM_Pithos",
+     "triangles": 808,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      18.92,
+      22.42,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Pithos_04",
+     "mesh": "SM_Pithos",
+     "triangles": 808,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      19.62,
+      22.42,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_CoolShelf",
+     "mesh": "SM_ShelfUnitShort",
+     "triangles": 348,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      19.2,
+      25.36,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Bowl_09",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      18.75,
+      25.36,
+      0.83
+     ]
+    },
+    {
+     "name": "PROP_Jug_11",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      19.1,
+      25.36,
+      0.83
+     ]
+    },
+    {
+     "name": "PROP_Bowl_10",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      19.5,
+      25.36,
+      1.33
+     ]
+    },
+    {
+     "name": "PROP_Jug_12",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      18.8,
+      25.36,
+      1.33
+     ]
+    },
+    {
+     "name": "PROP_Bowl_11",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      19.2,
+      25.36,
+      1.78
+     ]
+    },
+    {
+     "name": "PROP_Table_01",
+     "mesh": "SM_Table",
+     "triangles": 308,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      24.35,
+      20.55,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Bench_01",
+     "mesh": "SM_Bench",
+     "triangles": 204,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      24.35,
+      19.85,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Stool_05",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      23.95,
+      21.25,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Stool_06",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      24.75,
+      21.22,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Bowl_12",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      24.0,
+      20.45,
+      4.077
+     ]
+    },
+    {
+     "name": "PROP_Bowl_13",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      24.62,
+      20.7,
+      4.077
+     ]
+    },
+    {
+     "name": "PROP_Jug_13",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      24.95,
+      20.48,
+      4.077
+     ]
+    },
+    {
+     "name": "PROP_Loaf_04",
+     "mesh": "SM_Loaf",
+     "triangles": 112,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      24.32,
+      20.62,
+      4.077
+     ]
+    },
+    {
+     "name": "PROP_Bed_04",
+     "mesh": "SM_Bed",
+     "triangles": 1492,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Linen_Wool"
+     ],
+     "pivot": [
+      25.58,
+      22.65,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Chest",
+     "mesh": "SM_Chest",
+     "triangles": 536,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      25.02,
+      25.38,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_CookPot_05",
+     "mesh": "SM_CookPot",
+     "triangles": 420,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      22.7,
+      23.46,
+      3.51
+     ]
+    },
+    {
+     "name": "PROP_Basket_07",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      21.95,
+      23.75,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Jug_14",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      24.65,
+      25.38,
+      3.89
+     ]
+    },
+    {
+     "name": "PROP_Bowl_14",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      25.3,
+      25.36,
+      3.89
+     ]
+    },
+    {
+     "name": "SM_LivingRoom_LoomAndCloth",
+     "mesh": "SM_LivingRoom_LoomAndCloth",
+     "triangles": 1620,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Linen_Wool",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "PROP_Stool_07",
+     "mesh": "SM_Stool",
+     "triangles": 168,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      18.55,
+      25.35,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_Basket_08",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      19.55,
+      25.5,
+      3.32
+     ]
+    },
+    {
+     "name": "PROP_OnionString_04",
+     "mesh": "SM_OnionString",
+     "triangles": 986,
+     "instances": 1,
+     "materials": [
+      "M_Straw_Dry",
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      19.8,
+      24.0,
+      5.55
+     ]
+    },
+    {
+     "name": "PROP_Amphora_05",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      22.62,
+      18.22,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Amphora_06",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      26.17,
+      18.2,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Barrel_04",
+     "mesh": "SM_Barrel",
+     "triangles": 1120,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      20.18,
+      18.12,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Bench_02",
+     "mesh": "SM_Bench",
+     "triangles": 204,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      23.72,
+      18.25,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Basket_09",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      24.42,
+      18.22,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Firewood",
+     "mesh": "SM_Firewood",
+     "triangles": 1204,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey",
+      "M_Plank_Weathered"
+     ],
+     "pivot": [
+      19.05,
+      21.22,
+      0.26
+     ]
+    },
+    {
+     "name": "SM_Byre_StrawAndHay",
+     "mesh": "SM_Byre_StrawAndHay",
+     "triangles": 28880,
+     "instances": 1,
+     "materials": [
+      "M_Straw_Dry"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "SM_ToolsAndTack",
+     "mesh": "SM_ToolsAndTack",
+     "triangles": 2432,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Wicker_Hazel",
+      "M_Iron_Forged",
+      "M_Straw_Dry"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "PROP_Bucket_01",
+     "mesh": "SM_Bucket",
+     "triangles": 500,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      26.78,
+      19.25,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Barrel_05",
+     "mesh": "SM_Barrel",
+     "triangles": 1120,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      30.85,
+      19.55,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Basket_10",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      30.9,
+      20.25,
+      0.26
+     ]
+    },
+    {
+     "name": "PROP_Amphora_07",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      8.62,
+      9.46,
+      0.121
+     ]
+    },
+    {
+     "name": "PROP_Jug_15",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      9.06,
+      9.49,
+      0.1221
+     ]
+    },
+    {
+     "name": "PROP_Basket_11",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      9.57,
+      9.53,
+      0.1154
+     ]
+    },
+    {
+     "name": "PROP_Bucket_02",
+     "mesh": "SM_Bucket",
+     "triangles": 500,
+     "instances": 1,
+     "materials": [
+      "M_Chestnut_Sawn",
+      "M_Plank_Weathered",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      10.35,
+      7.72,
+      0.1031
+     ]
+    },
+    {
+     "name": "PROP_Amphora_08",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      6.13,
+      12.9,
+      0.1037
+     ]
+    },
+    {
+     "name": "PROP_Basket_12",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      6.56,
+      12.84,
+      0.1095
+     ]
+    },
+    {
+     "name": "PROP_Amphora_09",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      7.34,
+      18.87,
+      -0.0099
+     ]
+    },
+    {
+     "name": "PROP_Jug_16",
+     "mesh": "SM_Jug",
+     "triangles": 354,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      4.46,
+      14.97,
+      0.0041
+     ]
+    },
+    {
+     "name": "PROP_Amphora_10",
+     "mesh": "SM_Amphora",
+     "triangles": 612,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      7.41,
+      27.42,
+      -0.0761
+     ]
+    },
+    {
+     "name": "PROP_Basket_13",
+     "mesh": "SM_Basket",
+     "triangles": 3706,
+     "instances": 1,
+     "materials": [
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      8.02,
+      24.78,
+      -0.0647
+     ]
+    },
+    {
+     "name": "PROP_Bench_03",
+     "mesh": "SM_Bench",
+     "triangles": 204,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      5.275,
+      12.98,
+      0.0707
+     ]
+    },
+    {
+     "name": "PROP_Bowl_15",
+     "mesh": "SM_Bowl",
+     "triangles": 192,
+     "instances": 1,
+     "materials": [
+      "M_Clay_Pottery"
+     ],
+     "pivot": [
+      5.455,
+      12.93,
+      0.5267
+     ]
+    },
+    {
+     "name": "PROP_Bench_04",
+     "mesh": "SM_Bench",
+     "triangles": 204,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn"
+     ],
+     "pivot": [
+      6.445,
+      20.255,
+      -0.051
+     ]
+    },
+    {
+     "name": "SM_Garden_Fence",
+     "mesh": "SM_Garden_Fence",
+     "triangles": 40192,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "06_Doors_Shutters": {
+   "objects": 33,
+   "unique_triangles": 8922,
+   "placed_triangles": 13466,
+   "items": [
+    {
+     "name": "SM_Villa_StoreArch_Leaf_L",
+     "mesh": "SM_Villa_StoreArch_Leaf_L",
+     "triangles": 656,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      20.554,
+      18.95,
+      0.26
+     ]
+    },
+    {
+     "name": "SM_Villa_StoreArch_Leaf_R",
+     "mesh": "SM_Villa_StoreArch_Leaf_R",
+     "triangles": 656,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      22.346,
+      18.95,
+      0.26
+     ]
+    },
+    {
+     "name": "SM_Villa_ServiceDoor_Leaf",
+     "mesh": "SM_Villa_ServiceDoor_Leaf",
+     "triangles": 680,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      24.896,
+      18.95,
+      0.26
+     ]
+    },
+    {
+     "name": "SM_Villa_S1_04_Shutter_L",
+     "mesh": "SM_Shutter_42x116_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      22.27,
+      18.49,
+      4.286
+     ]
+    },
+    {
+     "name": "SM_Villa_S1_04_Shutter_R",
+     "mesh": "SM_Shutter_42x116_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      23.11,
+      18.49,
+      4.286
+     ]
+    },
+    {
+     "name": "SM_Villa_S1_05_Shutter_L",
+     "mesh": "SM_Shutter_42x116_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      24.64,
+      18.49,
+      4.286
+     ]
+    },
+    {
+     "name": "SM_Villa_S1_05_Shutter_R",
+     "mesh": "SM_Shutter_42x116_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      25.48,
+      18.49,
+      4.286
+     ]
+    },
+    {
+     "name": "SM_Villa_N1_12_Shutter_L",
+     "mesh": "SM_Shutter_40x108_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      25.25,
+      26.01,
+      4.316
+     ]
+    },
+    {
+     "name": "SM_Villa_N1_12_Shutter_R",
+     "mesh": "SM_Shutter_40x108_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      24.45,
+      26.01,
+      4.316
+     ]
+    },
+    {
+     "name": "SM_Villa_N1_13_Shutter_L",
+     "mesh": "SM_Shutter_40x108_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      22.3,
+      26.01,
+      4.316
+     ]
+    },
+    {
+     "name": "SM_Villa_N1_13_Shutter_R",
+     "mesh": "SM_Shutter_40x108_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      21.5,
+      26.01,
+      4.316
+     ]
+    },
+    {
+     "name": "SM_Villa_W1_07_Shutter_L",
+     "mesh": "SM_Shutter_40x108_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      19.99,
+      20.09,
+      4.386
+     ]
+    },
+    {
+     "name": "SM_Villa_W1_07_Shutter_R",
+     "mesh": "SM_Shutter_40x108_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      19.99,
+      19.29,
+      4.386
+     ]
+    },
+    {
+     "name": "SM_Villa_FamilyDoor_Leaf",
+     "mesh": "SM_Villa_FamilyDoor_Leaf",
+     "triangles": 680,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      20.28,
+      21.966,
+      3.32
+     ]
+    },
+    {
+     "name": "SM_Villa_W1_09_Shutter_L",
+     "mesh": "SM_Shutter_39x113_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      19.99,
+      25.08,
+      4.276
+     ]
+    },
+    {
+     "name": "SM_Villa_W1_09_Shutter_R",
+     "mesh": "SM_Shutter_39x113_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      19.99,
+      24.3,
+      4.276
+     ]
+    },
+    {
+     "name": "SM_CoolStore_Door_Leaf",
+     "mesh": "SM_CoolStore_Door_Leaf",
+     "triangles": 704,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      18.45,
+      23.121,
+      0.26
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_Door_Leaf",
+     "mesh": "SM_Cottage_C1_Door_Leaf",
+     "triangles": 680,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      5.8318,
+      9.1011,
+      0.21
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_21_Shutter_L",
+     "mesh": "SM_Shutter_35x88_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      5.7544,
+      7.489,
+      1.256
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_21_Shutter_R",
+     "mesh": "SM_Shutter_35x88_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      5.9473,
+      8.1619,
+      1.256
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_22_Shutter_L",
+     "mesh": "SM_Shutter_35x88_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      6.6943,
+      10.7669,
+      1.256
+     ]
+    },
+    {
+     "name": "SM_Cottage_C1_22_Shutter_R",
+     "mesh": "SM_Shutter_35x88_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      6.8873,
+      11.4398,
+      1.256
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_Door_Leaf",
+     "mesh": "SM_Cottage_C2_Door_Leaf",
+     "triangles": 680,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      5.0896,
+      16.2216,
+      0.1
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_25_Shutter_L",
+     "mesh": "SM_Shutter_35x88_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      4.1036,
+      15.1401,
+      1.146
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_25_Shutter_R",
+     "mesh": "SM_Shutter_35x88_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      4.6906,
+      15.5214,
+      1.146
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_26_Shutter_L",
+     "mesh": "SM_Shutter_35x88_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      6.7034,
+      16.8285,
+      1.146
+     ]
+    },
+    {
+     "name": "SM_Cottage_C2_26_Shutter_R",
+     "mesh": "SM_Shutter_35x88_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      7.2905,
+      17.2098,
+      1.146
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_Door_Leaf",
+     "mesh": "SM_Cottage_C3_Door_Leaf",
+     "triangles": 680,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      7.1661,
+      25.5586,
+      0.02
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_29_Shutter_L",
+     "mesh": "SM_Shutter_35x88_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      7.8152,
+      24.4847,
+      1.066
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_29_Shutter_R",
+     "mesh": "SM_Shutter_35x88_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      7.6458,
+      25.1639,
+      1.066
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_30_Shutter_L",
+     "mesh": "SM_Shutter_35x88_L",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      7.1702,
+      27.0715,
+      1.066
+     ]
+    },
+    {
+     "name": "SM_Cottage_C3_30_Shutter_R",
+     "mesh": "SM_Shutter_35x88_R",
+     "triangles": 284,
+     "instances": 1,
+     "materials": [
+      "M_Plank_Weathered",
+      "M_Chestnut_Sawn",
+      "M_Iron_Forged"
+     ],
+     "pivot": [
+      7.0009,
+      27.7507,
+      1.066
+     ]
+    },
+    {
+     "name": "SM_Garden_Hurdle_Leaf",
+     "mesh": "SM_Garden_Hurdle_Leaf",
+     "triangles": 1234,
+     "instances": 1,
+     "materials": [
+      "M_Bark_Grey",
+      "M_Wicker_Hazel"
+     ],
+     "pivot": [
+      25.45,
+      6.2,
+      -0.3335
+     ]
+    }
+   ]
+  },
+  "07_Collision_UCX": {
+   "objects": 218,
+   "unique_triangles": 2756,
+   "placed_triangles": 2756,
+   "items": [
+    {
+     "name": "UCX_SM_Villa_LowerWalls_00",
+     "mesh": "UCX_SM_Villa_LowerWalls_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_01",
+     "mesh": "UCX_SM_Villa_LowerWalls_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_02",
+     "mesh": "UCX_SM_Villa_LowerWalls_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_03",
+     "mesh": "UCX_SM_Villa_LowerWalls_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_04",
+     "mesh": "UCX_SM_Villa_LowerWalls_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_05",
+     "mesh": "UCX_SM_Villa_LowerWalls_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_06",
+     "mesh": "UCX_SM_Villa_LowerWalls_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_07",
+     "mesh": "UCX_SM_Villa_LowerWalls_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_08",
+     "mesh": "UCX_SM_Villa_LowerWalls_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_09",
+     "mesh": "UCX_SM_Villa_LowerWalls_09",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_00",
+     "mesh": "UCX_SM_Villa_UpperWalls_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_01",
+     "mesh": "UCX_SM_Villa_UpperWalls_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_02",
+     "mesh": "UCX_SM_Villa_UpperWalls_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_03",
+     "mesh": "UCX_SM_Villa_UpperWalls_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_04",
+     "mesh": "UCX_SM_Villa_UpperWalls_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_05",
+     "mesh": "UCX_SM_Villa_UpperWalls_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_06",
+     "mesh": "UCX_SM_Villa_UpperWalls_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_07",
+     "mesh": "UCX_SM_Villa_UpperWalls_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_08",
+     "mesh": "UCX_SM_Villa_UpperWalls_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_09",
+     "mesh": "UCX_SM_Villa_UpperWalls_09",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_10",
+     "mesh": "UCX_SM_Villa_LowerWalls_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_11",
+     "mesh": "UCX_SM_Villa_LowerWalls_11",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_12",
+     "mesh": "UCX_SM_Villa_LowerWalls_12",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_13",
+     "mesh": "UCX_SM_Villa_LowerWalls_13",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_10",
+     "mesh": "UCX_SM_Villa_UpperWalls_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_11",
+     "mesh": "UCX_SM_Villa_UpperWalls_11",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_12",
+     "mesh": "UCX_SM_Villa_UpperWalls_12",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_13",
+     "mesh": "UCX_SM_Villa_UpperWalls_13",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_14",
+     "mesh": "UCX_SM_Villa_UpperWalls_14",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_15",
+     "mesh": "UCX_SM_Villa_UpperWalls_15",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_16",
+     "mesh": "UCX_SM_Villa_UpperWalls_16",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_14",
+     "mesh": "UCX_SM_Villa_LowerWalls_14",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_15",
+     "mesh": "UCX_SM_Villa_LowerWalls_15",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_16",
+     "mesh": "UCX_SM_Villa_LowerWalls_16",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_17",
+     "mesh": "UCX_SM_Villa_LowerWalls_17",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_18",
+     "mesh": "UCX_SM_Villa_LowerWalls_18",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_19",
+     "mesh": "UCX_SM_Villa_LowerWalls_19",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_20",
+     "mesh": "UCX_SM_Villa_LowerWalls_20",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_17",
+     "mesh": "UCX_SM_Villa_UpperWalls_17",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_18",
+     "mesh": "UCX_SM_Villa_UpperWalls_18",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_19",
+     "mesh": "UCX_SM_Villa_UpperWalls_19",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_20",
+     "mesh": "UCX_SM_Villa_UpperWalls_20",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_21",
+     "mesh": "UCX_SM_Villa_UpperWalls_21",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_22",
+     "mesh": "UCX_SM_Villa_UpperWalls_22",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_23",
+     "mesh": "UCX_SM_Villa_UpperWalls_23",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_21",
+     "mesh": "UCX_SM_Villa_LowerWalls_21",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_22",
+     "mesh": "UCX_SM_Villa_LowerWalls_22",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_23",
+     "mesh": "UCX_SM_Villa_LowerWalls_23",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_LowerWalls_24",
+     "mesh": "UCX_SM_Villa_LowerWalls_24",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_24",
+     "mesh": "UCX_SM_Villa_UpperWalls_24",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_25",
+     "mesh": "UCX_SM_Villa_UpperWalls_25",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_26",
+     "mesh": "UCX_SM_Villa_UpperWalls_26",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_27",
+     "mesh": "UCX_SM_Villa_UpperWalls_27",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_28",
+     "mesh": "UCX_SM_Villa_UpperWalls_28",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_29",
+     "mesh": "UCX_SM_Villa_UpperWalls_29",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_30",
+     "mesh": "UCX_SM_Villa_UpperWalls_30",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_31",
+     "mesh": "UCX_SM_Villa_UpperWalls_31",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_UpperWalls_32",
+     "mesh": "UCX_SM_Villa_UpperWalls_32",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_Hearth_00",
+     "mesh": "UCX_SM_Villa_Hearth_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_Hearth_01",
+     "mesh": "UCX_SM_Villa_Hearth_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_Frame_00",
+     "mesh": "UCX_SM_Villa_Frame_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_Frame_01",
+     "mesh": "UCX_SM_Villa_Frame_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_Floors_00",
+     "mesh": "UCX_SM_Villa_Floors_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_Floors_01",
+     "mesh": "UCX_SM_Villa_Floors_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Villa_RoofTiles_00",
+     "mesh": "UCX_SM_Villa_RoofTiles_00",
+     "triangles": 8,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_00",
+     "mesh": "UCX_SM_CoolStore_Walls_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_01",
+     "mesh": "UCX_SM_CoolStore_Walls_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_02",
+     "mesh": "UCX_SM_CoolStore_Walls_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_03",
+     "mesh": "UCX_SM_CoolStore_Walls_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_04",
+     "mesh": "UCX_SM_CoolStore_Walls_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_05",
+     "mesh": "UCX_SM_CoolStore_Walls_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_CoolStore_Walls_06",
+     "mesh": "UCX_SM_CoolStore_Walls_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_00",
+     "mesh": "UCX_SM_Gallery_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_01",
+     "mesh": "UCX_SM_Gallery_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_02",
+     "mesh": "UCX_SM_Gallery_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_03",
+     "mesh": "UCX_SM_Gallery_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_04",
+     "mesh": "UCX_SM_Gallery_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_RoofTiles_00",
+     "mesh": "UCX_SM_Gallery_RoofTiles_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_05",
+     "mesh": "UCX_SM_Gallery_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_06",
+     "mesh": "UCX_SM_Gallery_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_07",
+     "mesh": "UCX_SM_Gallery_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_08",
+     "mesh": "UCX_SM_Gallery_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_09",
+     "mesh": "UCX_SM_Gallery_09",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Gallery_10",
+     "mesh": "UCX_SM_Gallery_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Stair_00",
+     "mesh": "UCX_SM_Stair_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Stair_01",
+     "mesh": "UCX_SM_Stair_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Stair_02",
+     "mesh": "UCX_SM_Stair_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_00",
+     "mesh": "UCX_SM_Byre_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_01",
+     "mesh": "UCX_SM_Byre_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_02",
+     "mesh": "UCX_SM_Byre_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_03",
+     "mesh": "UCX_SM_Byre_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_04",
+     "mesh": "UCX_SM_Byre_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_05",
+     "mesh": "UCX_SM_Byre_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_06",
+     "mesh": "UCX_SM_Byre_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_07",
+     "mesh": "UCX_SM_Byre_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_08",
+     "mesh": "UCX_SM_Byre_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_09",
+     "mesh": "UCX_SM_Byre_09",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_10",
+     "mesh": "UCX_SM_Byre_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_11",
+     "mesh": "UCX_SM_Byre_11",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_12",
+     "mesh": "UCX_SM_Byre_12",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_13",
+     "mesh": "UCX_SM_Byre_13",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_RoofTiles_00",
+     "mesh": "UCX_SM_Byre_RoofTiles_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_14",
+     "mesh": "UCX_SM_Byre_14",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_15",
+     "mesh": "UCX_SM_Byre_15",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_16",
+     "mesh": "UCX_SM_Byre_16",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_17",
+     "mesh": "UCX_SM_Byre_17",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Terrace_00",
+     "mesh": "UCX_SM_Terrace_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Terrace_01",
+     "mesh": "UCX_SM_Terrace_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Terrace_02",
+     "mesh": "UCX_SM_Terrace_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Terrace_03",
+     "mesh": "UCX_SM_Terrace_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Terrace_04",
+     "mesh": "UCX_SM_Terrace_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Terrace_05",
+     "mesh": "UCX_SM_Terrace_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VineShade_00",
+     "mesh": "UCX_SM_VineShade_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VineShade_01",
+     "mesh": "UCX_SM_VineShade_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_00",
+     "mesh": "UCX_SM_Cottage_C1_Walls_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_01",
+     "mesh": "UCX_SM_Cottage_C1_Walls_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_02",
+     "mesh": "UCX_SM_Cottage_C1_Walls_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_03",
+     "mesh": "UCX_SM_Cottage_C1_Walls_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_04",
+     "mesh": "UCX_SM_Cottage_C1_Walls_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_05",
+     "mesh": "UCX_SM_Cottage_C1_Walls_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_06",
+     "mesh": "UCX_SM_Cottage_C1_Walls_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_07",
+     "mesh": "UCX_SM_Cottage_C1_Walls_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_08",
+     "mesh": "UCX_SM_Cottage_C1_Walls_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_09",
+     "mesh": "UCX_SM_Cottage_C1_Walls_09",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_10",
+     "mesh": "UCX_SM_Cottage_C1_Walls_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_11",
+     "mesh": "UCX_SM_Cottage_C1_Walls_11",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_12",
+     "mesh": "UCX_SM_Cottage_C1_Walls_12",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_13",
+     "mesh": "UCX_SM_Cottage_C1_Walls_13",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_14",
+     "mesh": "UCX_SM_Cottage_C1_Walls_14",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_15",
+     "mesh": "UCX_SM_Cottage_C1_Walls_15",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_16",
+     "mesh": "UCX_SM_Cottage_C1_Walls_16",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_17",
+     "mesh": "UCX_SM_Cottage_C1_Walls_17",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_Walls_18",
+     "mesh": "UCX_SM_Cottage_C1_Walls_18",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C1_RoofTiles_00",
+     "mesh": "UCX_SM_Cottage_C1_RoofTiles_00",
+     "triangles": 8,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_PROP_CottageBed0_00",
+     "mesh": "UCX_PROP_CottageBed0_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      3.86,
+      10.17,
+      0.21
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_00",
+     "mesh": "UCX_SM_Cottage_C2_Walls_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_01",
+     "mesh": "UCX_SM_Cottage_C2_Walls_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_02",
+     "mesh": "UCX_SM_Cottage_C2_Walls_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_03",
+     "mesh": "UCX_SM_Cottage_C2_Walls_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_04",
+     "mesh": "UCX_SM_Cottage_C2_Walls_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_05",
+     "mesh": "UCX_SM_Cottage_C2_Walls_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_06",
+     "mesh": "UCX_SM_Cottage_C2_Walls_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_07",
+     "mesh": "UCX_SM_Cottage_C2_Walls_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_08",
+     "mesh": "UCX_SM_Cottage_C2_Walls_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_09",
+     "mesh": "UCX_SM_Cottage_C2_Walls_09",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_10",
+     "mesh": "UCX_SM_Cottage_C2_Walls_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_11",
+     "mesh": "UCX_SM_Cottage_C2_Walls_11",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_12",
+     "mesh": "UCX_SM_Cottage_C2_Walls_12",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_13",
+     "mesh": "UCX_SM_Cottage_C2_Walls_13",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_14",
+     "mesh": "UCX_SM_Cottage_C2_Walls_14",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_15",
+     "mesh": "UCX_SM_Cottage_C2_Walls_15",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_16",
+     "mesh": "UCX_SM_Cottage_C2_Walls_16",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_17",
+     "mesh": "UCX_SM_Cottage_C2_Walls_17",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_Walls_18",
+     "mesh": "UCX_SM_Cottage_C2_Walls_18",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C2_RoofTiles_00",
+     "mesh": "UCX_SM_Cottage_C2_RoofTiles_00",
+     "triangles": 8,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_PROP_CottageBed1_00",
+     "mesh": "UCX_PROP_CottageBed1_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.33,
+      18.28,
+      0.1
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_00",
+     "mesh": "UCX_SM_Cottage_C3_Walls_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_01",
+     "mesh": "UCX_SM_Cottage_C3_Walls_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_02",
+     "mesh": "UCX_SM_Cottage_C3_Walls_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_03",
+     "mesh": "UCX_SM_Cottage_C3_Walls_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_04",
+     "mesh": "UCX_SM_Cottage_C3_Walls_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_05",
+     "mesh": "UCX_SM_Cottage_C3_Walls_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_06",
+     "mesh": "UCX_SM_Cottage_C3_Walls_06",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_07",
+     "mesh": "UCX_SM_Cottage_C3_Walls_07",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_08",
+     "mesh": "UCX_SM_Cottage_C3_Walls_08",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_09",
+     "mesh": "UCX_SM_Cottage_C3_Walls_09",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_10",
+     "mesh": "UCX_SM_Cottage_C3_Walls_10",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_11",
+     "mesh": "UCX_SM_Cottage_C3_Walls_11",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_12",
+     "mesh": "UCX_SM_Cottage_C3_Walls_12",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_13",
+     "mesh": "UCX_SM_Cottage_C3_Walls_13",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_14",
+     "mesh": "UCX_SM_Cottage_C3_Walls_14",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_15",
+     "mesh": "UCX_SM_Cottage_C3_Walls_15",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_16",
+     "mesh": "UCX_SM_Cottage_C3_Walls_16",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_17",
+     "mesh": "UCX_SM_Cottage_C3_Walls_17",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_Walls_18",
+     "mesh": "UCX_SM_Cottage_C3_Walls_18",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Cottage_C3_RoofTiles_00",
+     "mesh": "UCX_SM_Cottage_C3_RoofTiles_00",
+     "triangles": 8,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_PROP_CottageBed2_00",
+     "mesh": "UCX_PROP_CottageBed2_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      4.73,
+      25.45,
+      0.02
+     ]
+    },
+    {
+     "name": "UCX_SM_Spring_Tank_00",
+     "mesh": "UCX_SM_Spring_Tank_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Spring_Tank_01",
+     "mesh": "UCX_SM_Spring_Tank_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Spring_Tank_02",
+     "mesh": "UCX_SM_Spring_Tank_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Spring_Tank_03",
+     "mesh": "UCX_SM_Spring_Tank_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Spring_Tank_04",
+     "mesh": "UCX_SM_Spring_Tank_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Spring_Tank_05",
+     "mesh": "UCX_SM_Spring_Tank_05",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_StoreBarrels_00",
+     "mesh": "UCX_PROP_StoreBarrels_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_StoreJars_00",
+     "mesh": "UCX_PROP_StoreJars_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_StoreShelf_00",
+     "mesh": "UCX_PROP_StoreShelf_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_StoreSacks_00",
+     "mesh": "UCX_PROP_StoreSacks_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_CoolJars_00",
+     "mesh": "UCX_PROP_CoolJars_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_CoolShelf_00",
+     "mesh": "UCX_PROP_CoolShelf_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_LivingTable_00",
+     "mesh": "UCX_PROP_LivingTable_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_LivingBench_00",
+     "mesh": "UCX_PROP_LivingBench_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_LivingBed_00",
+     "mesh": "UCX_PROP_LivingBed_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_LivingChest_00",
+     "mesh": "UCX_PROP_LivingChest_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_LivingLoom_00",
+     "mesh": "UCX_PROP_LivingLoom_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_Firewood_00",
+     "mesh": "UCX_PROP_Firewood_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_YardBench_00",
+     "mesh": "UCX_PROP_YardBench_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_YardBarrel_00",
+     "mesh": "UCX_PROP_YardBarrel_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Byre_StrawAndHay_00",
+     "mesh": "UCX_SM_Byre_StrawAndHay_00",
+     "triangles": 16,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_PROP_ByreBarrel_00",
+     "mesh": "UCX_PROP_ByreBarrel_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Garden_Fence_00",
+     "mesh": "UCX_SM_Garden_Fence_00",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Garden_Fence_01",
+     "mesh": "UCX_SM_Garden_Fence_01",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Garden_Fence_02",
+     "mesh": "UCX_SM_Garden_Fence_02",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Garden_Fence_03",
+     "mesh": "UCX_SM_Garden_Fence_03",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Garden_Fence_04",
+     "mesh": "UCX_SM_Garden_Fence_04",
+     "triangles": 12,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_PlaneTree_Wood_00",
+     "mesh": "UCX_SM_PlaneTree_Wood_00",
+     "triangles": 36,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Fig_Wood_1_00",
+     "mesh": "UCX_SM_Fig_Wood_1_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Fig_Wood_2_00",
+     "mesh": "UCX_SM_Fig_Wood_2_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Fig_Wood_3_00",
+     "mesh": "UCX_SM_Fig_Wood_3_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_Fig_Wood_4_00",
+     "mesh": "UCX_SM_Fig_Wood_4_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_OrchardTree_Wood_1_00",
+     "mesh": "UCX_SM_OrchardTree_Wood_1_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_OrchardTree_Wood_2_00",
+     "mesh": "UCX_SM_OrchardTree_Wood_2_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_OrchardTree_Wood_3_00",
+     "mesh": "UCX_SM_OrchardTree_Wood_3_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_OrchardTree_Wood_4_00",
+     "mesh": "UCX_SM_OrchardTree_Wood_4_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VergeRock_Large0_00",
+     "mesh": "UCX_SM_VergeRock_Large0_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VergeRock_Large1_00",
+     "mesh": "UCX_SM_VergeRock_Large1_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VergeRock_Large2_00",
+     "mesh": "UCX_SM_VergeRock_Large2_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VergeRock_Large3_00",
+     "mesh": "UCX_SM_VergeRock_Large3_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "UCX_SM_VergeRock_Large4_00",
+     "mesh": "UCX_SM_VergeRock_Large4_00",
+     "triangles": 20,
+     "instances": 1,
+     "materials": [],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  }
+ },
+ "exclude": [
+  "REVIEW_Terrain_Raw",
+  "REVIEW_Guides",
+  "PREVIEW_Staging"
+ ],
+ "standalone_blocking_volumes": [
+  "PROP_ByreBarrel",
+  "PROP_CoolJars",
+  "PROP_CottageBed0",
+  "PROP_CottageBed1",
+  "PROP_CottageBed2",
+  "PROP_LivingBed",
+  "PROP_LivingBench",
+  "PROP_LivingChest",
+  "PROP_LivingLoom",
+  "PROP_LivingTable",
+  "PROP_StoreBarrels",
+  "PROP_StoreJars",
+  "PROP_StoreSacks",
+  "PROP_YardBarrel",
+  "PROP_YardBench",
+  "SM_VergeRock_Large0",
+  "SM_VergeRock_Large1",
+  "SM_VergeRock_Large2",
+  "SM_VergeRock_Large3",
+  "SM_VergeRock_Large4"
+ ],
+ "cameras": [
+  "CAM_01_Ride_R",
+  "CAM_02_Front_Matched02A",
+  "CAM_03_Lane_Matched02B",
+  "CAM_04_Plan_Matched01A",
+  "CAM_05_SectionS_Matched03S",
+  "CAM_06_Oblique_FromSpring",
+  "CAM_07_Overview",
+  "CAM_08_Saddle_SpringStop",
+  "CAM_09_Walk_Yard",
+  "CAM_10_Walk_FootLane",
+  "CAM_11_Detail_StoreArch",
+  "CAM_12_Store_Interior",
+  "CAM_13_Living_Interior",
+  "CAM_14_Byre",
+  "CAM_15_Gallery",
+  "CAM_16_FromFields",
+  "CAM_17_Garden_Elevation",
+  "CAM_18_Walk_Garden",
+  "CAM_19_Detail_Cup",
+  "CAM_20_Low_LaneShoulder",
+  "CAM_21_Walk_SouthLane",
+  "CAM_22_Low_Forecourt",
+  "CAM_23_Rider_NorthLane",
+  "CAM_24_Low_NorthCrown",
+  "CAM_25_Walk_ThreeGables_Matched05C",
+  "CAM_26_Saddle522",
+  "CAM_27_Walk_C2_WorkPatch",
+  "CAM_28_Walk_C1_Pinch",
+  "CAM_29_Walk_OrchardBend",
+  "CAM_30_Walk_TerraceStep",
+  "CAM_31_Detail_Drain",
+  "CAM_32_C2_Interior"
+ ],
+ "budget": {
+  "unique_meshes": 114,
+  "material_sections_if_instanced_by_mesh": 270,
+  "unique_triangles": 826873,
+  "placed_triangles": 3291836,
+  "placed_instances": 22750,
+  "ucx_hulls": 218
+ }
+}

@@ -1,0 +1,53 @@
+[
+ {
+  "id": "O1",
+  "s": 181.0,
+  "right": -5.9,
+  "x": -1520.23824,
+  "y": -1496.6893,
+  "u": 204.17419,
+  "v": -501.84786,
+  "ground_H": 50.18021,
+  "trunk_radius": 0.27,
+  "crown_radius": 2.8,
+  "low_agl": 5.05,
+  "top_agl": 9.35,
+  "clear_to_4m_lane": 3.63,
+  "nearest_old_index": 32976,
+  "nearest_stem": 12.485
+ },
+ {
+  "id": "O2",
+  "s": 199.0,
+  "right": -4.85,
+  "x": -1506.13287,
+  "y": -1487.50337,
+  "u": 199.93866,
+  "v": -485.55667,
+  "ground_H": 49.25777,
+  "trunk_radius": 0.31,
+  "crown_radius": 3.72,
+  "low_agl": 4.65,
+  "top_agl": 9.4,
+  "clear_to_4m_lane": 2.54,
+  "nearest_old_index": 33201,
+  "nearest_stem": 23.887
+ },
+ {
+  "id": "O3",
+  "s": 211.0,
+  "right": -6.95,
+  "x": -1494.89544,
+  "y": -1485.84041,
+  "u": 201.92733,
+  "v": -474.37229,
+  "ground_H": 48.73769,
+  "trunk_radius": 0.21,
+  "crown_radius": 2.65,
+  "low_agl": 4.3,
+  "top_agl": 7.83,
+  "clear_to_4m_lane": 4.74,
+  "nearest_old_index": 33201,
+  "nearest_stem": 34.775
+ }
+]

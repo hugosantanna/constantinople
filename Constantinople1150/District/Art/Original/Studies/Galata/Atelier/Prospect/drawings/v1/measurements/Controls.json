@@ -1,0 +1,691 @@
+{
+ "hero": [
+  -1206.8273873217336,
+  -1036.4583998343203,
+  2.9400000000000013
+ ],
+ "water": -34.2,
+ "reservations": {
+  "valens": {
+   "centre": [
+    -2112.31701,
+    424.96854
+   ],
+   "boundary": [
+    [
+     -2394.13463,
+     442.82961
+    ],
+    [
+     -2393.76436,
+     442.84095
+    ],
+    [
+     -2192.3387,
+     447.30886
+    ],
+    [
+     -2191.75519,
+     447.31406
+    ],
+    [
+     -1985.50797,
+     446.41751
+    ],
+    [
+     -1790.74786,
+     445.96326
+    ],
+    [
+     -1633.96779,
+     468.28695
+    ],
+    [
+     -1627.08552,
+     468.17929
+    ],
+    [
+     -1620.57336,
+     465.95016
+    ],
+    [
+     -1615.06876,
+     461.81776
+    ],
+    [
+     -1611.11056,
+     456.18661
+    ],
+    [
+     -1609.08621,
+     449.6079
+    ],
+    [
+     -1609.19387,
+     442.72563
+    ],
+    [
+     -1611.423,
+     436.21347
+    ],
+    [
+     -1615.5554,
+     430.70887
+    ],
+    [
+     -1621.18656,
+     426.75067
+    ],
+    [
+     -1627.76526,
+     424.72632
+    ],
+    [
+     -1786.11371,
+     402.17931
+    ],
+    [
+     -1789.26629,
+     401.95969
+    ],
+    [
+     -1985.63276,
+     402.41768
+    ],
+    [
+     -1985.67708,
+     402.41783
+    ],
+    [
+     -2191.65467,
+     403.31321
+    ],
+    [
+     -2392.60343,
+     398.85587
+    ],
+    [
+     -2594.30418,
+     390.98224
+    ],
+    [
+     -2601.13938,
+     391.79299
+    ],
+    [
+     -2607.38951,
+     394.67626
+    ],
+    [
+     -2612.44275,
+     399.34981
+    ],
+    [
+     -2615.80447,
+     405.35615
+    ],
+    [
+     -2617.14558,
+     412.10735
+    ],
+    [
+     -2616.33483,
+     418.94255
+    ],
+    [
+     -2613.45156,
+     425.19268
+    ],
+    [
+     -2608.77801,
+     430.24592
+    ],
+    [
+     -2602.77167,
+     433.60763
+    ],
+    [
+     -2596.02047,
+     434.94875
+    ],
+    [
+     -2394.13463,
+     442.82961
+    ]
+   ],
+   "place_grade": "B"
+  },
+  "eirene": {
+   "centre": [
+    -7.11336,
+    -179.96933
+   ],
+   "boundary": [
+    [
+     -86.12628,
+     -218.71798
+    ],
+    [
+     36.6443,
+     -226.22695
+    ],
+    [
+     41.95552,
+     -139.38922
+    ],
+    [
+     -80.81506,
+     -131.88025
+    ],
+    [
+     -86.12628,
+     -218.71798
+    ]
+   ],
+   "place_grade": "A"
+  },
+  "apostles": {
+   "centre": [
+    -2822.02289,
+    350.50219
+   ],
+   "boundary": [
+    [
+     -2915.93395,
+     299.25803
+    ],
+    [
+     -2760.57967,
+     270.46482
+    ],
+    [
+     -2735.97787,
+     403.20423
+    ],
+    [
+     -2891.33215,
+     431.99744
+    ],
+    [
+     -2915.93395,
+     299.25803
+    ]
+   ],
+   "place_grade": "B"
+  },
+  "pantokrator": {
+   "centre": [
+    -2295.81394,
+    2.45192
+   ],
+   "boundary": [
+    [
+     -2372.18892,
+     -39.25373
+    ],
+    [
+     -2256.97935,
+     -69.04895
+    ],
+    [
+     -2227.18413,
+     46.16062
+    ],
+    [
+     -2342.3937,
+     75.95584
+    ],
+    [
+     -2372.18892,
+     -39.25373
+    ]
+   ],
+   "place_grade": "A"
+  },
+  "constantine": {
+   "centre": [
+    -640.63467,
+    386.97141
+   ],
+   "boundary": [
+    [
+     -736.25644,
+     367.51694
+    ],
+    [
+     -621.1802,
+     291.34963
+    ],
+    [
+     -545.0129,
+     406.42588
+    ],
+    [
+     -660.08914,
+     482.59318
+    ],
+    [
+     -736.25644,
+     367.51694
+    ]
+   ],
+   "place_grade": "B"
+  },
+  "blachernae": {
+   "centre": [
+    -4385.87627,
+    -801.3959
+   ],
+   "boundary": [
+    [
+     -4552.78485,
+     -847.07439
+    ],
+    [
+     -4380.75948,
+     -974.36647
+    ],
+    [
+     -4218.96768,
+     -755.7174
+    ],
+    [
+     -4390.99305,
+     -628.42533
+    ],
+    [
+     -4552.78485,
+     -847.07439
+    ]
+   ],
+   "place_grade": "C"
+  },
+  "goths": {
+   "centre": [
+    3.89807,
+    -823.91554
+   ],
+   "boundary": [
+    [
+     -33.08935,
+     -835.93348
+    ],
+    [
+     15.91601,
+     -860.90296
+    ],
+    [
+     40.88548,
+     -811.8976
+    ],
+    [
+     -8.11988,
+     -786.92812
+    ],
+    [
+     -33.08935,
+     -835.93348
+    ]
+   ],
+   "place_grade": "A"
+  },
+  "theodosius-column": {
+   "centre": [
+    -1284.48735,
+    657.11163
+   ],
+   "boundary": [
+    [
+     -1318.078,
+     642.15611
+    ],
+    [
+     -1269.53182,
+     623.52097
+    ],
+    [
+     -1250.89669,
+     672.06716
+    ],
+    [
+     -1299.44287,
+     690.70229
+    ],
+    [
+     -1318.078,
+     642.15611
+    ]
+   ],
+   "place_grade": "C"
+  },
+  "prosphorion": {
+   "centre": [
+    -469.97434,
+    -710.05378
+   ],
+   "boundary": [
+    [
+     -582.04393,
+     -699.08071
+    ],
+    [
+     -435.94049,
+     -817.39294
+    ],
+    [
+     -357.90476,
+     -721.02684
+    ],
+    [
+     -504.0082,
+     -602.71461
+    ],
+    [
+     -582.04393,
+     -699.08071
+    ]
+   ],
+   "place_grade": "C"
+  },
+  "neorion": {
+   "centre": [
+    -861.77083,
+    -539.95019
+   ],
+   "boundary": [
+    [
+     -987.78124,
+     -562.09466
+    ],
+    [
+     -772.84246,
+     -631.9325
+    ],
+    [
+     -735.76043,
+     -517.80572
+    ],
+    [
+     -950.6992,
+     -447.96788
+    ],
+    [
+     -987.78124,
+     -562.09466
+    ]
+   ],
+   "place_grade": "C"
+  }
+ },
+ "valens_plan": [
+  [
+   -2595.16233,
+   412.96549
+  ],
+  [
+   -2393.27649,
+   420.84636
+  ],
+  [
+   -2191.85082,
+   425.31427
+  ],
+  [
+   -1985.58145,
+   424.41762
+  ],
+  [
+   -1789.21498,
+   423.95963
+  ],
+  [
+   -1630.86653,
+   446.50664
+  ]
+ ],
+ "context_only": {
+  "Kentenarion": [
+   [
+    -463.00614,
+    -813.86064,
+    -34.2,
+    27.40025,
+    1.0,
+    1.0,
+    1.0
+   ]
+  ],
+  "Kastellion": [
+   [
+    -1109.10946,
+    -1143.82742,
+    -34.2,
+    -85.5,
+    1.0,
+    1.0,
+    1.0
+   ]
+  ],
+  "KastellionHead": [
+   [
+    -1035.00653,
+    -1110.3607,
+    -34.2,
+    27.40025,
+    1.0,
+    1.0,
+    1.0
+   ]
+  ],
+  "Lateen": [
+   [
+    713.0,
+    -248.0,
+    -34.2,
+    78.0,
+    1.287,
+    1.287,
+    1.287
+   ],
+   [
+    1027.0,
+    -696.0,
+    -34.2,
+    -123.0,
+    1.272,
+    1.272,
+    1.272
+   ],
+   [
+    894.0,
+    -168.0,
+    -34.2,
+    134.0,
+    0.933,
+    0.933,
+    0.933
+   ],
+   [
+    812.0,
+    41.0,
+    -34.2,
+    -104.0,
+    1.17,
+    1.17,
+    1.17
+   ],
+   [
+    1193.0,
+    -514.0,
+    -34.2,
+    -87.0,
+    1.623,
+    1.623,
+    1.623
+   ],
+   [
+    1327.0,
+    362.0,
+    -34.2,
+    118.0,
+    1.447,
+    1.447,
+    1.447
+   ],
+   [
+    667.0,
+    389.0,
+    -34.2,
+    84.0,
+    1.131,
+    1.131,
+    1.131
+   ],
+   [
+    1678.0,
+    239.0,
+    -34.2,
+    -72.0,
+    1.31,
+    1.31,
+    1.31
+   ],
+   [
+    2211.0,
+    -217.0,
+    -34.2,
+    -133.0,
+    1.368,
+    1.368,
+    1.368
+   ],
+   [
+    589.0,
+    -59.0,
+    -34.2,
+    58.0,
+    1.185,
+    1.185,
+    1.185
+   ],
+   [
+    -1081.06323,
+    -1057.46534,
+    -34.2,
+    -56.5,
+    0.834,
+    0.834,
+    0.834
+   ],
+   [
+    -1031.58165,
+    -1189.59245,
+    -34.2,
+    46.5,
+    0.767,
+    0.767,
+    0.767
+   ],
+   [
+    -910.70517,
+    -1257.76045,
+    -34.2,
+    77.5,
+    1.272,
+    1.272,
+    1.272
+   ],
+   [
+    -821.66328,
+    -1139.3901,
+    -34.2,
+    -47.5,
+    0.98,
+    0.98,
+    0.98
+   ],
+   [
+    -1069.30005,
+    -834.19504,
+    -34.2,
+    -24.5,
+    1.26,
+    1.26,
+    1.26
+   ],
+   [
+    -1181.10036,
+    -682.84877,
+    -34.2,
+    -3.5,
+    1.117,
+    1.117,
+    1.117
+   ]
+  ]
+ },
+ "ground_sample_check": {
+  "Peninsula": {
+   "sample_n": 7512,
+   "max_m": 2e-06,
+   "q99_m": 1e-06
+  },
+  "Sykai": {
+   "sample_n": 8048,
+   "max_m": 2e-06,
+   "q99_m": 2e-06
+  },
+  "Slopes": {
+   "sample_n": 1082,
+   "max_m": 2e-06,
+   "q99_m": 2e-06
+  }
+ },
+ "sha256": {
+  "District/Art/Scene/world.json": "d30d64c0ad62105af8b83b31f09c18239066390ba01dcb752d2db6768a3d9727",
+  "City/Build/relief.npy": "63b38411a6d81f854b5221b8c85c2269cd6c97195bdd90fbe9f0ed768f38d25d",
+  "City/Build/horizon.npy": "adeb0a4ae56b1637dd382c164cf7dd8e7e8749bde6725b5b29bcbc393e68218d",
+  "District/Tools/district_land.py": "4e68a98117188d700e2cb7446650b59ea9a3445a275b06ec2205c2c47ea3d0fe",
+  "District/Tools/landmark_sites.py": "215340ef89cae7844f659443d95cce95b35b2788d1d0ef245dbf03cf1539b893",
+  "District/Tools/landmark_churches.py": "da73cd430a9683c82a5593781fefd9916856159766c25463164ac2a489a8f40c",
+  "District/Tools/landmark_civic.py": "8c6ceec6fa420f47ed6bab10ca43b7c0ce8c8a239c6291090989af7ce180ab37",
+  "District/Tools/galata_ground.py": "d3f91875725478f24e64d468243dc76aac2d296f96debaebd80ffc0b4b87d62b",
+  "District/Tools/panorama.py": "ba52118b7023db6d425c6af764f62c26da9b69f593d01110c90a92cfc999948f",
+  "District/Art/Scene/GreatDome.regia": "eb56f55ca1a961a93bd7085476c52931785ed1d0eec06551ece84a9b17d87aef",
+  "District/Art/Scene/DomeTransitions.regia": "8435fbace0f50a4dfaf528a4e355b24aea0947dbe52ddb07bf6d282ece3c5863",
+  "District/Art/Scene/LightWall.regia": "fb90ca65e504dee335c14219286d0595b75b14bc9ead8b22462b155c43e778b1",
+  "District/Art/Scene/Axial0.regia": "f91847961453dc129b8f436f3778f819c564dad3c459b22f5b66083d9515f2a9",
+  "District/Art/Scene/Axial180.regia": "dae5836db4d6d1e6f2a24dcd786e11682d60230f83d90b52c5b3730198079f9d",
+  "District/Art/Scene/CrownWN.regia": "2d445dbcd98fc603d48ac67e6773311d0a6139481c27a566542ee61f073355ea",
+  "District/Art/Scene/CrownEN.regia": "e185a2625b8181e640ed681f31a087e42c3e13ad8e250336345df73eb35768c5",
+  "District/Art/Scene/CrownWS.regia": "39595831b3a58a24d85f75b918ac535f7e172ced95ab1dd47dcc5f708fd266f7",
+  "District/Art/Scene/CrownES.regia": "458ec7b1bfb44296803e067c9db9dcfefaf39af5bd58384f6e591f518f7a8322",
+  "District/Art/Scene/CrownHall0.regia": "1e7059e007d544109d8bf8530781e956e745f73d2f951979ed331b162eb41acf",
+  "District/Art/Scene/CrownHall180.regia": "e8e36637da338091abc92424ac22e64bf10e9884cd120f5ff91737e62d2cb33b",
+  "District/Art/Scene/Tower_WN.regia": "950d18c90120830e1581494764197d936caa958fdd5fdeb7f56fd21b53663b3b",
+  "District/Art/Scene/Tower_WS.regia": "fd3a64929239e5a640cdfc24a2185ba7f175b59ab5a48a158df1f6c596c8b436",
+  "District/Art/Scene/Tower_EN.regia": "4de12634a34c2e5edfb241fe8e14ae5c403b0cb2105907b2f93daf2f5c92e213",
+  "District/Art/Scene/Tower_ES.regia": "f79c86ce621980817d2da47ef9a6037d0d798026217c0552bc7b85a98ffb2cc6",
+  "District/Art/Scene/ImperialBronze.regia": "3dc49a2ec4217af5f6994e17711fcfa55db8946142b828e59c8d9610c2c52915",
+  "District/Art/Scene/Sanctuary.regia": "05b4386212cfea64297d028e3da61d4b6a24d7f45e00b756754fe5ac2527ebb8",
+  "District/Art/Scene/WestWindow.regia": "40d646e1781c41493f1b286e7a49ce9c421c2047c822b7e5b5f9273accbbfc7c",
+  "District/Art/Scene/UpperWesternWindows.regia": "804953e6bef2a4231f7f11f629bd5a33418090ab8b21bf5914e9fe5ea7ff6bd0",
+  "District/Art/Scene/Kentenarion.regia": "e74380ce3abd0a9c356cca98b26891465055f2280473707879e1eee684e505c9",
+  "District/Art/Scene/Landmark_Eirene.regia": "726bc35ae2ff2ef72b4d1102b9d170568b91a9ee469dda85bc86dc1e51d5477a",
+  "District/Art/Scene/Landmark_Apostles.regia": "03521337321f207cedfb93a12b8d6cec4ea29df904f6b9bfda5d9a336a1011ab",
+  "District/Art/Scene/Landmark_Pantokrator.regia": "a883809c614b6c2793049d5b21624b799bb75f6ce6f5392deacfcc8b708745b9",
+  "District/Art/Scene/Landmark_Goths.regia": "080042d7e32801cb609d19e9b194233f1d1efcbb322ce0dfdcfcd64efe81b5fa",
+  "District/Art/Scene/Landmark_Constantine.regia": "2fb585ec863747210dd97b3984dfbc3c22dbb060d307894483698f2f0d8036ce",
+  "District/Art/Scene/Landmark_Valens.regia": "44c65564df84fbd1d03fbf27569d01203ea713793f8eeaeece83e6ad7523aa0a",
+  "District/Art/Scene/Landmark_Taurus.regia": "be6e340a020e12da4ddc481cdd53515d5d09ab96681e55360f998fb015ed8bbe",
+  "District/Art/Scene/Landmark_Carceres.regia": "6f2d38aea39d71f7fdc45afaa9db1483b9c3e8473531a05573fb6b356bfff2a0",
+  "District/Art/Scene/Landmark_Spina.regia": "8833f482b428f60ec2f1300866cf64d356799a71a728a37659d37149413dc1e6",
+  "District/Art/Scene/Landmark_Marcian.regia": "cb578f9f231a1016fed2ce83860c4f27d1ca63e9926fe6937d8155d3d429a93f",
+  "District/Art/Scene/Landmark_Arcadius.regia": "0ea0c3bb47c8aa1cec72012f03cbeefeb781d7da7f2b0597a47c703a72376e2b",
+  "District/Art/Scene/Landmark_Sergios.regia": "f8a4d7ed85bef1a65f0d167714e3a25b008e2568738db5f221e3b4c866f4262a",
+  "District/Art/Scene/Landmark_Hippodrome.regia": "6c6e4dcf993ff07566e35080a1fdc540d3e7ad9e2323909ec91eda2a8dc8189d",
+  "District/Art/Scene/Peninsula.regia": "9d70234d6f54c3047cf60352ce4476cc2906f0d961372f61333b573e63c8d7ee",
+  "District/Art/Scene/Sykai.regia": "3a4d3712555253fc60fa43e1090456599461d0f8eca8abcea26cd8e20224dce2",
+  "District/Art/Scene/Slopes.regia": "ff1bdc2deebaf0e448d5dd8bc307ff47a5f67082df280b5f7f4f4f29a845856a"
+ }
+}

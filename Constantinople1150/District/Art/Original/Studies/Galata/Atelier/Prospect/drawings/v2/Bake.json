@@ -1,0 +1,471 @@
+{
+ "hashes": {
+  "District/Tools/galata_barrier.py": "8e1d07990ce605fb322f026987993b525c5596c6b2c702028055a7c9692ee55b",
+  "District/Tools/galata_ground.py": "d3f91875725478f24e64d468243dc76aac2d296f96debaebd80ffc0b4b87d62b",
+  "District/Tools/district_land.py": "4e68a98117188d700e2cb7446650b59ea9a3445a275b06ec2205c2c47ea3d0fe",
+  "District/Tools/galata_fort.py": "4891cdc3b7ee690fc53acfc18c9f84f98150a97a98f1bd308c1eb5a1f5f15890",
+  "District/Tools/mason.py": "eeedf7f904ff008e39204f95058050cf8fd4a66d659c95345af046403030c41b",
+  "District/Art/Scene/Kentenarion.regia": "e74380ce3abd0a9c356cca98b26891465055f2280473707879e1eee684e505c9",
+  "District/Art/Scene/Sykai.regia": "3a4d3712555253fc60fa43e1090456599461d0f8eca8abcea26cd8e20224dce2",
+  "District/Art/Scene/world.json": "d30d64c0ad62105af8b83b31f09c18239066390ba01dcb752d2db6768a3d9727"
+ },
+ "mesh": {
+  "actual_bbox_local": [
+   [
+    -0.3505,
+    -54.6583099,
+    -5.6300001
+   ],
+   [
+    12.2980003,
+    54.6583099,
+    17.1499996
+   ]
+  ],
+  "actual_bbox_xyh": [
+   [
+    -484.512369,
+    -860.3506292,
+    -5.6300001
+   ],
+   [
+    -431.8702729,
+    -762.233499,
+    17.1499996
+   ]
+  ],
+  "matches": [
+   {
+    "id": "RW1",
+    "x": -462.476078,
+    "y": -797.701051,
+    "yaw": 32.10025,
+    "outer_x": -466.7884075,
+    "outer_y": -790.8266754,
+    "h_body": 8.406,
+    "h_sill": 8.432,
+    "h_crenel": 9.945,
+    "max_baked_corner_error_m": 4.6e-07
+   },
+   {
+    "id": "RW2",
+    "x": -470.7298518,
+    "y": -783.7550559,
+    "yaw": 32.10025,
+    "outer_x": -475.0421813,
+    "outer_y": -776.8806803,
+    "h_body": 8.287,
+    "h_sill": 8.313,
+    "h_crenel": 9.826,
+    "max_baked_corner_error_m": 6.9e-07
+   },
+   {
+    "id": "RW3",
+    "x": -478.9836255,
+    "y": -769.8090608,
+    "yaw": 32.10025,
+    "outer_x": -483.295955,
+    "outer_y": -762.9346852,
+    "h_body": 8.168,
+    "h_sill": 8.194,
+    "h_crenel": 9.707,
+    "max_baked_corner_error_m": 1.1e-06
+   },
+   {
+    "id": "RE1",
+    "x": -449.4957919,
+    "y": -822.742294,
+    "yaw": 22.70025,
+    "outer_x": -446.3641317,
+    "outer_y": -830.2286769,
+    "h_body": 8.406,
+    "h_sill": 8.432,
+    "h_crenel": 9.945,
+    "max_baked_corner_error_m": 4.4e-07
+   },
+   {
+    "id": "RE2",
+    "x": -442.8575061,
+    "y": -837.5256874,
+    "yaw": 22.70025,
+    "outer_x": -439.7258459,
+    "outer_y": -845.0120704,
+    "h_body": 8.287,
+    "h_sill": 8.313,
+    "h_crenel": 9.826,
+    "max_baked_corner_error_m": 6.6e-07
+   },
+   {
+    "id": "RE3",
+    "x": -436.2192202,
+    "y": -852.3090809,
+    "yaw": 22.70025,
+    "outer_x": -433.08756,
+    "outer_y": -859.7954638,
+    "h_body": 8.168,
+    "h_sill": 8.194,
+    "h_crenel": 9.707,
+    "max_baked_corner_error_m": 1.07e-06
+   }
+  ],
+  "baked_finish_clearances": {
+   "West": {
+    "TideRubble": 22.38713,
+    "TideLimestone": 22.350994,
+    "TideOldBrick": 22.299836
+   },
+   "East": {
+    "TideRubble": 27.241988,
+    "TideLimestone": 28.528574,
+    "TideOldBrick": 27.321156
+   }
+  },
+  "terminal_materials": {
+   "TideRubble": {
+    "max_axial": 8.115002,
+    "max_h": 8.168
+   },
+   "TideOldBrick": {
+    "max_axial": 8.116502,
+    "max_h": 7.105
+   },
+   "TideLimestone": {
+    "max_axial": 8.126999,
+    "max_h": 9.707
+   },
+   "TideRedBrick": {
+    "max_axial": 7.687831,
+    "max_h": 9.542
+   }
+  },
+  "triangle_count": 19054,
+  "baked_materials": [
+   "TideRubble",
+   "TideRedBrick",
+   "TideLimestone",
+   "Char",
+   "ArchBrick",
+   "TideBedrock",
+   "TideWood",
+   "TileShade",
+   "RoofClay",
+   "TideCedar",
+   "TideOldBrick"
+  ]
+ },
+ "substrate": {
+  "sections": [
+   {
+    "run": "West",
+    "section": "AB",
+    "floor_H": -1.36,
+    "crest_H": 8.12,
+    "ground_min_H": 3.18497,
+    "ground_max_H": 3.21153,
+    "least_embed": 4.54497,
+    "min_exposed": 4.90847,
+    "min_x": -484.193433,
+    "min_y": -763.780991,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "BC",
+    "floor_H": -1.36,
+    "crest_H": 8.12,
+    "ground_min_H": 3.18616,
+    "ground_max_H": 3.21285,
+    "least_embed": 4.54616,
+    "min_exposed": 4.90715,
+    "min_x": -484.32097,
+    "min_y": -763.577682,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "CD",
+    "floor_H": -1.36,
+    "crest_H": 9.65,
+    "ground_min_H": 3.18774,
+    "ground_max_H": 3.22206,
+    "least_embed": 4.54774,
+    "min_exposed": 6.42794,
+    "min_x": -484.491018,
+    "min_y": -763.306604,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "DE",
+    "floor_H": -1.36,
+    "crest_H": 9.65,
+    "ground_min_H": 3.11871,
+    "ground_max_H": 3.22206,
+    "least_embed": 4.47871,
+    "min_exposed": 6.42794,
+    "min_x": -494.357819,
+    "min_y": -762.960989,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "EF",
+    "floor_H": -1.36,
+    "crest_H": 9.98,
+    "ground_min_H": 3.03227,
+    "ground_max_H": 3.14573,
+    "least_embed": 4.39227,
+    "min_exposed": 6.83427,
+    "min_x": -499.640255,
+    "min_y": -763.161517,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "FG",
+    "floor_H": -1.36,
+    "crest_H": 9.98,
+    "ground_min_H": 2.6363,
+    "ground_max_H": 3.10006,
+    "least_embed": 3.9963,
+    "min_exposed": 6.87994,
+    "min_x": -506.833172,
+    "min_y": -763.43457,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "GH",
+    "floor_H": -1.36,
+    "crest_H": 9.98,
+    "ground_min_H": 2.6363,
+    "ground_max_H": 2.88703,
+    "least_embed": 3.9963,
+    "min_exposed": 7.09297,
+    "min_x": -506.833172,
+    "min_y": -763.43457,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "West",
+    "section": "HI",
+    "floor_H": -1.36,
+    "crest_H": 9.98,
+    "ground_min_H": 2.67408,
+    "ground_max_H": 2.884,
+    "least_embed": 4.03408,
+    "min_exposed": 7.096,
+    "min_x": -508.407084,
+    "min_y": -761.56967,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "East",
+    "section": "AB",
+    "floor_H": -4.9,
+    "crest_H": 8.12,
+    "ground_min_H": -4.04636,
+    "ground_max_H": -3.4365,
+    "least_embed": 0.85364,
+    "min_exposed": 11.5565,
+    "min_x": -434.203829,
+    "min_y": -860.262415,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 0.0
+   },
+   {
+    "run": "East",
+    "section": "BC",
+    "floor_H": -4.9,
+    "crest_H": 8.12,
+    "ground_min_H": -4.07781,
+    "ground_max_H": -3.46009,
+    "least_embed": 0.82219,
+    "min_exposed": 11.58009,
+    "min_x": -434.080338,
+    "min_y": -860.557627,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 0.0
+   },
+   {
+    "run": "East",
+    "section": "CD",
+    "floor_H": -4.9,
+    "crest_H": 9.65,
+    "ground_min_H": -4.31589,
+    "ground_max_H": -3.49153,
+    "least_embed": 0.58411,
+    "min_exposed": 13.14153,
+    "min_x": -433.100827,
+    "min_y": -862.899195,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 0.0
+   },
+   {
+    "run": "East",
+    "section": "DE",
+    "floor_H": -4.9,
+    "crest_H": 9.65,
+    "ground_min_H": -4.31589,
+    "ground_max_H": -0.92962,
+    "least_embed": 0.58411,
+    "min_exposed": 10.57962,
+    "min_x": -433.100827,
+    "min_y": -862.899195,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 0.8112448
+   },
+   {
+    "run": "East",
+    "section": "EF",
+    "floor_H": -2.74,
+    "crest_H": 10.21,
+    "ground_min_H": -1.21006,
+    "ground_max_H": 0.53269,
+    "least_embed": 1.52994,
+    "min_exposed": 9.67731,
+    "min_x": -419.54064,
+    "min_y": -859.941823,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "East",
+    "section": "FG",
+    "floor_H": -1.48,
+    "crest_H": 10.21,
+    "ground_min_H": 0.24797,
+    "ground_max_H": 2.4076,
+    "least_embed": 1.72797,
+    "min_exposed": 7.8024,
+    "min_x": -412.97969,
+    "min_y": -858.51093,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "East",
+    "section": "GH",
+    "floor_H": -1.48,
+    "crest_H": 10.21,
+    "ground_min_H": 1.94822,
+    "ground_max_H": 2.5474,
+    "least_embed": 3.42822,
+    "min_exposed": 7.6626,
+    "min_x": -405.434983,
+    "min_y": -856.865487,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   },
+   {
+    "run": "East",
+    "section": "HI",
+    "floor_H": -1.48,
+    "crest_H": 10.21,
+    "ground_min_H": 1.98291,
+    "ground_max_H": 2.5535,
+    "least_embed": 3.46291,
+    "min_exposed": 7.6565,
+    "min_x": -404.613422,
+    "min_y": -857.709837,
+    "grid_coverage": 1.0,
+    "baked_area_ratio": 1.0
+   }
+  ],
+  "old_returns": [
+   {
+    "id": "RW1",
+    "low": 1.716722,
+    "high": 2.822059,
+    "least_embed": 5.530722,
+    "where": [
+     -459.2815229,
+     -805.2766119
+    ]
+   },
+   {
+    "id": "RW2",
+    "low": 2.617975,
+    "high": 3.131745,
+    "least_embed": 6.431975,
+    "where": [
+     -467.5352966,
+     -791.3306168
+    ]
+   },
+   {
+    "id": "RW3",
+    "low": 3.07317,
+    "high": 3.212523,
+    "least_embed": 6.88717,
+    "where": [
+     -475.7890704,
+     -777.3846216
+    ]
+   },
+   {
+    "id": "RE1",
+    "low": -1.026254,
+    "high": 1.282857,
+    "least_embed": 2.787746,
+    "where": [
+     -447.5814185,
+     -830.7378853
+    ]
+   },
+   {
+    "id": "RE2",
+    "low": -2.567644,
+    "high": -0.307444,
+    "least_embed": 1.246356,
+    "where": [
+     -440.9431327,
+     -845.5212787
+    ]
+   },
+   {
+    "id": "RE3",
+    "low": -4.072889,
+    "high": -1.805927,
+    "least_embed": -0.258889,
+    "where": [
+     -434.3048468,
+     -860.3046722
+    ]
+   }
+  ],
+  "waterline": [
+   {
+    "run": "West",
+    "closest_bank_m": 13.8119,
+    "bank_csv_cut_xy": [],
+    "bank_csv_along": null,
+    "baked_water_cut_along": []
+   },
+   {
+    "run": "East",
+    "closest_bank_m": 0.0,
+    "bank_csv_cut_xy": [
+     [
+      -414.9380193,
+      -857.6995844
+     ]
+    ],
+    "bank_csv_along": 19.69545,
+    "baked_water_cut_along": [
+     19.69545
+    ]
+   }
+  ],
+  "compared_n": 1632,
+  "height_delta_max_m": 1.89e-06
+ }
+}

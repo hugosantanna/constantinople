@@ -1,0 +1,97 @@
+{
+  "alignment_plan_m": 539.3285,
+  "rise_m": 13.2079,
+  "min_radius_sample_m": 14.3213,
+  "sample_extremes_percent": [
+    -5.2562,
+    8.5802
+  ],
+  "junction_station_m": 507.7398,
+  "shoulder_axial_bow_m": 0.7851,
+  "tree_count": {
+    "oak": 432,
+    "hornbeam": 434,
+    "stool": 552,
+    "fig": 14
+  },
+  "nearest_broadleaf_metres_percentiles_10_50_90": [
+    6.219,
+    7.674,
+    9.797
+  ],
+  "lowest_planned_foliage_m": {
+    "approach": 4.439,
+    "straight": 5.101,
+    "pack": 4.824,
+    "summit": 4.577,
+    "Foot": 3.482,
+    "Fig": 3.592,
+    "Byre": 4.591,
+    "East": 3.256
+  },
+  "side_paths": {
+    "Summit": {
+      "length_plan_m": 95.364,
+      "peak_percent": 5.505
+    },
+    "Foot": {
+      "length_plan_m": 109.098,
+      "peak_percent": 6.716
+    },
+    "Fig": {
+      "length_plan_m": 57.74,
+      "peak_percent": 3.119
+    },
+    "Byre": {
+      "length_plan_m": 89.201,
+      "peak_percent": 4.906
+    },
+    "East": {
+      "length_plan_m": 66.902,
+      "peak_percent": 7.232
+    }
+  },
+  "centre_crown_coverage_margin_m": 0.191,
+  "nearest_new_low_growth_or_bole_to_mounted_axis_m": 3.008,
+  "nearest_new_low_growth_or_bole_to_foot_axis_m": 1.386,
+  "nearest_existing_trunk_centre_m": 4.132,
+  "nearest_existing_trunk_to_foot_axis_m": 12.291,
+  "shrub_centres_in_reserve": [
+    "B02",
+    "B08",
+    "B18",
+    "B26",
+    "B28",
+    "B31",
+    "B45"
+  ],
+  "inspect_shrub_reach": [
+    "B01",
+    "B11",
+    "B32",
+    "B49"
+  ],
+  "first_visible_stations_m": {
+    "ridge": 493.25,
+    "near_left_eave": 494.75,
+    "near_right_eave": 491.0,
+    "far_left_eave": 495.25,
+    "far_right_eave": 492.25,
+    "flue": 493.75
+  },
+  "village_views_clear": [
+    "spring",
+    "byre",
+    "villa arch"
+  ],
+  "max_grid_difference_at_new_bases_m": 0.00415,
+  "max_coord_error_at_village_m": 0.0,
+  "svg_live_text": {
+    "01-Approach.svg": 107,
+    "02-Bend.svg": 83,
+    "03-Saddle.svg": 67,
+    "04-Fabric.svg": 58,
+    "05-Grove.svg": 75
+  },
+  "notes": "Route and design cylinders on campaign grids only. Clearance along five strips. No lighting, collision or game tests."
+}

@@ -1,0 +1,264 @@
+[
+ {
+  "id": "O1",
+  "over_lane_s": [],
+  "low_clear_m": null,
+  "dome_any_s": [],
+  "other_targets_any_s": [
+   27,
+   145,
+   146,
+   147
+  ],
+  "by_eye": {
+   "180": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "185": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "192": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "193": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "346": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "386": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "389": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "602": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   }
+  }
+ },
+ {
+  "id": "O2",
+  "over_lane_s": [
+   196,
+   197,
+   198,
+   199,
+   200,
+   201,
+   202
+  ],
+  "low_clear_m": 4.506,
+  "dome_any_s": [],
+  "other_targets_any_s": [
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   146,
+   147,
+   148
+  ],
+  "by_eye": {
+   "180": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 4
+   },
+   "185": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "192": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "193": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "346": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "386": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "389": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "602": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   }
+  }
+ },
+ {
+  "id": "O3",
+  "over_lane_s": [],
+  "low_clear_m": null,
+  "dome_any_s": [],
+  "other_targets_any_s": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   58,
+   70
+  ],
+  "by_eye": {
+   "180": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 2
+   },
+   "185": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "192": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "193": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "346": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "386": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "389": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   },
+   "602": {
+    "cap": 0,
+    "Eirene": 0,
+    "K": 0,
+    "fort": 0,
+    "lamps": 0,
+    "water": 0
+   }
+  }
+ }
+]

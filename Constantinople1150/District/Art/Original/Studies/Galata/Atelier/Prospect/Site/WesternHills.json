@@ -1,0 +1,60 @@
+{
+ "eye": [
+  -1206.8273873,
+  -1036.4584,
+  -31.26
+ ],
+ "yaw": 119.0,
+ "hfov": 84.0,
+ "width": 3200,
+ "height": 1067,
+ "horizon": 533.5,
+ "full_height_at_16_9": 1800.0,
+ "focal": 1776.9800237267086,
+ "landmark_pixels": {
+  "Sykai": {
+   "pixels": 389849,
+   "xmin": 0,
+   "xmax": 3199,
+   "top": 479,
+   "bottom": 1066,
+   "pitch": 1.3073
+  },
+  "Landmark_Pantokrator": {
+   "pixels": 1380,
+   "xmin": 2122,
+   "xmax": 2197,
+   "top": 474,
+   "bottom": 501,
+   "pitch": 1.8203
+  },
+  "Landmark_Apostles": {
+   "pixels": 1241,
+   "xmin": 2222,
+   "xmax": 2295,
+   "top": 447,
+   "bottom": 476,
+   "pitch": 2.5984
+  },
+  "Landmark_Valens": {
+   "pixels": 1122,
+   "xmin": 1683,
+   "xmax": 1987,
+   "top": 473,
+   "bottom": 491,
+   "pitch": 1.9317
+  },
+  "Landmark_Taurus": {
+   "pixels": 10,
+   "xmin": 716,
+   "xmax": 723,
+   "top": 435,
+   "bottom": 436,
+   "pitch": 2.8271
+  }
+ },
+ "world_sha": "d30d64c0ad62105af8b83b31f09c18239066390ba01dcb752d2db6768a3d9727",
+ "distance_limits": true,
+ "triangles": 3274982,
+ "placements": 12959
+}

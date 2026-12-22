@@ -1,0 +1,189 @@
+{
+ "plinth_to_wall": {
+  "clear_m": 4.1749,
+  "id1": "D1",
+  "id2": "West"
+ },
+ "plinth_to_tower": {
+  "clear_m": 3.34,
+  "id1": "U2",
+  "id2": "T10"
+ },
+ "plinths": {
+  "clear_m": 1.7576,
+  "id1": "E2",
+  "id2": "E3"
+ },
+ "boats": {
+  "clear_m": 48.5969,
+  "id1": "W2",
+  "id2": "W4"
+ },
+ "boats_to_pier": {
+  "clear_m": 0.78,
+  "id1": "U9",
+  "id2": "U9"
+ },
+ "barrier_clearance": {
+  "clear_m": 18.296,
+  "id1": "West",
+  "id2": "barrier"
+ },
+ "axis_or_dimension_max_error": 9.73e-05,
+ "largest_lamp_error_px": 0.009999999999990905,
+ "counts": {
+  "yards": 29,
+  "sheds": 50,
+  "moored": 4,
+  "towers": 50,
+  "gates": 8,
+  "spans": 160,
+  "lights": 15,
+  "lights_in_view": 9,
+  "primary_lamps": 9,
+  "wing_lamps": 4,
+  "reserve_lamps": 2,
+  "barrier_envelopes": 234
+ },
+ "controls": {
+  "grounds": {
+   "Peninsula": {
+    "sample_n": 7512,
+    "max_m": 2e-06,
+    "q99_m": 1e-06
+   },
+   "Sykai": {
+    "sample_n": 8048,
+    "max_m": 2e-06,
+    "q99_m": 2e-06
+   },
+   "Slopes": {
+    "sample_n": 1082,
+    "max_m": 2e-06,
+    "q99_m": 2e-06
+   }
+  },
+  "plots": {
+   "trace": 616,
+   "crest": 606,
+   "fill": 816
+  },
+  "groves": 187,
+  "relief": 3184,
+  "profile_columns": 4037
+ },
+ "trial_roofs": {
+  "trace": 616,
+  "crest": 184,
+  "fill": 100
+ },
+ "cut": {
+  "shore_m": 592.391,
+  "cut_yards": [
+   "E2"
+  ],
+  "towers": [],
+  "centre_curtain_m": 617.5253,
+  "curtain_h": 10.1001,
+  "clearance_to_h59p78_m": 14.9042
+ },
+ "jetty_terrain_masks": [
+  "L14",
+  "L15"
+ ],
+ "clear_eaves": {
+  "clear_m": 0.4067,
+  "id1": "E2.1",
+  "id2": "E2.2"
+ },
+ "upper_horn": {
+  "samples": 904,
+  "trees_and_brush": 854,
+  "at_40_125m": 532
+ },
+ "context_only": [
+  "Near-bank vegetation",
+  "Jetty",
+  "Moving Lateen",
+  "Ocean",
+  "Sky",
+  "Barrier"
+ ],
+ "scenery_plots": 9,
+ "input_sha256": {
+  "Site/Across.csv": "4106cdb97dfbba705c42b146d3049de41344d5602c5771f46918391af4eb4e8a",
+  "Site/Across.json": "21a81004985932d6049fc99d10d7739d5be0430613ab58b1b99f4e49a9312306",
+  "Site/Across.png": "d1defbd69421d0f67a0459e22cfa614546200962665cbbfcb2daf437d87b210e",
+  "Site/Bank.csv": "773174a6777a98d9d92a0b4adee39be15366a223129b5eaf7e9f7363c44ba989",
+  "Site/Barrier.json": "367e44c42cb79ae498764f35f58058057fc64c5b854d2dd173f5721caea39192",
+  "Site/Dome.csv": "1ea22db2c4fc8ac33d7ca136459f3f8f39238a3cfbe281cb784f4831aa4e79f1",
+  "Site/Dome.json": "a97e5169bed81150fdd7eaea12302330e846c6277e5a92be9b3b96a24b348482",
+  "Site/Dome.png": "c65d5cf4b97cab6c6be46a8a980178590fb350c15deee8869ccdd1c89db34f8a",
+  "Site/Domus.json": "a3c7438c1033fe0b795c2bfc88f26ebb36e0f3c30f3c839915dd2df8628195c3",
+  "Site/Eyes.json": "915a91e8af7d161e6d05ce0633860fc154c70520761d15f7e3ff4ccc788dbb08",
+  "Site/Headland.csv": "7b814d985b8c88155cc25c3916c2a2905df45bd40ac955ffcf8417d5219f3a48",
+  "Site/Headland.json": "f619cad906118ae056c1cedb4e06d23d4490178c0b31fa40ec1cc54b8f09d002",
+  "Site/Headland.png": "0d98a487bc96dafb8f85884a1a3785d5c7e391821e156e8c942f1654c1ca801a",
+  "Site/Hero.json": "d4bbf6be578550f15cb55eebb791c28bac82ea5b1fcc998439faa0676a2323a1",
+  "Site/Hero01.csv": "e101e2c2ccdab1a297c3387c7af27e3013b14ffc2622dd7eab2976fa5e3251c6",
+  "Site/Hero01.json": "cf7999a27a7034f972523fd25f4ebd5d7bdd31ba3541117de4b8f269f67800db",
+  "Site/Hero01.png": "022b92cff6ef63ed51c0ad4a6c1ec3e7c6da2513bb42077d745d20ddcf22d5f3",
+  "Site/measure.py": "81c7edc1bfa432649d452fa7434515a9f0a252d98bd7f27ccfc60f1555cc1b02",
+  "Site/OpenLand.json": "fb7475c32d5cfbdb817f125b994f4e589ebf319c1fff2d0a50cfb20284661862",
+  "Site/Parcels.json": "ec2b434b22420b24bdc3c8897dc9f6e56f981e28dc3a3f233db07d527828f382",
+  "Site/Profile.cpp": "591804e9de3bce5f96ffeb8e58cfdea0117ce2f512871542201d8a9329315ed3",
+  "Site/Scenery.json": "f6c56aa232dc732436d01073b687aaa85e2d16483bb26d4f2de164dd3c6ecd4b",
+  "Site/UpperHorn.csv": "c5e9b0b6ddb86c66ea414002d14293c3cb105036f279a1fe277e83491062a90b",
+  "Site/UpperHorn.json": "c15d5e286106fd6ddff24f83efa5d3103612cccdbb23c9e9896303c24f08a8a4",
+  "Site/UpperHorn.png": "0a7dbb517a07b67b860ba1968feaf17e972ef60efc67da4c8eb6424625b6d61b",
+  "Site/WesternHills.csv": "712f2a7e178b4fe19011ea974b314f63ea21726b7fd770cabaec347c0536adcb",
+  "Site/WesternHills.json": "573fb7a9d57e425b55074491267553949acc714bdfa465631bfcff372688c452",
+  "Site/WesternHills.png": "102d1529f124c1337057391e2017a9bb72ca1a7e520068ae390f2996cbafb704",
+  "sketches/v1/B-Day.png": "943012ade5db240ff21d9fd0b8d30daab065f2184cc9f9ef97d400fd7fe3e919",
+  "sketches/v1/B-Night.png": "a46af8db6ce95a0f95f0ddaf7c478a7e4c16607c378739b2519ab109106b1386"
+ },
+ "sheet_sha256": {
+  "01-Banks.svg": "94a7b73c16ea2eb64a1e43d216aacc240442bb3ed084788939b3c5294f12d5f0",
+  "01-Banks.png": "cc5e4bbf6782bdbb4a18dcf9d236c1fe7b7763a6b612997712ead8edd7ad8448",
+  "proof/01-Banks.png": "b969555c7568112601050557af19b7bf6e9593b87ead52793e741ee54787c327",
+  "02-Profile.svg": "9b78071173f486cb59e6ca76be82e86467f4ae7eeafd5ccad9e5d869c035d6c7",
+  "02-Profile.png": "45eb3fc22a991edbff42cd8e40000f6bfb41c5e809b91e664d8db828d087583f",
+  "proof/02-Profile.png": "fa5a88055c2b18da4df8018bd60a5047a8f5e9e14190db4b7ea34ca0b0164554",
+  "03-Descent.svg": "bd92f6232b4edee4b83e1c47bca4fa0780a1682abd45df6ed38c7fb249e7e0a6",
+  "03-Descent.png": "e5cf1e8c6bf21a3ec1be96fe679969bc1942262940402ebd71b91b4765563fea",
+  "proof/03-Descent.png": "f4e0be467a9f9775f6df2afa6258fd609b92ad9f03f02d8ac7e52f217996515c",
+  "04-Landings.svg": "2e44442bb03c32e915be53b94dea8375cacfe01bd237d1c29494a1c7d26fade5",
+  "04-Landings.png": "dddb7615a035db26805394c946e0a97de10596625a829398403e126612bdb74d",
+  "proof/04-Landings.png": "700515f5abdfa984d9d54b9c017ecbf1a1e5e55a67fc01309d522ddb623f1c64",
+  "05-Bays.svg": "419a7511276a311cc16513f8a43723994f5446ff64a532bc582339347221eb3c",
+  "05-Bays.png": "6172c02a22d7cd07c15ec2c72be133939f04b41a76a1aa2d6105b910065209e1",
+  "proof/05-Bays.png": "f71b626ea92cde4bf12fb5fd2d695ea13f015eb3a82ed0ccf63398740450c500",
+  "06-Crown.svg": "5be58056c6f0f90dee01cadabc3f15ea00c41d7428ee47f5f878b8ed3a6f65bb",
+  "06-Crown.png": "5cb1fb44c471f132355835c7cd2340b034f7bff835e8b60cef5ed31d75da3bf8",
+  "proof/06-Crown.png": "b7c61cd2b1209544ae02a1f20b8978c105679b9bcbc9f4d1b69a8a2756ab79e1",
+  "07-Lights.svg": "8f9b55a8c36f53201d0e64f05589afec38cf4cefbdffcb1e3fcf18260fe8ab1e",
+  "07-Lights.png": "a46c2cd32fa9ac8c1a4f7b9bab5a4da8796e9980f207d600b4b2802c9156937d",
+  "proof/07-Lights.png": "49c25a2d9416991ede3f18ebf021ddb57f81925039db591c25ccdd2070f2ea51"
+ },
+ "schedule_sha256": {
+  "Conflicts.csv": "5fd6a02255f4631308646d1fb730b0f96cce007e11525a3ea06003302cbd31f6",
+  "Curtain.csv": "151b802ae6efb4cc51bb85befc26ac17cf05251244b77a2ddd6440c0a1dc076a",
+  "Eyes.csv": "2e14f15fe51b2a0f17a53b8adb864531c1d7041819b8920c4f4f8cadec004829",
+  "Groves.csv": "1d9bebd30ec4a0595e65919efe2eea1f7363c7d9d8484b971be4fbecaee1a2fa",
+  "Lamps.csv": "1726bd8c6eff363dd80f8f0a779528fd2009e8ebb4bf5369356c2f999b341afa",
+  "LampViews.csv": "c1c4651340361202010a6b03e8abcb76bb1c4235b74cd1b41d914b3e55b7f55a",
+  "Landings.json": "dd8fe35d3477594b96df0fa11158f437a797739fbeaf0f16af349668806ca3da",
+  "Markers.csv": "7ea82a22a05467c83880bbd90b1a52e5d2a6d6e109c691e8e218759e70ce848b",
+  "Palette.csv": "49a39d677286ee9f57947e2a9fdd80c8d0726cae9147d2c7d36c4773d7e4a6a6",
+  "Profile.csv": "42fc8fb2f9175cbe817c8000693622128e2b0788810cb6fcd90966d3d7c3129b",
+  "Relief.csv": "7fe10251820da0e9bb0919e6a58e8c2254341e1c994797298df8abf3752a3f28",
+  "Roofs.json": "d8765b884bb1d83e6679d19f48641f1247397ecde87e96c7f5677e860c541cd0",
+  "SectionApostles.csv": "4da6ebf72110d857a3bcd5966e945c5864615713828a574f96c7d17d1ab3620d",
+  "SectionColumn.csv": "e8558af617ce6eff9dea756bd7db828390541c700dbdb5d499470fb37e8f4bc1",
+  "SectionHagia.csv": "67d8a13d5af275e689dec4e9bfdbc9d5e3c920f22ed1402cbbf15547ad033015",
+  "Setout.json": "ef3c4187fd04578b69f6559230dc082759f598a1276310b75add875ada3c7c0e",
+  "Shore.csv": "53c9a59e98c2eba35a4b2369f1e97231443f297c8a7d6aa47101e8f2dc1924f5",
+  "Towers.csv": "1ad4a2dab19f7d4d352280d0e566631a8f531e1e632702aa9eb802c1594e1f0e",
+  "Trial.csv": "c69d54c2a105e96a7ce4ed344d98788bfd1f424c2ca32fbdd2619b189799b7dc"
+ }
+}

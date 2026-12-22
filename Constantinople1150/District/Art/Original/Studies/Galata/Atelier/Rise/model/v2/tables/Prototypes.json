@@ -1,0 +1,972 @@
+{
+ "TURF_Green_A": {
+  "tris": [
+   1089,
+   267,
+   81
+  ],
+  "placed": 5069,
+  "top_m": 0.0958,
+  "radius_m": 0.4622
+ },
+ "TURF_Mixed_B": {
+  "tris": [
+   1056,
+   258,
+   69
+  ],
+  "placed": 5003,
+  "top_m": 0.0774,
+  "radius_m": 0.4943
+ },
+ "TURF_Dry_C": {
+  "tris": [
+   987,
+   264,
+   66
+  ],
+  "placed": 3063,
+  "top_m": 0.0814,
+  "radius_m": 0.462
+ },
+ "TURF_Green_D": {
+  "tris": [
+   1209,
+   306,
+   78
+  ],
+  "placed": 3944,
+  "top_m": 0.1057,
+  "radius_m": 0.553
+ },
+ "TURF_Worn_A": {
+  "tris": [
+   384,
+   105,
+   27
+  ],
+  "placed": 43,
+  "top_m": 0.0282,
+  "radius_m": 0.2204
+ },
+ "TURF_Worn_B": {
+  "tris": [
+   555,
+   132,
+   36
+  ],
+  "placed": 186,
+  "top_m": 0.0413,
+  "radius_m": 0.2656
+ },
+ "CLUMP_Lush_A": {
+  "tris": [
+   1650,
+   330,
+   90
+  ],
+  "placed": 1576,
+  "top_m": 0.2679,
+  "radius_m": 0.4562
+ },
+ "CLUMP_Lush_B": {
+  "tris": [
+   1291,
+   261,
+   60
+  ],
+  "placed": 2423,
+  "top_m": 0.3314,
+  "radius_m": 0.4074
+ },
+ "CLUMP_Mixed_C": {
+  "tris": [
+   2135,
+   444,
+   131
+  ],
+  "placed": 1513,
+  "top_m": 0.3471,
+  "radius_m": 0.5088
+ },
+ "CLUMP_Bleached_D": {
+  "tris": [
+   1876,
+   432,
+   110
+  ],
+  "placed": 511,
+  "top_m": 0.3385,
+  "radius_m": 0.4491
+ },
+ "CLUMP_Broad_E": {
+  "tris": [
+   2788,
+   585,
+   141
+  ],
+  "placed": 2488,
+  "top_m": 0.2945,
+  "radius_m": 0.6806
+ },
+ "CLUMP_Bleached_F": {
+  "tris": [
+   1329,
+   297,
+   83
+  ],
+  "placed": 470,
+  "top_m": 0.3531,
+  "radius_m": 0.4774
+ },
+ "TUFT_Green_A": {
+  "tris": [
+   230,
+   48,
+   21
+  ],
+  "placed": 0,
+  "top_m": 0.1723,
+  "radius_m": 0.2604
+ },
+ "TUFT_Dry_B": {
+  "tris": [
+   294,
+   81,
+   21
+  ],
+  "placed": 20,
+  "top_m": 0.278,
+  "radius_m": 0.2974
+ },
+ "TUFT_Fine_C": {
+  "tris": [
+   300,
+   60,
+   21
+  ],
+  "placed": 504,
+  "top_m": 0.1278,
+  "radius_m": 0.2271
+ },
+ "TUFTSET_Green_A": {
+  "tris": [
+   1680,
+   384,
+   168
+  ],
+  "placed": 3634,
+  "top_m": 0.1734,
+  "radius_m": 0.6289
+ },
+ "TUFTSET_Dry_B": {
+  "tris": [
+   2128,
+   567,
+   147
+  ],
+  "placed": 2364,
+  "top_m": 0.2421,
+  "radius_m": 0.6304
+ },
+ "TUFTSET_Fine_C": {
+  "tris": [
+   2100,
+   480,
+   210
+  ],
+  "placed": 1958,
+  "top_m": 0.1263,
+  "radius_m": 0.7525
+ },
+ "WORNSET_A": {
+  "tris": [
+   1731,
+   435,
+   147
+  ],
+  "placed": 487,
+  "top_m": 0.0384,
+  "radius_m": 0.4858
+ },
+ "WORNSET_B": {
+  "tris": [
+   1422,
+   348,
+   123
+  ],
+  "placed": 504,
+  "top_m": 0.034,
+  "radius_m": 0.4726
+ },
+ "SEED_Fine_A": {
+  "tris": [
+   1572,
+   498,
+   166
+  ],
+  "placed": 590,
+  "top_m": 0.3088,
+  "radius_m": 0.3107
+ },
+ "SEED_Fine_B": {
+  "tris": [
+   2236,
+   717,
+   227
+  ],
+  "placed": 534,
+  "top_m": 0.3049,
+  "radius_m": 0.3927
+ },
+ "SEED_Sparse_C": {
+  "tris": [
+   811,
+   246,
+   79
+  ],
+  "placed": 548,
+  "top_m": 0.3113,
+  "radius_m": 0.2781
+ },
+ "SCRUB_Thyme_A": {
+  "tris": [
+   3315,
+   1134,
+   136
+  ],
+  "placed": 190,
+  "top_m": 0.1461,
+  "radius_m": 0.2961
+ },
+ "SCRUB_Thyme_B": {
+  "tris": [
+   5070,
+   1755,
+   208
+  ],
+  "placed": 252,
+  "top_m": 0.1979,
+  "radius_m": 0.4504
+ },
+ "SCRUB_Burnet_C": {
+  "tris": [
+   4095,
+   1404,
+   168
+  ],
+  "placed": 82,
+  "top_m": 0.2296,
+  "radius_m": 0.3585
+ },
+ "ROSETTE_Plantain_A": {
+  "tris": [
+   300,
+   180,
+   84
+  ],
+  "placed": 1189,
+  "top_m": 0.0766,
+  "radius_m": 0.1727
+ },
+ "ROSETTE_Dock_B": {
+  "tris": [
+   240,
+   144,
+   72
+  ],
+  "placed": 512,
+  "top_m": 0.0914,
+  "radius_m": 0.2295
+ },
+ "ROSETTE_Thistle_C": {
+  "tris": [
+   380,
+   228,
+   108
+  ],
+  "placed": 733,
+  "top_m": 0.0552,
+  "radius_m": 0.1324
+ },
+ "HERB_Clover_A": {
+  "tris": [
+   4512,
+   1944,
+   136
+  ],
+  "placed": 2424,
+  "top_m": 0.1257,
+  "radius_m": 0.3091
+ },
+ "HERB_Mallow_B": {
+  "tris": [
+   2964,
+   1224,
+   88
+  ],
+  "placed": 715,
+  "top_m": 0.2428,
+  "radius_m": 0.3179
+ },
+ "HERB_Marigold_C": {
+  "tris": [
+   2448,
+   1062,
+   72
+  ],
+  "placed": 671,
+  "top_m": 0.2771,
+  "radius_m": 0.2491
+ },
+ "HERB_Leafy_D": {
+  "tris": [
+   3600,
+   1350,
+   120
+  ],
+  "placed": 840,
+  "top_m": 0.2883,
+  "radius_m": 0.3641
+ },
+ "OLDSTALK_A": {
+  "tris": [
+   450,
+   279,
+   279
+  ],
+  "placed": 398,
+  "top_m": 0.3005,
+  "radius_m": 0.3253
+ },
+ "OLDSTALK_B": {
+  "tris": [
+   700,
+   434,
+   434
+  ],
+  "placed": 614,
+  "top_m": 0.2616,
+  "radius_m": 0.3671
+ },
+ "TALL_Grass_A": {
+  "tris": [
+   1982,
+   438,
+   119
+  ],
+  "placed": 3191,
+  "top_m": 0.7799,
+  "radius_m": 0.7162
+ },
+ "TALL_Seed_B": {
+  "tris": [
+   2248,
+   690,
+   207
+  ],
+  "placed": 1185,
+  "top_m": 0.7571,
+  "radius_m": 0.5832
+ },
+ "TALL_Forb_C": {
+  "tris": [
+   3480,
+   1494,
+   104
+  ],
+  "placed": 0,
+  "top_m": 0.6476,
+  "radius_m": 0.4354
+ },
+ "FLOWER_Yellow": {
+  "tris": [
+   414,
+   414,
+   414
+  ],
+  "placed": 1579,
+  "top_m": 0.2588,
+  "radius_m": 0.1115
+ },
+ "FLOWER_Mallow": {
+  "tris": [
+   285,
+   285,
+   285
+  ],
+  "placed": 1447,
+  "top_m": 0.243,
+  "radius_m": 0.1088
+ },
+ "LITTER_A": {
+  "tris": [
+   582,
+   582,
+   582
+  ],
+  "placed": 147,
+  "top_m": 0.0717,
+  "radius_m": 0.6405
+ },
+ "LITTER_B": {
+  "tris": [
+   330,
+   330,
+   330
+  ],
+  "placed": 244,
+  "top_m": 0.0688,
+  "radius_m": 0.4558
+ },
+ "MID_Green_A": {
+  "tris": [
+   3425,
+   702,
+   189
+  ],
+  "placed": 2429,
+  "top_m": 0.5024,
+  "radius_m": 1.1375
+ },
+ "MID_Green_B": {
+  "tris": [
+   3395,
+   1041,
+   200
+  ],
+  "placed": 3176,
+  "top_m": 0.4444,
+  "radius_m": 1.1657
+ },
+ "MID_Green_C": {
+  "tris": [
+   3290,
+   675,
+   189
+  ],
+  "placed": 1030,
+  "top_m": 0.5163,
+  "radius_m": 1.2755
+ },
+ "FAR_Green_A": {
+  "tris": [
+   4943,
+   1461,
+   368
+  ],
+  "placed": 856,
+  "top_m": 0.5522,
+  "radius_m": 2.2031
+ },
+ "FAR_Green_B": {
+  "tris": [
+   5707,
+   2850,
+   412
+  ],
+  "placed": 843,
+  "top_m": 0.4729,
+  "radius_m": 2.067
+ },
+ "FAR_Green_C": {
+  "tris": [
+   4677,
+   1413,
+   368
+  ],
+  "placed": 378,
+  "top_m": 0.5077,
+  "radius_m": 2.1924
+ },
+ "MID_Mixed_A": {
+  "tris": [
+   4715,
+   2751,
+   407
+  ],
+  "placed": 1480,
+  "top_m": 0.5298,
+  "radius_m": 1.1312
+ },
+ "MID_Mixed_B": {
+  "tris": [
+   4846,
+   1806,
+   374
+  ],
+  "placed": 791,
+  "top_m": 0.6518,
+  "radius_m": 1.215
+ },
+ "MID_Mixed_C": {
+  "tris": [
+   5098,
+   1464,
+   363
+  ],
+  "placed": 502,
+  "top_m": 0.621,
+  "radius_m": 1.1947
+ },
+ "FAR_Mixed_A": {
+  "tris": [
+   7611,
+   2980,
+   926
+  ],
+  "placed": 167,
+  "top_m": 0.705,
+  "radius_m": 2.0933
+ },
+ "FAR_Mixed_B": {
+  "tris": [
+   6927,
+   3404,
+   1100
+  ],
+  "placed": 263,
+  "top_m": 0.5549,
+  "radius_m": 2.144
+ },
+ "FAR_Mixed_C": {
+  "tris": [
+   7649,
+   3512,
+   756
+  ],
+  "placed": 197,
+  "top_m": 0.5919,
+  "radius_m": 2.1206
+ },
+ "MID_Straw_A": {
+  "tris": [
+   4685,
+   1572,
+   644
+  ],
+  "placed": 1272,
+  "top_m": 0.7683,
+  "radius_m": 1.2098
+ },
+ "MID_Straw_B": {
+  "tris": [
+   3990,
+   1533,
+   531
+  ],
+  "placed": 638,
+  "top_m": 0.6944,
+  "radius_m": 1.1896
+ },
+ "MID_Straw_C": {
+  "tris": [
+   2956,
+   1203,
+   907
+  ],
+  "placed": 701,
+  "top_m": 0.7333,
+  "radius_m": 1.1031
+ },
+ "FAR_Straw_A": {
+  "tris": [
+   8490,
+   3072,
+   1267
+  ],
+  "placed": 188,
+  "top_m": 0.8317,
+  "radius_m": 2.1262
+ },
+ "FAR_Straw_B": {
+  "tris": [
+   9998,
+   3666,
+   1441
+  ],
+  "placed": 245,
+  "top_m": 0.8473,
+  "radius_m": 2.0677
+ },
+ "FAR_Straw_C": {
+  "tris": [
+   7638,
+   3447,
+   937
+  ],
+  "placed": 258,
+  "top_m": 0.882,
+  "radius_m": 2.1107
+ },
+ "MID_Herb_A": {
+  "tris": [
+   2956,
+   1638,
+   270
+  ],
+  "placed": 579,
+  "top_m": 0.2938,
+  "radius_m": 1.0103
+ },
+ "MID_Herb_B": {
+  "tris": [
+   2490,
+   1107,
+   297
+  ],
+  "placed": 737,
+  "top_m": 0.304,
+  "radius_m": 1.0706
+ },
+ "FAR_Herb_A": {
+  "tris": [
+   6345,
+   5280,
+   681
+  ],
+  "placed": 301,
+  "top_m": 0.2555,
+  "radius_m": 2.0265
+ },
+ "FAR_Herb_B": {
+  "tris": [
+   7131,
+   5886,
+   654
+  ],
+  "placed": 277,
+  "top_m": 0.2599,
+  "radius_m": 2.0276
+ },
+ "MID_Low_A": {
+  "tris": [
+   3567,
+   1950,
+   351
+  ],
+  "placed": 1120,
+  "top_m": 0.1098,
+  "radius_m": 1.2859
+ },
+ "MID_Low_B": {
+  "tris": [
+   4483,
+   2793,
+   414
+  ],
+  "placed": 914,
+  "top_m": 0.1178,
+  "radius_m": 1.1497
+ },
+ "FAR_Low_A": {
+  "tris": [
+   5678,
+   3570,
+   675
+  ],
+  "placed": 419,
+  "top_m": 0.1242,
+  "radius_m": 2.2959
+ },
+ "FAR_Low_B": {
+  "tris": [
+   5306,
+   3291,
+   684
+  ],
+  "placed": 389,
+  "top_m": 0.1231,
+  "radius_m": 2.21
+ },
+ "TALL_Grass_D": {
+  "tris": [
+   1300,
+   258,
+   69
+  ],
+  "placed": 3331,
+  "top_m": 0.5666,
+  "radius_m": 0.6764
+ },
+ "TALL_Grass_E": {
+  "tris": [
+   1688,
+   366,
+   81
+  ],
+  "placed": 2340,
+  "top_m": 0.5916,
+  "radius_m": 0.8341
+ },
+ "TALL_Straw_F": {
+  "tris": [
+   1559,
+   468,
+   143
+  ],
+  "placed": 1272,
+  "top_m": 0.8994,
+  "radius_m": 0.6563
+ },
+ "TALL_Straw_G": {
+  "tris": [
+   914,
+   267,
+   79
+  ],
+  "placed": 1452,
+  "top_m": 0.9421,
+  "radius_m": 0.7422
+ },
+ "FERN_A": {
+  "tris": [
+   5837,
+   871,
+   402
+  ],
+  "placed": 272,
+  "top_m": 0.3012,
+  "radius_m": 0.5929
+ },
+ "FERN_B": {
+  "tris": [
+   4041,
+   603,
+   268
+  ],
+  "placed": 219,
+  "top_m": 0.2563,
+  "radius_m": 0.3814
+ },
+ "BUSH_Sage_A": {
+  "tris": [
+   8130,
+   2613,
+   577
+  ],
+  "placed": 23,
+  "top_m": 0.8751,
+  "radius_m": 0.6011
+ },
+ "BUSH_Broom_B": {
+  "tris": [
+   6360,
+   2166,
+   450
+  ],
+  "placed": 23,
+  "top_m": 1.0999,
+  "radius_m": 0.4696
+ },
+ "BUSH_Low_C": {
+  "tris": [
+   7010,
+   2279,
+   509
+  ],
+  "placed": 21,
+  "top_m": 0.594,
+  "radius_m": 0.6637
+ },
+ "CHIPS_Track_A": {
+  "tris": [
+   432,
+   432,
+   432
+  ],
+  "placed": 439,
+  "top_m": 0.0127,
+  "radius_m": 0.4237
+ },
+ "CHIPS_Track_B": {
+  "tris": [
+   264,
+   264,
+   264
+  ],
+  "placed": 437,
+  "top_m": 0.0161,
+  "radius_m": 0.3279
+ },
+ "CHIPS_Rubble_C": {
+  "tris": [
+   240,
+   240,
+   240
+  ],
+  "placed": 176,
+  "top_m": 0.0477,
+  "radius_m": 0.4375
+ },
+ "OAK_O1": {
+  "tris": [
+   61889,
+   4066,
+   820
+  ],
+  "placed": 1,
+  "top_m": 8.9905,
+  "radius_m": 2.6678
+ },
+ "OAK_O2": {
+  "tris": [
+   117044,
+   6775,
+   1492
+  ],
+  "placed": 1,
+  "top_m": 9.0966,
+  "radius_m": 3.5704
+ },
+ "OAK_O3": {
+  "tris": [
+   45758,
+   3338,
+   632
+  ],
+  "placed": 1,
+  "top_m": 7.46,
+  "radius_m": 2.5105
+ },
+ "FAR_Cypress_Slim": {
+  "tris": [
+   1734,
+   539,
+   176
+  ],
+  "placed": 14,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Cypress_Full": {
+  "tris": [
+   1734,
+   539,
+   176
+  ],
+  "placed": 14,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Cypress_Split": {
+  "tris": [
+   1734,
+   539,
+   176
+  ],
+  "placed": 7,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Cypress_Old": {
+  "tris": [
+   1734,
+   539,
+   176
+  ],
+  "placed": 10,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Broad_Olive": {
+  "tris": [
+   2394,
+   827,
+   302
+  ],
+  "placed": 21,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Broad_Round": {
+  "tris": [
+   2514,
+   883,
+   332
+  ],
+  "placed": 28,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Broad_Spread": {
+  "tris": [
+   2514,
+   883,
+   332
+  ],
+  "placed": 29,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Broad_Gap": {
+  "tris": [
+   2394,
+   827,
+   302
+  ],
+  "placed": 23,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FAR_Broad_Twin": {
+  "tris": [
+   2328,
+   804,
+   298
+  ],
+  "placed": 24,
+  "top_m": 1.0,
+  "radius_m": 1.0
+ },
+ "FRUIT_O4": {
+  "tris": [
+   8026,
+   1348,
+   197
+  ],
+  "placed": 1,
+  "top_m": 3.1037,
+  "radius_m": 1.5129
+ },
+ "FRUIT_O5": {
+  "tris": [
+   10305,
+   1372,
+   231
+  ],
+  "placed": 1,
+  "top_m": 3.0155,
+  "radius_m": 1.7089
+ },
+ "FRUIT_O6": {
+  "tris": [
+   21441,
+   1948,
+   343
+  ],
+  "placed": 1,
+  "top_m": 3.9343,
+  "radius_m": 2.2103
+ },
+ "FRUIT_O7": {
+  "tris": [
+   14033,
+   1498,
+   203
+  ],
+  "placed": 1,
+  "top_m": 3.5552,
+  "radius_m": 1.6845
+ },
+ "FRUIT_O8": {
+  "tris": [
+   20695,
+   1814,
+   299
+  ],
+  "placed": 1,
+  "top_m": 3.8303,
+  "radius_m": 2.0404
+ }
+}

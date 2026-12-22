@@ -1,0 +1,239 @@
+{
+ "eye": [
+  -1206.8273873217336,
+  -1036.4583998343203,
+  -31.26
+ ],
+ "sea": -34.2,
+ "hfov": 66.0,
+ "yaw": 51.0,
+ "pitch": 0.0,
+ "aspect": "16:9",
+ "note": "Projected upper middle of the axis-aligned bounding boxes, before occlusion. Never draw all distant markers. X right, Y down, horizon 50 percent. Use the traced skyline as the authority for seen mass.",
+ "anchors": [
+  {
+   "label": "Kastellion",
+   "world": [
+    -1113.0458664128726,
+    -1144.2668711415351,
+    -7.966899108886722
+   ],
+   "yaw_deg": -48.98,
+   "top_pitch_bound": 9.259,
+   "horizontal_metres": 142.89,
+   "hero_x_pct": 487.53,
+   "hero_y_pct": 178.75,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Goths",
+   "world": [
+    3.898049831390381,
+    -823.9154968261719,
+    13.253499984741211
+   ],
+   "yaw_deg": 9.957,
+   "top_pitch_bound": 2.074,
+   "horizontal_metres": 1229.24,
+   "hero_x_pct": -17.03,
+   "hero_y_pct": 43.43,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Eirene",
+   "world": [
+    -27.328699111938477,
+    -178.80939483642578,
+    37.33000183105469
+   ],
+   "yaw_deg": 36.022,
+   "top_pitch_bound": 2.693,
+   "horizontal_metres": 1458.348,
+   "hero_x_pct": 29.4,
+   "hero_y_pct": 43.34,
+   "within_frame": true
+  },
+  {
+   "label": "GreatDome",
+   "world": [
+    0.0,
+    0.0,
+    62.16019821166992
+   ],
+   "yaw_deg": 40.657,
+   "top_pitch_bound": 3.361,
+   "horizontal_metres": 1590.811,
+   "hero_x_pct": 35.95,
+   "hero_y_pct": 41.83,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Carceres",
+   "world": [
+    -176.0249481201172,
+    312.54920959472656,
+    28.174999237060547
+   ],
+   "yaw_deg": 52.616,
+   "top_pitch_bound": 2.005,
+   "horizontal_metres": 1697.756,
+   "hero_x_pct": 52.17,
+   "hero_y_pct": 45.21,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Spina",
+   "world": [
+    -183.94830322265625,
+    420.98643493652344,
+    31.90999984741211
+   ],
+   "yaw_deg": 54.938,
+   "top_pitch_bound": 2.032,
+   "horizontal_metres": 1780.569,
+   "hero_x_pct": 55.3,
+   "hero_y_pct": 45.13,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Hippodrome",
+   "world": [
+    -183.82590103149414,
+    449.7625961303711,
+    17.739999771118164
+   ],
+   "yaw_deg": 55.459,
+   "top_pitch_bound": 1.556,
+   "horizontal_metres": 1804.269,
+   "hero_x_pct": 56.0,
+   "hero_y_pct": 46.27,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Sphendone",
+   "world": [
+    -183.94519805908203,
+    450.0452651977539,
+    1.3899999856948853
+   ],
+   "yaw_deg": 55.468,
+   "top_pitch_bound": 1.037,
+   "horizontal_metres": 1804.434,
+   "hero_x_pct": 56.02,
+   "hero_y_pct": 47.52,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Sergios",
+   "world": [
+    -226.44114685058594,
+    889.5421752929688,
+    0.8899999856948853
+   ],
+   "yaw_deg": 63.023,
+   "top_pitch_bound": 0.852,
+   "horizontal_metres": 2161.165,
+   "hero_x_pct": 66.4,
+   "hero_y_pct": 47.92,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Constantine",
+   "world": [
+    -640.6346435546875,
+    386.9713897705078,
+    54.02629852294922
+   ],
+   "yaw_deg": 68.309,
+   "top_pitch_bound": 3.187,
+   "horizontal_metres": 1531.903,
+   "hero_x_pct": 73.99,
+   "hero_y_pct": 42.02,
+   "within_frame": true
+  },
+  {
+   "label": "Landmark_Taurus",
+   "world": [
+    -1284.4873657226562,
+    657.1116027832031,
+    52.66579818725586
+   ],
+   "yaw_deg": 92.626,
+   "top_pitch_bound": 2.834,
+   "horizontal_metres": 1695.35,
+   "hero_x_pct": 118.42,
+   "hero_y_pct": 40.94,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Arcadius",
+   "world": [
+    -2556.2601318359375,
+    1762.1051025390625,
+    45.06129837036133
+   ],
+   "yaw_deg": 115.743,
+   "top_pitch_bound": 1.407,
+   "horizontal_metres": 3106.916,
+   "hero_x_pct": 213.2,
+   "hero_y_pct": 42.12,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Valens",
+   "world": [
+    -2112.864013671875,
+    429.7347106933594,
+    26.764999389648438
+   ],
+   "yaw_deg": 121.714,
+   "top_pitch_bound": 1.928,
+   "horizontal_metres": 1723.55,
+   "hero_x_pct": 270.03,
+   "hero_y_pct": 36.05,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Marcian",
+   "world": [
+    -2529.78076171875,
+    719.3786010742188,
+    29.052099227905273
+   ],
+   "yaw_deg": 126.997,
+   "top_pitch_bound": 1.571,
+   "horizontal_metres": 2198.447,
+   "hero_x_pct": 358.72,
+   "hero_y_pct": 34.48,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Pantokrator",
+   "world": [
+    -2301.622802734375,
+    3.9542007446289062,
+    18.346099853515625
+   ],
+   "yaw_deg": 136.459,
+   "top_pitch_bound": 1.881,
+   "horizontal_metres": 1510.31,
+   "hero_x_pct": 1019.42,
+   "hero_y_pct": -6.78,
+   "within_frame": false
+  },
+  {
+   "label": "Landmark_Apostles",
+   "world": [
+    -2831.85546875,
+    352.3244934082031,
+    67.20760345458984
+   ],
+   "yaw_deg": 139.482,
+   "top_pitch_bound": 2.637,
+   "horizontal_metres": 2137.623,
+   "hero_x_pct": 2955.58,
+   "hero_y_pct": -188.03,
+   "within_frame": false
+  }
+ ]
+}
