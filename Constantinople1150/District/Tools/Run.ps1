@@ -26,6 +26,7 @@ param(
     [switch]$QuietView,
     [switch]$CaptureMix,
     [switch]$Portuguese,
+    [switch]$WaitForBatchEditor,
     [switch]$CheckSources
 )
 $ErrorActionPreference='Stop'
@@ -56,7 +57,18 @@ function Assert-DistrictReady {
 function Assert-DistrictSourcesFree {
     # Building source and importing with -nullrhi do not use the renderer
     # or touch the standalone archives. Keep the editor exclusive.
-    if((Get-DistrictEditorState).Editing){throw 'An editor already has the sources open.'}
+    while((Get-DistrictEditorState).Editing){
+        # A different worktree can start an import during the campaign bake.
+        # Wait only for commandlets, then repeat the normal exclusion check.
+        if(!$WaitForBatchEditor){throw 'An editor already has the sources open.'}
+        $batch=@(Get-Process -Name UnrealEditor-Cmd -ErrorAction SilentlyContinue)
+        if(!$batch.Count){
+            if((Get-DistrictEditorState).Editing){throw 'An editor already has the sources open.'}
+            return
+        }
+        Write-Host "Waiting for Unreal commandlet $($batch.Id -join ', ') before $Task."
+        Wait-Process -InputObject $batch -ErrorAction SilentlyContinue
+    }
 }
 function Confirm-DistrictExit([string]$LogName) {
     if($LASTEXITCODE -ne 0){
