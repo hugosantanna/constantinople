@@ -1,4 +1,5 @@
 #include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "Yard.h"
 #include "YardAudio.h"
 #include "Misc/ScopeExit.h"
@@ -16,12 +17,18 @@ void FYardMenu::Reset()
 // Follow the actual fitted item. A missing socket during the first pose
 // uses a height above this actor's feet, never the world origin. Damping
 // keeps the camera steady against the idle breathing and equipment changes.
+FName FYardMenu::PreviewPart(const FYard& Game)const
+{
+    if(Keyboard&&Focus.Op=="socket")return Focus.Id;
+    const auto* Piece=Game.Items.Find(Selected);
+    return Piece?Piece->Slot:NAME_None;
+}
+
 void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth)
 {
     if(!Inspecting&&CloseBlend<=0.f)return;
     const auto& Actor=Game.Fighters[0];
-    const auto* Piece=Game.Items.Find(Selected);
-    const FName Part=Keyboard&&Focus.Op=="socket"?Focus.Id:Piece?Piece->Slot:NAME_None;
+    const FName Part=PreviewPart(Game);
     const float Step=Dt>0.f?1.f-FMath::Exp(-12.f*Dt):1.f;
     if(Inspecting)
     {
@@ -108,9 +115,17 @@ FYardMenu::FTarget FYardMenu::Command(const FYard& Game)const
     return {};
 }
 
+bool FYardMenu::ChoosingRefund()const
+{
+    return RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset");
+}
+
 bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
 {
     Out=Game.Profile;
+    // Selling a spare cannot change the worn load. Resetting every talent
+    // cannot be modelled by toggling just the selected one either.
+    if(ChoosingRefund())return false;
     const auto T=Command(Game);
     // Inspect without buying. A locked fighter can try a look, never change it.
     Out.Locked=false;
@@ -129,8 +144,55 @@ bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
     return false;
 }
 
+bool FYardMenu::Grid()const
+{
+    return Tab=="gear"&&RegiaInterface::IronActive();
+}
+
+bool FYardMenu::NeedsHand(const FYard& Game)const
+{
+    if(!RegiaInterface::IronPolishActive()||Tab!="gear"||Market||Game.Profile.Locked)return false;
+    const auto* D=Game.Items.Find(Selected);
+    const auto* Arm=Game.Items.Find(Game.Profile.Gear.FindRef("weapon"));
+    return D&&D->Slot=="shield"&&Arm&&Arm->Hands==2;
+}
+
+void FYardMenu::ReturnToShield(FYard& Game)
+{
+    const FName Shield=ReturnShield;
+    ReturnShield=Filter=NAME_None;
+    Socket="shield";
+    First=0;
+    Refresh(Game,Shield);
+}
+
+bool FYardMenu::HasStock(const FYard& Game)const
+{
+    for(const auto& Pair:Game.Items)
+        if(Pair.Value.Price>0&&!Game.Profile.Owned.Contains(Pair.Key))return true;
+    return false;
+}
+
+int32 FYardMenu::LastStart()const
+{
+    const int32 Count=Entries.Num();
+    const int32 Align=Grid()?Columns:1;
+    return FMath::Max(0,((Count+Align-1)/Align)*Align-PageRows);
+}
+
+bool FYardMenu::MatchSocket(const FYard& Game)
+{
+    const auto* Piece=Game.Items.Find(Selected);
+    if(!Piece)return false;
+    const FTarget To{"socket",Piece->Slot};
+    if(!Hits.ContainsByPredicate([To](const FHit& H){return H.Target==To;}))return false;
+    Focus=To;
+    return true;
+}
+
 void FYardMenu::Select(FYard& Game,FName Id)
 {
+    Purchase=NAME_None;
     Selected=Id;
     if(Selected.IsNone())Inspecting=false;
     Restored=false;
@@ -138,8 +200,10 @@ void FYardMenu::Select(FYard& Game,FName Id)
     const int32 At=Entries.IndexOfByKey(Id);
     if(At!=INDEX_NONE)
     {
-        if(At<First)First=At;
-        if(At>=First+PageRows)First=At-PageRows+1;
+        const int32 Stride=Grid()?Columns:1;
+        const int32 Row=At-At%Stride;
+        if(At<First)First=Row;
+        if(At>=First+PageRows)First=Row-PageRows+Stride;
     }
     Focus=Id.IsNone()?FTarget{"filter",NAME_None,1}:FTarget{"pick",Id};
     FYardProfile Preview;
@@ -150,6 +214,7 @@ void FYardMenu::Select(FYard& Game,FName Id)
 void FYardMenu::Refresh(FYard& Game,FName Prefer)
 {
     Entries.Reset();
+    PageRows=Grid()?Columns*Rows:7;
     const auto& P=Game.Profile;
     if(Tab=="gear")
     {
@@ -159,6 +224,7 @@ void FYardMenu::Refresh(FYard& Game,FName Prefer)
             const FName Slot=Pair.Value.Slot;
             const bool Armor=Slot=="head"||Slot=="torso"||Slot=="hands"||Slot=="legs"||Slot=="feet";
             if(!Socket.IsNone()&&Slot!=Socket)continue;
+            if(!ReturnShield.IsNone()&&(Slot!="weapon"||Pair.Value.Hands!=1))continue;
             if(!Filter.IsNone()&&!(Filter=="armor"?Armor:Filter==Slot))continue;
             // Quest seals are awarded, never sold or offered for inspection
             // before the verdict. Borrowed equipment is also not for sale.
@@ -178,7 +244,7 @@ void FYardMenu::Refresh(FYard& Game,FName Prefer)
         if(Prefer.IsNone()&&P.Spells.IsValidIndex(SpellSlot))Prefer=P.Spells[SpellSlot];
     }
     if(Tab=="talents")for(const auto& Pair:Game.Talents)Entries.Add(Pair.Key);
-    First=FMath::Clamp(First,0,FMath::Max(0,Entries.Num()-PageRows));
+    First=FMath::Clamp(First,0,LastStart());
     Select(Game,Entries.Contains(Prefer)?Prefer:Entries.IsEmpty()?NAME_None:Entries[0]);
 }
 
@@ -187,6 +253,7 @@ void FYardMenu::Switch(FYard& Game,FName NewTab)
     if(Tab!=NewTab)Game.Feedback=0;
     Inspecting=false;CloseBlend=0;
     Tab=Game.Tab=NewTab;
+    ReturnShield=NAME_None;
     Filter=Socket=NAME_None;
     Market=false;
     First=SpellSlot=0;
@@ -211,10 +278,60 @@ bool FYardMenu::Execute(FYard& Game,FTarget T)
 void FYardMenu::Activate(FYard& Game,FTarget T)
 {
     if(T.Op.IsNone())return;
+    const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
+    if(ChoosingRefund())
+    {
+        if(T.Op=="cancel"||T.Op=="close"){Confirm={};Focus={"pick",Selected};return;}
+        if(T.Op=="action"||T.Op=="learn"||T.Op=="refund")return;
+    }
+    if(IronGear&&Confirm.Op=="sell")
+    {
+        // E/X means equip. It must never accept a sale or change what
+        // is worn while the player is deciding whether to sell.
+        if(T.Op=="equip"||T.Op=="remove"||T.Op=="buy"||T.Op=="compare")return;
+    }
+    if(T.Op=="compare"&&RegiaInterface::IronPolishActive()&&(Tab=="gear"||(Tab=="train"&&!Game.HuntPreview())))
+    {
+        // Only the model changes. Keep the selection, receipt, live camera
+        // and both sets of numbers in place while the player compares.
+        FYardProfile Trial;
+        if(!Project(Game,Trial))return;
+        Restored=T.Id.IsNone() ? !Restored : T.Id=="worn";
+        Game.Preview(Restored?Game.Profile:Trial);
+        if(!Keyboard)Focus={"pick",Selected};
+        LastClick=NAME_None;DoubleClick=0;
+        return;
+    }
+    if(IronGear&&T.Op=="freehand"&&NeedsHand(Game))
+    {
+        ReturnShield=Selected;
+        Confirm={};Socket=NAME_None;Filter="weapon";First=0;
+        Refresh(Game);
+        return;
+    }
+    if(!ReturnShield.IsNone()&&(T.Op=="backshield"||(T.Op=="close"&&!Inspecting)))
+    {
+        ReturnToShield(Game);
+        return;
+    }
     if(T.Op=="action")T=Command(Game);
     if(T.Op=="sell"||T.Op=="reset"||T.Op=="leave")
     {
-        if(!(Confirm==T)){Confirm=T;ConfirmTime=3.f;Focus=T;return;}
+        if(!(Confirm==T))
+        {
+            Confirm=T;
+            // An irreversible choice needs positive movement. Neither a
+            // repeated confirm press nor a double click should accept it.
+            const bool Choice=ChoosingRefund();
+            if(Choice&&T.Op=="sell")
+            {
+                Restored=true;
+                Game.Preview(Game.Profile);
+            }
+            ConfirmTime=Choice?0.f:3.f;
+            Focus=Choice?FTarget{"cancel"}:T;
+            return;
+        }
     }
     Confirm={};
     if(T.Op=="gallery"&&Tab=="gear")
@@ -257,12 +374,31 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     }
     if(T.Op=="scroll")
     {
-        First=FMath::Clamp(First+T.Index,0,FMath::Max(0,Entries.Num()-PageRows));
+        if(Grid())
+        {
+            const int32 Step=FMath::Abs(T.Index)==1?T.Index*Columns:T.Index;
+            First=FMath::Clamp(First+Step,0,LastStart());
+            // An explicit page change must never leave E/X pointing at an
+            // invisible item. Preserve the column where the new row allows.
+            const int32 At=Entries.IndexOfByKey(Selected);
+            if(At>=0&&(At<First||At>=First+PageRows))
+            {
+                const int32 Row=At<First?First:First+PageRows-Columns;
+                Select(Game,Entries[FMath::Min(Row+At%Columns,Entries.Num()-1)]);
+            }
+            else if(At>=0)Focus={"pick",Selected};
+        }
+        else First=FMath::Clamp(First+T.Index,0,LastStart());
         return;
     }
     if(T.Op=="filter"||T.Op=="market"||T.Op=="socket")
     {
-        if(T.Op=="market")Market=T.Index!=0;
+        ReturnShield=NAME_None;
+        if(T.Op=="market")
+        {
+            Market=T.Index!=0;
+            if(IronGear&&Market&&!HasStock(Game))Market=false;
+        }
         else if(T.Op=="filter"){Filter=T.Id;Socket=NAME_None;}
         else
         {
@@ -289,15 +425,42 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         T={"trainer",Keys[(Keys.IndexOfByKey(Game.Profile.Trainer)+T.Index+N)%N]};
     }
     const auto Before=Selected;
+    const int32 Purse=Game.Profile.Coins;
     if(Execute(Game,T))
     {
+        if(T.Op=="equip"&&!ReturnShield.IsNone())
+        {
+            // Restore the exact shield the player asked about. It still
+            // takes a separate explicit action to put that shield on.
+            ReturnToShield(Game);
+            return;
+        }
         if(T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt"))
         {
             Game.PreviewZoom=1.f;Game.PreviewYaw=0.f;
             Game.Feedback=0;
         }
         if(T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))Market=false;
-        Refresh(Game,T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt")?Game.Profile.Build:Before);
+        const auto* Sold=IronGear&&T.Op=="sell"?Game.Items.Find(T.Id):nullptr;
+        const FName ReturnTo=Sold?Game.Profile.Gear.FindRef(Sold->Slot):
+            T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt")?Game.Profile.Build:Before;
+        Refresh(Game,ReturnTo);
+        if(Sold)
+        {
+            // A transaction should not silently try on the first other
+            // piece on the page, even when the sold slot is now empty.
+            Restored=true;
+            Game.Preview(Game.Profile);
+            Game.Notice=(Game.Portuguese?TEXT("Vendido   ·   "):TEXT("Sold   ·   "))+Sold->Name(Game.Portuguese)
+                +FString::Printf(TEXT("   +%d"),Game.Profile.Coins-Purse);
+        }
+        if(IronGear&&T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))
+        {
+            Purchase=T.Id;
+            LastClick=NAME_None;DoubleClick=0;
+            Restored=true;
+            Game.Preview(Game.Profile);
+        }
         if(Control.Op=="cycle"||Control.Op=="mode"||Control.Op=="rounds"||Control.Op=="difficulty"||Control.Op=="relay")
             Focus=Control;
         if(T.Op=="remove")
@@ -315,6 +478,13 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
     Keyboard=true;
     // Keyboard, pointer and controller share a selection. Direction changes
     // never accept a pending sale, leave request or skill reset.
+    if(ChoosingRefund())
+    {
+        const int32 Along=Confirm.Op=="sell"?DX:DY;
+        if(Along)Focus=Along<0?Confirm:FTarget{"cancel"};
+        else Activate(Game,{"cancel"});
+        return;
+    }
     Confirm={};
     if(Tab=="train"&&DX&&!Game.Profile.Locked)
     {
@@ -341,6 +511,26 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
         else Focus=T;
         return true;
     };
+    if(Grid()&&Focus.Op=="pick")
+    {
+        const int32 At=Entries.IndexOfByKey(Selected);
+        if(At>=0)
+        {
+            const int32 Col=At%Columns;
+            const int32 Next=At+DX+DY*Columns;
+            if(Entries.IsValidIndex(Next)&&Col+DX>=0&&Col+DX<Columns)
+            {
+                Select(Game,Entries[Next]);
+                return;
+            }
+            if(DY>0&&At-Col+Columns<Entries.Num())
+            {
+                Select(Game,Entries.Last());
+                return;
+            }
+            if(DY<0&&Aim({"filter",Filter}))return;
+        }
+    }
     // Use the actual slot of the highlighted object. A nearest-centre search
     // alone can point at a filter or a different limb when the list scrolls.
     if(Focus.Op=="pick"&&Focus.Index==0&&DX)
@@ -377,7 +567,7 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
             (Focus.Op=="difficulty"&&Focus.Id=="easy")||(Focus.Op=="rounds"&&Focus.Index==1)||
             Focus.Op=="site")&&Aim({"pick",Selected}))return;
     }
-    if(Tab!="talents"&&Focus.Op=="pick"&&DY!=0)
+    if(!Grid()&&Tab!="talents"&&Focus.Op=="pick"&&DY!=0)
     {
         const int32 Next=Entries.IndexOfByKey(Selected)+DY;
         if(Entries.IsValidIndex(Next)){Select(Game,Entries[Next]);return;}
@@ -420,8 +610,43 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     Controller=Game.UsingPad;
     if(Controller)Keyboard=true;
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
-    ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
-    if(ConfirmTime==0)Confirm={};
+    CommitClickTime=FMath::Max(0.f,CommitClickTime-Dt);
+    const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
+    const bool Choice=ChoosingRefund();
+    if(!Choice)
+    {
+        ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
+        if(ConfirmTime==0)Confirm={};
+    }
+    if(IronGear&&(Press(EKeys::Q)||Press(EKeys::Gamepad_LeftTrigger)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_LeftTrigger);
+        Keyboard=true;
+        Activate(Game,{"market",NAME_None,Market?0:1});
+        return true;
+    }
+    if(Grid()&&!Entries.IsEmpty())
+    {
+        if(Press(EKeys::V)||Press(EKeys::Gamepad_RightTrigger))
+        {
+            Controller=Game.UsingPad=Press(EKeys::Gamepad_RightTrigger);
+            Keyboard=true;
+            Confirm={};
+            if(Focus.Op=="socket")Select(Game,Selected);
+            else MatchSocket(Game);
+            return true;
+        }
+        if(Press(EKeys::Home)||Press(EKeys::End)||Press(EKeys::PageUp)||Press(EKeys::PageDown))
+        {
+            Controller=Game.UsingPad=false;
+            Keyboard=true;
+            const int32 At=Entries.IndexOfByKey(Selected);
+            const int32 Next=Press(EKeys::Home)?0:Press(EKeys::End)?Entries.Num()-1:
+                FMath::Clamp(At+(Press(EKeys::PageDown)?PageRows:-PageRows),0,Entries.Num()-1);
+            Select(Game,Entries[Next]);
+            return true;
+        }
+    }
     if(Tab=="gear"&&(Press(EKeys::F8)||Press(EKeys::Gamepad_Special_Right)))
     {
         Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Right);
@@ -430,7 +655,8 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     }
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::RightMouseButton))
     {
-        if(!Confirm.Op.IsNone())Confirm={};
+        if(Choice)Activate(Game,{"cancel"});
+        else if(!Confirm.Op.IsNone())Confirm={};
         else Activate(Game,{"close",NAME_None});
         return true;
     }
@@ -462,7 +688,7 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         return true;
     }
     if(Press(EKeys::P))Game.Portuguese=!Game.Portuguese;
-    if(Press(EKeys::Y))Activate(Game,{"site",NAME_None});
+    if(Press(EKeys::Y)&&(!RegiaInterface::IronPolishActive()||Tab=="train"))Activate(Game,{"site",NAME_None});
     const FName Tabs[]={"gear","spells","talents","train"};
     const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
     for(int32 I=0;I<4;++I)if(Press(Keys[I])||(I==0&&Press(EKeys::I))||(I==2&&Press(EKeys::K)))
@@ -481,7 +707,9 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     }
 
     float X=0,Y=0;
-    const bool Mouse=PC.GetMousePosition(X,Y);
+    const bool Probe=!Game.SaveEnabled&&WalkPointer.X>=0.;
+    const bool Mouse=Probe||PC.GetMousePosition(X,Y);
+    if(Probe){X=float(WalkPointer.X);Y=float(WalkPointer.Y);}
     const bool Click=Mouse&&Press(EKeys::LeftMouseButton);
     if(!Mouse||!Held(EKeys::LeftMouseButton))Dragging=false;
     if(Mouse)
@@ -501,6 +729,14 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
             const FTarget Hit=Hover();
             if(!Hit.Op.IsNone())
             {
+                // A purchase, sale, refund or return to a shield can put a
+                // different action under the same pointer. A trailing click
+                // must not unequip the item just restored to the selection.
+                if(CommitClickTime>0&&(Hit.Op=="action"||Hit.Op=="sell")&&
+                    FMath::Abs(PointerX-CommitClickX)<14&&FMath::Abs(PointerY-CommitClickY)<14)return true;
+                const bool Buying=IronGear&&Hit.Op=="action"&&Command(Game).Op=="buy";
+                const bool Accepting=Choice&&Hit==Confirm;
+                const bool Returning=IronGear&&Hit.Op=="action"&&!ReturnShield.IsNone();
                 const bool Quick=Hit.Op=="pick"&&Tab=="gear"&&Hit.Id==Selected&&LastClick==Hit.Id&&DoubleClick>0;
                 LastClick=Hit.Op=="pick"?Hit.Id:NAME_None;
                 DoubleClick=Quick?0.f:.36f;
@@ -509,6 +745,10 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
                 // refunding always needs its own explicit command.
                 if(Quick&&Command(Game).Op=="equip")Activate(Game,Command(Game));
                 else Activate(Game,Hit);
+                if((Buying&&Purchase==Selected)||(Accepting&&Confirm.Op.IsNone())||(Returning&&ReturnShield.IsNone()))
+                {
+                    CommitClickX=PointerX;CommitClickY=PointerY;CommitClickTime=.36f;
+                }
             }
             else if(Tab!="talents"&&Stage.Contains(PointerX,PointerY))Dragging=true;
             return true;
@@ -537,11 +777,21 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         if(Turn!=0)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+Turn*120*Dt);
         if(Zoom!=0)Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom+Zoom*.85f*Dt,.8f,2.1f);
     }
-    if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))Activate(Game,Command(Game));
+    // Comparing changes the fighter under the camera. Keep processing both
+    // orbit axes even on the frame View is pressed during a turn.
+    if((IronGear||(Tab=="train"&&RegiaInterface::IronPolishActive()&&!Game.HuntPreview()))&&
+        (Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_Special_Left)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Left);
+        Keyboard=true;
+        Activate(Game,{"compare"});
+    }
+    else if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))Activate(Game,Command(Game));
     else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
     {
         Keyboard=true;
-        Activate(Game,Focus.Op=="pick"&&Focus.Index==0?Command(Game):Focus);
+        if(Focus.Op=="pick"&&Focus.Index==0&&NeedsHand(Game))Activate(Game,{"freehand"});
+        else Activate(Game,Focus.Op=="pick"&&Focus.Index==0?Command(Game):Focus);
     }
     else
     {
@@ -603,7 +853,8 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(5,!Game,TEXT("on foot"));
     Key(8,EKeys::Gamepad_LeftThumbstick);
     Check(18,Focused("pick","sword")&&Game->UsingPad&&Game->Cursor,TEXT("pad inventory"));
-    Key(22,EKeys::Gamepad_DPad_Right);
+    const bool GridUI=RegiaInterface::IronActive();
+    Key(22,GridUI?EKeys::Gamepad_RightTrigger:EKeys::Gamepad_DPad_Right);
     Check(27,Focused("socket","weapon"),TEXT("weapon anchor"));
     Key(30,EKeys::Gamepad_DPad_Right);
     Check(35,Focused("socket","shield"),TEXT("off hand anchor"));
@@ -618,11 +869,20 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX,IE_Axis,V));
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightY,IE_Axis,V));
     }
-    Key(47,EKeys::Gamepad_DPad_Up);
+    const bool Compare=RegiaInterface::IronPolishActive();
+    // Give the selection and View their own controller ticks before the
+    // shared orbit check. Other styles keep their original input trace.
+    Key(Compare?46:47,GridUI?EKeys::Gamepad_DPad_Left:EKeys::Gamepad_DPad_Up);
+    if(Compare)
+    {
+        Key(47,EKeys::Gamepad_Special_Left);
+        Key(51,EKeys::Gamepad_Special_Left);
+    }
     Check(49,Panel&&Panel->Inspecting&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&
+        (!Compare||(Focused("pick","roundshield")&&Panel->Restored&&Visitor->Shield()=="kite"))&&
         Game->LookSide==1.f,TEXT("right stick turns and zooms the inspection camera"));
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
-        Visitor->Shield()=="roundshield",TEXT("try round shield without equipping"));
+        Visitor->Shield()=="roundshield"&&(!Compare||!Panel->Restored),TEXT("try round shield without equipping"));
     Check(56,Panel&&Panel->Inspecting&&FMath::Abs(Game->PreviewYaw)<.5f&&
         FMath::Abs(Game->PreviewZoom-1.f)<.004f,TEXT("right stick returns the orbit"));
     Key(57,EKeys::Gamepad_FaceButton_Left);
@@ -650,7 +910,9 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Key(101,EKeys::Gamepad_DPad_Right);Key(107,EKeys::Gamepad_DPad_Right);Key(113,EKeys::Gamepad_DPad_Right);
     Check(117,Focused("mode","dummy")&&Panel->Tab=="train"&&Game->Profile.Mode=="duel",TEXT("inspect training mode"));
     Key(119,EKeys::Gamepad_FaceButton_Bottom);
-    Check(124,Panel&&Game->Profile.Mode=="dummy",TEXT("choose free practice"));
+    if(Compare){Key(121,EKeys::Gamepad_Special_Left);Key(125,EKeys::Gamepad_Special_Left);}
+    Check(124,Panel&&Game->Profile.Mode=="dummy"&&(!Compare||(Panel->Restored&&Focused("mode","dummy")&&
+        Visitor->Shield()=="roundshield"&&Visitor->Spells==Game->Profile.Spells)),TEXT("choose free practice"));
     Key(127,EKeys::Gamepad_FaceButton_Top);
     Check(140,Game&&Game->Page=="arena"&&!Game->Cursor&&Visitor->Shield()=="roundshield",TEXT("begin with chosen gear"));
 
@@ -667,7 +929,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(211,Game&&Game->Phase=="fight"&&Intent->Block&&Visitor->Guarding,TEXT("hold guard"));
     Key(213,EKeys::Gamepad_Special_Right);
     Check(217,Game&&Game->Page=="pause"&&Released,TEXT("pause clears held input"));
-    Key(227,EKeys::Gamepad_Special_Right);
+    Key(227,RegiaInterface::IronPolishActive()?EKeys::Gamepad_FaceButton_Bottom:EKeys::Gamepad_Special_Right);
     Check(233,Game&&Game->Page=="arena"&&Released&&!Visitor->Guarding,TEXT("resume without guard"));
     Key(236,EKeys::Gamepad_DPad_Up);
     Check(244,Visitor&&Visitor->Action.Spell=="spark"&&Visitor->Mana<Visitor->Stats.Mana,TEXT("cast with up"));
@@ -676,7 +938,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     // play must preserve the spent mana, current equipment and flasks.
     Key(258,EKeys::Gamepad_Special_Left);
     Check(264,Panel&&Game->HasKept&&Game->Kept[0].Mana<Game->Kept[0].Stats.Mana&&Released,TEXT("keep bout"));
-    Key(268,EKeys::Gamepad_DPad_Down);
+    Key(268,GridUI?EKeys::Gamepad_DPad_Right:EKeys::Gamepad_DPad_Down);
     Check(273,Focused("pick","axe")&&Visitor->Weapon()=="axe"&&Game->Profile.Gear.FindRef("weapon")=="sword",
         TEXT("inspect bearded axe"));
     Key(276,EKeys::Gamepad_FaceButton_Left);
@@ -691,7 +953,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         Visitor->Weapon()=="sword"&&Visitor->Mana==Game->Kept[0].Mana&&Released&&
         Visitor->Stock.FindRef("red")==3&&Visitor->Stock.FindRef("blue")==3&&Visitor->Stock.FindRef("green")==3,
         TEXT("return to previous fighter"));
-    Key(295,EKeys::Gamepad_Special_Right);
+    Key(295,RegiaInterface::IronPolishActive()?EKeys::Enter:EKeys::Gamepad_Special_Right);
     Check(301,Game&&Game->Page=="arena"&&Released&&Visitor->Weapon()=="sword"&&Visitor->Mana<Visitor->Stats.Mana&&
         Visitor->Stock.FindRef("green")==3,TEXT("resume without using flask"));
     Key(304,EKeys::Gamepad_Special_Left);
@@ -829,7 +1091,16 @@ bool FYardMenu::Verify(FString& Report)
         {431,409,99,105,{"socket","weapon"}},
         {1019,452,99,105,{"socket","shield"}},
         {1200,687,370,54,{"action",NAME_None}}};
-    M.Navigate(G,1,0);
+    if(M.Grid())
+    {
+        M.Navigate(G,1,0);
+        if(M.Selected!="axe")return Bad(TEXT("first row neighbour"));
+        M.Navigate(G,0,1);
+        if(M.Selected!="spear")return Bad(TEXT("same column neighbour"));
+        M.Navigate(G,0,-1);M.Navigate(G,-1,0);
+        if(M.Selected!=Weapon||!M.MatchSocket(G))return Bad(TEXT("weapon to slot shortcut"));
+    }
+    else M.Navigate(G,1,0);
     if(M.Focus.Op!="socket"||M.Focus.Id!="weapon")return Bad(TEXT("selection to matching body part"));
     M.Navigate(G,1,0);
     if(M.Focus.Id!="shield")return Bad(TEXT("matching hand slots"));
@@ -840,7 +1111,16 @@ bool FYardMenu::Verify(FString& Report)
     if(!M.Entries.IsEmpty()||M.Focus.Op!="filter"||M.Focus.Index!=1)return Bad(TEXT("empty merchant focus"));
     Do("tab","gear");
     const FName Shield=P.Gear.FindRef("shield");
-    for(int32 I=0;I<M.PageRows;++I)M.Navigate(G,0,1);
+    for(int32 I=0;I<(M.Grid()?Rows:M.PageRows);++I)M.Navigate(G,0,1);
+    if(M.Grid())
+    {
+        if(M.First%Columns||M.Entries.IndexOfByKey(M.Selected)!=M.PageRows)
+            return Bad(TEXT("row-aligned scroll"));
+        Do("scroll",NAME_None,-1);
+        if(M.First||M.Entries.IndexOfByKey(M.Selected)!=M.PageRows-Columns)
+            return Bad(TEXT("visible wheel selection"));
+        M.Navigate(G,0,1);
+    }
     if(M.First==0||P.Gear.FindRef("weapon")!=Weapon||P.Gear.FindRef("shield")!=Shield)return Bad(TEXT("scroll preview"));
     Do("socket","weapon");
     Do("pick","spear");
@@ -852,6 +1132,19 @@ bool FYardMenu::Verify(FString& Report)
     Do("pick","kite");
     Do("action");
     if(!P.Gear.FindRef("shield").IsNone())return Bad(TEXT("unavailable off hand"));
+    if(RegiaInterface::IronPolishActive())
+    {
+        if(!M.NeedsHand(G))return Bad(TEXT("missing blocked shield route"));
+        Do("freehand");
+        for(FName Id:M.Entries)
+        {
+            const auto& D=G.Items.FindChecked(Id);
+            if(D.Hands!=1||D.Slot!="weapon")return Bad(TEXT("incompatible weapon offered"));
+        }
+        Do("close");
+        if(M.Selected!="kite"||M.Socket!="shield"||P.Gear.FindRef("weapon")!="spear")
+            return Bad(TEXT("cancel shield recovery"));
+    }
     Do("socket","weapon");
     Do("pick",Weapon);
     Do("action");
@@ -871,6 +1164,37 @@ bool FYardMenu::Verify(FString& Report)
     Do("action");
     if(P.Coins!=Purse-Coat->Price||!P.Owned.Contains(Sale)||M.Market||P.Gear.FindRef("torso")==Sale)
         return Bad(TEXT("buy does not equip"));
+    if(RegiaInterface::IronPolishActive())
+    {
+        const auto Worn=P.Gear.FindRef("torso");
+        Do("compare","preview");
+        if(M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Sale||M.Purchase!=Sale||
+            P.Gear.FindRef("torso")!=Worn||P.Coins!=Purse-Coat->Price)return Bad(TEXT("compare a purchase"));
+        Do("compare","worn");
+        if(!M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Worn||M.Purchase!=Sale||M.Selected!=Sale)
+            return Bad(TEXT("return to the worn outfit"));
+        Do("sell",Sale);Do("action");Do("compare");
+        if(M.Confirm.Op!="sell"||P.Gear.FindRef("torso")==Sale||P.Coins!=Purse-Coat->Price)
+            return Bad(TEXT("equip crossed pending sale"));
+        if(!M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Worn)return Bad(TEXT("sale changed the model"));
+        if(M.Focus.Op!="cancel")return Bad(TEXT("sale needs an explicit choice"));
+        M.Navigate(G,-1,0);
+        if(!(M.Focus==M.Confirm))return Bad(TEXT("sale confirmation is reachable"));
+        M.Navigate(G,0,-1);
+        if(!M.Confirm.Op.IsNone()||M.Focus.Op!="pick"||M.Focus.Id!=Sale)
+            return Bad(TEXT("directional cancel lost selection"));
+        Do("compare","preview");
+        if(G.Fighters[0].Gear.FindRef("torso")!=Sale)return Bad(TEXT("try the coat before selling"));
+        Do("sell",Sale);
+        FYardProfile Shown;
+        if(M.Project(G,Shown)||!M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Worn||Shown.Gear.FindRef("torso")!=Worn)
+            return Bad(TEXT("sale shows the worn gear and load"));
+        M.Activate(G,M.Focus);
+        if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale||!P.Owned.Contains(Sale))return Bad(TEXT("cancel sale restores selected item"));
+        Do("sell",Sale);Do("close");
+        if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale||G.ReturnRequested||G.Page!="menu")
+            return Bad(TEXT("clicking Back during a sale must stay in inventory"));
+    }
     Do("action");
     if(P.Gear.FindRef("torso")!=Sale||M.Execute(G,{"sell",Sale}))return Bad(TEXT("equipped sale"));
     Do("action");
@@ -879,8 +1203,32 @@ bool FYardMenu::Verify(FString& Report)
     if(!P.Owned.Contains(Sale))return Bad(TEXT("sale requires confirmation"));
     Do("sell",Sale);
     if(P.Owned.Contains(Sale)||P.Coins!=Purse-Coat->Price+Coat->Price*3/5)return Bad(TEXT("resale accounting"));
+    if(RegiaInterface::IronPolishActive())
+    {
+        if(!G.Fighters[0].Gear.FindRef("torso").IsNone())return Bad(TEXT("empty slot after sale"));
+        const auto Saved=P;
+        for(const auto& Pair:G.Items)if(Pair.Value.Price>0)P.Owned.AddUnique(Pair.Key);
+        Do("market",NAME_None,1);
+        if(M.Market||M.Selected.IsNone()||M.HasStock(G))return Bad(TEXT("sold out stays in owned inventory"));
+        P=Saved;
+    }
 
     Do("tab","talents");
+    if(RegiaInterface::IronPolishActive())
+    {
+        const auto Known=P.Talents;
+        Do("reset");Do("action");
+        FYardProfile Shown;
+        if(M.Project(G,Shown)||Shown.Talents!=Known)return Bad(TEXT("no single talent forecast during reset"));
+        if(M.Focus.Op!="cancel"||M.Confirm.Op!="reset"||P.Talents!=Known)
+            return Bad(TEXT("quick actions cannot bypass a talent refund"));
+        M.Activate(G,M.Focus);
+        if(!M.Confirm.Op.IsNone()||P.Talents!=Known)return Bad(TEXT("repeat confirm must keep talents"));
+        Do("reset");M.Navigate(G,0,-1);
+        if(M.Focus.Op!="reset"||P.Talents!=Known)return Bad(TEXT("explicit reset focus"));
+        Do("close");
+        if(!M.Confirm.Op.IsNone()||P.Talents!=Known||G.Page!="menu")return Bad(TEXT("Back from refund"));
+    }
     Do("reset");Do("reset");
     if(P.Points!=5||P.Talents.Num()!=0)return Bad(TEXT("full refund"));
     Do("pick","fletch");Do("action");
@@ -895,6 +1243,15 @@ bool FYardMenu::Verify(FString& Report)
     Do("tab","train");
     Do("pick","scout");
     if(G.Fighters[0].Weapon()!="bow"||P.Build=="scout")return Bad(TEXT("class preview"));
+    if(RegiaInterface::IronPolishActive())
+    {
+        Do("compare","worn");
+        if(!M.Restored||M.Selected!="scout"||G.Fighters[0].Weapon()!=P.Gear.FindRef("weapon"))
+            return Bad(TEXT("compare class against equipped weapon"));
+        Do("compare","preview");
+        if(M.Restored||M.Selected!="scout"||G.Fighters[0].Weapon()!="bow"||P.Build=="scout")
+            return Bad(TEXT("restore class preview without applying"));
+    }
     Do("action");
     if(P.Build!="scout"||P.Gear.FindRef("weapon")!="bow"||P.Spells.Num()!=3)return Bad(TEXT("apply class"));
     Do("mode","duel");Do("trainer","sage");Do("difficulty","expert");Do("rounds",NAME_None,5);

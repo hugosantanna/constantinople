@@ -32,10 +32,27 @@ try{
     Confirm-HillCondition ($first.Arguments.StartsWith('-Arrival -EN -UserDir="') -and $first.Executable -eq $file) 'actual executable and arguments'
     Confirm-HillCondition ($first.Arguments.Contains('-UserDir="'+$first.UserDir+'"')) 'quoted path'
     Confirm-HillCondition ($first.Level -ceq 'FirstHill' -and $first.ShippingSHA256 -eq $valid.shipping_sha256) 'validated build'
+    foreach($mode in 'Training','Gallery'){
+        $yard=& $play -DryRun -Profiles $records -Language PT -Mode $mode
+        Confirm-HillCondition ($yard.Arguments.Contains('-BronzeYard') -and $yard.Arguments.Contains('-NoYardSave') -and
+            $yard.Arguments -notmatch '-Regia(Iron|Folio|Style)') "$mode uses the game interface"
+    }
     foreach($mode in 'Survey','GroveNight','Hippodrome','Basilica'){
         $walk=& $play -DryRun -Profiles $records -Language PT -Mode $mode
         Confirm-HillCondition ($walk.UserDir -eq (Join-Path $records 'Survey') -and $walk.Arguments.Contains('-DistrictWalk -NoYardSave') -and $walk.Arguments.Contains('-PT ')) $mode
         if($mode -ne 'Survey'){Confirm-HillCondition ($walk.Arguments.Contains("-$mode ")) "$mode entry"}
+    }
+    foreach($pose in 'warden/axe/heavy #118','keeper/toll@290','city-cloth/talk  #237','lion-2/heavy@106'){
+        $review=& $play -DryRun -Profiles $records -Language EN -Mode Models -Pose $pose
+        $wire=$pose -replace ' *#','@'
+        Confirm-HillCondition ($review.Arguments.Contains("-NoYardSave -BronzeYard -RegiaModels -RegiaPose=$wire ") -and
+            $review.Arguments -notmatch '-Regia(Iron|Style|Folio)' -and $review.UserDir -eq (Join-Path $records 'ModelReview')) "pose $wire"
+    }
+    foreach($pose in 'warden/sword/cleave','lion/heavy@-1','keeper/toll@290 -Arrival','a/b/c/d@44','city-cloth/talk@12.4'){
+        $rejected=$false
+        try{& $play -DryRun -Profiles $records -Mode Models -Pose $pose|Out-Null}
+        catch{$rejected=$_.Exception.Message.Contains('Use -Mode Models')}
+        Confirm-HillCondition $rejected 'invalid model address'
     }
     foreach($mode in 'Training','Gallery'){
         $walk=& $play -DryRun -Profiles $records -Language EN -Mode $mode

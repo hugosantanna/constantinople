@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardEffort.h"
 #include "Delve.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
@@ -71,6 +72,57 @@ bool FYard::Verify(FString& Report)
         A.HP-=50;G.Input[0].Queue(Pair.Key);Run(91);
         Require(A.Mana<A.Stats.Mana&&A.Cooldowns.Contains(Pair.Key)&&
             (Pair.Key=="mend"?A.HP>A.Stats.HP-25:Pair.Key=="ward"?A.Effects.FindRef("ward")>0:B.HP<B.Stats.HP),Pair.Value.EN);
+    }
+    // Test the HUD thresholds against the actual next action. Suppress
+    // regeneration for the tick so a nearly sufficient input stays short.
+    for(const FName Key:{FName("light"),FName("heavy"),FName("bash"),FName("dodge")})
+    {
+        Setup("sword",150);
+        A.Talents.Remove("slip");
+        const float Cost=YardEffort::Cost(A,Key);
+        const float Expected=Key=="dodge"?25.f:Key=="bash"?18.f:Key=="heavy"?A.Stats.Cost*1.62f:A.Stats.Cost;
+        A.Stamina=Expected-.01f;A.LastEffort=G.Clock;
+        Require(Cost==Expected&&!YardEffort::Enough(A,Cost),Key.ToString()+TEXT(" below stamina cost"));
+        G.Input[0].Queue(Key);G.Act(0,1.f/120.f);
+        Require(Found("out")&&A.Action.Kind!=Key,Key.ToString()+TEXT(" unavailable"));
+        A.Stamina=Expected;
+        Require(YardEffort::Enough(A,Cost),Key.ToString()+TEXT(" at stamina cost"));
+        G.Input[0].Queue(Key);G.Act(0,1.f/120.f);
+        Require(A.Action.Kind==Key&&A.Stamina==0.f,Key.ToString()+TEXT(" spends exact cost"));
+    }
+    Setup("sword",150);
+    A.Talents.AddUnique("slip");
+    A.Stamina=17;A.LastEffort=G.Clock;
+    Require(YardEffort::Cost(A,"dodge")==17.f,TEXT("learned dodge threshold"));
+    G.Input[0].Queue("dodge");G.Act(0,1.f/120.f);
+    Require(A.Action.Kind=="dodge"&&A.Stamina==0.f,TEXT("learned dodge at minimum"));
+    Setup("sword",150);
+    A.Stamina=3;A.LastEffort=G.Clock;G.Input[0].Block=true;
+    G.Act(0,1.f/120.f);
+    Require(!YardEffort::CanRaiseGuard(A)&&!A.Guarding,TEXT("cannot raise guard on three stamina"));
+    A.Stamina=3.01f;G.Act(0,1.f/120.f);
+    Require(YardEffort::CanRaiseGuard(A)&&A.Guarding,TEXT("can raise guard above three stamina"));
+    for(const FName Key:{FName("red"),FName("blue"),FName("green"),FName("mend")})
+    {
+        Setup("sword",150);
+        G.Input[0].Queue(Key);G.Act(0,1.f/120.f);
+        Require(YardEffort::Full(A,Key)&&Found("out")&&A.Action.Kind=="idle",Key.ToString()+TEXT(" already full"));
+    }
+    for(const FName Kind:{FName("break"),FName("stagger")})
+    {
+        Setup("sword",150);
+        A.HP-=45.f;A.LastHurt=G.Clock;
+        const FName Key=Kind=="break"?"red":"mend";
+        const float Mana=A.Mana;
+        G.StartAction(0,Kind,.5f);
+        G.Input[0].Queue(Key);
+        for(int32 I=0;I<46;++I)G.Act(0,1.f/120.f);
+        Require(YardEffort::Recovering(A)&&!YardEffort::Full(A,Key)&&G.Input[0].Press.IsNone()&&
+            A.Mana==Mana&&A.Stock.FindRef("red")==3,Kind.ToString()+TEXT(" early heal expires without spending"));
+        G.Input[0].Queue(Key);
+        for(int32 I=0;I<17;++I)G.Act(0,1.f/120.f);
+        Require(!YardEffort::Recovering(A)&&A.Action.Spell==Key&&A.Action.Kind==(Key=="red"?"drink":"cast"),
+            Kind.ToString()+TEXT(" buffered heal starts on recovery"));
     }
     Setup("sword",290);G.Input[0].Queue("light");Run(45);
     Require(Found("miss")&&B.HP==B.Stats.HP,TEXT("out of reach"));

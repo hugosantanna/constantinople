@@ -6,6 +6,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 | --- | --- |
 | Review the whole game | Open `index.html` in an extracted review ZIP. From the repository root use `.\Develop.cmd Interface` for the full city or `.\Develop.cmd Interface -Map first-hill` for First Hill. |
 | Follow one player interaction | Start in **Journeys**. Use [journeys.json](journeys.json) for the ordered steps and hand a named route to another contributor. |
+| Inspect a character in motion | Open [Model review](../Docs/ModelReview.md). Use **Tab** for the cast, **M** for motions and **F** for hand or head detail. Compare the `model-review` journey. |
 | Inspect a weapon or garment | Open **Equipment gallery**, choose a slot and select a model. Turn it with **[** and **]**. |
 | Propose different colours and rules | Choose a base in **Design system**, then open **Palette workshop**. Download the JSON to keep the proposal. |
 | See every panel, how it opens and what to test | Browse [Screens](Screens) by task. Use the stable screen ID in a review or a change request. |
@@ -14,6 +15,20 @@ Use this directory to design, implement and compare the interface of [Constantin
 | Try an alternative alongside other contributors | Follow [the working agreement](AGENTS.md). Give each design a separate variant, Git branch and worktree. |
 | Hand a task to another agent | Use **Copy handoff** on a screen or send a [scoped source book](#give-an-agent-the-implementation). Claude can start at [CLAUDE.md](CLAUDE.md). |
 | Understand the evidence | Read [Rehearsals](Rehearsals/README.md), [the agent workflow](../Docs/AgentWorkflow.md) and [the chapter checks](../Docs/BellBelow.md#testing-in-unreal). |
+
+## Start an Iron playtest
+
+Follow the [Windows playtest](../Docs/IronPlaytest.md) for the tested revisions, screenshots to inspect, known issues and commands for both maps. Read the [Iron design rules](Design.md#iron-development-direction) and [reference studies](References.md#iron-study). Launch from a new development package. Keep the profile paths separate from existing playtests.
+
+| Goal | From the relevant package root |
+| --- | --- |
+| Begin at home on First Hill | `CryptExpedition.cmd -Iron -Opening -Profiles ".\Checks\ResidentIron"` |
+| Inspect a fighter and change equipment | `Play-Development.cmd -Mode Training -Iron -Profiles ".\Checks\YardIron"` |
+| Open a model at impact | `Play-Development.cmd -Mode Models -Iron -Pose "warden/axe/heavy #118" -Profiles ".\Checks\StudyIron"` |
+| Open the 44-object turntable | `Play-Development.cmd -Mode Gallery -Iron -Profiles ".\Checks\StudyIron"` |
+| Open the archived full city campaign | From the Hagia Sophia package run `Play-Development.cmd ".\Checks\CampaignIron" --iron`. Use **1** for arrival or **2** for the street. |
+
+For an Iron atlas pass choose `--variant iron`. The first screen of the Iron launcher has its own [native rehearsal](Implementation.md#resident-start). Omit the style argument on a standard playtest to see Regia. Use `-Folio` in the First Hill launcher or `--folio` after the full city profile path for the illustrated variant.
 
 ## Choose the world the player sees
 

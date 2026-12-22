@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "CityPrompt.h"
 #include "PalaceBoot.h"
 #include "HillInterior.h"
 #include "Yard.h"
@@ -193,7 +194,7 @@ void ADistrictMode::BeginPlay()
     if(bFilm)FilmNotes+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     // A style is local to this process. Never bake it into player preferences.
     FString UIStyle;
-    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    if(RegiaInterface::RequestedStyle(UIStyle))
     {
         if(!RegiaInterface::ApplyStyle(UIStyle))
         {
@@ -203,7 +204,8 @@ void ADistrictMode::BeginPlay()
         if(bFilm)FilmNotes+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     }
     bOpenYard=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"))||
-        (!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"))));
+        (!bFilm&&(FParse::Param(FCommandLine::Get(),TEXT("BellVault"))||
+            FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")))));
     if(bFirstHill&&!bFilm&&!bOpenYard)
     {
         const TCHAR* Args=FCommandLine::Get();
@@ -343,7 +345,7 @@ void ADistrictMode::BeginPlay()
     }
     if(!bInspect)
     {
-        if(!bFilm||FilmShot!="TestWarnings")LoadPreferences();
+        if((!bFilm||FilmShot!="TestWarnings")&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")))LoadPreferences();
         if(FParse::Param(FCommandLine::Get(),TEXT("PT")))bPortuguese=true;
         if(FParse::Param(FCommandLine::Get(),TEXT("EN")))bPortuguese=false;
     }
@@ -608,6 +610,11 @@ void ADistrictMode::SleepAtHome(AVisitor& V)
 
 void ADistrictHUD::ActionHint(const FString& Text)
 {
+    if(RegiaInterface::IronActive())
+    {
+        RegiaStreetUI::Prompt(*this,*Canvas,{TEXT("E / A"),Text},{},{},FString(),63);
+        return;
+    }
     auto* Face=GEngine->GetMediumFont();
     if(!Face)return;
     float W=0.f,H=0.f;
@@ -787,7 +794,8 @@ void ADistrictMode::Tick(float Dt)
             PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
         const bool PreviewChapter=!bFirstHill&&!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
-        if(!bManganaHome&&!bHillTour&&!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+        if(!bManganaHome&&!bHillTour&&!bInspect&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels"))&&
+           (!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
@@ -874,7 +882,12 @@ void ADistrictMode::Tick(float Dt)
         {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
-        if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
+        if(!bInspect&&(!bFilm||PauseTake))
+        {
+            PauseMenu=MakeShared<FRegiaPause>();
+            PauseMenu->StartAtHome=RegiaInterface::IronActive()&&CryptHome&&
+                (bFilm?FilmShot=="TestOpening":FParse::Param(FCommandLine::Get(),TEXT("RegiaOpening")));
+        }
         if(!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
@@ -891,7 +904,8 @@ void ADistrictMode::Tick(float Dt)
         if(PauseTake)
         {
             if(RecordYard(V,PC,Dt))return;
-            if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
+            if(FilmShot=="TestOpening")PauseMenu->RehearseOpening(*this,*V,*PC);
+            else if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
         }
         if(CryptHome&&!PauseMenu->Open&&CryptHome->Handle(*this,*V,*PC,Dt))return;
         if(PauseMenu->Handle(*this,*V,*PC))return;
@@ -1129,7 +1143,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     FString UIStyle;
-    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    if(RegiaInterface::RequestedStyle(UIStyle))
         Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     Record+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     Record+=FString::Printf(TEXT("inspectionSeconds=%.3f\n"),Time);

@@ -1,5 +1,6 @@
 #include "CryptResident.h"
 #include "DaphneVisit.h"
+#include "DaphnePanel.h"
 #include "CryptChoice.h"
 #include "CryptStore.h"
 #include "Delve.h"
@@ -12,6 +13,7 @@
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ScopeExit.h"
+#include "RHIGlobals.h"
 
 // Invoked only for an isolated TestExpedition take. Use the ordinary input
 // queue, including the public J shortcut. Once on the stair, the pilot must
@@ -25,6 +27,7 @@ struct FCryptResident::FPalaceReplay
     int32 Ready=0,Wait=0,Next=0,Cleared=0,Offer=0,Result=0,Back=0,Panel=0;
     double Metres=0.;
     bool Start=false,Moving=false,Rich=false,Retreat=false,Record=false,Done=false,Carry=false;
+    bool InitialPT=false,AfterClick=false,Crossed=false;
     bool SawStair=false,SawWorkshop=false,SawWinch=false,SawGoal=false,Returned=false;
 };
 
@@ -324,6 +327,55 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         T.SawStair=P.Stage==EStage::Workshop&&DaphneTrail::Guide(Feet,EStop::Stair).Arrived;
         Check(T.SawStair,TEXT("palace stair"));
     }
+    // NullRHI has no viewport for hit testing. Use the existing key path
+    // for both first visits there and keep the pad on reload. A rendered
+    // Coffer visit must exercise the pointer even if hit testing fails.
+    const bool Pointer=T.Rich&&!Load&&!GUsingNullRHI;
+    int32 Width=0,Height=0;
+    if(Pointer)PC.GetViewportSize(Width,Height);
+    const DaphnePanel::FBoard Board(Width,Height,1.f);
+    const auto AimAt=[&](DaphnePanel::FBox Box,bool Click=true)
+    {
+        P.WalkPointer=FVector2D(Board.OX+Board.K*Box.CX(),Board.OY+Board.K*Box.CY());
+        if(Click)Tap(EKeys::LeftMouseButton);
+    };
+    if(Pointer&&T.Panel)
+    {
+        const int32 At=F-T.Panel;
+        if(At==2||At==6)AimAt(Board.Key(DaphnePanel::Language));
+        if(At==4||At==8)Check(P.Open&&M.bPortuguese==(At==4?!T.InitialPT:T.InitialPT),
+            TEXT("pointer winch language"));
+        if(At==9)Tap(EKeys::RightMouseButton);
+        if(At==12)
+        {
+            Check(!P.Open&&!PC.bShowMouseCursor&&P.Stage==EStage::Winch,TEXT("right click frees cursor"));
+            Tap(Action);
+        }
+        if(At==15)
+        {
+            Check(P.Open&&PC.bShowMouseCursor,TEXT("reopen winch with cursor"));
+            AimAt(Board.Key(DaphnePanel::Next));
+        }
+        if(At==18)
+        {
+            Check(P.Winch.Selected==1,TEXT("pointer next lever"));
+            AimAt(Board.Key(DaphnePanel::Previous));
+        }
+        if(At==21)Check(P.Winch.Selected==0&&P.Winch.Total()==0,TEXT("pointer previous lever"));
+        if(T.Start&&!T.Crossed&&F==T.Next-16)
+        {
+            Check(P.Open&&P.Winch.Selected==1&&P.Winch.Choice<0,TEXT("pointer selected without committing"));
+            AimAt(Board.Route(0),false);
+            T.Crossed=true;
+        }
+        if(T.AfterClick&&F>=T.Next-4)
+        {
+            Check(T.Crossed&&!P.Open&&P.Stage==EStage::Route&&P.Winch.Choice==1&&
+                !PC.bShowMouseCursor&&!M.bCursorVisible,TEXT("pointer confirm restores play"));
+            P.WalkPointer=FVector2D(-1.,-1.);
+            T.AfterClick=false;
+        }
+    }
     if(F<T.Next)return;
     if(P.Open)
     {
@@ -331,7 +383,10 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         T.SawWinch=true;
         if(!T.Panel)
         {
-            T.Panel=F;
+            T.Panel=F;T.InitialPT=M.bPortuguese;
+            Log+=FString::Printf(TEXT("daphne winch input=%s renderer=%s\n"),
+                Load?TEXT("pad"):Pointer?TEXT("pointer"):TEXT("keyboard"),
+                GUsingNullRHI?TEXT("null"):TEXT("rendered"));
             Check(P.Pad==Load&&S.Seed==uint32(Seed)&&S.Total()==0&&!S.Solved()&&Home.Serial==T.Before.Serial,TEXT("winch unlatched"));
             Log+=FString::Printf(TEXT("daphne puzzle %d goal=%d weights=%d,%d,%d\n"),F,S.Goal,S.Weight[0],S.Weight[1],S.Weight[2]);
             T.Next=F+24;
@@ -340,7 +395,13 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         if(!S.Solved())
         {
             const int Lever=S.NextLever();
-            if(S.Selected==Lever)Tap(Action);
+            if(Pointer&&S.Selected==Lever)
+            {
+                if(S.Total()==0)AimAt(Board.Lever(Lever));
+                else AimAt(Board.Weight(S,Lever));
+            }
+            else if(Pointer)AimAt(Board.Key(DaphnePanel::Next));
+            else if(S.Selected==Lever)Tap(Action);
             else Tap(Right);
             T.Next=F+14;
         }
@@ -348,13 +409,20 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         {
             T.Start=true;
             Check(S.Total()==S.Goal&&S.Choice<0&&S.Selected==0,TEXT("winch balanced"));
-            if(T.Rich)Tap(Right);
+            if(Pointer)AimAt(Board.Route(1));
+            else if(T.Rich)Tap(Right);
             T.Next=F+35;
         }
         else
         {
             Check(S.Selected==int32(T.Rich),TEXT("route selected"));
-            Tap(Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
+            if(Pointer)
+            {
+                Check(P.Hover==0&&S.Choice<0&&S.Selected==1,TEXT("hover preserves chosen route"));
+                AimAt(Board.Key(DaphnePanel::Primary));
+                T.AfterClick=true;
+            }
+            else Tap(Load?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
             T.Next=F+8;
         }
         return;

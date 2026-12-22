@@ -17,15 +17,29 @@ static bool DrawDaphneInset(AHUD& Hud,UCanvas& Canvas,const FCryptResident& Home
     DaphneTrail::FPlan Plan;
     if(!DaphneTrail::Plan(Feet,Goal,Plan))return false;
 
-    constexpr float W=336,H=243;
-    const float K=FMath::Min(Canvas.SizeX/1440.f,Canvas.SizeY/960.f);
+    const bool Dark=Folio::Iron();
+    const float W=Dark?302.f:336.f,H=Dark?216.f:243.f;
+    const float K=FMath::Min(Canvas.SizeX/(Dark?1290.f:1440.f),Canvas.SizeY/960.f);
     FPaint P(Hud,Canvas,K,Canvas.SizeX-(W+20)*K,20*K);
     P.UseGuideType();
     P.FineLines=true;
-    P.Plate(0,0,W,H,Brass,Fade(Ink,.93f),11,1.5f);
-    P.Label(PT?TEXT("Palácio de Dafne"):TEXT("Palace of Daphne"),17,23,24,Ivory,198);
-    P.End(Ready?TEXT("E / A"):FString::Printf(TEXT("%d m"),FMath::Max(1,Metres)),W-17,23,21,Gold,83);
-    P.Line(15,43,W-15,43,Edge,1);
+    if(Dark)
+    {
+        P.Gradient(0,0,W,H,Fade(Ink,.94f),Fade(Ink,.77f));
+        P.Label(PT?TEXT("Palácio de Dafne"):TEXT("Palace of Daphne"),14,23,22,Ivory,183);
+        // The interaction prompt already spells out the use key. Here the
+        // value is path length to the landmark, including turns and stairs.
+        P.End(Ready?(PT?TEXT("Chegou"):TEXT("Arrived")):
+            FString::Printf(TEXT("%d m"),FMath::Max(1,Metres)),W-14,23,20,Ready?Up:Gold,81);
+        P.Rect(14,43,W-28,1,Fade(Edge,.8f));
+    }
+    else
+    {
+        P.Plate(0,0,W,H,Brass,Fade(Ink,.93f),11,1.5f);
+        P.Label(PT?TEXT("Palácio de Dafne"):TEXT("Palace of Daphne"),17,23,24,Ivory,198);
+        P.End(Ready?TEXT("E / A"):FString::Printf(TEXT("%d m"),FMath::Max(1,Metres)),W-17,23,21,Gold,83);
+        P.Line(15,43,W-15,43,Edge,1);
+    }
 
     const auto Sheet=[](const FVector& At){return ProjectHill(At.X*.01,At.Y*.01,true);};
     FBox2D Bounds(ForceInit);
@@ -65,15 +79,25 @@ static bool DrawDaphneInset(AHUD& Hud,UCanvas& Canvas,const FCryptResident& Home
     for(const auto& L:Plan.Route)
     {
         const auto A=At(L.A),B=At(L.B);
+        if(Dark)Stroke(A,B,Ink,7.f);
         Stroke(A,B,Gold,4);
         Dot(B,2,Gold);
     }
 
     const auto Finish=At(DaphneTrail::Point(Goal));
     const float X=float(Finish.X),Y=float(Finish.Y);
-    P.Diamond(X,Y,Ready?21:13,Gold);
-    P.Diamond(X,Y,Ready?17:10,Ink);
-    if(!Ready)P.Diamond(X,Y,6,Light);
+    if(Dark&&Ready)
+    {
+        // Leave the centre open when the player occupies the target.
+        P.Arc(X,Y,18,0,360,Ink,5,28);
+        P.Arc(X,Y,18,0,360,Up,2.5f,28);
+    }
+    else
+    {
+        P.Diamond(X,Y,Ready?21:13,Gold);
+        P.Diamond(X,Y,Ready?17:10,Ink);
+        if(!Ready)P.Diamond(X,Y,6,Light);
+    }
 
     const auto Here=At(Feet);
     const auto Facing=(At(Feet+FRotator(0.,Yaw,0.).Vector()*100.)-Here).GetSafeNormal();

@@ -42,7 +42,7 @@ struct FLanes
             ((State.Expedition||State.Notice.IsEmpty())&&State.Enemies.ContainsByPredicate(
                 [](const FDelveEnemy& E){return E.Threat=="echo";})?44.f:0.f)),
         Floor(H-(State.Expedition&&State.Phase==EDelvePhase::Offer?DelveHUD::RouteHeight(Narrow)+22.f:
-            State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
+            State.Compact&&State.Phase==EDelvePhase::Fight?(RegiaInterface::IronActive()?108.f:98.f):Narrow?210.f:146.f))
     {
         if(State.Clock<History.Clock||State.Pulses.IsEmpty())History.Lanes.Reset();
         History.Clock=State.Clock;

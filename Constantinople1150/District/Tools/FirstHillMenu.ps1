@@ -1,15 +1,26 @@
 ﻿# Package.ps1 copies this beside the private First Hill Windows folder.
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Auto','New','Continue','Survey','GroveNight','Hippodrome','Basilica','Guide','Training','Gallery')]
+    [ValidateSet('Menu','Auto','New','Continue','Survey','GroveNight','Hippodrome','Basilica','Guide','Training','Gallery','Models')]
     [string]$Mode='Menu',
     [ValidateSet('Auto','EN','PT')][string]$Language='Auto',
     [ValidateRange(0,9999)][int]$CaseNumber=0,
     [string]$Windows,
     [string]$Profiles=(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/FirstHill'),
+    [string]$Pose,
+    [switch]$Folio,
+    [switch]$Iron,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
+if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
+# Accept the visible sample address (including the #) or its compact @ form.
+if($PSBoundParameters.ContainsKey('Pose')){
+    if($Mode -ne 'Models' -or $Pose.Length -gt 128 -or $Pose -notmatch '\A([a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}) *(?:#|@)([0-9]{1,6})\z'){
+        throw 'Use -Mode Models -Pose "warden/sword/cleave #060".'
+    }
+    $Pose=$Matches[1]+'@'+$Matches[2]
+}
 if(!$Windows){$Windows=Join-Path $PSScriptRoot 'Windows'}
 $pt=$Language -eq 'PT' -or ($Language -eq 'Auto' -and [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pt')
 $localeChosen=$Language -ne 'Auto'
@@ -146,6 +157,7 @@ try{
         Write-Host (Get-FirstHillText '   7   Case and sightseeing guide' '   7   Guia do caso e dos passeios')
         Write-Host (Get-FirstHillText '   8   Training and equipment          Temporary' '   8   Treino e equipamento         Temporário')
         Write-Host (Get-FirstHillText '   9   Equipment gallery               Temporary' '   9   Galeria de equipamento       Temporário')
+        Write-Host (Get-FirstHillText '   M   Characters and animation        No saves' '   M   Modelos e animações          Sem salvar')
         Write-Host ''
         Write-Host (Get-FirstHillText '   P   Português     Q   Close' '   P   English       Q   Fechar')
         Write-Host ''
@@ -174,6 +186,7 @@ try{
             '7' {Show-FirstHillGuide}
             '8' {$Mode='Training'}
             '9' {$Mode='Gallery'}
+            'M' {$Mode='Models'}
             'P' {$pt=!$pt;$localeChosen=$true}
             'Q' {return}
         }
@@ -201,6 +214,11 @@ try{
             if($Mode -eq 'Basilica'){$flags+='-Basilica'}
             if($Mode -in 'Training','Gallery'){$flags+='-BronzeYard'}
             if($Mode -eq 'Gallery'){$flags+='-YardGallery'}
+            if($Mode -eq 'Models'){
+                $userDir=Join-Path $profiles 'ModelReview'
+                $flags+=@('-BronzeYard','-RegiaModels')
+                if($Pose){$flags+="-RegiaPose=$Pose"}
+            }
         }
     }
     $savedDir=Join-Path $userDir 'Saved'
@@ -216,6 +234,8 @@ try{
         $flags+="-$locale"
     }else{$locale='Saved'}
     $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($Folio){$flags+='-RegiaFolio'}
+    elseif($Iron){$flags+='-RegiaIron'}
     if($DryRun){
         [pscustomobject]@{
             Level='FirstHill';Mode=$Mode;Language=$locale;Commit=$build.Commit

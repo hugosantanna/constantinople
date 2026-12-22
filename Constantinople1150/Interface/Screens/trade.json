@@ -469,7 +469,7 @@
     "pt": "Restaurar opções de exibição",
     "purpose": "Confirm a reset in the street settings panel.",
     "open": "On a test profile, press O and then R.",
-    "check": "The seven display rows return to their defaults. A brief confirmation appears below the panel.",
+    "check": "The reset restores all nine city settings, including the mouse settings hidden in the original interface. Confirm that the save status is legible.",
     "sources": [
       "Guide.cpp",
       "Preferences.cpp"

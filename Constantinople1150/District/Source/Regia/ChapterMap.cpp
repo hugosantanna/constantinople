@@ -6,6 +6,7 @@
 #include "StoryHUD.h"
 #include "ValleyHomes.h"
 #include "YardMenuArt.h"
+#include "Folio.h"
 
 namespace ChapterMap
 {
@@ -47,8 +48,9 @@ struct FPlan final : FPaint
     const float W,H;
     const FVector Local;
     const float Width,Depth,CX,CY,Ratio;
-    const FTint Sea=Pigment(0x0c2023),Stone=Pigment(0x274345),Bone=Pigment(0xdcc99f);
-    const FTint Blue=Pigment(0xa6d9f9);
+    const bool Dark=Folio::Iron();
+    const FTint Sea=Dark?Ink:Pigment(0x0c2023),Stone=Dark?Mix(Slate,Edge,.26f):Pigment(0x274345);
+    const FTint Bone=Dark?Mist:Pigment(0xdcc99f),Blue=Dark?Azure:Pigment(0xa6d9f9);
     int32 Tag=INDEX_NONE;
     FVector To=FVector::ZeroVector;
     bool Mark=false;
@@ -101,7 +103,8 @@ struct FPlan final : FPaint
         Line(Door.X-6,CY+71,Door.X+56,CY+71,Bone,3);
         Line(Door.X-6,CY-71,Door.X-6,CY-27,Bone,3);
         Line(Door.X-6,CY+27,Door.X-6,CY+71,Bone,3);
-        Star(Door.X+32,CY,15,Gold);
+        if(Dark)Diamond(Door.X+32,CY,9,Gold,1.4f);
+        else Star(Door.X+32,CY,15,Gold);
         End(L(TEXT("Saint Thekla’s"),TEXT("Santa Tecla")),CX+Width*.5f-24,CY-103,20,Gold,169);
         const bool Shut=Run.Homes&&Run.Homes->Shut();
         Mid(Shut?L(TEXT("Shutters closed"),TEXT("Janelas fechadas")):
@@ -148,8 +151,59 @@ struct FPlan final : FPaint
             Diamond(Main.X,Main.Y,10,Gold,2);
         }
     }
+    void Route()
+    {
+        // A single read-only objective. The tracker can change during a
+        // visit, so read the actual target chosen by gameplay on each draw.
+        const float X=Tall?52.f:914.f,Y=Tall?684.f:169.f,Span=Tall?394.f:330.f;
+        const bool Side=Tag>=0||Run.SideVisit;
+        const bool Done=Side?S.SideDone:S.Step>=8;
+        const auto Tone=Side?Blue:Gold;
+        if(Tall)Rect(X,Y-32,W-2*X,1,Edge);
+        else Rect(X-31,Y-22,1,477,Fade(Edge,.72f));
+        Label(Side?L(TEXT("OPTIONAL"),TEXT("OPCIONAL")):L(TEXT("MAIN QUEST"),TEXT("MISSÃO PRINCIPAL")),
+            X,Y,18,Tone,Span-97);
+        if(Side)
+        {
+            const int32 TagsFound=(S.Rescued&1)+((S.Rescued>>1)&1)+((S.Rescued>>2)&1);
+            End(FString::Printf(TEXT("%d / 3"),TagsFound),X+Span,Y,19,Done?Up:Mist,80);
+        }
+        Label(Side?ChapterStory::SideTitle(PT):ChapterStory::Title(S.Step,PT),X,Y+41,31,Ivory,Span);
+        FString Objective=ChapterStory::Objective(S.Step,PT);
+        if(Side)Objective=Done?L(TEXT("All three names are home. Return to the city."),
+            TEXT("Os três nomes foram devolvidos. Volte à cidade.")):
+            L(TEXT("Return each missing name to its shroud."),TEXT("Devolva cada nome à sua mortalha."));
+        if(Run.Outside&&!Done)Objective=L(TEXT("Follow the lane to the church doors. Speak to the residents before dusk."),
+            TEXT("Siga pela rua até a porta da igreja. Fale com os moradores antes do anoitecer."));
+        Folio::TextBlock(*this,Objective,X,Y+72,Span,108,22,Ivory,0,false);
+
+        const float U=Tall?491.f:X,V=Tall?Y:Y+196,Box=Tall?W-U-51:Span;
+        if(Mark)
+        {
+            const FString Name=Run.Outside?L(TEXT("Church door"),TEXT("Porta da igreja")):
+                Tag>=0?ChapterStory::NameTag(Tag,PT):S.Step==3?
+                    L(TEXT("Broken seal"),TEXT("Selo partido")):L(TEXT("Bronze bell"),TEXT("Sino de bronze"));
+            FString Distance=FString::Printf(TEXT("%.1f m"),FVector::Dist2D(Local,To)/100.);
+            if(PT)Distance.ReplaceInline(TEXT("."),TEXT(","));
+            Label(Name,U,V,24,Tone,Box-90);
+            End(Distance,U+Box,V,22,Ivory,86);
+        }
+        else Label(Run.Fighting?L(TEXT("In combat"),TEXT("Em combate")):
+            Done?L(TEXT("Complete"),TEXT("Concluída")):
+            L(TEXT("No active marker"),TEXT("Sem marcador ativo")),U,V,22,Done?Up:Mist,Box);
+        Rect(U,V+26,Box,1,Fade(Edge,.74f));
+        Diamond(U+10,V+58,7,Gold,1.6f);
+        Label(L(TEXT("Main objective"),TEXT("Objetivo principal")),U+34,V+58,21,Mist,Box-34);
+        Diamond(U+10,V+94,7,Blue,1.6f);
+        Label(Run.Under?ChapterStory::SideTitle(PT):L(TEXT("Optional objective"),TEXT("Objetivo opcional")),
+            U+34,V+94,21,Mist,Box-34);
+        Tri({U+22,V+130},{U+3,V+121},{U+3,V+139},Ivory);
+        Label(L(TEXT("You and your facing"),TEXT("Você e sua direção")),U+34,V+130,21,Mist,Box-34);
+    }
+
     void Legend()
     {
+        if(Dark){Route();return;}
         const float X=Tall?69.f:896.f,Y=Tall?689.f:157.f;
         const float Span=Tall?W-138:W-X-62;
         const bool Side=Tag>=0;
@@ -199,16 +253,31 @@ struct FPlan final : FPaint
     void Paint()
     {
         Rect(-Left/Scale,-Top/Scale,Surface.SizeX/Scale,Surface.SizeY/Scale,Fade(Ink,.72f));
-        Plate(20,18,W-40,H-36,Brass,Sea,15,1.5f);
+        if(Dark)
+        {
+            Folio::Stone(*this,20,18,W-40,H-36,.984f);
+            // The apse extends past the road. Its western and eastern bounds
+            // are independent of the label rail at either aspect ratio.
+            Gradient(44,137,826,506,Fade(Ink,.56f),Fade(Ink,.91f));
+            const float Length=Ratio*500.f;
+            const float U=807.f-Length;
+            Line(U,99,U+Length,99,Mist,1.6f);
+            for(float N:{0.f,.5f,1.f})Line(U+Length*N,92,U+Length*N,104,Mist,1.6f);
+            Label(TEXT("5 m"),816,99,19,Mist,53);
+        }
+        else Plate(20,18,W-40,H-36,Brass,Sea,15,1.5f);
         Label(L(TEXT("CHAPTER I    /    LOCAL MAP"),TEXT("CAPÍTULO I    /    MAPA LOCAL")),57,58,18,Gold);
         const auto Title=Run.Outside?L(TEXT("Upper Lykos Valley"),TEXT("Alto vale do Lico")):
             Run.Under?L(TEXT("Saint Thekla’s crypt"),TEXT("Cripta de Santa Tecla")):
                       L(TEXT("Saint Thekla’s nave"),TEXT("Nave de Santa Tecla"));
-        Label(Title,56,99,37,Ivory,605);
-        End(L(TEXT("P   Português"),TEXT("P   English")),W-57,82,19,Mist,184);
-        Plate(CX-Width*.5f,CY-Depth*.5f,Width,Depth,Fade(Brass,.86f),Ink,8,1.2f);
-        for(int32 I=-6;I<=6;++I)Line(CX+I*57,CY-245,CX+I*57,CY+245,Fade(Mist,.06f));
-        for(int32 I=-4;I<=4;++I)Line(CX-389,CY+I*57,CX+389,CY+I*57,Fade(Mist,.06f));
+        Label(Title,56,99,37,Ivory,Dark?523:605);
+        End(L(TEXT("P   Português"),TEXT("P   English")),W-57,Dark?57:82,19,Mist,184);
+        if(!Dark)
+        {
+            Plate(CX-Width*.5f,CY-Depth*.5f,Width,Depth,Fade(Brass,.86f),Ink,8,1.2f);
+            for(int32 I=-6;I<=6;++I)Line(CX+I*57,CY-245,CX+I*57,CY+245,Fade(Mist,.06f));
+            for(int32 I=-4;I<=4;++I)Line(CX-389,CY+I*57,CX+389,CY+I*57,Fade(Mist,.06f));
+        }
         if(Run.Outside)Approach();
         else Room();
         const auto Player=Place(Local);
@@ -232,7 +301,8 @@ struct FPlan final : FPaint
         Tri(Player+Ahead*18,Player-Ahead*5,Player-Ahead*10-Across*10,Mist);
         Legend();
         const float Y=H-65;
-        FlowerRule(48,Y-39,W-96);
+        if(Dark)Rect(48,Y-39,W-96,1,Fade(Edge,.68f));
+        else FlowerRule(48,Y-39,W-96);
         Label((Pad?FString(TEXT("View  /  B")):FString(TEXT("M  /  Esc")))+L(TEXT("   Back"),TEXT("   Voltar")),57,Y,21,Gold,218);
         if(!Run.Fighting&&Run.Under&&!S.SideDone&&(S.Step==3||S.Step==5))
             End((Pad?FString(TEXT("X")):FString(TEXT("T")))+L(TEXT("   Track   ·   "),TEXT("   Seguir   ·   "))+

@@ -1,0 +1,27 @@
+{
+  "id": "folio",
+  "title": "Folio",
+  "subtitle": "The scribe of the First Hill",
+  "description": "Follow a vermilion seal from the margins of an indigo codex to a single decision on vellum. Check equipped gear, the cost of a trade, the next objective and the risk of an expedition.",
+  "shape": {
+    "corners": 30,
+    "stroke": 100,
+    "flower": false
+  },
+  "palette": {
+    "Ivory": "fff4da",
+    "Gold": "efc477",
+    "Honey": "da9952",
+    "Brass": "ad824c",
+    "Ink": "0b1020",
+    "Slate": "1b2841",
+    "Mist": "d1daea",
+    "Smoke": "a8b5cc",
+    "Edge": "9f8053",
+    "Light": "fff0bc",
+    "Up": "85e2c2",
+    "Down": "ffab8e",
+    "Azure": "99d6ff",
+    "Rose": "ed7757"
+  }
+}

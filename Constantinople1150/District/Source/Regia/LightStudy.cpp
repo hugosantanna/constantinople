@@ -1,4 +1,5 @@
 #include "LightStudy.h"
+#include "Folio.h"
 #include "DistrictMode.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -190,8 +191,14 @@ void ADistrictMode::Grade(AVisitor* V,float Dt)
 }
 
 
+#include "IronLight.inl"
+
 bool ADistrictMode::TestStudy()
 {
+    if(RegiaInterface::IronActive())
+        for(FIntPoint Size:{FIntPoint(640,360),FIntPoint(960,1080),FIntPoint(1024,768),
+            FIntPoint(1366,768),FIntPoint(1920,1080),FIntPoint(2560,1080)})
+            if(!RegiaLight::FDesk(Size.X,Size.Y).Valid())return false;
     using S=FLightStudy;
     const S::FPair Original=Study.Work;
     const FString File=LocalFile(TEXT("TestLight.json"));
@@ -222,7 +229,9 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
     if(Trade.Active())return false;
     auto& S=Study;
-    if(Press(EKeys::F3)||(S.bOpen&&Press(EKeys::Escape)))
+    const bool Iron=RegiaInterface::IronActive();
+    if(Press(EKeys::F3)||(S.bOpen&&(Press(EKeys::Escape)||
+        (Iron&&(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right))))))
     {
         S.bOpen=!S.bOpen;
         bPhotograph=bOptions=bMap=bHelp=false;Intro=NoticeSeconds=0.f;
@@ -244,17 +253,23 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     const bool Mouse=PC->GetMousePosition(X,Y);
     const bool Click=Mouse&&Press(EKeys::LeftMouseButton);
     const bool Held=Mouse&&PC->IsInputKeyDown(EKeys::LeftMouseButton);
+    const FDesk Layout(W,H);
+    const int32 Id=Iron&&Click?Layout.Hit(X,Y):INDEX_NONE;
+    const float PositionX=X;
     X=(X-W*.026f)/A;Y=(Y-H*.5f)/A+DeskH*.5f;
-    const bool Hit=Click&&X>=18&&X<DeskW-18;
-    if(Hit&&Y<60&&X>372){S.bOpen=false;S.bCompare=false;SetLight(bNight);SkyDesk();return true;}
-    if(Press(EKeys::L)||(Hit&&Y<62&&X>220))SetLight(!bNight);
-    if(Press(EKeys::Tab))S.Page=(S.Page+1)%S.Pages;
+    const bool Hit=!Iron&&Click&&X>=18&&X<DeskW-18;
+    if(Id==FDesk::Close||(Hit&&Y<60&&X>372)){S.bOpen=false;S.bCompare=false;SetLight(bNight);SkyDesk();return true;}
+    if(Press(EKeys::L)||Id==FDesk::Hour||(Hit&&Y<62&&X>220))SetLight(!bNight);
+    if(Press(EKeys::Tab)||(Iron&&Press(EKeys::Gamepad_RightShoulder)))S.Page=(S.Page+1)%S.Pages;
+    if(Iron&&Press(EKeys::Gamepad_LeftShoulder))S.Page=(S.Page+S.Pages-1)%S.Pages;
+    if(Id>=FDesk::Page&&Id<FDesk::Row)S.Page=Id-FDesk::Page;
     if(Hit&&Y>70&&Y<119)S.Page=FMath::Clamp(int32((X-17)/100),0,S.Pages-1);
-    if(Press(EKeys::Up))S.Row=(S.Row+S.Rows-1)%S.Rows;
-    if(Press(EKeys::Down))S.Row=(S.Row+1)%S.Rows;
+    if(Press(EKeys::Up)||(Iron&&Press(EKeys::Gamepad_DPad_Up)))S.Row=(S.Row+S.Rows-1)%S.Rows;
+    if(Press(EKeys::Down)||(Iron&&Press(EKeys::Gamepad_DPad_Down)))S.Row=(S.Row+1)%S.Rows;
     const bool Action=Hit&&Y>=517&&Y<565;
-    const int32 Button=Action?FMath::Clamp(int32((X-17)/100),0,3):INDEX_NONE;
-    if(Press(EKeys::SpaceBar)||Button==0)
+    const int32 Button=Id>=FDesk::Button&&Id<FDesk::Hour?Id-FDesk::Button:
+        Action?FMath::Clamp(int32((X-17)/100),0,3):INDEX_NONE;
+    if(Press(EKeys::SpaceBar)||Button==0||(Iron&&Press(EKeys::Gamepad_FaceButton_Left)))
     {
         S.bCompare=!S.bCompare;S.Grab=INDEX_NONE;S.Seconds=0;
         SetLight(bNight);
@@ -275,7 +290,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     if(Press(EKeys::K)||Button==2)
     {
         const bool OK=!S.bCompare&&S.Store(File);
-        S.Feedback=OK?1:(S.bCompare?6:-1);S.Seconds=2.f;
+        S.Feedback=OK?1:(S.bCompare?6:Iron?-2:-1);S.Seconds=2.f;
     }
     if(Press(EKeys::J)||Button==3)
     {
@@ -285,6 +300,12 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     }
     if(!Held)S.Grab=INDEX_NONE;
     if(S.bCompare)return true;
+    if(Id>=FDesk::Row&&Id<FDesk::Button)
+    {
+        S.Row=Id-FDesk::Row;
+        const float Local=(PositionX-Layout.X)/Layout.K;
+        if(Local>=FDesk::Start-6&&Local<=FDesk::Start+FDesk::Length+6)S.Grab=S.Row;
+    }
     if(Hit&&Y>=First-Cell*.5f&&Y<First+Cell*(S.Rows-.5f))
     {
         S.Row=FMath::FloorToInt((Y-First)/Cell+.5f);
@@ -296,6 +317,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     float& Value=S.Work.Both[int32(bNight)].Field[Index];
     const float Before=Value;
     int32 Step=Press(EKeys::MouseScrollUp)-Press(EKeys::MouseScrollDown);
+    if(Iron)Step+=int32(Press(EKeys::Gamepad_DPad_Right))-int32(Press(EKeys::Gamepad_DPad_Left));
     const int32 Direction=int32(PC->IsInputKeyDown(EKeys::Right))-int32(PC->IsInputKeyDown(EKeys::Left));
     if(Direction==0)S.Repeat=0.f;
     else if((S.Repeat-=Dt)<=0)
@@ -306,7 +328,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     Value+=C.Step*Step*(PC->IsInputKeyDown(EKeys::LeftShift)?5.f:1.f);
     if(S.Grab!=INDEX_NONE)
     {
-        float T=FMath::Clamp((X-Slider)/Range,0.f,1.f);
+        float T=Iron?Layout.Fraction(PositionX):FMath::Clamp((X-Slider)/Range,0.f,1.f);
         if(Index==FLightStudy::Energy)T=T*T*T;
         Value=C.Lo+FMath::RoundToFloat(T*(C.Hi-C.Lo)/C.Step)*C.Step;
     }
@@ -324,6 +346,13 @@ void ADistrictHUD::DrawStudy(ADistrictMode* Mode)
     using namespace RegiaLight;
     auto* Font=GEngine->GetMediumFont();
     if(!Font)return;
+    if(RegiaInterface::IronActive())
+    {
+        float PX=-1,PY=-1;
+        if(PlayerOwner)PlayerOwner->GetMousePosition(PX,PY);
+        GradePanel(*this,*Canvas,*Mode,PX,PY);
+        return;
+    }
     const auto& S=Mode->Study;
     const bool PT=Mode->bPortuguese;
     const float W=Canvas->SizeX,H=Canvas->SizeY;

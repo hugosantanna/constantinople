@@ -183,6 +183,17 @@ class SourcebookTest(unittest.TestCase):
             self.run_cli(ok=False)
         self.assertFalse(self.book.exists())
 
+    def test_only_the_native_first_hill_package_literal_is_public(self):
+        rel = sb.REGIA / "PalaceBoot.h"
+        unit = self.source / rel
+        original = 'Name.Contains(TEXT("/OldCity/FirstHill"))'
+        unit.write_text(original)
+        self.assertEqual(sb.read(self.source, rel)[1], original)
+        for private in ('TEXT("/OldCity/FirstHill/private")', original + ' "/home/alice/file"'):
+            unit.write_text(private)
+            with self.assertRaises(ValueError):
+                sb.read(self.source, rel)
+
     def test_cited_selection_and_context(self):
         ui = self.source / sb.UI
         data = dict(self.map, id="city-ferry", shot=None, frame=None)

@@ -14,9 +14,13 @@ param(
     [switch]$FromPier,
     [switch]$RideTrial,
     [switch]$CloseView,
+    [switch]$Folio,
+    [switch]$Iron,
+    [switch]$Opening,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
+if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
 $pt=$Language -eq 'PT' -or ($Language -eq 'Auto' -and [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pt')
 
 function Get-BellVaultText([string]$English,[string]$Portuguese) {
@@ -40,6 +44,9 @@ function Read-BellVaultStamp([string]$File) {
 }
 
 try {
+    if($Opening -and ($Folio -or !$Expedition)){
+        throw (Get-BellVaultText 'Use -Opening with -Expedition and without -Folio.' 'Use -Opening com -Expedition e sem -Folio.')
+    }
     $hasSeed=$PSBoundParameters.ContainsKey('DaphneSeed')
     if($hasSeed){
         if(!$Expedition){
@@ -123,8 +130,19 @@ try {
     }else{
         $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon")
     }
-    $flags+=@('-NoYardSave','-DistrictWalk',"-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($Opening){
+        $flags+='-RegiaOpening'
+        # The title has a language switch. Preserve it across play sessions.
+        if($Language -eq 'Auto' -and (Test-Path -LiteralPath (Join-Path $userDir 'Saved/FirstHill/Settings.json') -PathType Leaf)){
+            $locale='Saved'
+        }
+    }
+    $flags+=@('-NoYardSave','-DistrictWalk')
+    if($locale -ne 'Saved'){$flags+="-$locale"}
+    $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
+    if($Folio){$flags+='-RegiaFolio'}
+    elseif($Iron){$flags+='-RegiaIron'}
     if($DryRun){
         [pscustomobject]@{
             Level=$build.level;Mode=if($Expedition){'Expedition'}else{$Mode}

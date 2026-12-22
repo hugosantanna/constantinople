@@ -7,7 +7,7 @@ param(
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
         'TestVault','TestVaultDoor','TestExpedition','TestExpeditionLoad','Vault','VaultSolo','VaultPack',
-        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
+        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TestModels','TestOpening','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidatePattern('^[A-Za-z0-9_-]+\z')][string]$ArrivalLabel,
@@ -15,6 +15,8 @@ param(
     [ValidateRange(1,3600)][int]$Step=1,
     [ValidatePattern('^[0-9]{1,4}(_[0-9]{1,4}){0,255}\z')][string]$Samples,
     [ValidatePattern('^[a-fA-F0-9]{90}\z')][string]$Style,
+    [switch]$Folio,
+    [switch]$Iron,
     [ValidateLength(1,3800)][ValidatePattern('^[1-9][0-9]{0,3}@[A-Za-z0-9._]+@[a-z0-9._-]+\z')][string]$Steps,
     [ValidateRange(640,7680)][int]$Width=1920,
     [ValidateRange(360,4320)][int]$Height=1080,
@@ -42,6 +44,7 @@ param(
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
 )
 $ErrorActionPreference='Stop'
+if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
 if($ThroughLauncher -and !$Windows){throw 'Use -ThroughLauncher with the packaged Windows directory.'}
 if($MeetAtWell -and $Shot -ne 'TestCampaign'){throw 'Use -MeetAtWell with TestCampaign.'}
 $quarries='Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Keeper','Lion'
@@ -132,6 +135,16 @@ if($Shot -eq 'Landfall'){$Frames=1140}
 if($Shot -in 'TestArrival','TestReturning'){$Frames=300}
 if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
+if($Shot -eq 'TestOpening'){
+    if(!$FirstHill -or $Clean -or $LogicOnly -or $Folio -or $Style){
+        throw 'Use TestOpening on First Hill with the default HUD or -Iron.'
+    }
+    $Frames=180
+}
+if($Shot -eq 'TestModels'){
+    if($Clean -or $LogicOnly){throw 'Model inspection needs the live viewport and controls.'}
+    $Frames=600
+}
 if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
 if($Shot -eq 'Valley'){$Frames=870}
 if($Shot -eq 'TestPause' -and $Frames -ne 576){$Frames=456}
@@ -166,6 +179,20 @@ if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
 if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 if($Shot -in 'TestInterface','TestLoadout','TestArchive','TestShowroom' -and $Clean){throw 'The interface checks need the visible HUD.'}
+if($Iron){
+    if($Style){throw 'Choose -Iron or -Style.'}
+    $source=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Source/Regia/InterfaceStyle.cpp') -Raw
+    if($source -cnotmatch '(?s)const TCHAR\* IronStyle\(\).*?return TEXT\("([0-9a-f]{90})"\)'){throw 'No expected Iron wire in this checkout.'}
+    $Style=$Matches[1]
+}
+if($Folio){
+    if($Style){throw 'Choose -Folio for the player launch flag or -Style for an explicit wire.'}
+    # Verify the actual player switch against the same wire the catalogue
+    # checks. No extra -RegiaStyle value may mask a broken launcher switch.
+    $source=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Source/Regia/InterfaceStyle.cpp') -Raw
+    if($source -cnotmatch '(?s)const TCHAR\* FolioStyle\(\).*?return TEXT\("([0-9a-f]{90})"\)'){throw 'No expected Folio wire in this checkout.'}
+    $Style=$Matches[1]
+}
 if($Style){
     $stroke=[Convert]::ToInt32($Style.Substring(86,2),16)
     if([Convert]::ToInt32($Style.Substring(84,2),16) -gt 175 -or $stroke -lt 65 -or $stroke -gt 180 -or
@@ -213,10 +240,12 @@ if($Clean){$flags+='-YardClean'}
 if($Portuguese){$flags+=@('-PT','-YardPT')}
 if($MeetAtWell){$flags+='-MeetAtWell'}
 if($SystemFont){$flags+='-YardSystemFont'}
-if($Style){$flags+="-RegiaStyle=$Style"}
+if($Folio){$flags+='-RegiaFolio'}
+elseif($Iron){$flags+='-RegiaIron'}
+elseif($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
 if($Steps){$flags+="-YardSteps=$Steps"}
-if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
+if($Shot -in 'TestWarnings','TestOpening'){$flags+='-NoYardSave'}
 if($vault -or $expedition -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
 if($VaultWeapon){$flags+="-VaultWeapon=$VaultWeapon"}
 if($VaultDelay -ne '0'){$flags+="-VaultDelay=$VaultDelay"}
@@ -325,7 +354,7 @@ $run=[ordered]@{
     language=if($Portuguese){'pt-BR'}else{'en'}
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
-        samples=$Samples;style=$Style;steps=$Steps;vault_delay=[int]$VaultDelay
+        samples=$Samples;style=$Style;folio=[bool]$Folio;iron=[bool]$Iron;steps=$Steps;vault_delay=[int]$VaultDelay
         vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
         vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
         vault_angle=$VaultAngle
@@ -370,7 +399,17 @@ if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
     throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
 }
 $failure='map'
-Assert-YardMap $run.build @(Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8)
+$accepted=@(Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8)
+Assert-YardMap $run.build $accepted
+# Record the actual layout separately from a caller's explicit request.
+# Unstyled older game builds have no style record.
+$styleRecords=@($accepted -cmatch '^UI style v1 ')
+if($styleRecords.Count){
+    if($styleRecords.Count -ne 1 -or $styleRecords[0] -cnotmatch '^UI style v1 ([0-9a-fA-F]{90})$'){
+        throw 'Invalid interface style record.'
+    }
+    $run.evidence.style=$Matches[1]
+}
 if($Shot -eq 'Check'){
     $failure='evaluation'
     Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '
@@ -417,6 +456,8 @@ if($Shot -eq 'Check'){
         Valley='valley cycle'
         Collection='turntable 44'
         TestCollection='gallery controls'
+        TestModels='599 model controls'
+        TestOpening='opening controls'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
@@ -436,6 +477,13 @@ if($Shot -eq 'Check'){
                 'palace stair','walked down to workshop','winch unlatched','winch balanced','route selected',
                 'landmark on foot','palace briefing and patrol','map before descent','workshop pause','first encounter',
                 'room loot at risk','safe workshop landing','loft after expedition','workshop chest saved','ready to leave again')
+            if(($Iron -or !$Style) -and $DaphneRisk -and $Shot -eq 'TestExpedition' -and !$LogicOnly){
+                $expected+=@('right click frees cursor','reopen winch with cursor','pointer next lever','pointer previous lever',
+                    'pointer selected without committing','hover preserves chosen route','pointer confirm restores play')
+                if(@($proof -match '^PASS \d+ crypt pointer winch language$').Count -ne 2){
+                    throw 'Expected both language switches at the winch.'
+                }
+            }
             if($DaphneCarry){
                 $expected+=@('bell vault chest reloaded','guardian bell permits rime','rime forged without spending bell',
                     'rime equipped and saved','rime cleared west patrol','lost satchel','chest protected after death',
@@ -651,7 +699,6 @@ if($Shot -eq 'Check'){
     }
     $failure='interface_request'
     if($Samples -or $Style){
-        $accepted=Get-Content -LiteralPath "$dest/result.txt"
         if($Style -and $accepted -cnotcontains "UI style v1 $Style"){throw 'The build did not apply the requested style.'}
         if($Samples -and $accepted -cnotcontains "UI samples v1 $Samples"){throw 'The build did not accept sparse captures.'}
         if($Steps -and $accepted -cnotcontains "UI rehearsal v1 $Steps"){throw 'The build did not confirm the requested rehearsal.'}

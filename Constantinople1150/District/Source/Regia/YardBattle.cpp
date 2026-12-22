@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardEffort.h"
 #include "YardHunt.h"
 #include "YardAudio.h"
 #include "YardJournal.h"
@@ -140,7 +141,7 @@ void FYard::StartAction(int32 Side,FName Kind,float Duration,float Contact,FName
     A.Guarding=Kind=="block";
     if(A.Guarding)
     {
-        A.GuardWindow=A.GuardDelay>0?0.f:A.Shield()=="buckler"?.236f:A.Shield()=="kite"?.148f:.18f;
+        A.GuardWindow=A.GuardDelay>0?0.f:FYardFighter::ParrySeconds(A.Shield());
         A.GuardDelay=.43f;A.GuardTime=0;
     }
 }
@@ -232,15 +233,14 @@ void FYard::Act(int32 Side,float Dt)
     Next.Press=NAME_None;
     if(Key.IsNone())
     {
-        if(Next.Block&&A.Stamina>3){StartAction(Side,"block",0);return;}
+        if(Next.Block&&YardEffort::CanRaiseGuard(A)){StartAction(Side,"block",0);return;}
         const FName Locomotion=A.Speed>12?"move":"idle";
         if(X.Kind!=Locomotion)StartAction(Side,Locomotion,0);
         return;
     }
     if(Key=="red"||Key=="blue"||Key=="green")
     {
-        const bool Full=Key=="red"?A.HP>=A.Stats.HP:Key=="blue"?A.Mana>=A.Stats.Mana:A.Stamina>=A.Stats.Stamina;
-        if(Full||A.Stock.FindRef(Key)<=0||A.Cooldowns.FindRef("flask")>0)
+        if(YardEffort::Full(A,Key)||A.Stock.FindRef(Key)<=0||A.Cooldowns.FindRef("flask")>0)
         {Event("out",Side,0,NAME_None,false,Key);return;}
         StartAction(Side,"drink",.73f,.43f,Key);return;
     }
@@ -248,7 +248,7 @@ void FYard::Act(int32 Side,float Dt)
     {
         if(A.Cooldowns.FindRef(Key)>0||A.Mana<Spell->Cost)
         {Event("out",Side,0,NAME_None,false,A.Mana<Spell->Cost?"mana":"cooldown");return;}
-        if(Key=="mend"&&A.HP>=A.Stats.HP){Event("out",Side,0,NAME_None,false,"health");return;}
+        if(YardEffort::Full(A,Key)){Event("out",Side,0,NAME_None,false,"health");return;}
         A.Mana-=Spell->Cost;A.LastSpell=Clock;A.Cooldowns.Add(Key,Spell->Cooldown);
         const float Total=Key=="storm"?1.47f:Key=="mend"?1.11f:Key=="spark"?.54f:Key=="ward"?.5f:.8f;
         StartAction(Side,"cast",Total,Total*(Key=="storm"?.76f:.59f),Key);
@@ -258,8 +258,8 @@ void FYard::Act(int32 Side,float Dt)
     }
     const bool Dodge=Key=="dodge",Bash=Key=="bash",Heavy=Key=="heavy";
     if(!Dodge&&!Bash&&!Heavy&&Key!="light")return;
-    const float Cost=Dodge?(A.Has("slip")?17.f:25.f):Bash?18.f:A.Stats.Cost*(Heavy?1.62f:1.f);
-    if(A.Stamina+.001f<Cost){Event("out",Side,0,NAME_None,false,"stamina");return;}
+    const float Cost=YardEffort::Cost(A,Key);
+    if(!YardEffort::Enough(A,Cost)){Event("out",Side,0,NAME_None,false,"stamina");return;}
     A.Stamina=FMath::Max(0.f,A.Stamina-Cost);A.LastEffort=Clock;
     if(Dodge)
     {

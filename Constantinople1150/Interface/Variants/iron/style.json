@@ -1,0 +1,27 @@
+{
+  "id": "iron",
+  "title": "Iron",
+  "subtitle": "Beneath Daphne",
+  "description": "Inspect the living fighter, compare the spoils of a descent and follow the route home. Charcoal and worn steel set off bone lettering, a single red action and the actual colour of each object.",
+  "shape": {
+    "corners": 5,
+    "stroke": 100,
+    "flower": false
+  },
+  "palette": {
+    "Ivory": "e9e3d6",
+    "Gold": "d5bb91",
+    "Honey": "b09770",
+    "Brass": "817263",
+    "Ink": "0b0b0e",
+    "Slate": "1e1e22",
+    "Mist": "c4c0b7",
+    "Smoke": "a6a39c",
+    "Edge": "65605a",
+    "Light": "fff3df",
+    "Up": "89d5a2",
+    "Down": "ff998d",
+    "Azure": "95c3eb",
+    "Rose": "d77569"
+  }
+}

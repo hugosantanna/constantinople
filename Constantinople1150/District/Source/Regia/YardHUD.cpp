@@ -1,8 +1,11 @@
 #include "YardHUD.h"
 #include "Yard.h"
+#include "YardEffort.h"
 #include "YardHunt.h"
 #include "YardMenuPaint.h"
 #include "YardMenuArt.h"
+#include "YardMenu.h"
+#include "IronHUD.h"
 
 // The in-world display borrows the arsenal's bronze edges, enamel and
 // legible book hand. The life, mana and stamina tracks read left to right.
@@ -379,13 +382,15 @@ struct FPanel : FPaint
             Mid(Name,MidX,Y,18,Hue,210);
             Gauge(MidX-104,Y+16,208,5,Hue,U);
         }
-        else if(You.Guarding||A.Kind=="break"||A.Kind=="stagger")
+        else if(You.Guarding||YardEffort::Recovering(You))
         {
             const bool Open=!You.Guarding;
             const FString Text=Open?Stagger(You):
                 You.GuardWindow>0.f?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
             Cut(MidX-89,Y-15,178,31,Night,Fade(Slate,.81f),5);
             Mid(Text,MidX,Y,18,Open?Down:Azure,160);
+            if(Folio::Polished()&&!Game.ChapterCombat&&Open&&A.Duration>0.f)
+                Gauge(MidX-85,Y+14,170,3,Down,Ratio(A.Elapsed,A.Duration));
         }
         if(!Bow||Foe.HP<=0)return;
         // The bow is target locked. Place the mark on the opponent's
@@ -457,6 +462,15 @@ struct FPanel : FPaint
             }
             else if(E.Kind=="break")
             {
+                // Impact and damage have already been drawn. Keep a single
+                // warning while the live action owns the recovery prompt.
+                if(Folio::Polished()&&!Game.ChapterCombat)
+                {
+                    const auto& F=Game.Fighters[Side];
+                    const bool Showing=Side==0?!You.Guarding:You.CounterTime<=0.f;
+                    if(Showing&&(F.Action.Kind=="stagger"||F.Action.Kind=="break")&&
+                        Age<=F.Action.Elapsed+.015f)continue;
+                }
                 LineText=T(TEXT("Guard broken"),TEXT("Guarda rompida"));Tone=E.Target?Gold:Down;
             }
             else if(E.Kind=="miss"&&E.Actor==0)LineText=T(TEXT("Miss"),TEXT("Errou"));
@@ -511,12 +525,15 @@ struct FPanel : FPaint
     void RoundBanner()
     {
         const bool Ready=Game.Phase=="ready";
-        const FString Heading=Ready&&Game.Crossing()?Trainer():
+        const bool Practice=Folio::Polished()&&(Game.Profile.Mode=="drill"||Game.Profile.Mode=="dummy");
+        const FString Heading=Practice?(Game.Profile.Mode=="dummy"?T(TEXT("Free practice"),TEXT("Prática livre")):
+            T(TEXT("Parry or dodge"),TEXT("Apare ou esquive"))):Ready&&Game.Crossing()?Trainer():
             Game.Crossing()&&Game.Round==1&&Game.Winner==0?T(TEXT("One remains"),TEXT("Falta um")):Ready?
             T(TEXT("Round "),TEXT("Rodada "))+FString::FromInt(Game.Round):
             Game.Winner==0?T(TEXT("Round won"),TEXT("Rodada vencida")):
             Game.Winner==1?T(TEXT("Round lost"),TEXT("Rodada perdida")):T(TEXT("Draw"),TEXT("Empate"));
-        const FString Mark=Ready?Amount(Game.Countdown):
+        const FString Mark=Ready?Amount(Game.Countdown):Practice?
+            (Game.Profile.Mode=="drill"?FString::Printf(TEXT("%d / 5"),Game.Passes):FString()):
             FString::Printf(TEXT("%d     /     %d"),Game.Score[0],Game.Score[1]);
         const float Y=.34f*H;
         Gradient(MidX-269,Y-35,269,110,Fade(Ink,0),Fade(Ink,.89f),true);
@@ -600,15 +617,17 @@ struct FPanel : FPaint
         Column(4,T(TEXT("Parries"),TEXT("Aparadas")),FString::FromInt(R.Parried),Ivory);
     }
 
+#include "FolioBout.inl"
     void Curtain()
     {
         // Match the journal and equipment sheets without adding font measurement to combat.
-        UseGuideType();
+        UseGuideType(Folio::Polished()&&!Game.ChapterCombat);
         const bool Pause=Game.Page=="pause";
         const bool Won=Game.Winner==0;
         const bool WrongMode=Pause&&(Game.Profile.Mode=="dummy"||Game.Hunting())&&
             !(Game.HasNext&&(Game.NextBuild.Mode=="duel"||Game.NextBuild.Mode=="drill"))&&
             Game.LeonCue()==FYard::ELeonCue::Trial;
+        if(Folio::On()){BoutPage(Pause,WrongMode);return;}
         const bool Review=!Pause||Game.FightSeconds>0||WrongMode;
         const float Extra=Review?(Pause&&!WrongMode?85.f:123.f):0.f;
         const float X=MidX-331,Y=(H-370-Extra)*.5f;
@@ -658,14 +677,19 @@ struct FPanel : FPaint
         Mid(PT?TEXT("P   English"):TEXT("P   Português"),MidX,Footer+340,16,Mist);
     }
 
+#include "IronArena.inl"
     void Paint()
     {
         if(Game.Page=="pause"||Game.Page=="result"){Curtain();Flush();return;}
         if(Game.Page!="arena")return;
-        TopLine();
-        Vitals();
-        Spells();
-        Potions();
+        if(Folio::Iron())IronArena();
+        else
+        {
+            TopLine();
+            Vitals();
+            Spells();
+            Potions();
+        }
         if(Game.Phase=="fight"){Tell();Focus();Hits();}
         else if(Game.ChapterCombat&&Game.Phase=="ready")ChapterReady();
         else if(!Game.ChapterCombat&&(Game.Phase=="ready"||Game.Phase=="finish"))RoundBanner();
@@ -677,6 +701,9 @@ struct FPanel : FPaint
 void FYardHUD::Draw(AHUD& HUD,UCanvas& Canvas,const FYard& Game)
 {
     if(!GEngine||Canvas.SizeX<2||Canvas.SizeY<2||!GEngine->GetMediumFont())return;
-    const float K=FMath::Min(Canvas.SizeX/1410.f,Canvas.SizeY/855.f);
+    const bool Folio=RegiaInterface::FolioActive();
+    const bool Book=Folio&&(Game.Page=="pause"||Game.Page=="result");
+    const float K=Book?FolioBout::FLayout(Canvas.SizeX,Canvas.SizeY).Unit:
+        FMath::Min(Canvas.SizeX/(RegiaInterface::IronActive()?1160.f:1410.f),Canvas.SizeY/855.f);
     RegiaYardDisplay::FPanel(HUD,Canvas,Game,K).Paint();
 }

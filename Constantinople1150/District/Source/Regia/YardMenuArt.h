@@ -1,6 +1,7 @@
 #pragma once
 
 #include "YardMenuPaint.h"
+#include "Folio.h"
 
 // Original illuminated miniatures. Coordinates are in one 100-unit square,
 // independent of the screen and of the proportions of the 3D meshes.
@@ -298,6 +299,7 @@ struct FMark
 
     void Flask(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         const FTint C=Id=="red"?Rose:Id=="blue"?Azure:Up;
         Q(36,21,64,21,61,43,39,43,Ivory,Pigment(0x4a646a));
         Dot(50,60,31,Ivory,Pigment(0x627b7a),16);
@@ -319,6 +321,7 @@ struct FMark
     }
     void Spell(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         const FTint Color=Id=="mend"?Up:Id=="flame"?Rose:Id=="storm"?Pigment(0xb5a1f5):Id=="ward"?Gold:Azure;
         Dot(50,50,48,Fade(Color,.58f),Fade(Color,0),20);
         if(Id=="spark"||Id=="storm")
@@ -479,6 +482,7 @@ struct FMark
     }
     void Seal(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         L(18,12,50,49,Brass,4);L(82,12,50,49,Brass,4);
         if(Id=="fare"){Fare();return;}
         if(Id=="balance"||Id=="knot"){InscribedSeal(Id);return;}
@@ -506,6 +510,7 @@ struct FMark
     }
     void Item(FName Id,FName Part=NAME_None,FName Material=NAME_None)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         if(Id=="sword"||Id=="emberblade"||Id=="longsword"||Id=="weapon")Sword(Id);
         else if(Id=="axe"||Id=="mace"||Id=="staff"||Id=="spear"||Id=="froststaff")Pole(Id);
         else if(Id=="bow"||Id=="longbow"||Id=="crossbow")Bow(Id);
@@ -515,6 +520,7 @@ struct FMark
     }
     void Talent(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         if(Id=="iron"||Id=="steel")Sword("sword");
         else if(Id=="wall")Shield("kite");
         else if(Id=="wedge"||Id=="sunder")Pole(Id);

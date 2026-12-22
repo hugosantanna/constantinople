@@ -1,6 +1,7 @@
 #include "Delve.h"
 #include "DelveHUD.h"
 #include "CryptChoice.h"
+#include "CryptChest.h"
 
 // Exercise ordinary controller orders, room changes and extraction on the
 // same fixed clock as the playable game. No disk or street profile is used.
@@ -13,6 +14,7 @@ bool FDelve::VerifyExpedition(FString& Report)
         ++Checks;
         if(!Success){Pass=false;Report+=TEXT("FAILED expedition ")+What+TEXT("\n");}
     };
+    if(!FCryptChest::VerifyLayout(Report))Pass=false;
     Expect(FCryptChoice::ShownGain(131.2f,FCryptChoice::OnEntry(131.2f,140.f,false))==8&&
         FCryptChoice::ShownGain(139.8f,140.f)==0&&FCryptChoice::ShownGain(57.f,78.f)==21&&
         FCryptChoice::Rest(131.2f,140.f,false).StartsWith(TEXT("+8 "))&&

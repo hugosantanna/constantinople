@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "Folio.h"
 #include "Passers.h"
 #include "HillBoundary.h"
 #include "Engine/Canvas.h"
@@ -207,6 +208,46 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
         if(Mode->FlyStatus==3)Rows.Add(PT?TEXT("Sem piso livre abaixo"):TEXT("No clear floor below"));
         else if(Mode->FlyStatus==2)Rows.Add(PT?TEXT("Falha ao salvar a foto"):TEXT("Could not save screenshot"));
         else Rows.Add(PT?TEXT("Foto salva em Regia / Saved / Views"):TEXT("Saved in Regia / Saved / Views"));
+    }
+    if(RegiaInterface::IronActive())
+    {
+        namespace UI=RegiaYardUI;
+        const float Unit=FMath::Min(Canvas->SizeY/875.f,Canvas->SizeX/1280.f);
+        if(Unit<=0)return;
+        UI::FPaint P(*this,*Canvas,Unit,25*Unit,28*Unit);
+        P.UseGuideType();
+        const int32 Count=Rows.Num()-(Mode->FlightNotice>0?1:0);
+        const float Height=Count?66.f+Count*29.f:0.f;
+        if(Count)
+        {
+            const float Width=529;
+            UI::Folio::Stone(P,0,0,Width,Height,.91f);
+            P.Label(Rows[0],21,31,23,UI::Gold,Width-43);
+            P.Rect(20,56,Width-40,1,UI::Edge);
+            for(int32 I=1;I<Count;++I)
+            {
+                const float Centre=54+I*29;
+                if(I==CalendarRow)continue;
+                P.Label(Rows[I],21,Centre,20,I<=2?UI::Ivory:UI::Mist,Width-42);
+            }
+            P.Flush();
+            if(CalendarRow!=INDEX_NONE)
+            {
+                const float Mid=P.Top+Unit*(54+CalendarRow*29);
+                DayName(Mode->Celestial,P.Left+20*Unit,Mid,23*Unit,228*Unit,1.f);
+                WeekStrip(Mode->Celestial,P.Left+269*Unit,Mid,16*Unit,238*Unit,1.f);
+            }
+        }
+        if(Mode->FlightNotice>0&&Rows.Num())
+        {
+            const float Alpha=FMath::Min(1.f,Mode->FlightNotice*4);
+            const float Y0=Count?Height+12:0;
+            const float W0=FMath::Clamp(P.Measure(Rows.Last(),21)+40,270.f,529.f);
+            P.Rect(0,Y0,W0,52,UI::Fade(UI::Ink,.94f*Alpha));
+            P.Label(Rows.Last(),20,Y0+26,21,UI::Fade(Mode->FlyStatus==1?UI::Ivory:UI::Down,Alpha),W0-35);
+            P.Flush();
+        }
+        return;
     }
     const float X=23.f*S,Y=21.f*S,K=1.14f*S;
     float Width=0.,Height=0.;

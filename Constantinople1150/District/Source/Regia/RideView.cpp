@@ -1,4 +1,5 @@
 #include "Riding.h"
+#include "CityPrompt.h"
 #include "DistrictMode.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Camera/CameraTypes.h"
@@ -203,6 +204,38 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
     if(Unit<=0.f)return Driving();
     auto* Font=GEngine->GetMediumFont();
     if(!Font)return Driving();
+    if(RegiaYardUI::Folio::Iron())
+    {
+        using namespace RegiaYardUI;
+        const float K=FMath::Min(Canvas.SizeY/880.f,Canvas.SizeX/1130.f);
+        if(K<=0)return Driving();
+        FPaint P(Hud,Canvas,K,0,0);
+        P.UseGuideType();
+        const float Mid=Canvas.SizeX/(2*K),Bottom=Canvas.SizeY/K;
+        const bool Route=State==EPart::Ride&&Following&&Course().Length()>0;
+        if(!Place.IsEmpty())
+        {
+            const float Width=FMath::Clamp(P.Measure(Place,26)+58,325.f,542.f);
+            RegiaStreetUI::Strip(P,Mid-Width*.5f,32,Width,Route?70.f:58.f);
+            P.Mid(Place,Mid,61,26,Ivory,Width-28);
+            if(Route)
+            {
+                const float Done=FMath::Clamp(float(Progress/Course().Length()),0.f,1.f);
+                P.Rect(Mid-Width*.5f+16,91,Width-32,3,Edge);
+                P.Rect(Mid-Width*.5f+16,91,(Width-32)*Done,3,Gold);
+            }
+        }
+        if(!Info.IsEmpty())
+        {
+            const bool Blocked=Obstruction>0.f&&!OnBoat();
+            const float Width=FMath::Clamp(P.Measure(Info,22)+48,266.f,991.f);
+            const float Base=Bottom-(Driving()?82.f:169.f);
+            RegiaStreetUI::Strip(P,Mid-Width*.5f,Base-27,Width,54);
+            P.Mid(Info,Mid,Base,22,Blocked?Down:Ivory,Width-28);
+        }
+        P.Flush();
+        return Driving();
+    }
     auto Band=[&](const FString& Line,float Bottom,float Size,bool Accent)
     {
         if(Line.IsEmpty())return;

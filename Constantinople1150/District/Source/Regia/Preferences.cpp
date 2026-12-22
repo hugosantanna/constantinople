@@ -151,9 +151,15 @@ bool ADistrictMode::SavePreferences()
         // original sensitivity needs no write. Exercise the normal failure notice.
         const bool Restored=Preferences.MousePercent==FPreferences{}.MousePercent;
         FilmNotes+=Restored?TEXT("fixture preferences restored\n"):TEXT("fixture preferences refused\n");
-        if(Restored)return true;
+        if(Restored){OptionsWrite=EOptionsWrite::Saved;return true;}
     }
-    else if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
+    else if(Store(LocalFile(TEXT("Settings.json")),Page))
+    {
+        OptionsWrite=EOptionsWrite::Saved;
+        if(Message==ENotice::WriteFailed)NoticeSeconds=0;
+        return true;
+    }
+    OptionsWrite=EOptionsWrite::Failed;
     Notify(ENotice::WriteFailed);
     return false;
 }

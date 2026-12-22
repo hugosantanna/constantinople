@@ -1,5 +1,7 @@
 #include "YardArms.h"
 #include "Yard.h"
+#include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "YardForge.h"
 #include "YardCreature.h"
 #include "Delve.h"
@@ -351,7 +353,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     }
 }
 
-void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,TOptional<FQuat> StrikeGuard)
+void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,TOptional<FQuat> StrikeGuard,int32 OnlySide)
 {
     if(!Game.Active()){Release();return;}
     if(Home.Get()!=&Cast)
@@ -385,14 +387,15 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
     {
         auto& Figure=Figures[Side];
         const auto& Fighter=Game.Fighters[Side];
-        const bool Hide=Game.ChapterInsert||(Side==1&&(Game.Vault||Game.Fighters[0].Menu||Game.Page=="chapter"));
+        const bool Excluded=OnlySide!=INDEX_NONE&&OnlySide!=Side;
+        const bool Hide=Excluded||Game.ChapterInsert||(Side==1&&(Game.Vault||Game.Fighters[0].Menu||Game.Page=="chapter"));
         const bool Monster=(Side==0&&Preview)||(Side==1&&Live);
         if(Hide||Monster)
         {
             if(auto* Body=Figure.Body.Get())Body->SetVisibility(false);
             if(auto* Key=Figure.Fill.Get())Key->SetVisibility(false);
             for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetVisibility(false);
-            if(Monster)
+            if(Monster&&!Excluded)
             {
                 if(!Creature)Creature=MakeShared<FYardCreature>();
                 Creature->Update(Cast,Preview?Game.Profile.Quarry:Fighter.Creature,Fighter,
@@ -402,6 +405,11 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         }
         if(!Start(Cast,Figure,Fighter))continue;
         auto* Body=Figure.Body.Get();
+        const bool Fitting=Fighter.Menu&&Side==0&&Game.Page=="menu"&&Game.Menu&&RegiaInterface::IronActive();
+        const FName Part=Fitting&&Game.Tab=="gear"?Game.Menu->PreviewPart(Game):NAME_None;
+        const float OpenArm=Part=="torso"||Part=="legs"||Part=="hands"||Part=="charm"?1.f:0.f;
+        Figure.DisplayArm=!Fitting||Dt<=0.f?OpenArm:
+            FMath::FInterpConstantTo(Figure.DisplayArm,OpenArm,Dt,5.5f);
         Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
         Figure.StrikeSeat=Figure.VaultPlayer?StrikeSeat:FVector::ZeroVector;
         Figure.StrikeGuard=Figure.VaultPlayer?StrikeGuard:TOptional<FQuat>{};
@@ -413,8 +421,10 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         if(auto* Key=Figure.Fill.Get())
         {
             Key->SetVisibility(true);
-            Key->SetWorldLocation(Carrier.TransformPosition(FVector(81.,132.,174.)));
-            Key->SetIntensity(Fighter.Menu?8.f:1.7f);
+            // Lift the face under a helmet. Channel 1 illuminates the
+            // fittings without washing out the paving behind the subject.
+            Key->SetWorldLocation(Carrier.TransformPosition(Fitting?FVector(-48.,123.,157.):FVector(81.,132.,174.)));
+            Key->SetIntensity(Fitting?42.f:Fighter.Menu?8.f:1.7f);
         }
         const auto& Rig=Cast.Rigs[Figure.Costume];
         if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)continue;

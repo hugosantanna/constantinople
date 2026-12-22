@@ -101,6 +101,11 @@ class CatalogueTests(unittest.TestCase):
                 if hill:
                     self.assertEqual(books[label][screen]["stop"],
                                      {"route": "MilionEntry", "en": stop, "pt-BR": stop})
+            options = {r["id"] for r in cards if r["area"] == "options"}
+            self.assertEqual(len(options - {"opening-mangana"}), 15)
+            self.assertEqual("opening-mangana" in options, hill)
+            if hill:
+                self.assertIsNone(books[label]["opening-mangana"]["shot"])
             self.assertEqual({r["shot"] for r in cards if r["shot"]}, set(system["shots"]))
             for job in cat.plan(system, cards):
                 self.assertLess(max(job["samples"]), job["frames"])

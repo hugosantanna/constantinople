@@ -20,6 +20,116 @@
   "sha256": "17f794cf0380f04911b6f69f216bfa353e17ac236fa5b28c6e82f9509ec84c45"
  },
  {
+  "file": "District/Art/Folio/Bell.png",
+  "size": 3616562,
+  "sha256": "b193a7fdc5cd4697fc4e5645aa62e5bb2c276dd6d1a85a1670305e4f47798a6e"
+ },
+ {
+  "file": "District/Art/Folio/Bows.png",
+  "size": 3024379,
+  "sha256": "772a3684ae17e152c7635c231b467370f11e363491beed3067c7666e00232b73"
+ },
+ {
+  "file": "District/Art/Folio/Catacomb.png",
+  "size": 3693978,
+  "sha256": "d1f1f371748479aaaa4175528fbe0ac16d3e8b41358db40fa5eecb9eadc8f303"
+ },
+ {
+  "file": "District/Art/Folio/Coats.png",
+  "size": 3181728,
+  "sha256": "672c678f381ac149b9d5a3bfeebea94cd9453a4019732f3139e499eec56029d9"
+ },
+ {
+  "file": "District/Art/Folio/Crests.png",
+  "size": 3161785,
+  "sha256": "11f5aaf230b3ea42d1d499fe6466a563654d65a4af685039df8d465d176f5b3d"
+ },
+ {
+  "file": "District/Art/Folio/Guard.png",
+  "size": 2810960,
+  "sha256": "0fd4b55a7f891e94ff99c64560ac48a58b659f3dd2e0c4d72761df91a95291cc"
+ },
+ {
+  "file": "District/Art/Folio/Invocations.png",
+  "size": 3217136,
+  "sha256": "da09927508c9b5ce06d89ceacb9ba60bd0d7785e8c8b5a8e7037118c7eec1b17"
+ },
+ {
+  "file": "District/Art/Folio/Knot.png",
+  "size": 4022014,
+  "sha256": "3016a0045ede0d19bf28691b24774b23dc749addfd9d4c55b4e94726c9101b10"
+ },
+ {
+  "file": "District/Art/Folio/Marmara.png",
+  "size": 4142188,
+  "sha256": "ee59a02b6ada0a56a48c55efd514463044ffbb4c88ab0f421fd6df31c1ae3834"
+ },
+ {
+  "file": "District/Art/Folio/Mastery.png",
+  "size": 3147561,
+  "sha256": "bc4ae70547c7120322087112fe0f939e7a01b3b178056eafebcdbc15db8bd305"
+ },
+ {
+  "file": "District/Art/Folio/Mysteries.png",
+  "size": 3113206,
+  "sha256": "cc855d9b0162356ee5d6f6f2777b6f47d205682fc34d92154f6e41eb8d2e2a8e"
+ },
+ {
+  "file": "District/Art/Folio/Names.png",
+  "size": 3587017,
+  "sha256": "853ef50fcf6db5f358c1d2a0d1bc7ddafde9020ac945383be30ec6753e411541"
+ },
+ {
+  "file": "District/Art/Folio/Quarry.png",
+  "size": 3266458,
+  "sha256": "a167ab849193b305cb03de0d59ab19ceef64e88b3b77c69596162a48cba6cd10"
+ },
+ {
+  "file": "District/Art/Folio/Satchel.png",
+  "size": 2747449,
+  "sha256": "fc06c3fc29bda44d509252fb077cdb82d78124e5538b1e60dc25821b2ba2cce5"
+ },
+ {
+  "file": "District/Art/Folio/Seals.png",
+  "size": 3353626,
+  "sha256": "59ac8b086f68033c0755c1644a4a40fc439ae7cc14c0b1b2d12fd1ca21c7b0a1"
+ },
+ {
+  "file": "District/Art/Folio/Steel.png",
+  "size": 3094223,
+  "sha256": "e4d55f3b44c45f0e09cd6b4e5afeb0d45757ea8c209e7d64c8cc597e47d0122a"
+ },
+ {
+  "file": "District/Art/Folio/Stores.png",
+  "size": 3215917,
+  "sha256": "fd0fb8d7f1068d2ea71772452f25ba944cb4c5f59246ec0dbfdcd1c51d4f863b"
+ },
+ {
+  "file": "District/Art/Folio/Strides.png",
+  "size": 3041395,
+  "sha256": "d4735ae702f23f47108c67286d9785938a3ccb35fad24d5aa62f0ce2a6de7084"
+ },
+ {
+  "file": "District/Art/Folio/Trades.png",
+  "size": 3261326,
+  "sha256": "d1fc7efd69bd6dd00bad2dc4d850afcb393af107ae21166731d6b5d062770f09"
+ },
+ {
+  "file": "District/Art/Folio/Triumph.png",
+  "size": 3198746,
+  "sha256": "08bb94b664fe0cb590cd6e1878107063410287cfd0497b06afeba34207ed42ad"
+ },
+ {
+  "file": "District/Art/Folio/Ways.png",
+  "size": 3098219,
+  "sha256": "d266134508789d6c9458b846b9862a9211977f61d42ff0a10651dd8c8b6c365f"
+ },
+ {
+  "file": "District/Art/Folio/Zephyr.png",
+  "size": 2893928,
+  "sha256": "4b9060686c3c4df8d433dcee66ff2f6241579c831e1cbca04a43d7d56c4fcff1"
+ },
+ {
   "file": "District/Art/Inlays/Alexander/source.jpg",
   "size": 747860,
   "sha256": "4d6ed28cc65c47da8db30eada6c28eb0166e0aeceacf3533598c26f3b974f564"
@@ -2013,6 +2123,11 @@
   "file": "District/Art/Reference/Fonts/SourceSans3/SourceSans3[wght].ttf",
   "size": 646340,
   "sha256": "042fe2cc0b933e328410d7acbd0aa6a1873dca5aef81875f4bc214b08825c7b9"
+ },
+ {
+  "file": "District/Art/Reference/Fonts/SourceSerif4/SourceSerif4[opsz,wght].ttf",
+  "size": 1209508,
+  "sha256": "97b2d4da6e3cb494b5a1e66ae176914d852ccabef49e0c02c0df25f3e39aca0b"
  },
  {
   "file": "District/Art/Reference/Silk/1950.2.jpg",

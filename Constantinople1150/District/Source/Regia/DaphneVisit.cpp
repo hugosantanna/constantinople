@@ -81,21 +81,46 @@ bool FDaphneVisit::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,int
     {
         const bool Left=Press(EKeys::Gamepad_DPad_Left),Right=Press(EKeys::Gamepad_DPad_Right);
         const bool PadBack=Press(EKeys::Gamepad_FaceButton_Right);
+        const bool Click=Press(EKeys::LeftMouseButton),Cancel=Press(EKeys::RightMouseButton);
+        float X=0,Y=0;
+        const bool Probe=M.bFilm&&M.FilmShot=="TestExpedition"&&WalkPointer.X>=0.;
+        const bool Mouse=Probe||PC.GetMousePosition(X,Y);
+        if(Probe){X=float(WalkPointer.X);Y=float(WalkPointer.Y);}
+        const bool Moved=Mouse&&LastPointer.X>=0&&FVector2D::DistSquared(LastPointer,FVector2D(X,Y))>1.;
+        const bool Keys=Press(EKeys::Left)||Press(EKeys::Right)||Press(EKeys::Enter)||Use||Press(EKeys::P);
         if(Left||Right||PadOK||PadBack)Pad=true;
-        else if(Press(EKeys::Left)||Press(EKeys::Right)||Press(EKeys::Enter)||Use)Pad=false;
-        if(Press(EKeys::Escape)||PadBack)
+        else if(Moved||Click||Keys)Pad=false;
+        if(PC.bShowMouseCursor==Pad)PC.SetShowMouseCursor(!Pad);
+        int32 SX=0,SY=0;
+        PC.GetViewportSize(SX,SY);
+        if(Mouse)LastPointer=FVector2D(X,Y);
+        const int32 Hit=Mouse&&!Pad?DaphnePanel::Pick(Winch,SX,SY,X,Y):INDEX_NONE;
+        const int32 Action=Click?Hit:INDEX_NONE;
+        Hover=Keys||Pad||!Mouse?INDEX_NONE:Hit;
+        // Hover can sight a lever. Once balanced, only a deliberate press
+        // selects a route. Crossing its neighbour en route to Confirm is safe.
+        if(!Keys&&Hit>=0&&Hit<3&&(Click||(!Winch.Solved()&&Moved)))Winch.Selected=Hit;
+        const bool ClickedLever=Action>=0&&Action<3&&!Winch.Solved();
+        const auto ClosePanel=[&]()
         {
             Open=false;
+            Hover=INDEX_NONE;
+            PC.SetShowMouseCursor(false);
+            PC.SetInputMode(FInputModeGameOnly());
+            PC.FlushPressedKeys();
+            M.bCursorVisible=false;
             M.bSkipMouse=true;
-        }
-        else if(Press(EKeys::P))
+        };
+        if(Press(EKeys::Escape)||PadBack||Cancel||Action==DaphnePanel::Back)
+            ClosePanel();
+        else if(Press(EKeys::P)||Action==DaphnePanel::Language)
         {
             M.bPortuguese=!M.bPortuguese;
             if(!M.bFilm)M.SavePreferences();
         }
-        else if(Left||Press(EKeys::Left))Winch.Move(-1);
-        else if(Right||Press(EKeys::Right))Winch.Move(1);
-        else if(Use||Press(EKeys::Enter))
+        else if(Left||Press(EKeys::Left)||Action==DaphnePanel::Previous)Winch.Move(-1);
+        else if(Right||Press(EKeys::Right)||Action==DaphnePanel::Next)Winch.Move(1);
+        else if(Use||Press(EKeys::Enter)||ClickedLever||Action==DaphnePanel::Primary)
         {
             if(Winch.Solved())
             {
@@ -103,8 +128,7 @@ bool FDaphneVisit::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,int
                 {
                     Play(ECue::Choose);
                     Stage=EStage::Route;
-                    Open=false;
-                    M.bSkipMouse=true;
+                    ClosePanel();
                 }
             }
             else
@@ -164,6 +188,12 @@ bool FDaphneVisit::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,int
         V.GetCharacterMovement()->StopMovementImmediately();
         M.Intro=0.f;M.bSkipMouse=true;
         Pad=PadOK;
+        LastPointer=FVector2D(-1.,-1.);
+        Hover=INDEX_NONE;
+        PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
+            .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+        PC.SetShowMouseCursor(!Pad);
+        PC.FlushPressedKeys();
         Open=true;
         Play(ECue::Engage);
         return true;
@@ -211,5 +241,5 @@ bool FDaphneVisit::Guide(const FVector& Feet,bool PT,FVector& Target,int32& Metr
 
 void FDaphneVisit::Draw(AHUD& Hud,UCanvas& Canvas,bool PT)const
 {
-    if(Open)DaphnePanel::Draw(Hud,Canvas,Winch,PT,Pad);
+    if(Open)DaphnePanel::Draw(Hud,Canvas,Winch,PT,Pad,Hover);
 }

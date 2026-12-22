@@ -13,24 +13,32 @@ struct FRegiaPauseView
     int32 Page=0,Row=0,Mouse=100,Stick=100,Volume=100,Lens=90;
     bool PT=false,Pad=false,Invert=false,CanLeave=false,Chapter=false,SaveError=false;
     bool FirstHill=false,Cistern=false,Expedition=false,Banked=false,HasChest=false,Palace=false;
-    bool ChestUnavailable=false;
+    bool ChestUnavailable=false,Pending=false,Saved=false;
     // The city can still be explored when another instance owns the save.
     void SetChest(bool Resident,bool Available)
     {
         HasChest=Resident&&Available;
         ChestUnavailable=Resident&&!Available;
     }
+    // The launch page reuses the pause controls. These are read-only
+    // snapshots, never a second resident or a save slot.
+    bool Opening=false;
+    int32 HomeWeapon=0,HomeRank=0,BestFloor=0,Returns=0;
     FString Scene;
     bool MilionWalk=false;
     void Draw(AHUD& Hud,UCanvas& Canvas)const;
+    FVector2D ButtonPoint(int32 Width,int32 Height,int32 Index)const;
     int32 Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const;
     float FractionForDrag(int32 Width,int32 Height,float X,int32 Index)const;
+    static bool VerifyTargets(FString& Notes);
 };
 
 struct FRegiaPause
 {
     FRegiaPauseView View;
-    bool Open=false;
+    bool Open=false,StartAtHome=false;
+    int32 WalkButton=INDEX_NONE;
+    void RehearseOpening(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC);
 
     bool Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC);
     static bool Verify(FString& Notes);

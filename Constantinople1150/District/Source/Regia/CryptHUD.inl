@@ -9,6 +9,56 @@ FString FDelvePanel::Location()const
 void FDelvePanel::CryptSummary(float X,float Y,float Span)
 {
     const bool Ready=V.Phase==EDelvePhase::Ready,Won=V.Phase==EDelvePhase::Won;
+    if(Folio::On())
+    {
+        IllustratedHead(X,Y,Span);
+        Label(Ready?T(TEXT("EXPEDITION"),TEXT("EXPEDIÇÃO")):Won?T(TEXT("RETURN"),TEXT("RETORNO")):
+            T(TEXT("DEFEAT"),TEXT("DERROTA")),X+89,Y+31,18,Ready?Gold:Won?Up:Light,132);
+        End(Location(),X+Span-22,Y+31,18,Ivory,Span-250);
+        const FString Heading=Ready?CryptThreats::Title(V.Room,PT):Won?
+            FString(T(TEXT("Stored at home"),TEXT("No baú de casa"))):FString(T(TEXT("You fell"),TEXT("Você caiu")));
+        Label(Heading,X+88,Y+70,36,Ivory,Span-108);
+        const bool Palace=V.Pack.PalaceSeed!=0;
+        Label(Ready?T(TEXT("At risk"),TEXT("Em risco")):Won?T(TEXT("Stored"),TEXT("Guardado")):
+            T(TEXT("Lost"),TEXT("Perdido")),X+24,Y+130,19,Won?Folio::Verdigris:Folio::Rubric,90);
+        End(V.Pack.Carried.Empty()?FString(T(TEXT("Nothing"),TEXT("Nada"))):CryptLoot::Summary(V.Pack.Carried,PT),
+            X+Span-24,Y+130,20,Folio::Script,Span-146);
+        Rect(X+24,Y+149,Span-48,1,Folio::Ruling);
+        if(Ready)
+        {
+            Folio::TextBlock(*this,Palace?
+                T(TEXT("Clear the room. Take the stairs to the workshop to secure your finds."),
+                  TEXT("Limpe a sala. Suba à oficina pela escada para guardar o saque.")):
+                T(TEXT("Clear the room. The stairs store your loot at home. Ring the bell to go deeper."),
+                  TEXT("Vença os inimigos. A escada guarda o saque em casa. O sino leva à próxima sala.")),
+                X+24,Y+153,Span-48,56,20,Folio::Script);
+            Label(T(TEXT("Death or quitting costs only your satchel."),TEXT("Ao morrer ou sair, perde só o que está na bolsa.")),
+                X+24,Y+222,18.5f,Folio::Rubric,Span-48);
+            Label(Pad?T(TEXT("D-pad down   ·   Map and next rooms"),TEXT("Direcional baixo   ·   Mapa e próximas salas")):
+                T(TEXT("Tab   ·   Map and next rooms"),TEXT("Tab   ·   Mapa e próximas salas")),X+24,Y+251,19,Folio::Script,Span-48);
+        }
+        else
+        {
+            const auto Figure=[&](int32 I,const TCHAR* Key,const FString& Value)
+            {
+                const float Cell=(Span-38)/3,At=X+19+Cell*(I+.5f);
+                Mid(Key,At,Y+170,17,Folio::Sepia,Cell-8);
+                Mid(Value,At,Y+198,24,Folio::Script,Cell-8);
+            };
+            Figure(0,T(TEXT("Time"),TEXT("Tempo")),Time());
+            Figure(1,T(TEXT("Kills"),TEXT("Abates")),FString::FromInt(V.Kills));
+            const int32 Finds=CryptLoot::DropCount(V.Pack);
+            Figure(2,Finds?T(TEXT("Weapons"),TEXT("Armas")):T(TEXT("Damage"),TEXT("Dano")),
+                Finds?(Finds==1?CryptLoot::WeaponSummary(V.Pack,PT):FString::FromInt(Finds)):Amount(V.Damage));
+            Rect(X+24,Y+220,Span-48,1,Folio::Ruling);
+            const TCHAR* Next=!Won?T(TEXT("Your gear and home chest are safe."),TEXT("Seu equipamento e o baú de casa estão a salvo.")):
+                Palace?(Pad?T(TEXT("Workshop to chest   ·   RB + D-pad up"),TEXT("Da oficina ao baú   ·   RB + Direcional cima")):
+                    T(TEXT("At the workshop, press J to reach your chest."),TEXT("Na oficina, aperte J para visitar o baú."))):
+                T(TEXT("Improve your weapons at the chest upstairs."),TEXT("Melhore as armas no baú no andar de cima."));
+            Mid(Next,X+.5f*Span,Y+246,19,Folio::Sepia,Span-46);
+        }
+        return;
+    }
     const FTint Accent=Ready?Gold:Won?Up:Down;
     Plate(X,Y,Span,278,Brass,Back,15,1.6f);
     Bell(*this,X+49,Y+53,65);
@@ -65,7 +115,8 @@ void FDelvePanel::CryptStatus()
     const float X=W-354,Y=V.Compact?17.f:18.f,Height=V.Compact?73.f:90.f;
     const float A=X+13,B=W-31,Row=Y+Height*.5f,Step=V.Compact?22.f:27.f;
     const bool Choosing=V.Phase==EDelvePhase::Offer;
-    Plate(X,Y,336,Height+WeaponSpace(),Choosing?Brass:Edge,Back,11);
+    if(Folio::On())EdgeWash(X,Y,336,Height+WeaponSpace(),Choosing?Gold:Brass,true);
+    else Plate(X,Y,336,Height+WeaponSpace(),Choosing?Brass:Edge,Back,11);
     Label(Location(),A,Row-Step,V.Compact?18:20,Ivory,205);
     const int32 Finds=CryptLoot::DropCount(V.Pack);
     if(Finds)
@@ -128,7 +179,7 @@ void FDelvePanel::CryptOffer()
 {
     const float Centre=W*.5f,At=HeadingTop(V.Compact,Narrow,WeaponSpace());
     const float Height=V.Compact?48.f:78.f;
-    Plate(Centre-207,At,414,Height,Brass,Back,11);
+    Caption(Centre-207,At,414,Height,Brass,Back,11);
     Mid(V.Room.Boss?T(TEXT("Floor cleared  ·  +1 flask if you descend"),
             TEXT("Andar concluído  ·  +1 frasco ao descer")):
             T(TEXT("Room cleared"),TEXT("Sala concluída")),
@@ -176,7 +227,15 @@ void FDelvePanel::CryptOffer()
             Tri(Base+Wing,Base+Dir*8.,Base-Wing,Outline);
             LastX=A;
         }
-        Plate(X,Y,Span,Card.Tall,Near?Gold:Edge,Back,Card.Corner,Near?2.4f:1.f);
+        if(Folio::On())
+        {
+            Gradient(X,Y,Span,Card.Tall,Near?Folio::Lapis:Folio::Indigo,Fade(Folio::Indigo,.94f));
+            const auto Trim=Near?Gold:Stairs?Azure:Coffer?Rose:Up;
+            Rect(X,Y,Span,Near?4:2,Trim);
+            if(Near)Folio::Border(*this,X,Y,Span,Card.Tall,Trim,2);
+            else if(!Folio::Iron())Diamond(Card.CX(),Y,5,Trim);
+        }
+        else Plate(X,Y,Span,Card.Tall,Near?Gold:Edge,Back,Card.Corner,Near?2.4f:1.f);
         const float TitleY=Y+(Narrow?28:20);
         StationSign(*this,Id,X+28,TitleY,38);
         Label(Stairs?T(TEXT("Stairs"),TEXT("Escada")):Coffer?T(TEXT("Coffer"),TEXT("Cofre")):
@@ -219,9 +278,11 @@ void FDelvePanel::CryptOffer()
                 Coffer?Destination:T(TEXT("Ring the bell"),TEXT("Tocar o sino"));
             const auto& Go=L.Buttons[FLayout::Go];
             const bool On=Hot(FLayout::Go);
-            Cut(Go.X,Go.Y,Go.Wide,Go.Tall,On?Ivory:Light,On?Gold:Honey,Go.Corner);
+            if(Folio::Iron())Folio::Button(*this,Go.X,Go.Y,Go.Wide,Go.Tall,On,true,true);
+            else if(Folio::On())Plate(Go.X,Go.Y,Go.Wide,Go.Tall,On?Light:Gold,On?Folio::Wax:Folio::Rubric,Go.Corner);
+            else Cut(Go.X,Go.Y,Go.Wide,Go.Tall,On?Ivory:Light,On?Gold:Honey,Go.Corner);
             Mid(FString::Printf(TEXT("%s   ·   %s"),Pad?TEXT("Y"):TEXT("F"),Use),
-                Go.CX(),Go.CY(),20,Ink,Go.Wide-20);
+                Go.CX(),Go.CY(),20,Folio::On()?Ivory:Ink,Go.Wide-20);
         }
         else Mid(T(TEXT("Move closer"),TEXT("Aproxime-se")),Card.CX(),Y+Card.Tall-25,18,Mist,Span-20);
     }

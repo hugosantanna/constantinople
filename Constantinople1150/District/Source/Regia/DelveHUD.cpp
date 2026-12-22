@@ -6,6 +6,8 @@
 #include "CryptThreats.h"
 #include "YardHunt.h"
 #include "YardMenuArt.h"
+#include "Folio.h"
+#include "IronHUD.h"
 
 // Screen furniture only. Projected bars, targets and impacts live in DelveMarks.
 namespace DelveHUD
@@ -22,8 +24,28 @@ struct FRegion
     bool Has(float U,float V)const
     {
         if(U<X||V<Y||U>=X+Wide||V>=Y+Tall)return false;
+        if(Folio::Iron())return true;
         const float Bevel=FMath::Min(Corner*CornerScale,.5f*FMath::Min(Wide,Tall));
         return FMath::Min(U-X,X+Wide-U)+FMath::Min(V-Y,Y+Tall-V)>=Bevel;
+    }
+};
+
+// Five actions in the centre. Only the three spells and the draught are
+// clickable. The weapon is an indicator for world-space attacks, not a
+// screen target. Keep the help key outside the two resource gauges.
+struct FIronRail
+{
+    const float Mid,Step,Y,Tall,Radius,Reach,Room;
+    FIronRail(float W,float H,bool Compact)
+        :Mid(W*.5f),Step(FMath::Min(Compact?78.f:100.f,(W-426.f)*.2f)),
+         Y(H-(Compact?86.f:121.f)),Tall(Compact?68.f:91.f),
+         Radius(Compact?43.f:51.f),Reach(2.5f*Step+Radius+11.f),
+         Room(FMath::Min(Mid-Reach-Radius-21.f,190.f)){}
+    FRegion Slot(int32 I)const{return {Mid+(I-2.5f)*Step+2,Y,Step-4,Tall,0};}
+    FRegion HelpAt()const
+    {
+        const float Wide=FMath::Min(Room-3,106.f);
+        return {2*Mid-Wide-12,Y+Tall-29,Wide,31,0};
     }
 };
 
@@ -77,6 +99,14 @@ struct FLayout
         }
         if(V.Phase==EDelvePhase::Fight)
         {
+            if(Folio::Iron())
+            {
+                const FIronRail Rail(W,H,V.Compact);
+                for(int32 I=0;I<3;++I)Buttons[FirstSpell+I]=Rail.Slot(1+I);
+                Buttons[Flask]=Rail.Slot(4);
+                Buttons[Help]=Rail.HelpAt();
+                return;
+            }
             if(V.Compact)
             {
                 for(int32 I=0;I<3;++I)Buttons[FirstSpell+I]={122.f+84*I,H-88,78,70,9};
@@ -115,6 +145,42 @@ FName Pick(const FDelveView& V,int32 Width,int32 Height,float X,float Y)
     return NAME_None;
 }
 
+// Probe the actual pointer path with a fresh layout at every size. Include
+// inside and outside edges so a player aiming next to a spell keeps aiming.
+bool VerifyIronRail(const FDelveView& Fight,FString& Report)
+{
+    if(!Folio::Iron()||Fight.Phase!=EDelvePhase::Fight||Fight.Help)return false;
+    bool Ok=true;
+    int32 N=0;
+    for(const auto& Size:{FIntPoint(960,1080),FIntPoint(1024,768),FIntPoint(1024,800),FIntPoint(1024,801),FIntPoint(1366,768),
+        FIntPoint(1280,720),FIntPoint(1920,1080),FIntPoint(1600,900),FIntPoint(2560,1080),FIntPoint(3440,1440),FIntPoint(5120,1440)})
+    {
+        const FLayout Plan(Fight,Size.X,Size.Y);
+        const FIronRail Rail(Plan.W,Plan.H,Fight.Compact);
+        const auto Probe=[&](float X,float Y,FName Expected)
+        {
+            ++N;
+            if(Pick(Fight,Size.X,Size.Y,X*Plan.K,Y*Plan.K)!=Expected)Ok=false;
+        };
+        for(int32 I:{FLayout::FirstSpell,FLayout::SecondSpell,FLayout::ThirdSpell,FLayout::Flask,FLayout::Help})
+        {
+            const auto B=Plan.Buttons[I];
+            if(B.Wide<=0||B.Tall<=0||B.X<0||B.X+B.Wide>Plan.W||B.Y+B.Tall>Plan.H)Ok=false;
+            for(float U:{B.X+.25f,B.CX(),B.X+B.Wide-.25f})
+                for(float V:{B.Y+.25f,B.CY(),B.Y+B.Tall-.25f})Probe(U,V,FLayout::Key(I));
+            Probe(B.X-.25f,B.CY(),NAME_None);Probe(B.X+B.Wide+.25f,B.CY(),NAME_None);
+            Probe(B.CX(),B.Y-.25f,NAME_None);Probe(B.CX(),B.Y+B.Tall+.25f,NAME_None);
+        }
+        Probe(Rail.Slot(0).CX(),Rail.Slot(0).CY(),NAME_None);
+        Probe(Rail.Mid-Rail.Reach,Rail.Slot(0).CY(),NAME_None);
+        Probe(Rail.Mid+Rail.Reach,Rail.Slot(0).CY(),NAME_None);
+        Probe(Rail.Mid,Rail.Y-12,NAME_None);
+    }
+    Report+=FString::Printf(TEXT("%s iron %s combat regions %d\n"),Ok?TEXT("PASS"):TEXT("FAILED"),
+        Fight.Compact?TEXT("compact"):TEXT("detailed"),N);
+    return Ok;
+}
+
 // The two pierced ears, flared skirt and split rim of the vault bell.
 static void Bell(FPaint& P,float X,float Y,float Size)
 {
@@ -141,7 +207,13 @@ void Door(AHUD& Hud,UCanvas& C,bool PT,bool Home,int32 Metres,bool Ready)
     const float X=C.SizeX/K*.5f-225,Y=C.SizeY/K-167;
     FPaint P(Hud,C,K,0,0);
     P.UseGuideType();
-    P.Plate(X,Y,450,77,Ready?Gold:Brass,Fade(Ink,.93f),12);
+    if(Folio::On())
+    {
+        P.Gradient(X,Y,450,77,Folio::Indigo,Fade(Folio::Lapis,.93f),true);
+        P.Rect(X,Y,5,77,Ready?Folio::Wax:Folio::Foil);
+        P.Line(X+355,Y+10,X+355,Y+67,Brass);
+    }
+    else P.Plate(X,Y,450,77,Ready?Gold:Brass,Fade(Ink,.93f),12);
     Bell(P,X+41,Y+39,49);
     P.Label(PT?TEXT("A cripta do sino"):TEXT("The Bell Vault"),X+80,Y+24,24,Ivory,230);
     const TCHAR* Hint=Home?(PT?TEXT("Ala sul de São Jorge ou atalho"):TEXT("St George’s south wing or shortcut")):
@@ -178,6 +250,26 @@ struct FDelvePanel final : FPaint
     {
         const auto& B=L.Buttons[I];
         const bool On=Hot(I);
+        if(Folio::Iron())
+        {
+            if(!Art)return Folio::Button(*this,B.X,B.Y,B.Wide,B.Tall,On);
+            Gradient(B.X,B.Y,B.Wide,B.Tall,On?Pigment(0x44201e):Fade(Slate,.92f),Fade(Ink,.95f));
+            Folio::Border(*this,B.X,B.Y,B.Wide,B.Tall,On?Gold:Fade(Smoke,.47f),On?1.8f:1.f);
+            if(On)Rect(B.X+2,B.Y+B.Tall-3,B.Wide-4,2,Folio::Wax);
+            return On?Light:Ivory;
+        }
+        if(Folio::On()&&Art)
+        {
+            Plate(B.X,B.Y,B.Wide,B.Tall,On?Gold:Fade(Brass,.79f),On?Folio::Lapis:Fade(Folio::Indigo,.95f),
+                B.Corner,On?2.f:1.f);
+            if(On)Rect(B.X+10,B.Y+B.Tall-4,B.Wide-20,2,Folio::Foil);
+            return Gold;
+        }
+        if(Folio::On())
+        {
+            Plate(B.X,B.Y,B.Wide,B.Tall,On?Gold:Brass,On?Folio::Paper:Folio::Lapis,B.Corner,On?2.f:1.f);
+            return On?Folio::Script:Ivory;
+        }
         if(On&&!Art)Cut(B.X,B.Y,B.Wide,B.Tall,Light,Honey,B.Corner);
         else Plate(B.X,B.Y,B.Wide,B.Tall,On?Gold:Edge,On?Mix(Slate,Brass,.22f):Slate,B.Corner,On?2.f:1.f);
         return On&&!Art?Ink:Gold;
@@ -256,6 +348,87 @@ struct FDelvePanel final : FPaint
     }
     static FString Amount(float N){return FString::FromInt(FMath::Max(0,FMath::CeilToInt(N)));}
 
+    // Vitals use a flat wash at the edges. An illuminated spine faces
+    // the screen margin so the centre remains clear for attack telegraphs.
+    void EdgeWash(float X,float Y,float Span,float Tall,FTint Tint,bool Right)
+    {
+        const FTint A=Fade(Folio::Indigo,.96f),B=Fade(Folio::Indigo,.76f);
+        Gradient(X,Y,Span,Tall,Right?B:A,Right?A:B,true);
+        if(Folio::Iron())
+        {
+            Rect(X,Y+Tall-1,Span,1,Fade(Tint,.36f));
+            return;
+        }
+        const float Pin=Right?X+Span-3:X;
+        Rect(Pin,Y,3,Tall,Tint);
+        const float Seam=Right?X+Span-33:X+33;
+        Line(Pin+1,Y+Tall,Seam,Y+Tall,Tint,1.3f);
+        Diamond(Seam,Y+Tall,3,Tint);
+    }
+    void Caption(float X,float Y,float Span,float Tall,FTint Outline,FTint Base,float Radius)
+    {
+        if(!Folio::On()){Plate(X,Y,Span,Tall,Outline,Base,Radius);return;}
+        Gradient(X,Y,Span,Tall,Fade(Folio::Indigo,.95f),Fade(Folio::Indigo,.8f));
+        if(Folio::Iron()){Rect(X,Y+Tall-1,Span,1,Fade(Outline,.38f));return;}
+        const float Axis=X+Span*.5f;
+        Gradient(X,Y+Tall-2,Span*.5f,2,Fade(Brass,0),Gold,true);
+        Gradient(Axis,Y+Tall-2,Span*.5f,2,Gold,Fade(Brass,0),true);
+        Diamond(Axis,Y+Tall-1,4,Gold);
+    }
+    void IllustratedHead(float X,float Y,float Span)
+    {
+        if(Folio::Iron())
+        {
+            Folio::Stone(*this,X,Y,Span,278,.955f);
+            const auto Tone=V.Phase==EDelvePhase::Fallen?Down:V.Phase==EDelvePhase::Won?Up:Gold;
+            const float SymbolX=X+49.f;
+            Bell(*this,SymbolX,Y+52,48);
+            Rect(X+22,Y+99,Span-44,1,Folio::Ruling);
+            Rect(X+22,Y+99,53,2,Tone);
+            return;
+        }
+        Folio::Book(*this,X,Y,Span,278);
+        const bool Home=V.Expedition&&V.Phase==EDelvePhase::Won;
+        const auto Subject=Home?Folio::EPlate::Marmara:V.Expedition?Folio::EPlate::Catacomb:Folio::EPlate::Bell;
+        Folio::Print(*this,Subject,X+7,Y+7,Span-14,99,.5f,Home?.38f:.46f);
+        Gradient(X+7,Y+7,Span-14,99,Fade(Folio::Indigo,.97f),Fade(Folio::Indigo,.2f),true);
+        Gradient(X+7,Y+7,Span-14,99,Fade(Folio::Indigo,.25f),Fade(Folio::Indigo,.66f));
+        Folio::Leaf(*this,X+7,Y+105,Span-14,166,false);
+        Folio::Bookmark(*this,X+29,Y+7,44,85,Folio::Wax);
+        Bell(*this,X+51,Y+46,45);
+    }
+    void SkinBar(float X,float Y,float Span,float Tall,float Fraction,FTint Colour)
+    {
+        Rect(X,Y,Span,Tall,Fade(Ink,.92f));
+        const float Width=Span*FMath::Clamp(Fraction,0.f,1.f);
+        if(Width>0)
+        {
+            Gradient(X,Y,Width,Tall,Mix(Colour,Light,.07f),Mix(Colour,Ink,.26f));
+            Rect(X,Y,Width,1,Fade(Ivory,.44f));
+            Rect(X+Width-1,Y,1,Tall,Fade(Ivory,.83f));
+        }
+        for(int32 I=1;I<4;++I)Rect(X+Span*.25f*I,Y,1,Tall,Fade(Ink,.58f));
+        Rect(X,Y+Tall,Span,1,Fade(Gold,.5f));
+    }
+    void FieldVitals()
+    {
+        const bool Small=V.Compact;
+        const float Span=Small?243:325,Step=Small?21:25;
+        const float A=Small?93:110,B=Small?209:275;
+        EdgeWash(18,17,Span,Small?73:90,Hero.HP<Hero.Stats.HP*.23f?Rose:Folio::Foil,false);
+        const auto Meter=[&](int32 N,const TCHAR* Key,float Value,float Cap,FTint Hue)
+        {
+            const float Y=(Small?33:38)+Step*N;
+            const float Fraction=Ratio(Value,Cap),Height=(N?7:11)+(Small?-1:1);
+            Label(Key,30,Y,Small?16.5f:19.f,Ivory,A-34);
+            SkinBar(A,Y-.5f*Height,B-A,Height,Fraction,Hue);
+            if(Fraction<.22f)Diamond(B+7,Y,Small?2.5f:3.5f,Light);
+            End(Amount(Value),Span+8,Y,Small?18:21,Fraction<.22f?Light:Ivory,Span-B-2);
+        };
+        Meter(0,T(TEXT("Health"),TEXT("Vida")),Hero.HP,Hero.Stats.HP,Pigment(0xe95545));
+        Meter(1,TEXT("Mana"),Hero.Mana,Hero.Stats.Mana,Pigment(0x499cef));
+        Meter(2,T(TEXT("Stamina"),TEXT("Vigor")),Hero.Stamina,Hero.Stats.Stamina,Pigment(0x50c596));
+    }
     void Bar(float X,float Y,float Span,float Tall,float Fraction,FTint Colour)
     {
         Rect(X,Y,Span,Tall,Fade(Mist,.16f));
@@ -266,6 +439,7 @@ struct FDelvePanel final : FPaint
     }
     void Vitals()
     {
+        if(Folio::On()){FieldVitals();return;}
         if(V.Compact)
         {
             Plate(18,17,243,73,Edge,Fade(Ink,.78f),10);
@@ -301,7 +475,8 @@ struct FDelvePanel final : FPaint
         if(V.Compact)
         {
             const float PanelX=W-252;
-            Plate(PanelX,17,234,73,Edge,Fade(Ink,.78f),10);
+            if(Folio::On())EdgeWash(PanelX,17,234,73,Folio::Foil,true);
+            else Plate(PanelX,17,234,73,Edge,Fade(Ink,.78f),10);
             Label(TEXT("Combo"),PanelX+12,37,17,Gold,58);
             End(FString::FromInt(V.Combo),PanelX+101,37,23,Light,40);
             const float Life=Ratio(V.ComboTime,2.4f);
@@ -316,7 +491,8 @@ struct FDelvePanel final : FPaint
             return;
         }
         const float X=W-286;
-        Plate(X,18,268,90,V.Combo>1?Brass:Edge,Back,12);
+        if(Folio::On())EdgeWash(X,18,268,90,V.Combo>1?Light:Brass,true);
+        else Plate(X,18,268,90,V.Combo>1?Brass:Edge,Back,12);
         Label(TEXT("Combo"),X+15,41,19,Gold,78);
         End(FString::FromInt(V.Combo),X+146,41,27,V.Combo>0?Light:Mist,50);
         const float Fraction=Ratio(V.ComboTime,2.4f);
@@ -339,7 +515,7 @@ struct FDelvePanel final : FPaint
         if(Boss&&V.Phase==EDelvePhase::Fight&&V.Compact)
         {
             const float PanelY=HeadingTop(true,Narrow,WeaponSpace());
-            Plate(X-157,PanelY,314,48,Brass,Fade(Ink,.82f),10);
+            Caption(X-157,PanelY,314,48,Brass,Fade(Ink,.82f),10);
             Bell(*this,X-137,PanelY+19,25);
             Label(Title(),X-112,PanelY+17,22,Ivory,188);
             End(Amount(Boss->HP),X+141,PanelY+18,20,Gold,62);
@@ -348,7 +524,7 @@ struct FDelvePanel final : FPaint
         }
         else if(Boss&&V.Phase==EDelvePhase::Fight)
         {
-            Plate(X-210,Y,420,78,Brass,Back,14);
+            Caption(X-210,Y,420,78,Brass,Back,14);
             Bell(*this,X-177,Y+30,42);
             Label(Title(),X-144,Y+28,V.Expedition?30:32,Ivory,V.Expedition?268:250);
             End(Amount(Boss->HP),X+188,Y+29,22,Gold,V.Expedition?54:72);
@@ -357,14 +533,14 @@ struct FDelvePanel final : FPaint
         }
         else if(V.Phase==EDelvePhase::Offer)
         {
-            Plate(X-184,Y,368,63,Brass,Back,12);
+            Caption(X-184,Y,368,63,Brass,Back,12);
             Mid(T(TEXT("Stairs or bell?"),TEXT("Escada ou sino?")),X,Y+31,32,Ivory,322);
         }
         else if(V.Expedition)
         {
             const float At=HeadingTop(V.Compact,Narrow,WeaponSpace());
             const float Height=V.Compact?48.f:78.f;
-            Plate(X-196,At,392,Height,V.Room.Treasure?Gold:Edge,Back,11);
+            Caption(X-196,At,392,Height,V.Room.Treasure?Gold:Edge,Back,11);
             Bell(*this,X-168,At+Height*.5f,V.Compact?31:43);
             if(V.Compact)
             {
@@ -381,7 +557,7 @@ struct FDelvePanel final : FPaint
         }
         else if(!V.Compact)
         {
-            Plate(X-200,Y,400,63,Edge,Back,12);
+            Caption(X-200,Y,400,63,Edge,Back,12);
             Bell(*this,X-168,Y+32,38);
             Label(Mode(),X-137,Y+31,29,Ivory,232);
             Line(X+107,Y+12,X+107,Y+51,Edge);
@@ -433,8 +609,9 @@ struct FDelvePanel final : FPaint
             if(!Small)Mid(Name(*Art),CX,Y+75,18,Waiting||Short?Mist:Ivory,Span-8);
             else if(Hot(FLayout::FirstSpell+Slot))
             {
-                Plate(CX-82,Y-38,164,34,Brass,Back,6);
-                Mid(Name(*Art),CX,Y-21,18,Ivory,151);
+                const float PeekY=Y-(Folio::Iron()?51.f:38.f);
+                Plate(CX-82,PeekY,164,34,Brass,Back,6);
+                Mid(Name(*Art),CX,PeekY+17,18,Ivory,151);
             }
         }
         else Diamond(CX,Y+35,5,Smoke);
@@ -469,7 +646,8 @@ struct FDelvePanel final : FPaint
         if(V.Compact)
         {
             const float LineY=H-88;
-            Plate(18,LineY,98,70,Riposte>0||Finish?Highlight:Edge,Fade(Ink,.8f),9);
+            if(Folio::On())EdgeWash(18,LineY,98,70,Riposte>0||Finish?Highlight:Brass,false);
+            else Plate(18,LineY,98,70,Riposte>0||Finish?Highlight:Edge,Fade(Ink,.8f),9);
             Mid(Cue,67,LineY+14,17,Highlight,88);
             if(Weapon)FMark(*this,67,LineY+43,45).Item(Weapon->Id);
             Sequence(31,LineY+43,72,true);
@@ -490,7 +668,8 @@ struct FDelvePanel final : FPaint
             return;
         }
         const float Y=H-120,First=L.First;
-        Plate(18,Y,First-18+3*L.Pitch,102,Edge,Back,12);
+        if(Folio::On())EdgeWash(18,Y,First-18+3*L.Pitch,102,Highlight,false);
+        else Plate(18,Y,First-18+3*L.Pitch,102,Edge,Back,12);
         Label(Tap,30,Y+21,18,Highlight,44);
         if(Riposte>0)Bar(31,Y+90,First-45,3,Riposte,ReturnColor);
         if(Weapon)
@@ -508,6 +687,7 @@ struct FDelvePanel final : FPaint
             Spell(I,Slot.X,Slot.Y,Slot.Wide,false);
         }
     }
+    #include "IronDelve.inl"
     void Actions()
     {
         const bool Aiming=!V.Sights.IsEmpty();
@@ -529,10 +709,16 @@ struct FDelvePanel final : FPaint
             CanAnswer?T(TEXT("Counter"),TEXT("Revidar")):
             Loose?T(TEXT("Release"),TEXT("Soltar")):Aiming?T(TEXT("Aim"),TEXT("Mirar")):Heavy();
         const TCHAR* RollName=V.CanRecover?T(TEXT("Recover"),TEXT("Reagir")):T(TEXT("Roll"),TEXT("Rolar"));
+        if(Folio::Iron())
+        {
+            TechniqueStrip(TechniqueName,GuardName,RollName,Primed,PrimeColor,Parry,ParryColor,Aiming,LoadFraction);
+            return;
+        }
         if(V.Compact)
         {
             const float PanelX=W-292,PanelY=H-88;
-            Plate(PanelX,PanelY,274,70,Edge,Fade(Ink,.8f),10);
+            if(Folio::On())EdgeWash(PanelX,PanelY,274,70,Parry?ParryColor:Brass,true);
+            else Plate(PanelX,PanelY,274,70,Edge,Fade(Ink,.8f),10);
             Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Primed?PrimeColor:Gold,53);
             Label(TechniqueName,PanelX+68,PanelY+18,17,Primed?PrimeColor:Hero.Reload?Mist:Ivory,76);
             if(Hero.Reload)Bar(PanelX+12,PanelY+29,124,3,LoadFraction,Up);
@@ -547,7 +733,8 @@ struct FDelvePanel final : FPaint
             return;
         }
         const float X=L.ActionX,Y=L.ActionY,Span=W-X-18;
-        Plate(X,Y,Span,H-Y-18,Edge,Back,12);
+        if(Folio::On())EdgeWash(X,Y,Span,H-Y-18,Parry?ParryColor:Brass,true);
+        else Plate(X,Y,Span,H-Y-18,Edge,Back,12);
         const auto Cell=[&](int32 I,const TCHAR* Binding,const TCHAR* Action,float Delay,float Total)
         {
             const auto Box=I==3?L.Buttons[FLayout::Flask]:L.Cell(I);
@@ -580,7 +767,8 @@ struct FDelvePanel final : FPaint
         {
             const bool Exit=I==1,Near=I==V.Near;
             const float X=Exit?18:W-18-Span;
-            Plate(X,Y,Span,101,Near?Gold:Edge,Back,12,Near?2.f:1.f);
+            if(Folio::On())EdgeWash(X,Y,Span,101,Near?Gold:Brass,!Exit);
+            else Plate(X,Y,Span,101,Near?Gold:Edge,Back,12,Near?2.f:1.f);
             if(Exit)
             {
                 for(int32 N=0;N<3;++N)
@@ -607,8 +795,9 @@ struct FDelvePanel final : FPaint
     void Summary(float X,float Y,float Span)
     {
         const bool Ready=V.Phase==EDelvePhase::Ready,Won=V.Phase==EDelvePhase::Won;
-        Plate(X,Y,Span,278,Brass,Back,15,1.6f);
-        Bell(*this,X+52,Y+54,68);
+        if(Folio::On())IllustratedHead(X,Y,Span);
+        else Plate(X,Y,Span,278,Brass,Back,15,1.6f);
+        if(!Folio::On())Bell(*this,X+52,Y+54,68);
         const TCHAR* State=Ready?T(TEXT("PRACTICE"),TEXT("TREINO")):
             Won?T(TEXT("VICTORY"),TEXT("VITÓRIA")):T(TEXT("DEFEAT"),TEXT("DERROTA"));
         Label(State,X+99,Y+31,19,Ready?Gold:Won?Up:Down,145);
@@ -619,7 +808,7 @@ struct FDelvePanel final : FPaint
         Line(Switch.X+55,Switch.Y+8,Switch.X+55,Switch.Y+30,Fade(Tint,.53f));
         Mid(T(TEXT("Mode"),TEXT("Modo")),Switch.X+91,Switch.CY(),19,Tint,60);
         Label(Mode(),X+97,Y+72,38,Ivory,Span-120);
-        FlowerRule(X+21,Y+104,Span-42);
+        if(!Folio::On())FlowerRule(X+21,Y+104,Span-42);
         if(Ready)
         {
             const TCHAR* Brief=V.Mode==EDelveMode::Pack&&Hero.Weapon()=="emberblade"?
@@ -642,15 +831,16 @@ struct FDelvePanel final : FPaint
                   TEXT("Use Faísca num inimigo dentro da água. A corrente percorre o mesmo canal.")):
                 T(TEXT("Defeat the crowd. Keep moving and land another hit before your combo runs out."),
                   TEXT("Vença a multidão. Continue em movimento e acerte outro golpe antes de perder o combo."));
-            Paragraph(Brief,X+28,Y+137,Span-56,23,Ivory,4);
+            if(Folio::On())Folio::TextBlock(*this,Brief,X+24,Y+113,Span-48,115,22,Folio::Script);
+            else Paragraph(Brief,X+28,Y+137,Span-56,23,Ivory,4);
         }
         else
         {
             const auto Stat=[&](int32 Slot,const TCHAR* Key,const FString& Value)
             {
                 const float Cell=(Span-32)/3,A=X+16+(Slot%3+.5f)*Cell,B=Y+129+60*(Slot/3);
-                Mid(Key,A,B,17,Mist,Cell-8);
-                Mid(Value,A,B+25,25,Ivory,Cell-8);
+                Mid(Key,A,B,17,Folio::On()?Folio::Sepia:Mist,Cell-8);
+                Mid(Value,A,B+25,25,Folio::On()?Folio::Script:Ivory,Cell-8);
             };
             Stat(0,T(TEXT("Time"),TEXT("Tempo")),Time());
             Stat(1,T(TEXT("Kills"),TEXT("Abates")),FString::FromInt(V.Kills));
@@ -660,7 +850,7 @@ struct FDelvePanel final : FPaint
             Stat(5,T(TEXT("Best combo"),TEXT("Melhor combo")),FString::FromInt(V.BestCombo));
         }
         Mid(T(TEXT("Practice only. Iron is not saved."),TEXT("Treino. O ferro não fica salvo.")),
-            X+Span*.5f,Y+254,18,Mist,Span-42);
+            X+Span*.5f,Y+252,18,Folio::On()?Folio::Rubric:Mist,Span-42);
     }
     const TCHAR* HelpKey()const
     {
@@ -680,7 +870,8 @@ struct FDelvePanel final : FPaint
     }
     void Loadout(float X,float Y,float Span)
     {
-        Plate(X,Y,Span,354,Brass,Back,15,1.6f);
+        if(Folio::On())Folio::Book(*this,X,Y,Span,354);
+        else Plate(X,Y,Span,354,Brass,Back,15,1.6f);
         if(V.Expedition)
         {
             Label(T(TEXT("EQUIPPED"),TEXT("EQUIPAMENTO")),X+25,Y+28,18,Mist,174);
@@ -717,19 +908,25 @@ struct FDelvePanel final : FPaint
         }
         const auto& Start=L.Buttons[FLayout::Go];
         const bool On=Hot(FLayout::Go);
-        Cut(Start.X,Start.Y,Start.Wide,Start.Tall,On?Ivory:Light,On?Gold:Honey,Start.Corner);
+        const FTint ActionInk=Folio::On()?Ivory:Ink;
+        if(Folio::On())
+        {
+            if(Folio::Iron())Folio::Button(*this,Start.X,Start.Y,Start.Wide,Start.Tall,On,true,true);
+            else Plate(Start.X,Start.Y,Start.Wide,Start.Tall,On?Light:Gold,On?Folio::Wax:Folio::Rubric,Start.Corner,On?2.5f:1.4f);
+        }
+        else Cut(Start.X,Start.Y,Start.Wide,Start.Tall,On?Ivory:Light,On?Gold:Honey,Start.Corner);
         if(On)
         {
-            Diamond(Start.X+17,Start.CY(),4,Ink,1.7f);
-            Diamond(Start.X+Start.Wide-17,Start.CY(),4,Ink,1.7f);
+            Diamond(Start.X+17,Start.CY(),4,ActionInk,1.7f);
+            Diamond(Start.X+Start.Wide-17,Start.CY(),4,ActionInk,1.7f);
         }
         const TCHAR* Begin=V.Phase==EDelvePhase::Ready?T(TEXT("Begin"),TEXT("Começar")):
             V.Pack.PalaceSeed?T(TEXT("To workshop"),TEXT("À oficina")):
             V.Expedition?T(TEXT("Return home"),TEXT("Voltar para casa")):T(TEXT("Try again"),TEXT("Tentar de novo"));
-        Mid(Pad?TEXT("Y"):TEXT("F  /  Enter"),Start.X+Start.Wide*.25f,Start.CY(),22,Ink,Start.Wide*.32f);
+        Mid(Pad?TEXT("Y"):TEXT("F  /  Enter"),Start.X+Start.Wide*.25f,Start.CY(),22,ActionInk,Start.Wide*.32f);
         const float Split=Start.X+Start.Wide*.45f;
-        Line(Split,Start.Y+11,Split,Start.Y+47,Fade(Ink,.45f));
-        Mid(Begin,Start.X+Start.Wide*.71f,Start.CY(),24,Ink,Start.Wide*.4f);
+        Line(Split,Start.Y+11,Split,Start.Y+47,Fade(ActionInk,.45f));
+        Mid(Begin,Start.X+Start.Wide*.71f,Start.CY(),24,ActionInk,Start.Wide*.4f);
         Button(FLayout::Help,HelpKey());
         Button(FLayout::Language,PT?TEXT("P  English"):TEXT("P  Português"));
         if(!V.Expedition)Button(FLayout::City,Pad?T(TEXT("City via menu"),TEXT("Cidade no menu")):T(TEXT("B  City"),TEXT("B  Cidade")));
@@ -797,7 +994,8 @@ struct FDelvePanel final : FPaint
         const float Y=Narrow?L.SummaryY+292.f:H-310.f;
         const auto& Final=V.Wounds.Last();
         const int32 Count=V.Wounds.Num();
-        Plate(X,Y,Width,272,Edge,Back,12);
+        if(Folio::On())Folio::Book(*this,X,Y,Width,272);
+        else Plate(X,Y,Width,272,Edge,Back,12);
         const float InsetX=X+22,OuterX=X+Width-22;
         Label(T(TEXT("Last blows"),TEXT("Últimos golpes")),InsetX,Y+28,27,Ivory,Width-161);
         End(T(TEXT("Health lost"),TEXT("Vida perdida")),OuterX,Y+28,18,Mist,120);
@@ -808,12 +1006,16 @@ struct FDelvePanel final : FPaint
             const auto* Source=YardHunt::Find(Injury.Creature);
             const bool Lethal=I==Count-1;
             const float Row=Y+99+(I-.5f*(Count-1))*31;
-            if(Lethal)Cut(X+12,Row-15,Width-24,30,Fade(Down,.28f),Fade(Down,.12f),4.f);
+            if(Lethal)
+            {
+                Gradient(X+12,Row-15,Width-24,30,Pigment(0x6c2229),Pigment(0x4a1820),true);
+                Rect(X+12,Row-15,3,30,Rose);
+            }
             const float Title=(Width-94)*.6f;
             Label(Source?Source->Name(PT):FString(TEXT("?")),InsetX,Row,19,Lethal?Ivory:Mist,Title-6);
             Label(WoundName(Injury),InsetX+Title,Row,18,Lethal?Gold:Mist,Width-Title-98);
             End(Injury.Loss<.5f?TEXT("<1"):FString::FromInt(FMath::RoundToInt(Injury.Loss)),
-                OuterX,Row,21,Lethal?Down:Ivory,47);
+                OuterX,Row,Lethal?23:21,Ivory,47);
         }
         Rule(InsetX,Y+151,Width-44);
         Label(T(TEXT("NEXT ATTEMPT"),TEXT("PRÓXIMA TENTATIVA")),InsetX,Y+172,16,Gold,Width-44);
@@ -830,10 +1032,12 @@ struct FDelvePanel final : FPaint
         if(V.Phase==EDelvePhase::Fallen&&!V.Wounds.IsEmpty()){LastBlows();return;}
         if(Narrow||(V.Expedition&&V.Phase!=EDelvePhase::Ready))return;
         const float A=W-362,B=H-292;
-        Plate(A,B,330,254,Edge,Back,12);
+        if(Folio::On())Folio::Book(*this,A,B,330,254);
+        else Plate(A,B,330,254,Edge,Back,12);
         const auto Hint=[&](int32 Row,const TCHAR* Action,const TCHAR* Key)
         {
             const float At=B+26+33*Row;
+            if(Folio::On()&&Row)Rect(A+20,At-16,290,1,Fade(Brass,.38f));
             Label(Action,A+20,At,19,Ivory,138);
             End(Key,A+310,At,19,Gold,145);
         };
@@ -850,7 +1054,8 @@ struct FDelvePanel final : FPaint
     {
         const float Span=L.HelpW,X=L.HelpX,Y=L.HelpY;
         Rect(0,0,W,H,Fade(Ink,.54f));
-        Plate(X,Y,Span,700,Brass,Back,17,1.8f);
+        if(Folio::On())Folio::Book(*this,X,Y,Span,700);
+        else Plate(X,Y,Span,700,Brass,Back,17,1.8f);
         Bell(*this,X+49,Y+45,55);
         Label(T(TEXT("Controls"),TEXT("Comandos")),X+94,Y+44,37,Ivory,Span-315);
         Button(FLayout::Help,T(TEXT("F1  /  View   Close"),TEXT("F1  /  View   Fechar")),20);
@@ -858,6 +1063,7 @@ struct FDelvePanel final : FPaint
         const auto Row=[&](int32 I,const TCHAR* Action,const TCHAR* Keys,const TCHAR* Controller)
         {
             const float At=Y+105+I*29+(I>=10?10:0)+(I>=14?10:0);
+            if(Folio::On()&&I>0)Folio::Row(*this,X+22,At-14,Span-44,29,false,false);
             if(I==10||I==14)Rule(X+23,At-21,Span-46);
             Label(Action,X+30,At,20,I?Ivory:Mist,Span*.44f-42);
             Mid(Keys,X+Span*.59f,At,19,Pad?Mist:Gold,Span*.27f);
@@ -909,7 +1115,7 @@ struct FDelvePanel final : FPaint
         if(V.Help)Help();
         else if(V.Phase==EDelvePhase::Fight||V.Phase==EDelvePhase::Offer)
         {
-            Vitals();
+            if(!Folio::Iron()||V.Phase==EDelvePhase::Offer)Vitals();
             if(V.Expedition)CryptStatus();
             else Score();
             if(V.Expedition&&V.Phase==EDelvePhase::Offer)CryptOffer();
@@ -917,7 +1123,12 @@ struct FDelvePanel final : FPaint
             {
                 Encounter();
                 if(V.Phase==EDelvePhase::Offer)Offer();
-                else{Armament();Actions();}
+                else
+                {
+                    if(Folio::Iron())ExpeditionBar();
+                    else Armament();
+                    Actions();
+                }
             }
         }
         else Briefing();

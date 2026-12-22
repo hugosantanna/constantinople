@@ -59,6 +59,7 @@ struct FYardFigure : FYardMotionHistory
     int32 Costume=INDEX_NONE;
     FYardMantle Mantle;
     bool TightCamera=false;
+    float DisplayArm=0.f; // Menu-only shield clearance. Never feeds combat.
     bool VaultPlayer=false;
     FDelveStride Footwork;
     FVector StrikeSeat=FVector::ZeroVector;
@@ -78,7 +79,7 @@ struct FYardFigure : FYardMotionHistory
 struct FYardArms
 {
     void Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat=FVector::ZeroVector,
-                TOptional<FQuat> StrikeGuard={});
+                TOptional<FQuat> StrikeGuard={},int32 OnlySide=INDEX_NONE);
     void TraceResident(bool Visible);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;
@@ -86,6 +87,7 @@ struct FYardArms
 
 private:
     friend struct FStreetKit;
+    friend struct FYardModelStage;
     FYardFigure Figures[2];
     TWeakObjectPtr<APassers> Home;
     TSharedPtr<FYardReturnPose> ReturnPose;

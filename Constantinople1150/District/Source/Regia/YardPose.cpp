@@ -1473,6 +1473,13 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double Height=111.2-18.*Open+12.*Stop-10.6*Counter-3.*P.Hit-Low;
         Left={FVector(Side,Reach,Height)*K.Scale,
             Z(-24.-23.*Open+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Give)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
+        // The same palm anchors the shield in both views. Ease the elbow
+        // outward while fitting clothing so the front of the coat is legible.
+        if(F.Menu&&Figure.DisplayArm>0.f)
+        {
+            Left.Towards({FVector(39.+Span,25.,94.)*K.Scale,
+                Z(-68.)*X(4.)*Y(-7.),-19.,1.},Figure.DisplayArm);
+        }
         if(!F.Menu&&Figure.GuardImpact>0.&&P.Guard>0.&&
            (F.Action.Kind=="block"||F.Action.Kind=="idle"||F.Action.Kind=="move"))
         {

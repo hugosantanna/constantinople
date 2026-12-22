@@ -1,9 +1,55 @@
 #include "InterfaceStyle.h"
-#include "YardMenuPaint.h"
+#include "Misc/CommandLine.h"
+#include "Folio.h"
 
 namespace RegiaInterface
 {
 static bool bAlternative=false;
+static bool bFolio=false;
+static bool bIron=false;
+static bool bIronPolish=false;
+
+const TCHAR* IronStyle()
+{
+    return TEXT("e9e3d6d5bb91b097708172630b0b0e1e1e22c4c0b7a6a39c65605afff3df89d5a2ff998d95c3ebd77569056400");
+}
+bool IronActive(){return bIron;}
+bool IronPolishActive(){return bIronPolish;}
+const TCHAR* IronPolishStyle()
+{
+    return TEXT("edeae1dfbd80bac4c6727b7d0c101320262ac9cccaaab2b4525e62fff6df98d6b3ff9f899cc6e8dc806f056400");
+}
+
+const TCHAR* FolioStyle()
+{
+    // Checked against Interface/Variants/folio/style.json by folio_test.py.
+    return TEXT("fff4daefc477da9952ad824c0b10201b2841d1daeaa8b5cc9f8053fff0bc85e2c2ffab8e99d6ffed77571e6400");
+}
+bool FolioActive(){return bFolio;}
+bool RequestedStyle(FString& Wire)
+{
+    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),Wire))return true;
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIronPolish")))
+    {
+        Wire=IronPolishStyle();
+        return true;
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIron")))
+    {
+        Wire=IronStyle();
+        return true;
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio")))
+    {
+        Wire=FolioStyle();
+        return true;
+    }
+    // Resolve the default here so packaged games, city visits, controller
+    // shortcuts and the editor use the same UI without changing a save.
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaClassic")))return false;
+    Wire=IronPolishStyle();
+    return true;
+}
 
 bool Styled()
 {
@@ -39,6 +85,13 @@ bool ApplyStyle(const FString& Text)
         *Targets[I]=Pigment(RGB,Targets[I]->A);
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
+    // Designers can vary the inks without exchanging the whole layout.
+    bIronPolish=Text.Equals(IronPolishStyle(),ESearchCase::IgnoreCase);
+    bIron=bIronPolish||Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
+        FParse::Param(FCommandLine::Get(),TEXT("RegiaIron"));
+    Folio::SelectMaterial(bIron);
+    bFolio=bIron||Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||
+        FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio"));
     CornerScale=Corner*.01f;
     StrokeScale=Stroke*.01f;
     Ornament=Flower!=0;

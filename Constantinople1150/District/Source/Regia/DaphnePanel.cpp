@@ -1,4 +1,5 @@
 #include "DaphnePanel.h"
+#include "Folio.h"
 #include "DaphneWinch.h"
 #include "CryptChoice.h"
 #include "CryptThreats.h"
@@ -6,6 +7,12 @@
 
 namespace DaphnePanel
 {
+int32 Pick(const DaphneWinch::FState& State,int32 SX,int32 SY,float PX,float PY)
+{
+    if(SX<2||SY<2)return INDEX_NONE;
+    return FBoard(SX,SY,RegiaYardUI::CornerScale).Hit(State,PX,PY);
+}
+
 const TCHAR* RouteName(int32 Room,bool PT)
 {
     switch(Room)
@@ -131,20 +138,176 @@ struct FPanel final : FPaint
 {
     const DaphneWinch::FState& S;
     const bool PT,Pad,Solved;
+    const FBoard& Board;
+    const int32 Hover;
     const float W;
     const FTint Field=PanelTint(0x11212b,Slate);
     const FTint Wood=PanelTint(0x714537,Brass);
     const FTint Steel=PanelTint(0x617f87,Smoke);
 
     FPanel(AHUD& Owner,UCanvas& Canvas,const DaphneWinch::FState& State,bool Portuguese,bool Controller,
-        float Width,float K):FPaint(Owner,Canvas,K,(Canvas.SizeX-K*Width)*.5f,(Canvas.SizeY-K*744)*.5f),
-        S(State),PT(Portuguese),Pad(Controller),Solved(S.Solved()),W(Width)
+        const FBoard& Frame,int32 Over):FPaint(Owner,Canvas,Frame.K,Frame.OX,Frame.OY),
+        S(State),PT(Portuguese),Pad(Controller),Solved(S.Solved()),Board(Frame),Hover(Over),W(Frame.W)
     {
         UseGuideType();
         FineLines=true;
     }
 
     const TCHAR* T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
+
+    #include "IronWinch.inl"
+
+    void Frontispiece()
+    {
+        Folio::Shade(*this);
+        Folio::Book(*this,16,15,W-32,714);
+        const float Width=W-306;
+        Folio::Print(*this,Folio::EPlate::Catacomb,26,25,Width,104,.46f,.375f);
+        Gradient(26,25,Width,104,Fade(Ink,.98f),Fade(Folio::Indigo,.68f),true);
+        Gradient(26,25,Width,104,Fade(Ink,0),Fade(Ink,.56f));
+        Folio::Seal(*this,76,76,33);
+        Label(FString::Printf(TEXT("%s   /   %s %u"),T(TEXT("DAPHNE"),TEXT("DAFNE")),
+                T(TEXT("Seed"),TEXT("Semente")),S.Seed),129,52,18,Gold,Width-118);
+        Label(Solved?T(TEXT("Choose a route"),TEXT("Escolha uma rota")):
+            T(TEXT("Balance the winch"),TEXT("Equilibre o guincho")),128,91,42,Ivory,Width-118);
+        Folio::Leaf(*this,W-279,25,253,104);
+        const int32 Total=S.Total();
+        Mid(T(TEXT("Raised"),TEXT("Erguido")),W-211,53,19,Folio::Sepia,104);
+        Mid(FString::FromInt(Total),W-211,91,41,Solved?Folio::Verdigris:Total>S.Goal?
+            Folio::Rubric:Folio::Script,102);
+        Diamond(W-151,77,3,Folio::Rubric,2.f);
+        Mid(T(TEXT("Target"),TEXT("Meta")),W-92,53,19,Folio::Sepia,96);
+        Mid(FString::FromInt(S.Goal),W-92,91,41,Folio::Rubric,95);
+        Mid(Solved?T(TEXT("Balanced. Select a route, then confirm it."),
+                TEXT("Em equilíbrio. Selecione uma rota e confirme.")):
+            T(TEXT("Raise the weights that add up to the target."),TEXT("Erga os pesos até que a soma atinja a meta.")),
+            W*.5f,155,23,Ivory,W-78);
+    }
+
+    void Portal(int32 I)
+    {
+        const auto B=Board.Route(I);
+        const float X=B.X,U=B.CX(),Span=B.W;
+        const bool Selected=I==S.Selected,Risk=I==1;
+        const int32 Room=S.Route(I);
+        const auto Route=FCryptChoice::PalaceEntrance(S.Seed,Risk);
+        const auto Main=Selected?Folio::Script:Ivory;
+        const auto Sub=Selected?Folio::Sepia:Mist;
+        const auto Accent=Selected?Folio::Rubric:Gold;
+        const auto Threat=Selected?(Risk?Folio::Rubric:Folio::Verdigris):(Risk?Down:Azure);
+        const bool Hot=Hover==I;
+        Cut(X,B.Y,Span,B.H,Hot?Light:Selected?Gold:Brass,Hot?Gold:Brass,B.Corner);
+        Cut(X+2,B.Y+2,Span-4,B.H-4,Selected?Folio::Paper:Slate,
+            Selected?Pigment(0xe8cfa4):Ink,B.Corner-1);
+        if(Hot)Folio::Border(*this,X+6,B.Y+6,Span-12,B.H-12,Selected?Folio::Rubric:Gold,1.8f);
+        if(Selected)
+        {
+            Folio::Bookmark(*this,X+17,184,28,47,Folio::Wax);
+            Line(X+24,202,X+29,207,Light,2.4f);
+            Line(X+29,207,X+38,196,Light,2.4f);
+        }
+        Mid(Selected?T(TEXT("SELECTED"),TEXT("SELECIONADA")):T(TEXT("ALTERNATIVE"),TEXT("ALTERNATIVA")),
+            U,210,17,Accent,Span-100);
+        Mid(RouteName(Room,PT),U,243,33,Main,Span-32);
+        const float CY=341.f,R=68.f;
+        Disk(U,CY,R+3,Folio::Lapis,Ink,48);
+        Arc(U,CY,R,0,360,Brass,2,46);
+        Arc(U,CY,R-5,0,360,Fade(Gold,.55f),1,46);
+        for(int32 D:{-1,1})
+        {
+            const float Taper=FMath::Min(65.f,.5f*Span-R-40);
+            Line(U+D*(R+11),CY,U+D*(R+Taper),CY,Fade(Accent,.55f));
+            Diamond(U+D*(R+Taper+7),CY,3.5f,Accent,1.4f);
+        }
+        FEmblem Mark(*this,U,CY,121);
+        if(Room==DaphneWinch::Watchers)Mark.Watchers(S.Cue(I)==1);
+        else if(Room==DaphneWinch::Rack)Mark.Rack(S.Cue(I)==1);
+        else Mark.Coffer(S.Cue(I)==1);
+        Mid(Landmark(S,I,PT),U,435,22,Main,Span-30);
+        Rect(X+22,455,Span-44,1,Fade(Accent,.54f));
+        const auto Count=Risk?T(TEXT("3 foes"),TEXT("3 inimigos")):T(TEXT("1 foe"),TEXT("1 inimigo"));
+        Mid(CryptThreats::Title(Route.Room,PT)+TEXT("  ·  ")+Count,U,480,22,Threat,Span-24);
+        Mid(T(TEXT("LOOT ON VICTORY"),TEXT("SAQUE AO VENCER")),U,514,17,Sub,Span-32);
+        Mid(CryptLoot::Summary(Route.Reward,PT),U,541,22,Main,Span-25);
+    }
+
+    void Portico()
+    {
+        if(Folio::Iron())
+        {
+            for(int32 I=0;I<3;++I)
+            {
+                const auto B=Board.Lever(I);
+                const auto Wall=I==S.Selected?Pigment(0x2d2020):Pigment(0x1c1b1b);
+                Gradient(B.X,191,B.W,271,Wall,Ink);
+                Rect(B.CX()-1,253,2,190,Fade(Smoke,.2f));
+                Rect(B.X,461,B.W,1,I==S.Selected?Folio::Wax:Edge);
+            }
+        }
+        else for(int32 I=0;I<3;++I)
+        {
+            const auto B=Board.Lever(I);
+            const float U=B.CX(),R=FMath::Min(103.f,.5f*B.W-8);
+            const bool Focus=I==S.Selected;
+            const auto Tile=Focus?Folio::Lapis:Slate;
+            const auto Trim=Focus?Gold:Brass;
+            Disk(U,188+R,R,Tile,Tile,48);
+            Gradient(U-R,188+R,2*R,267-R,Tile,Ink);
+            Arc(U,188+R,R,180,360,Trim,1.7f,40);
+            Arc(U,188+R,R-8,180,360,Fade(Trim,.52f),1.f,40);
+            for(int32 J=1;J<20;++J)
+            {
+                const float Angle=PI+PI*J/20.f;
+                const float A=FMath::Cos(Angle),D=FMath::Sin(Angle);
+                Line(U+(R-8)*A,188+R+(R-8)*D,U+R*A,188+R+R*D,Trim);
+            }
+            for(float Sign:{-1.f,1.f})
+            {
+                const float A=U+Sign*(R-4);
+                Rect(A-3,188+R,6,266-R,Fade(Trim,.26f));
+                Line(A,188+R,A,454,Trim);
+                for(float Y:{188+R,450.f})
+                {
+                    Rect(A-8,Y,16,3,Trim);
+                    Rect(A-5,Y+4,10,2,Trim);
+                }
+            }
+            if(Focus)Disk(U,349,90,Fade(Gold,.25f),Fade(Gold,0),32,1.13f);
+        }
+        if(Folio::Iron())
+        {
+            Gradient(48,224,W-96,15,Pigment(0x555152),Ink);
+            Rect(48,225,W-96,1,Smoke);
+        }
+        else
+        {
+            Gradient(56,221,W-112,20,Brass,Pigment(0x543425));
+            Rect(56,222,W-112,2,Honey);
+        }
+        for(int32 I=0;I<3;++I)
+        {
+            const auto B=Board.Lever(I);
+            Drum(B.CX(),S.Raised(I));
+            Weight(I,B.CX());
+            Lever(I,B.X,B.W);
+        }
+        // The scale and the remaining effort share one line. Each division
+        // represents a single unit, including overrun past the vermilion pin.
+        const int32 Sum=S.Total(),Max=S.Weight[0]+S.Weight[1]+S.Weight[2],Gap=S.Goal-Sum;
+        const float Step=(W-316)/Max,Stop=51+S.Goal*Step;
+        for(int32 N=0;N<Max;++N)
+        {
+            const auto Colour=N>=Sum?Folio::Lapis:N>=S.Goal?Rose:Gold;
+            Rect(52+Step*N,594,Step-3,12,Colour);
+            Rect(52+Step*N,594,Step-3,1,Fade(Light,.29f));
+        }
+        Line(Stop,583,Stop,616,Light,2);
+        Diamond(Stop,583,6,Folio::Wax);
+        Diamond(Stop,583,3,Light);
+        const auto Caption=Gap>0?T(TEXT("Short by"),Gap==1?TEXT("Falta"):TEXT("Faltam")):
+                T(TEXT("Over by"),TEXT("Excesso de"));
+        End(FString::Printf(TEXT("%s %d"),Caption,FMath::Abs(Gap)),W-53,600,25,Gap>0?Light:Down,196);
+    }
 
     void Heading()
     {
@@ -162,8 +325,8 @@ struct FPanel final : FPaint
         Mid(T(TEXT("Target"),TEXT("Meta")),W-92,48,19,Gold,94);
         Mid(FString::FromInt(S.Goal),W-92,86,39,Gold,94);
         FlowerRule(42,125,W-84);
-        Mid(Solved?T(TEXT("The winch is balanced. Look for the landmark on your route."),
-                TEXT("Guincho equilibrado. Procure o ponto indicado na rota.")):
+        Mid(Solved?T(TEXT("Select a route, then confirm it."),
+                TEXT("Selecione uma rota e confirme.")):
             T(TEXT("Raise the weights that add up to the target."),TEXT("Erga os pesos até que a soma atinja a meta.")),
             W*.5f,152,23,Ivory,W-96);
     }
@@ -184,41 +347,49 @@ struct FPanel final : FPaint
     void Weight(int32 I,float X)
     {
         const bool Raised=S.Raised(I),Focus=I==S.Selected;
-        const float Y=Raised?328.f:407.f;
+        const auto Box=Board.Weight(S,I);
+        const float Y=Box.Y+35;
         const FTint Rim=Focus?Light:Raised?Gold:Smoke;
         Line(X,256,X,Y-43,Brass,7);
         for(float V=259;V<Y-46;V+=7)Line(X-3,V,X+3,V+3,Gold,2);
         Arc(X,Y-39,9,155,385,Rim,3);
         // The same number travels with its weight. A shorter rope, the
         // lever angle and the caption each distinguish a lifted weight.
-        Cut(X-43,Y-35,86,74,Rim,Raised?Honey:Steel,13);
+        Cut(Box.X,Box.Y,Box.W,Box.H,I==Hover?Light:Rim,Raised?Honey:Steel,Box.Corner);
         Cut(X-39,Y-31,78,66,Raised?Light:Slate,Raised?Honey:Ink,11);
         Arc(X,Y+2,27,0,360,Raised?Brass:Edge,1.5f);
         Mid(FString::FromInt(S.Weight[I]),X,Y+2,36,Raised?Ink:Ivory,50);
         for(float D:{-33.f,33.f})Disk(X+D,Y+2,2.5f,Gold,Brass,8);
-        if(Focus)Diamond(X,465,6,Gold,1.35f);
+        if(Focus&&!Folio::Iron())Diamond(X,465,6,Gold,1.35f);
     }
 
     void Lever(int32 I,float X,float Span)
     {
         const bool Raised=S.Raised(I),Focus=I==S.Selected;
-        if(Focus)Cut(X,477,Span,80,Light,Honey,9);
-        else Plate(X,477,Span,80,Raised?Brass:Edge,Field,9);
+        const auto B=Board.Lever(I);
+        if(Folio::Iron())
+        {
+            Plate(B.X,B.Y,B.W,B.H,Hover==I?Light:Focus?Folio::Foil:Edge,Focus?Pigment(0x41201f):Slate,
+                B.Corner,Focus||Hover==I?1.9f:1.f);
+            if(Focus)Rect(B.X+1,B.Y+1,4,B.H-2,Folio::Wax);
+        }
+        else if(Focus)Cut(B.X,B.Y,B.W,B.H,Light,Honey,B.Corner);
+        else Plate(B.X,B.Y,B.W,B.H,Hover==I?Light:Raised?Brass:Edge,Field,B.Corner);
         const float Grip=X+43,Tip=Raised?493.f:539.f;
         Cut(Grip-22,488,44,58,Ink,Field,10);
         Line(Grip-11,517,Grip+9,Tip,Brass,9);
         Line(Grip-11,516,Grip+9,Tip-1,Light,3);
         Disk(Grip-11,517,7,Honey,Brass);
         Disk(Grip+9,Tip,9,Raised?Light:Rose,Raised?Brass:Wood);
-        Label(FString::Printf(TEXT("%s %d"),T(TEXT("Lever"),TEXT("Alavanca")),I+1),X+81,501,20,Focus?Ink:Mist,Span-96);
+        Label(FString::Printf(TEXT("%s %d"),T(TEXT("Lever"),TEXT("Alavanca")),I+1),X+81,501,20,Focus&&!Folio::Iron()?Ink:Mist,Span-96);
         Label(Raised?T(TEXT("Raised"),TEXT("Erguida")):T(TEXT("Lowered"),TEXT("Baixada")),
-            X+81,531,24,Focus?Ink:Raised?Gold:Ivory,Span-96);
+            X+81,531,24,Focus&&!Folio::Iron()?Ink:Raised?Gold:Ivory,Span-96);
     }
 
     void Puzzle()
     {
-        const float Span=(W-124)/3;
-        const auto Start=[&](int32 I){return 48+I*(Span+14);};
+        const float Span=Board.Lever(0).W;
+        const auto Start=[&](int32 I){return Board.Lever(I).X;};
         for(int32 I=0;I<3;++I)
         {
             const float X=Start(I),CX=X+.5f*Span,R=FMath::Min(103.f,Span*.5f-9);
@@ -262,8 +433,9 @@ struct FPanel final : FPaint
     {
         const bool Risk=I==1,Focus=I==S.Selected,Second=S.Cue(I)==1;
         const int32 Room=S.Route(I);
-        const float Span=(W-116)*.5f,X=48+I*(Span+20),CX=X+Span*.5f;
-        Plate(X,184,Span,388,Focus?Gold:Edge,Field,12,Focus?2.4f:1.2f);
+        const auto B=Board.Route(I);
+        const float Span=B.W,X=B.X,CX=B.CX();
+        Plate(X,B.Y,Span,B.H,Focus?Gold:Hover==I?Light:Edge,Field,B.Corner,Focus||Hover==I?2.4f:1.2f);
         if(Focus)
         {
             Cut(X+5,189,Span-10,54,Light,Honey,9);
@@ -287,8 +459,9 @@ struct FPanel final : FPaint
 
     void Controls()
     {
-        Rule(42,640,W-84,Brass);
-        const float Step=(W-80)*.25f;
+        if(Folio::On())Folio::Band(*this,42,640,W-84,Fade(Brass,.8f),.85f);
+        else Rule(42,640,W-84,Brass);
+        const float Step=Board.Step();
         for(int32 I=0;I<4;++I)
         {
             const auto Action=I==0?T(TEXT("Select"),TEXT("Selecionar")):
@@ -298,16 +471,27 @@ struct FPanel final : FPaint
             const auto Key=I==1?(Pad?TEXT("A"):TEXT("E / Enter")):I==2?(Pad?TEXT("B"):TEXT("Esc")):TEXT("P");
             const float Keys=I==0?64.f:Pad||I==3?33.f:I==1?76.f:43.f;
             const float Words=FMath::Min(Measure(Action,20),Step-Keys-20);
-            const float X=40+(I+.5f)*Step-(Keys+Words+10)*.5f;
+            const float X=Board.KeyX(I)-(I==0?80.f:(Keys+Words+10)*.5f);
+            if(I>0)
+            {
+                const int32 ActionId=Primary+I-1;
+                const auto B=Board.Key(ActionId);
+                const bool Hot=Hover==ActionId;
+                if(Folio::Iron()&&I==1)
+                    Plate(B.X,B.Y,B.W,B.H,Hot?Light:Pigment(0xb7574b),Hot?Pigment(0x84261f):Pigment(0x611a16),B.Corner,Hot?2:1);
+                else Plate(B.X,B.Y,B.W,B.H,Hot?Light:I==1?Brass:Edge,Hot?Folio::Lapis:Field,B.Corner,Hot?2:1);
+            }
             if(I==0)
             {
                 for(int32 Side:{-1,1})
                 {
-                    const float U=X+32+Side*17;
+                    const auto ActionId=Side<0?Previous:Next;
+                    const auto B=Board.Key(ActionId);
+                    const float U=B.CX();
                     if(Pad)DPad(*this,Side<0?0:2,U,683,Gold,26);
                     else
                     {
-                        Plate(U-14,668,28,30,Brass,Slate,4);
+                        Plate(B.X,B.Y,B.W,B.H,Hover==ActionId?Light:Brass,Hover==ActionId?Folio::Lapis:Slate,B.Corner);
                         Line(U-Side*3,676,U+Side*4,683,Gold,2.5f);
                         Line(U+Side*4,683,U-Side*3,690,Gold,2.5f);
                     }
@@ -315,30 +499,34 @@ struct FPanel final : FPaint
             }
             else
             {
-                if(I==1)Cut(X,667,Keys,32,Light,Honey,5);
+                if(I==1&&!Folio::Iron())Cut(X,667,Keys,32,Light,Honey,5);
                 else Plate(X,667,Keys,32,Brass,Slate,5);
-                Mid(Key,X+Keys*.5f,683,18,I==1?Ink:Gold,Keys-6);
+                Mid(Key,X+Keys*.5f,683,18,I==1&&!Folio::Iron()?Ink:Gold,Keys-6);
             }
             Label(Action,X+Keys+10,683,20,Ivory,Words);
         }
     }
 };
 
-void Draw(AHUD& Hud,UCanvas& Canvas,const DaphneWinch::FState& State,bool Portuguese,bool Pad)
+void Draw(AHUD& Hud,UCanvas& Canvas,const DaphneWinch::FState& State,bool Portuguese,bool Pad,int32 Hover)
 {
     if(!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||Canvas.SizeX<2||Canvas.SizeY<2)return;
-    const float K=FMath::Min(Canvas.SizeX/760.f,Canvas.SizeY/744.f);
-    const float W=FMath::Min(Canvas.SizeX/K,1032.f);
-    FPanel Page(Hud,Canvas,State,Portuguese,Pad,W,K);
-    Page.Heading();
+    const FBoard Board(Canvas.SizeX,Canvas.SizeY,CornerScale);
+    const float W=Board.W;
+    FPanel Page(Hud,Canvas,State,Portuguese,Pad,Board,Hover);
+    if(Folio::Iron())Page.IronHeading();
+    else if(Folio::On())Page.Frontispiece();
+    else Page.Heading();
     if(Page.Solved)
     {
-        Page.Path(0);
-        Page.Path(1);
+        if(Folio::Iron()){Page.IronGate(0);Page.IronGate(1);}
+        else if(Folio::On()){Page.Portal(0);Page.Portal(1);}
+        else {Page.Path(0);Page.Path(1);}
         const auto Key=Pad?TEXT("A"):TEXT("E");
         Page.Mid(Portuguese?FString::Printf(TEXT("Ao chegar ao ponto indicado, aperte %s para lutar."),Key):
             FString::Printf(TEXT("At the landmark, press %s to start the fight."),Key),W*.5f,606,22,Mist,W-100);
     }
+    else if(Folio::On())Page.Portico();
     else Page.Puzzle();
     Page.Controls();
     Page.Flush();

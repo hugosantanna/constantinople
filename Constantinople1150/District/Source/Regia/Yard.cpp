@@ -7,7 +7,9 @@
 #include "YardHUD.h"
 #include "YardJournal.h"
 #include "YardStudio.h"
+#include "YardModels.h"
 #include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "YardShowcase.h"
 #include "YardCollectionDraw.h"
 #include "YardEffects.h"
@@ -68,6 +70,7 @@ bool FYard::Change(FName Type,FName Id,FName Slot,int32 Index)
         }
         else if(const auto* S=Spells.Find(Id))Notice=S->Name(Portuguese);
         else if(const auto* B=Builds.Find(Id))Notice=B->Name(Portuguese);
+        else if(RegiaInterface::IronPolishActive()&&!ChapterCombat)Notice.Reset();
         else Notice=Portuguese?TEXT("Pronto"):TEXT("Ready");
         Preview(Profile);
         // An equipped item can be on any socket. The active weapon alone
@@ -176,13 +179,15 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
     Portuguese=Mode->bPortuguese;
-    SaveEnabled=!Vault&&!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
+    const bool Reviewing=!Vault&&!Mode->bInspect&&
+        (Mode->bFilm?Mode->FilmShot=="TestModels":FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")));
+    SaveEnabled=!Reviewing&&!Vault&&!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
         &&!FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
     ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();
     if(ProfileFile.IsEmpty())SaveEnabled=false;
     // Temporary weapons, armour and spells belong to the run from the
     // beginning. Do not load a saved build, a session outfit or its seals.
-    if(!Vault)LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
+    if(!Vault&&!Reviewing)LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
     // A direct trip to training bypasses the district's normal profile read.
     if(Mode->Journal&&!Origin.IsNone())Mode->Journal->Calling=Origin;
     ReturnRequested=false;Cursor=false;
@@ -199,6 +204,12 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Eye=FVector::ZeroVector;
     OpenMenu("gear");
     UpdateCamera(0,16.f/9.f);
+    if(Reviewing)
+    {
+        Sound=false;
+        Models=MakeShared<FYardModels>();
+        Models->Start(*this);
+    }
     UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard open at %s"),*Centre.ToString());
 }
 
@@ -251,7 +262,8 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             Input[0]=FYardIntent{};
             if(Audio)Audio->Release();
         }
-        if(Review)Review->Playing=false;
+        if(Review){Review->Playing=false;Review->Drag=INDEX_NONE;}
+        if(Models)Models->Suspend();
         return true;
     }
     auto SetMenuCursor=[&](bool Visible)
@@ -263,6 +275,12 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
                 .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         else PC->SetInputMode(FInputModeGameOnly());
     };
+    if(Models)
+    {
+        SetMenuCursor(true);
+        Models->Tick(*this,*PC,Dt);
+        return true;
+    }
     if(!Playback&&!GalleryRequest.IsNone()&&!Gallery&&Page=="menu"&&Tab=="gear")
     {
         // -YardGallery can enter before the inventory's first input tick.
@@ -285,32 +303,38 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         UpdateCamera(0.f,Aspect);
         if(!ReturnRequested)return true;
     }
-    if(!Playback&&!Pending&&Press(EKeys::F7)&&!Review)
+    const bool StudioUI=RegiaInterface::IronActive();
+    const bool PadStudy=StudioUI&&Page=="menu"&&Tab=="train"&&Press(EKeys::Gamepad_Special_Right);
+    if(!Playback&&!Pending&&!Review&&(Press(EKeys::F7)||PadStudy))
     {
         Review=MakeShared<FYardReview>();
         Review->StudyFile=Mode->LocalFile(TEXT("YardStudy.json"));
         Review->Start(*this);Review->Aim(Aspect);
         if(Audio)Audio->Release();
-        PC->SetShowMouseCursor(false);
-        PC->SetInputMode(FInputModeGameOnly());
-        Cursor=false;
+        Review->Test.UsingPad=PadStudy;
+        SetMenuCursor(StudioUI);
+        PC->SetShowMouseCursor(StudioUI&&!PadStudy);
         return true;
     }
     if(Review)
     {
-        if(Press(EKeys::F7)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
-           Press(EKeys::B)||Press(EKeys::F6))
-        {
-            Review.Reset();Pending=true;
-            Input[0]=FYardIntent{};
-            if(Page=="arena")Page="pause";
-            if(Press(EKeys::B)||Press(EKeys::F6))Leave();
-        }
-        else
+        const bool ToStreet=Press(EKeys::B)||Press(EKeys::F6);
+        const bool ExitStudy=ToStreet||Press(EKeys::F7)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right);
+        if(!ExitStudy)
         {
             Review->Tick(*PC,Dt,Aspect,Background);
-            return true;
+            if(!Review->ExitRequested)return true;
         }
+        if(StudioUI)
+        {
+            UsingPad=Review->Test.UsingPad;
+            PC->SetShowMouseCursor(Cursor);
+            PC->FlushPressedKeys();
+        }
+        Review.Reset();Pending=true;
+        Input[0]=FYardIntent{};
+        if(Page=="arena")Page="pause";
+        if(ToStreet)Leave();
     }
     // One active input scheme for the yard, training and supply prompts.
     // Ignore analogue drift and the cursor warp when the menu first opens.
@@ -344,22 +368,60 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             for(const FKey& Key:DesktopKeys)if(Press(Key)){UsingPad=false;break;}
         }
     }
+    const bool Folio=RegiaInterface::FolioActive();
+    const bool EndScreen=Folio&&(Page=="pause"||Page=="result");
+    int32 Picked=INDEX_NONE;
+    if(Menu&&(!EndScreen||Playback))Menu->Bout.Reset();
+    if(!Playback&&!Pending&&EndScreen&&Menu)
+    {
+        auto& Ring=Menu->Bout;
+        const bool Iron=RegiaInterface::IronPolishActive()&&!ChapterCombat;
+        const bool Prev=Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up);
+        const bool Next=Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down);
+        const bool Click=Press(EKeys::LeftMouseButton);
+        float X=0,Y=0;
+        const bool Probe=Mode->bFilm&&Ring.Probe.X>=0.;
+        const bool Mouse=Probe||PC->GetMousePosition(X,Y);
+        if(Probe){X=float(Ring.Probe.X);Y=float(Ring.Probe.Y);}
+        const bool Move=Mouse&&Ring.Pointer.X>=0.&&FVector2D::DistSquared(Ring.Pointer,FVector2D(X,Y))>1.;
+        if(Mouse)Ring.Pointer=FVector2D(X,Y);
+        if(Prev||Next)
+        {
+            const int32 From=Iron?Ring.Current(Page=="pause"):Ring.Choice==INDEX_NONE?(Prev?0:-1):Ring.Choice;
+            Ring.Choice=(From+FolioBout::Count+int32(Next)-int32(Prev))%FolioBout::Count;
+            Ring.Hover=INDEX_NONE;
+        }
+        else if(Click||Move)
+        {
+            UsingPad=false;
+            Ring.Choice=INDEX_NONE;
+            Ring.Hover=FolioBout::FLayout(Width,Height).Pick(X,Y);
+        }
+        // The same visible row drives Enter and A. A click outside all
+        // rows must still do nothing, even when a default is highlighted.
+        if(Click)Picked=Ring.Hover;
+        else if(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right))Picked=FolioBout::Return;
+        else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
+            Picked=Iron?Ring.Current(Page=="pause"):Ring.Choice==INDEX_NONE?FolioBout::Again:Ring.Choice;
+    }
     if(!Playback&&!Pending)
     {
-        if(Press(EKeys::B)||Press(EKeys::F6)||Press(EKeys::Gamepad_LeftThumbstick))Leave();
+        if(Picked==FolioBout::City||Press(EKeys::B)||Press(EKeys::F6)||Press(EKeys::Gamepad_LeftThumbstick))Leave();
         else if(Press(EKeys::T))Mode->SetLight(!Mode->bNight);
         else if(Press(EKeys::M))ToggleSound();
         else if(Page=="menu")Menu->Input(*PC,*this,Dt);
-        else if(Press(EKeys::P))Portuguese=!Portuguese;
-        else if(Press(EKeys::I)||Press(EKeys::K)||Press(EKeys::Gamepad_Special_Left))
-            OpenMenu(Press(EKeys::K)?"talents":"gear");
-        else if(Press(EKeys::Escape)||Press(EKeys::Gamepad_Special_Right))
+        else if(Press(EKeys::P)||Picked==FolioBout::Language)Portuguese=!Portuguese;
+        else if(Press(EKeys::I)||Press(EKeys::K)||Press(EKeys::Gamepad_Special_Left)||
+                Picked==FolioBout::Gear||Picked==FolioBout::Talents)
+            OpenMenu(Press(EKeys::K)||Picked==FolioBout::Talents?"talents":"gear");
+        else if(Press(EKeys::Escape)||Press(EKeys::Gamepad_Special_Right)||Picked==FolioBout::Return)
         {
             if(Page=="result")OpenMenu("train");
             else if(Page=="pause")Page="arena";
             else {Page="pause";Input[0]=FYardIntent{};if(Audio)Audio->Release();}
         }
-        else if((Page=="pause"||Page=="result")&&(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom)))Fight();
+        else if(Picked==FolioBout::Again||((Page=="pause"||Page=="result")&&
+            (Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))))Fight();
         else if(Page=="arena")
         {
             if(Press(EKeys::Q)||Press(EKeys::Gamepad_RightThumbstick))LookSide*=-1.f;
@@ -372,7 +434,11 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         ReturnToStreet(Mode,V,PC);
         return true;
     }
-    if(!Playback)SetMenuCursor(Page=="menu");
+    if(!Playback)
+    {
+        if(EndScreen&&Page=="arena"&&Picked!=INDEX_NONE)PC->FlushPressedKeys();
+        SetMenuCursor(Page=="menu"||(Folio&&(Page=="pause"||Page=="result")));
+    }
     if(Page=="arena"&&!Playback)Advance(Dt);
     if(Page=="menu")Fighters[0].Clock=Sequence;
     UpdateCamera(Dt,Aspect);
@@ -508,7 +574,8 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
 {
     if(!Active())return false;
     if(Gallery&&Gallery->Collection.Camera(Out))return true;
-    if(Review)return Review->Test.Camera(Out);
+    if(Models)return Models->Camera(Out);
+    if(Review)return Review->Camera(Out);
     Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
     if(Vault)
     {
@@ -524,6 +591,7 @@ void FYard::Pose(APassers& Cast,float Dt)
 {
     if(Vault){Vault->Pose(Cast,Dt);return;}
     if(Gallery){Cast.ShowTraveller(false);return;}
+    if(Models){Models->Render(Cast,*this);return;}
     if(Review){Review->Render(Cast,*this);return;}
     if(Arms)Arms->Update(Cast,*this,Page=="pause"||Page=="result"?0.f:Dt);
     if(Visuals)Visuals->Update(Cast,*this,Dt);
@@ -534,6 +602,7 @@ void FYard::Draw(AHUD& HUD,UCanvas& C)
     if(Cinematic)return;
     if(Vault){Vault->Draw(HUD,C);return;}
     if(Gallery){FCollectionDisplay::Draw(HUD,C,*this,Gallery->Collection,Gallery->Index,Gallery->AutoTurn);return;}
+    if(Models){Models->Draw(HUD,C,*this);return;}
     if(Review){Review->Draw(HUD,C);return;}
     if(Page=="menu"){if(Menu)Menu->Draw(HUD,C,*this);}
     else FYardHUD::Draw(HUD,C,*this);
@@ -544,6 +613,7 @@ void FYard::Release()
     if(Vault){Vault->Release();Vault.Reset();}
     if(Gallery){Gallery->Collection.Release();Gallery.Reset();}
     GalleryRequest=NAME_None;
+    Models.Reset();
     Review.Reset();
     if(Visuals)Visuals->Release();
     if(Arms)Arms->Release();

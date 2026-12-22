@@ -698,10 +698,8 @@ static void Flask(FBench& B,FName Id)
     }
 }
 
-void Build(UProceduralMeshComponent& Mesh,FName Id)
+void Shape(FBench& B,FName Id)
 {
-    Mesh.ClearAllMeshSections();
-    FBench B;
     if(Id=="sword"||Id=="longsword"||Id=="emberblade")Sword(B,Id);
     else if(Id=="axe")Axe(B,Length(Id));
     else if(Id=="mace")Mace(B,Length(Id));
@@ -715,6 +713,13 @@ void Build(UProceduralMeshComponent& Mesh,FName Id)
         TravelStock(B,Id=="boltpack"?FName("crossbow"):Id=="longpack"?FName("longbow"):FName("bow"));
     else if(Id=="buckler"||Id=="roundshield"||Id=="kite")Shield(B,Id);
     else if(!Id.IsNone())Armour(B,Id);
+}
+
+void Build(UProceduralMeshComponent& Mesh,FName Id)
+{
+    Mesh.ClearAllMeshSections();
+    FBench B;
+    Shape(B,Id);
     B.Apply(Mesh);
 }
 

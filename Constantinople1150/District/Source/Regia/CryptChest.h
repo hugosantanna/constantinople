@@ -16,6 +16,7 @@ struct FCryptChest
     int32 Selected=0;
     uint32 NewWeapons=0; // most recent successful return in this session
 
+    static bool VerifyLayout(FString& Report);
     void Show(const FCryptProfile& Home);
     void Close();
     ECryptChestCommand Tick(APlayerController& PC,const FCryptProfile& Home,bool PT);

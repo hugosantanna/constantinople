@@ -1,4 +1,5 @@
 #include "YardCollection.h"
+#include "InterfaceStyle.h"
 #include "YardForge.h"
 #include "YardForgeTools.h"
 #include "Camera/CameraTypes.h"
@@ -130,13 +131,14 @@ namespace RegiaCollection
         // A softly lit falloff behind the object. The last bands extend
         // beyond an ultrawide viewport, even at the smallest zoom.
         YardForge::FBench B;
+        const uint32 Dye=RegiaInterface::IronActive()?0x646564:RegiaInterface::FolioActive()?0x525d8b:0x4b707c;
         auto Span=[](double T){return T*(255.+1800.*FMath::Pow(T*T,4.));};
         B.Grid(YardForge::EFinish::Cloth,49,65,false,[&](int32 I,int32 J)->YardForge::FPoint
         {
             const double Y=Span(J/32.-1.);
             const double Z=Span(1.-I/24.);
             const double D=FMath::Square((Y+14.)/154.)+FMath::Square((Z-9.)/103.);
-            return {{238.,Y,Z},0x4b707c,.078+.92*FMath::Exp(-1.51*D)};
+            return {{238.,Y,Z},Dye,.078+.92*FMath::Exp(-1.51*D)};
         });
         B.Apply(Paper);
     }
@@ -189,13 +191,7 @@ struct FYardCollectionStage
         Current=NAME_None;
         Faces=0;
         Local.Init();
-        // On the skeleton the rig supplies the moving hand and foot.
-        // At the bench join the matching fingertips or sole to the cuff
-        // while keeping the real inventory key for labels and interaction.
-        const FName Part=Id=="wraps"?FName("showwraps"):Id=="gloves"?FName("showgloves"):
-            Id=="boots"?FName("showboots"):Id=="greaves"?FName("showgreaves"):
-            Id=="sandals"?FName("showsandals"):Id;
-        YardForge::Build(Mesh,Part);
+        YardForge::Build(Mesh,FYardCollection::Exhibit(Id));
         for(int32 I=0;I<Mesh.GetNumSections();++I)
         {
             const auto* S=Mesh.GetProcMeshSection(I);
@@ -284,6 +280,24 @@ struct FYardCollectionStage
         Piece->SetVisibility(true);
     }
 };
+
+FName FYardCollection::Exhibit(FName Id)
+{
+    // On the skeleton the rig supplies the moving hand and foot.
+    // At the bench join the matching fingertips or sole to the cuff
+    // while keeping the real inventory key for labels and interaction.
+    return Id=="wraps"?FName("showwraps"):Id=="gloves"?FName("showgloves"):
+        Id=="boots"?FName("showboots"):Id=="greaves"?FName("showgreaves"):
+        Id=="sandals"?FName("showsandals"):Id;
+}
+
+FQuat FYardCollection::Facing(FName Id)
+{
+    const auto A=RegiaCollection::Portrait(Id);
+    return FQuat(FVector::ForwardVector,FMath::DegreesToRadians(A.Slant))*
+        FQuat(FVector::RightVector,FMath::DegreesToRadians(A.Dip))*
+        FQuat(FVector::UpVector,FMath::DegreesToRadians(A.Face));
+}
 
 bool FYardCollection::Show(AActor& Owner,FName Id,float Yaw,float Zoom,float Aspect,float Tilt)
 {

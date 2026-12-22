@@ -116,6 +116,57 @@ class DaphneReceipts(unittest.TestCase):
             self.assertEqual(entry['returns'], int(name != 'retreat'))
         self.assertEqual(result['retreat']['at_risk'], result['south']['stored'])
 
+    def test_winch_devices_and_route_commit(self):
+        # Older Iron builds emitted the pointer sequence without a device label.
+        for folder, renderer, device in [(self.south, 'offscreen', 'pointer'),
+                                          (self.retreat, 'offscreen', 'pointer'),
+                                          (self.south, 'nullrhi', 'keyboard'),
+                                          (self.west, 'offscreen', 'keyboard'),
+                                          (self.south_load, 'nullrhi', 'pad'),
+                                          (self.south_load, 'offscreen', 'pad')]:
+            file = folder / 'run.json'
+            run = json.loads(file.read_text('utf-8'))
+            run['renderer'] = renderer
+            run['request'].update(iron=True, logic_only=renderer == 'nullrhi')
+            proof = folder / run['evidence']['result']
+            original = proof.read_text('utf-8-sig')
+            mode = 'null' if renderer == 'nullrhi' else 'rendered'
+            label = f'daphne winch input={device} renderer={mode}\n'
+            script = original.replace('PASS 320', label + 'PASS 320')
+            if device == 'pointer':
+                actions = ('pointer winch language', 'pointer winch language', 'right click frees cursor',
+                           'reopen winch with cursor', 'pointer next lever', 'pointer previous lever')
+                clicks = ''.join(f'PASS {324 + 4*i} crypt {action}\n' for i, action in enumerate(actions))
+                script = script.replace('PASS 445', clicks + 'PASS 445').replace(
+                    'PASS 480 crypt route selected\n', 'PASS 464 crypt pointer selected without committing\n'
+                    'PASS 480 crypt route selected\nPASS 480 crypt hover preserves chosen route\n'
+                    'PASS 484 crypt pointer confirm restores play\n')
+
+            def verify(text):
+                data = text.encode('utf-8-sig')
+                run['evidence'].update(result_sha256=sha256(data).hexdigest(), pass_lines=data.count(b'PASS '))
+                with changed(file, json.dumps(run).encode()), changed(proof, data):
+                    self.check()
+
+            with self.subTest(group=folder.name, renderer=renderer, device=device):
+                verify(script)
+                verify(script.replace(label, ''))
+                with self.assertRaises(ValueError):
+                    verify(script.replace(label, label + label))
+                with self.assertRaises(ValueError):
+                    verify(script.replace(f'renderer={mode}', 'renderer=wrong'))
+                with self.assertRaises(ValueError):
+                    verify(script.replace(f'input={device}', 'input=keyboard' if device != 'keyboard' else 'input=pointer'))
+                if device == 'pointer':
+                    with self.assertRaises(ValueError):
+                        verify(original)
+                    for line in script.splitlines(True):
+                        if line.startswith('PASS ') and any(word in line for word in ('pointer ', 'hover ', 'cursor')):
+                            with self.assertRaises(ValueError):
+                                verify(script.replace(line, ''))
+                    with self.assertRaises(ValueError):
+                        verify(script.replace('480 crypt hover', '481 crypt hover'))
+
     def test_group_identity(self):
         for names in [('../Resident', 'South', 'Retreat'), ('West', 'west', 'Retreat'),
                       ('South', 'West', 'Retreat'), ('West', 'Retreat', 'South')]:

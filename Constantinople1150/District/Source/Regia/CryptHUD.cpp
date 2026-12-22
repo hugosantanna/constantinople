@@ -2,6 +2,8 @@
 #include "ChapterState.h"
 #include "ChapterStory.h"
 #include "YardMenuArt.h"
+#include "IronSpeech.inl"
+#include "GameFramework/PlayerController.h"
 
 namespace RegiaCryptUI
 {
@@ -50,6 +52,16 @@ struct FScene final : FPaint
                 if(Rank<Best){At=I;Best=Rank;}
             }
             if(At==INDEX_NONE)break;
+            // A natural sentence break can be wider than the whole subtitle.
+            // Back up by whole words before fitting the glyphs on the canvas.
+            if(Folio::Iron())
+                while(Measure(Text.Left(At),Size)>Width)
+                {
+                    int32 Previous=At-1;
+                    while(Previous>0&&Text[Previous]!=' ')--Previous;
+                    if(!Previous)break;
+                    At=Previous;
+                }
             Rows.Add(Text.Left(At));
             Text=Text.Mid(At+1);
             Text.TrimStartInline();
@@ -84,6 +96,112 @@ struct FScene final : FPaint
         Mid(Name,X+Width*.5f,Y,18,Color,Width-6);
     }
 
+    bool Over(float X,float Y,float Width,float Height)const
+    {
+        if(Pad)return false;
+        const auto* PC=Hud.GetOwningPlayerController();
+        float U=0,V=0;
+        return PC&&PC->bShowMouseCursor&&PC->GetMousePosition(U,V)&&
+            U>=X*Scale&&U<(X+Width)*Scale&&V>=Y*Scale&&V<(Y+Height)*Scale;
+    }
+
+    void IronGoal(const FString& Title,const FString& Goal,bool Side,int32 Kills,int32 Total)
+    {
+        const float X=24,Y=InYard?113.f:22.f,Max=InYard?338.f:397.f,Size=InYard?20.f:22.f;
+        const auto Rows=Wrap(Goal,Max-12,Size,3);
+        const float Lead=InYard?37.f:44.f,Pitch=Size+4;
+        const float Height=Lead+Rows.Num()*Pitch+(InYard?0.f:28.f);
+        float Span=FMath::Min(Max,Measure(Title,InYard?24.f:30.f)+(InYard?78.f:0.f));
+        for(const auto& Row:Rows)Span=FMath::Max(Span,Measure(Row,Size));
+        Span=FMath::Clamp(Span,216.f,Max);
+        IronSpeech::Tracker(*this,X,Y,Span,Height);
+        Label(Title,X,Y+17,InYard?24:30,Side?Thread:Gold,Span-(InYard?78.f:0.f));
+        if(InYard)
+            End(FString::Printf(TEXT("%d / %d"),FMath::Min(Kills,Total),Total),X+Span,Y+17,21,Light,72);
+        for(int32 I=0;I<Rows.Num();++I)
+            Label(Rows[I],X,Y+Lead+(I+.5f)*Pitch,Size,Ivory,Span);
+        if(!InYard)
+            Label(FString(Pad?TEXT("View"):TEXT("M"))+(PT?TEXT("   Mapa local"):TEXT("   Local map")),
+                X,Y+Height-10,19,Silk,Span);
+    }
+
+    void IronAction(float X,float Y,float Width,const FString& Action)
+    {
+        const float Cap=Pad?34.f:61.f;
+        const float Words=FMath::Min(Measure(Action,22),Width-Cap-38);
+        const float Start=X+.5f*(Width-Cap-10-Words);
+        Region(0,X,Y,Width,54);
+        const auto Color=Folio::Button(*this,X,Y,Width,54,Over(X,Y,Width,54),true,true);
+        Folio::Border(*this,Start,Y+13,Cap,28,Fade(Color,.6f));
+        Mid(Pad?TEXT("A"):TEXT("Enter"),Start+.5f*Cap,Y+27,18,Color,Cap-6);
+        Label(Action,Start+Cap+10,Y+27,22,Color,Words);
+    }
+
+    void IronChoice(int32 Id,bool Selected,float X,float Y,float Width)
+    {
+        constexpr float Height=111;
+        // Hover is intentionally visual. Only an explicit selection changes
+        // the token's destination, even on the way to the confirm button.
+        Region(Id,X,Y,Width,Height);
+        const bool Hover=Over(X,Y,Width,Height);
+        Rect(X,Y,Width,Height,Fade(Slate,.78f));
+        const auto Accent=Folio::Row(*this,X,Y,Width,Height,Selected,Hover);
+        if(Pad)DPad(*this,Id==1?0:2,X+28,Y+27,Accent,24);
+        else Mid(FString::FromInt(Id),X+28,Y+27,21,Accent,28);
+        if(Selected)IronSpeech::Next(*this,X+Width-19,Y+27,Light);
+        const float U=X+51,Span=Width-86;
+        Label(ChapterStory::Ending(Id,PT),U,Y+27,25,Selected?Light:Ivory,Span);
+        const FString Cost=ChapterStory::Consequence(Id,PT);
+        const int32 At=Cost.Find(TEXT(". "));
+        if(At==INDEX_NONE)Folio::TextBlock(*this,Cost,U,Y+44,Span,58,21,Silk);
+        else
+        {
+            Label(Cost.Left(At+1),U,Y+62,21,Selected?Ivory:Silk,Span);
+            Label(Cost.Mid(At+2),U,Y+87,21,Selected?Ivory:Silk,Span);
+        }
+    }
+
+    void IronTalk(const FString& Body,const FString& Reveal,int32 Focus)
+    {
+        const bool Verdict=State.Step==7;
+        const float Width=FMath::Min(1034.f,W-96),X=Centre-.5f*Width,U=X+28,Span=Width-56;
+        const auto Rows=Wrap(Body,Span-91,25,4);
+        const float Height=73+Rows.Num()*30+(Verdict?132.f:Reveal.IsEmpty()?0.f:62.f)+89;
+        const float Y=H-30-Height;
+        IronSpeech::Dialogue(*this,X,Y,Width,Height);
+        IronSpeech::Voice(*this,ChapterStory::Voice(State.Step,PT),FString(),U,Y+35,Span*.42f);
+        FString Stage=ChapterStory::Heading(PT)+TEXT("    ·    ")+ChapterStory::Title(State.Step,PT);
+        if(State.Step==8)Stage+=PT?TEXT("    ·    Epílogo"):TEXT("    ·    Epilogue");
+        End(Stage,U+Span,Y+37,20,Silk,Span*.55f);
+        for(int32 I=0;I<Rows.Num();++I)Label(Rows[I],U,Y+80+30*I,25,Ivory,Span);
+        const float ActionY=Y+Height-75;
+        if(Verdict)
+        {
+            const float Slot=(Span-18)*.5f;
+            IronChoice(1,Focus!=2,U,ActionY-130,Slot);
+            IronChoice(2,Focus==2,U+Slot+18,ActionY-130,Slot);
+        }
+        else if(!Reveal.IsEmpty())
+            Label(Reveal,U,ActionY-42,35,Light,Span);
+        Label(Pad?(PT?TEXT("B   Voltar à rua"):TEXT("B   Return to the street")):
+                  (PT?TEXT("Esc   Pausar"):TEXT("Esc   Pause")),U,ActionY+27,20,Silk,258);
+        if(!State.Writable)
+            End(PT?TEXT("O progresso não será salvo"):TEXT("Progress won't be saved"),
+                U+Span-366,ActionY+27,20,Down,Span-640);
+        IronAction(U+Span-336,ActionY,336,Verdict?
+            FString(PT?TEXT("Confirmar escolha"):TEXT("Confirm choice")):ChapterStory::Action(State.Step,PT));
+    }
+
+    void IronFallen()
+    {
+        const float Width=562,X=Centre-.5f*Width,Y=H-292;
+        IronSpeech::Dialogue(*this,X,Y,Width,236);
+        Mid(PT?TEXT("Você caiu"):TEXT("You fell"),Centre,Y+41,42,Ivory,Width-48);
+        Mid(ChapterStory::Title(State.Step,PT),Centre,Y+85,22,Gold,Width-48);
+        IronAction(Centre-147,Y+115,294,PT?TEXT("Reiniciar luta"):TEXT("Restart fight"));
+        Mid(PT?TEXT("B   Voltar à rua"):TEXT("B   Return to the street"),Centre,Y+204,20,Mist,Width-48);
+    }
+
     void Tracker(int32 Kills,int32 Total,const FString& Prompt,bool CanUse,bool Outside)
     {
         const bool Side=State.TracksSide&&!State.SideDone&&!InYard&&!Outside;
@@ -100,7 +218,11 @@ struct FScene final : FPaint
             Title=Side?ChapterStory::SideTitle(PT):ChapterStory::Title(State.Step,PT);
             Goal=Side?ChapterStory::SideGoal(State.Rescued,PT):ChapterStory::Objective(State.Step,PT);
         }
-        if(!Goal.IsEmpty()||InYard)
+        if(Folio::Iron())
+        {
+            if(!Goal.IsEmpty()||InYard)IronGoal(Title,Goal,Side,Kills,Total);
+        }
+        else if(!Goal.IsEmpty()||InYard)
         {
             // In a fight, stay below the Yard heading and to the left of
             // the round banner, even on its narrowest 1410-unit canvas.
@@ -133,6 +255,14 @@ struct FScene final : FPaint
         const float Cap=CanUse?33.f:Measure(Binding,18)+21;
         const float Width=FMath::Min(820.f,Measure(Caption,23)+Cap+52);
         const float U=Centre-Width*.5f,V=H-(InYard?286.f:164.f);
+        if(Folio::Iron())
+        {
+            const float Middle=H-96;
+            Rect(U,Middle-25,Width,50,Fade(Night,.9f));
+            Mid(Binding,U+17+Cap*.5f,Middle,19,Gold,Cap);
+            Label(Caption,U+Cap+30,Middle,23,Ivory,Width-Cap-47);
+            return;
+        }
         Cut(U,V-28,Width,56,Fade(Night,.89f),Night,8);
         Key(U+17,V,Cap,Binding,Gold,Enamel);
         Label(Caption,U+Cap+30,V,23,Ivory,Width-Cap-47);
@@ -186,6 +316,7 @@ struct FScene final : FPaint
 
     void Fallen()
     {
+        if(Folio::Iron()){IronFallen();return;}
         // Keep the existing Yard gauges visible until the player decides.
         const float X=Centre-274,Y=(H-274-(InYard?88.f:0.f))*.5f;
         Cut(X-3,Y+5,554,276,Fade(Night,.46f),Fade(Night,.78f),16);
@@ -217,6 +348,7 @@ struct FScene final : FPaint
             const int32 At=Last<0?INDEX_NONE:Body.Left(Last).Find(TEXT(". "),ESearchCase::CaseSensitive,ESearchDir::FromEnd);
             if(At!=INDEX_NONE){Reveal=Body.Mid(At+2);Body=Body.Left(At+1);}
         }
+        if(Folio::Iron()){IronTalk(Body,Reveal,Focus);return;}
         const auto Rows=Wrap(MoveTemp(Body),Span*.78f,27,4);
         const float Speech=Footer-(Verdict?212.f:Reveal.IsEmpty()?78.f:134.f)-35*(Rows.Num()-1);
         const float Voice=Speech-51;
@@ -277,8 +409,9 @@ void FCryptHUD::Draw(AHUD& HUD,UCanvas& Canvas,const FChapterState& State,bool P
     Buttons.Reset();
     if(State.Step<1||!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||Canvas.SizeX<2||Canvas.SizeY<2)return;
     const bool InYard=Kills>=0&&Total>0;
-    const float K=InYard?FMath::Min(Canvas.SizeX/1410.f,Canvas.SizeY/855.f):
-                         FMath::Min(Canvas.SizeX/1240.f,Canvas.SizeY/900.f);
+    const bool Iron=RegiaYardUI::Folio::Iron();
+    const float K=InYard?FMath::Min(Canvas.SizeX/(Iron?1160.f:1410.f),Canvas.SizeY/855.f):
+                         FMath::Min(Canvas.SizeX/(Iron?1150.f:1240.f),Canvas.SizeY/900.f);
     auto Region=[&](int32 Id,float X,float Y,float Width,float Height)
     {
         Buttons.Add(FButton{X*K,Y*K,Width*K,Height*K,Id});
