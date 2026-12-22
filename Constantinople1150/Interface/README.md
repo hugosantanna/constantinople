@@ -18,7 +18,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 
 ## Start an Iron playtest
 
-Read the [Iron design rules](Design.md#iron-development-direction) and [reference studies](References.md#iron-study). Launch from a new development package. Keep the profile paths separate from existing playtests.
+Follow the [Windows playtest](../Docs/IronPlaytest.md) for the tested revisions, screenshots to inspect, known issues and commands for both maps. Read the [Iron design rules](Design.md#iron-development-direction) and [reference studies](References.md#iron-study). Launch from a new development package. Keep the profile paths separate from existing playtests.
 
 | Goal | From the relevant package root |
 | --- | --- |
