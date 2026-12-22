@@ -30,9 +30,13 @@ def bake_shell(a,b):
             v=a.rng.uniform(.651,.862)
             m=a.rng.choice(['HearthDark','HearthFlag','HearthFlag','HearthChalk','HearthFlag'])
             hidden.slab(m,(x0+x1)/2,-y,a.rng.uniform(-.002,.001),x1-x0-.005,D/14-.006,.126,.009,c=v,offset=True,chip=1.296)
+    # Package 2b: the threshold slabs keep their place, stone and draws; their
+    # upper faces are laid by mese_front.threshold with meal painted on them.
+    import mese_front
+    sills=mese_front.slab_tops(a)
     for i in range(8):
         x=W*((i+.5)/8-.5)
-        a.slab('Bedrock',x,.101,-.007,W/8-.007,.428,.287,.019,c=.746,chip=1.)
+        sills.slab('Bedrock',x,.101,-.007,W/8-.007,.428,.287,.019,c=.746,chip=1.)
     b.slab('Collision',0,.1,-.008,W,.424,.283)
     def return_wall(p,q,w,windows):
         # Storey wall with functional barred windows and bright reveals.
@@ -47,10 +51,13 @@ def bake_shell(a,b):
             p.box('Bedrock',x,-.213,z-.146,d+.321,.623,.164,.019,c=.811,chip=.89)
             p.box('Pine',x,-.193,head-.023,d+.497,.496,.171,.012,c=.679,grain=1)
             for s in (-1,1):p.box('Wood',x+s*(d*.5-.016),-.134,z,.107,.333,head-z,.008,c=.673,grain=3)
+            # Package 2b: the round iron bars and rail run into a sink;
+            # mese_front sets a wooden lattice in the opening.
+            bars=mese_shell.sink(p)
             for i in range(1,9):
                 u=x+d*(i/9-.5)
-                p.rod('Iron',(u,-.187,z),(u,-.187,head),.014,n=8,c=.793)
-            p.rod('Iron',(x-d*.5,-.194,z+.49),(x+d*.5,-.194,z+.49),.021,n=9)
+                bars.rod('Iron',(u,-.187,z),(u,-.187,head),.014,n=8,c=.793)
+            bars.rod('Iron',(x-d*.5,-.194,z+.49),(x+d*.5,-.194,z+.49),.021,n=9)
             p.arch('ArchBrick',x,.034,head+.127,d*.49,.112,.137,.79,21,rise=.197)
         q.box('Collision',0,-.206,-.103,w,.418,h+.107)
         p.box('Rubble',0,-.218,-.127,w,.536,.529,.017,c=.691,chip=1.061)
@@ -95,11 +102,16 @@ def bake_shell(a,b):
         hidden.box('Cedar',0,y,3.099,W-.618,.268,.273,.019,c=.624,grain=1)
         for s in (-1,1):hidden.beam('Wood',(s*4.992,y,2.495),(s*4.157,y,3.185),.146,.163,.748)
     a.box('FloorBoard',0,-D*.5,3.547,W-.052,D-.02,.134,c=.817)
-    a.box('ShopPlaster',0,-D*.5,3.646,W,D,h-3.646,c=.845)
+    # Package 2b: the solid upper block runs into the sink; mese_front.loft
+    # sets it up again, face for face, with an opening for the loading door.
+    hidden.box('ShopPlaster',0,-D*.5,3.646,W,D,h-3.646,c=.845)
     for x,y,angle,w,count in [(0,0,0,W,5),(0,-D,180,W,4),(-W/2,-D*.5,90,D,3)]:
         t=a.sub(x,y,0,angle)
+        # Package 2b: the storey is a store loft, not a home. The twelve
+        # domestic windows run into the sink, so their random draws stay in
+        # order; mese_front.loft adds the loading door, hoist and vents.
         for j in range(count):
-            wood_window(t,w*((j+.5)/count-.5),.0,4.156,.879,1.253,j%3,(j+1)%3)
+            wood_window(hidden.sub(x,y,0,angle),w*((j+.5)/count-.5),.0,4.156,.879,1.253,j%3,(j+1)%3)
         for z in [3.654,6.916]:
             t.box('OldBrick',0,.036,z,w,.128,.168,c=.752)
             t.box('Limestone',0,.074,z+.166,w+.039,.118,.067,.009,c=.788)
@@ -571,6 +583,8 @@ def bakery():
     mese_bakery.materials()
     import mese_shell
     mese_shell.materials()
+    import mese_front
+    mese_front.materials()
     provisions()
     p,q=yardframe('Bakehouse')
     a=p.sub(*LOT);b=q.sub(*LOT)
@@ -580,18 +594,26 @@ def bakery():
     # This bakery's own oven; bread_oven stays as it was for Vines Lane.
     mese_bakery.oven(a,b)
     lighting(a)
+    # Package 2b: the loft, the window lattices and the floured threshold,
+    # after everything else in the piece and on their own generators.
+    mese_front.loft(a)
+    mese_front.lattices(a)
+    mese_front.threshold(a)
     p.mesh.save()
     a=a.sub(mesh=Piece('BakeryTables',df=False))
     sell_bread(a,b)
     dough_board(a,b)
     workday(a,b)
     mese_bakery.gear(a,b)
+    # Package 2b: bread, baskets and fuel at the shop front (art only).
+    mese_front.display(a,b)
     a.mesh.save(limit=56.)
     q.mesh.save()
     bread_views()
     walking_bread()
     mese_bakery.views()
     mese_shell.views()
+    mese_front.views()
 
 
 def workday(a,b):
