@@ -1,0 +1,4 @@
+interface:
+  display_name: "Regia Art Review"
+  short_description: "Critique the city's look and keep the art board"
+  default_prompt: "Use $regia-art-review to review the latest Unreal views of this asset and rebuild the art board."
