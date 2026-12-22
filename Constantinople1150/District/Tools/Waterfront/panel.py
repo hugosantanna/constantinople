@@ -2,6 +2,7 @@
 import bpy
 import json
 import math
+from pathlib import Path
 import numpy as np
 from mathutils import Matrix,Vector
 from bpy.props import StringProperty, FloatProperty
@@ -142,6 +143,72 @@ def open_study():
                     region.active_panel_category='Portrait'
             area.tag_redraw()
     select_camera(context.scene,context.scene.camera.name)
+
+
+def street_takes(scene,folder):
+    """Add fitted player previews in memory. Leave the approved file on disk intact."""
+    path=folder/'street.npz'
+    if not path.is_file() or 'Motion' not in scene.objects:
+        return
+    ranges=json.loads(scene['ranges'])
+    if 'Street run' in ranges:
+        return
+    rig=scene.objects['Motion']
+    names=json.loads((folder/'body.json').read_text('utf8'))['bones']
+    if set(names)!=set(rig.pose.bones.keys()):
+        raise ValueError('The gait needs the matching 65-joint body')
+    tracks=(('Street idle','Idle',5.8,105),('Street walk','Walk',.83,48),
+            ('Jog','Pace50',.69,48),('Street run','Run',.548,48))
+    start=scene.frame_end+2
+    frames=[]
+    samples=[]
+    with np.load(path) as data:
+        for label,key,seconds,count in tracks:
+            take_data=data[key]
+            if take_data.shape!=(count,len(names),7) or not np.isfinite(take_data).all():
+                raise ValueError('Stale street take '+key)
+            length=round(scene.render.fps*seconds/scene.render.fps_base)
+            ranges[label]=[start,start+length-1]
+            frames.extend(np.linspace(start,start+length,count+1))
+            samples.append(take_data[np.arange(count+1)%count])
+            start+=length+1
+    poses=np.concatenate(samples)
+    anim=rig.animation_data
+    bag=anim.action.layers[0].strips[0].channelbag(anim.action_slot)
+    for i,name in enumerate(names):
+        bone=rig.pose.bones[name]
+        joint=bone.bone
+        bind=joint.head_local.copy()
+        if joint.parent:
+            bind-=joint.parent.head_local
+        q=poses[:,i][:,[3,0,1,2]]
+        pos=poses[:,i,4:]*.01-np.asarray(bind)
+        if name.startswith(('globe_','lid_')):
+            q[:]=(1.,0.,0.,0.)
+            pos[:]=0.
+        changes=np.sum(q[1:]*q[:-1],axis=1)<0.
+        q[1:]*=np.cumprod(np.where(changes,-1.,1.))[:,None]
+        for field,values in [('rotation_quaternion',q),('location',pos)]:
+            for axis,column in enumerate(values.T):
+                curve=bag.fcurves.find(bone.path_from_id(field),index=axis)
+                if curve is None:
+                    rest=getattr(bone,field)[axis]
+                    if np.max(np.abs(column-rest))<1.e-7:
+                        continue
+                    curve=bag.fcurves.new(bone.path_from_id(field),index=axis,group_name=name)
+                    curve.keyframe_points.insert(scene.frame_end+1,rest).interpolation='LINEAR'
+                points=curve.keyframe_points
+                offset=len(points)
+                points.add(len(frames))
+                for j,(frame,value) in enumerate(zip(frames,column)):
+                    points[offset+j].co=(frame,value)
+                    points[offset+j].interpolation='LINEAR'
+                curve.update()
+    for label,_,_,_ in tracks:
+        scene.timeline_markers.new(label,frame=ranges[label][0])
+    scene.frame_end=start-2
+    scene['ranges']=json.dumps(ranges)
+    scene.frame_set(scene.frame_current)
 
 
 def take(scene,name):
@@ -325,7 +392,10 @@ class WATERFRONT_PT_study(bpy.types.Panel):
         layout.label(text='Motion',icon='ARMATURE_DATA')
         row=layout.row(align=True)
         for name,(first,last) in json.loads(scene['ranges']).items():
-            row.operator('waterfront.take',text=name,depress=scene.frame_preview_start==first).name=name
+            if name=='Street idle':
+                layout.label(text='Game motion',icon='ACTION')
+                row=layout.row(align=True)
+            row.operator('waterfront.take',text=name.removeprefix('Street '),depress=scene.frame_preview_start==first).name=name
         row=layout.row(align=True)
         row.operator('screen.animation_play',text='',icon='PAUSE' if context.screen.is_animation_playing else 'PLAY')
         row.prop(scene,'frame_current',text='Frame')
@@ -387,3 +457,4 @@ def unregister():
 
 if __name__=='__main__':
     register()
+    street_takes(bpy.context.scene,Path(bpy.data.filepath).parent/'Inputs')

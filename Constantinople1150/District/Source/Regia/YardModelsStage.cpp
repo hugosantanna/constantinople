@@ -298,7 +298,8 @@ struct FYardModelStage
         Body->RefreshBoneTransforms();
         if(Index==Cast.Traveller.Costume)
         {
-            UWaterfrontSkin::Fit(*Body);
+            const bool bGait=&T==&R.Walk||&T==&R.Talk;
+            UWaterfrontSkin::Fit(*Body,bGait?1.f:0.f,bGait||&T==&R.Idle);
             bWaterfrontBody=UWaterfrontSkin::StudioLighting(*Body,double(Desk.Frame)/FYardModels::Hz);
         }
         Desk.Head=Body->GetBoneTransform(R.Head).GetLocation();

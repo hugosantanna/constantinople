@@ -17,7 +17,7 @@ class UWaterfrontSkin final : public USceneComponent
 
 public:
     static UWaterfrontSkin* Find(const UPoseableMeshComponent& Original);
-    static void Fit(UPoseableMeshComponent& Original);
+    static void Fit(UPoseableMeshComponent& Original,float Walking=0.f,bool bFreeHand=false);
     static void Show(UPoseableMeshComponent& Original,bool Visible);
     static bool StudioLighting(UPoseableMeshComponent& Original,double Seconds=0.);
     static void Release(UPoseableMeshComponent& Original);
@@ -34,8 +34,10 @@ private:
     TArray<FTransform> Components;
     int32 Neck=INDEX_NONE;
     bool VisibleNow=false;
+    bool bHasHem=false;
+    int32 RunFrame=-1;
     bool Install(UPoseableMeshComponent& Original,UClass* Asset);
-    void Pose(const UPoseableMeshComponent& Original);
+    void Pose(const UPoseableMeshComponent& Original,float Walking,bool bFreeHand);
     void SetBlink(double Seconds);
     void SetShown(bool bShow);
     void RemoveParts();

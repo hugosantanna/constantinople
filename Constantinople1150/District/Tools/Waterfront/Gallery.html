@@ -163,7 +163,7 @@ aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{
   <details id="keys">
     <summary>Editing in Blender</summary>
     <p>Double-click <b>Review.cmd</b> beside this file. Press <b>N</b> to show the sidebar and choose Portrait. The ten face sliders edit the mesh. Use <b>Portrait</b> for the neutral pose and <b>Reset to fitted face</b> to undo a variation.</p>
-    <p>Select a face angle, Full, Side or Back and raise <b>Reference</b> to see the source. Use the Wool, Leather and Hose sliders to adjust brightness. Switch between Form and Cycles. Select Idle or Walk and press Space to play. Use Knuckles or Palm for an open hand. Choose a motion to return to the animated rig. Save a copy to keep your edits.</p>
+    <p>Select a face angle, Full, Side or Back and raise <b>Reference</b> to see the source. Use the Wool, Leather and Hose sliders to adjust brightness. Switch between Form and Cycles. Choose a motion and press Space to play. Game motion adds fitted idle, walk, jog and run previews when available. Use Knuckles or Palm for an open hand. Choose a motion to return to the animated rig. Save a copy to keep your edits.</p>
     <p>The studies depict an invented adult. His clothing, hidden anatomy and movement are interpretations. The District tab shows the playable Unreal version. Editing the Blender file does not change the installed game.</p>
   </details>
 </aside>
@@ -204,6 +204,8 @@ if(hasBody)sections[2]={
   ]};
 const actorDetails=false;
 if(actorDetails)sections[4].entries.push(['Back','Back'],['Belt','Purse'],['Sleeve','Sleeve'],['Hand','Hand'],['Footwear','Shoes'],['BeltStride','Pouch in motion'],['BackWalk','Walk away']);
+const hasStride=false;
+if(hasStride)sections[3].entries.push(['Run','Run · slow','Step']);
 const hasRun=false;
 if(hasRun)sections[5].entries.push(['Chase','Market run ▷','Chase']);
 const studyPaths=null;

@@ -180,11 +180,14 @@ def assemble(scene,actor,street,log,run=None,ffmpeg='ffmpeg'):
             path=scene/'Stills'/name
             verify_frame(path)
             copies[path]=path
-    for key in MOVIES:
+    stride=(scene/'Motion/Run.mp4').is_file()
+    for key in MOVIES+(['Run'] if stride else []):
         video=scene/'Motion'/(key+'.mp4')
         metadata=read(video.with_suffix('.json'))
         ensure(metadata['scene']==source and digest(video)==metadata['sha256'],f'Wrong video {key}')
         ensure(metadata['stream']['codec_name']=='h264' and metadata['stream']['r_frame_rate']=='30/1',key)
+        if key=='Run':
+            ensure(metadata['street']==digest(scene/'Inputs/street.npz'),'Stale street pose data')
         copies[video]=video
     for name in ['Review.cmd','panel.py']:
         copies[scene/name]=scene/name
@@ -203,6 +206,8 @@ def assemble(scene,actor,street,log,run=None,ffmpeg='ffmpeg'):
                 page=src.read_text('utf8')
                 if run:
                     page=page.replace('const hasRun=false;','const hasRun=true;')
+                if stride:
+                    page=page.replace('const hasStride=false;','const hasStride=true;')
                 if details:
                     page=page.replace('const actorDetails=false;','const actorDetails=true;')
                 if body:
