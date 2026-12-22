@@ -630,6 +630,7 @@ void ADistrictHUD::ActionHint(const FString& Text)
 
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
+    if(Ride&&Ride->Galata()&&Ride->ReturnToHorse(*this,*V,*PC))return;
     if(bManganaHome)
     {
         if(!StartAtHome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
@@ -794,7 +795,8 @@ void ADistrictMode::Tick(float Dt)
             PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
         const bool PreviewChapter=!bFirstHill&&!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
-        if(!bManganaHome&&!bHillTour&&!bInspect&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels"))&&
+        const bool GalataWalk=GetWorld()->GetMapName().EndsWith(TEXT("GalataWalk"));
+        if(!GalataWalk&&!bManganaHome&&!bHillTour&&!bInspect&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels"))&&
            (!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
@@ -844,6 +846,16 @@ void ADistrictMode::Tick(float Dt)
                         if(FParse::Param(Args,TEXT("RideCheck")))RequestEngineExit(TEXT("RideCheck missing mount"));
                     }
                 }
+            }
+        }
+        else if(GalataWalk&&!bInspect&&!bFilm)
+        {
+            Ride=MakeShared<FRide>();
+            if(!Ride->Begin(*this,*V,*PC,false,false))
+            {
+                Ride.Reset();
+                UE_LOG(LogTemp,Warning,TEXT("REGIA Galata horse unavailable, walking instead"));
+                if(FParse::Param(FCommandLine::Get(),TEXT("RideCheck")))RequestEngineExit(TEXT("RideCheck missing horse"));
             }
         }
         else if(AtCistern)

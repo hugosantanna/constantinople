@@ -71,15 +71,17 @@ double FRoute::Nearest(FVector P)const
     return Along;
 }
 
-double FRoute::Limit(double S)const
+double FRoute::Limit(double S,double TopSpeed)const
 {
     // Leave enough braking distance to walk the sharpest bend on the
     // landing stage. The long stretches of the Hippodrome remain open.
-    double V=519.;
-    for(double Look=0.;Look<520.;Look+=68.)
+    double V=TopSpeed;
+    // A cantering horse needs to see the curve earlier than the pack donkey.
+    const double Horizon=V>519.?(V*V-134.*134.)/450.+68.:520.;
+    for(double Look=0.;Look<Horizon;Look+=68.)
     {
         const double Delta=FMath::Abs(FMath::FindDeltaAngleDegrees(Heading(S+Look-57.),Heading(S+Look+57.)));
-        const double Bend=FMath::Clamp(6550./FMath::Max(1.,Delta),134.,519.);
+        const double Bend=FMath::Clamp(6550./FMath::Max(1.,Delta),134.,TopSpeed);
         V=FMath::Min(V,FMath::Sqrt(Bend*Bend+450.*Look));
     }
     return FMath::Min(V,FMath::Sqrt(440.*FMath::Max(0.,Length()-S)));
@@ -91,12 +93,14 @@ bool FData::Decode(TArray<uint8>& Bytes,const FReferenceSkeleton& Rider)
     FMemoryReader Ar(Bytes);
     int32 Version=0,JointCount=0,Columns=0;
     Ar<<Version<<JointCount<<Columns<<Count<<Seconds<<Offset<<Mount;
-    if(Ar.IsError()||Version!=115084||JointCount!=Rider.GetNum()||Columns<1||Columns>JointCount||
-       Count<2||Count>160||!(Seconds>.5f&&Seconds<4.f&&Offset>60.f&&Offset<101.f&&Mount>200.f&&Mount<900.f))return false;
+    bHorse=Version==115085;
+    if(Ar.IsError()||(!bHorse&&Version!=115084)||JointCount!=Rider.GetNum()||Columns<1||Columns>JointCount||
+       Count<2||Count>160||!(Seconds>.5f&&Seconds<4.f&&Offset>60.f&&Offset<101.f&&(bHorse?(Mount>0.f&&Mount<200000.f):(Mount>200.f&&Mount<900.f))))return false;
     if(!Point(Ar,Stall))return false;
     Ar<<StallYaw;
-    if(!FMath::IsFinite(StallYaw)||!Point(Ar,Door)||!Home.Read(Ar)||!Trial.Read(Ar))return false;
-    if(Home.Length()<20000.||Trial.Length()<80000.||FVector::Dist(Home.Stops.Last(),Door)>800.)return false;
+    if(!FMath::IsFinite(StallYaw)||!Point(Ar,Door)||!Home.Read(Ar)||(!bHorse&&!Trial.Read(Ar)))return false;
+    if(Home.Length()<20000.||(!bHorse&&Trial.Length()<80000.)||FVector::Dist(Home.Stops.Last(),Door)>800.)return false;
+    if(bHorse&&(Mount>=Home.Length()||FVector::Dist(Home.At(Mount),Stall)>15.))return false;
     Indices.Reset(Columns);
     for(int32 I=0;I<Columns;++I)
     {

@@ -43,11 +43,12 @@ FVector FRide::Fold(FVector P,int32 Index) const
     const int32 Row=Index/13;
     if(Row<6||SeatKey<.32f)return P;
     const double Strength=RideEase((SeatKey-.32f)*2.2f)*RideEase((Row-5)*.51f);
-    const double Centre=FMath::Clamp((33.-FMath::Abs(P.X))*.067,0.,1.);
-    const double Back=FMath::Clamp((P.Z-113.)*.08,0.,1.);
-    const double Outside=-20.-Centre*11.-FMath::Clamp((148.-P.Z)*.33,0.,11.);
+    const double Lift=Galata()?40.:0.;
+    const double Centre=FMath::Clamp(((Galata()?38.:33.)-FMath::Abs(P.X))*.067,0.,1.);
+    const double Back=FMath::Clamp((P.Z-113.-Lift)*.08,0.,1.);
+    const double Outside=-20.-Centre*11.-FMath::Clamp((148.+Lift-P.Z)*.33,0.,11.);
     if(P.Y>Outside)P.Y=FMath::Lerp(P.Y,Outside,Strength*Back);
-    const double Height=109.-FMath::Max(0.,-P.Y-44.)*.63-FMath::Square(P.X)*.018;
+    const double Height=109.+Lift-FMath::Max(0.,-P.Y-44.)*.63-FMath::Square(P.X)*.018;
     if(P.Z<Height)P.Z=FMath::Lerp(P.Z,Height,Strength*Centre);
     return P;
 }
@@ -79,16 +80,16 @@ void FRide::Look(ADistrictMode& M,APlayerController& PC,float Dt)
     }
     const bool Mounting=State!=EPart::Ride;
     const double About=Mounting?Side*48.*(1.-RideEase(SeatKey)):0.;
-    const double Door=Complete&&!Trial&&Arrival>0.f?
+    const double Door=Complete&&!Trial&&!Galata()&&Arrival>0.f?
         FMath::FindDeltaAngleDegrees(Yaw,(Data.Door-Foot).Rotation().Yaw)*.64:0.;
     const double Goal=Yaw+Orbit+About+Door;
     CameraYaw+=FMath::FindDeltaAngleDegrees(CameraYaw,Goal)*FMath::Min(1.,Dt*(Mounting?4.1:6.8));
     const double Lift=FMath::Clamp(Speed/451.,0.,1.);
     const FRotator Frame(-10.-Lift*2.2+Pitch,CameraYaw,0.);
     const FVector Right=FRotator(0.,CameraYaw+90.,0.).Vector();
-    const FVector Anchor=FMath::Lerp(Foot,V->Feet,.47)+FVector(0.,0.,145.+13.*SeatKey);
+    const FVector Anchor=FMath::Lerp(Foot,V->Feet,.47)+FVector(0.,0.,Galata()?165.+38.*SeatKey:145.+13.*SeatKey);
     const FVector Pivot=Anchor+Right*(Mounting?16.:37.);
-    const float Reach=float(312.+96.*SeatKey+Lift*51.);
+    const float Reach=float((Galata()?362.:312.)+96.*SeatKey+Lift*51.);
     const FVector Wish=Pivot-Frame.Vector()*Reach;
     FHitResult Hit;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(RidingCamera),false,V);
@@ -145,14 +146,15 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
                      TEXT("Falha ao salvar. Afaste-se da entrada e volte para tentar de novo.")):
                 Text(TEXT("Your room and chest are upstairs."),TEXT("Seu quarto e seu baú ficam no andar de cima."));
         }
-        else if(Complete&&Instruction>0.f)
+        else if(Complete&&!Galata()&&Instruction>0.f)
             Place=Trial?Text(TEXT("Hippodrome  ·  Finish"),TEXT("Hipódromo  ·  Chegada")):
                         Text(TEXT("Home  ·  The bakery"),TEXT("Casa  ·  A padaria"));
         else if(Ready)
         {
-            Place=Text(TEXT("Saddled donkey"),TEXT("Jumento selado"));
+            Place=Galata()?Text(TEXT("Bay horse"),TEXT("Cavalo castanho")):
+                Text(TEXT("Saddled donkey"),TEXT("Jumento selado"));
             Info=Text(TEXT("E / A   Mount"),TEXT("E / A   Montar"));
-            if(Following&&!Trial)Info+=Text(TEXT(" and ride home"),TEXT(" e ir para casa"));
+            if(Following&&!Trial&&!Galata())Info+=Text(TEXT(" and ride home"),TEXT(" e ir para casa"));
         }
         else if(FromQuay&&Following&&Instruction>0.f)
         {
@@ -173,13 +175,15 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
         {
             Place=Trial?Text(TEXT("Hippodrome  ·  Finish"),TEXT("Hipódromo  ·  Chegada")):
                         Text(TEXT("Home  ·  The bakery"),TEXT("Casa  ·  A padaria"));
+            if(Galata())Place=Text(TEXT("Galata quay"),TEXT("Cais de Gálata"));
             Info=Use+Text(TEXT("   Dismount"),TEXT("   Desmontar"));
         }
         else
         {
             if(Following)
             {
-                Place=Trial?Text(TEXT("Hippodrome"),TEXT("Hipódromo")):Text(TEXT("The bakery"),TEXT("A padaria"));
+                Place=Galata()?Text(TEXT("Galata quay"),TEXT("Cais de Gálata")):
+                      Trial?Text(TEXT("Hippodrome"),TEXT("Hipódromo")):Text(TEXT("The bakery"),TEXT("A padaria"));
                 Place+=FString::Printf(TEXT("   ·   %d m"),FMath::CeilToInt32((Course().Length()-Progress)*.01));
             }
             if(Instruction>0.f||Speed<1.)
@@ -193,7 +197,13 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
                         Text(TEXT("   Steer    "),TEXT("   Virar    "));
                 else if(Following||(!Complete&&Instruction>0.f))
                     Info+=Follow+Text(TEXT("   Follow road    "),TEXT("   Seguir rota    "));
-                Info+=Trot+Text(TEXT("   Trot    "),TEXT("   Trotar    "))+Use+
+                if(Galata())
+                {
+                    if(!Cruise)Info=Pad?Text(TEXT("Stick   Steer    RB   Walk    "),TEXT("Analógico   Guiar    RB   Andar    ")):
+                        Text(TEXT("WASD   Ride    Ctrl   Walk    "),TEXT("WASD   Cavalgar    Ctrl   Andar    "));
+                    if(!Cruise)Info+=Follow+Text(TEXT("   To quay    "),TEXT("   Até o cais    "));
+                }
+                Info+=Trot+(Galata()?Text(TEXT("   Canter    "),TEXT("   Galope    ")):Text(TEXT("   Trot    "),TEXT("   Trotar    ")))+Use+
                     Text(TEXT("   Dismount"),TEXT("   Desmontar"));
             }
         }
