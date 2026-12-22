@@ -112,6 +112,11 @@ void BoutPage(bool Pause,bool WrongMode)
     Folio::TextBlock(*this,Advice,LeftX+12,Y+485,EdgeX-LeftX-25,87,23,Folio::Script,0.f,false);
 
     const bool Pad=Game.UsingPad;
+    if(Polish&&!Pad)
+    {
+        const auto Audio=Game.Sound?T(TEXT("M   Mute"),TEXT("M   Silenciar")):T(TEXT("M   Unmute"),TEXT("M   Ativar som"));
+        Label(Audio+T(TEXT("       T   Toggle light"),TEXT("       T   Mudar luz")),LeftX+12,Y+584,18,Mist,EdgeX-LeftX-25);
+    }
     const auto& Ring=Game.Menu?Game.Menu->Bout:FolioBout::FFocus{};
     const float A=Page.Start(),S=Page.Width;
     Label(Pause?T(TEXT("Continue"),TEXT("Continuar")):T(TEXT("After the bout"),TEXT("Após o combate")),

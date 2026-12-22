@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardEffort.h"
 #include "YardHunt.h"
 #include "YardAudio.h"
 #include "YardJournal.h"
@@ -232,7 +233,7 @@ void FYard::Act(int32 Side,float Dt)
     Next.Press=NAME_None;
     if(Key.IsNone())
     {
-        if(Next.Block&&A.Stamina>3){StartAction(Side,"block",0);return;}
+        if(Next.Block&&YardEffort::CanRaiseGuard(A)){StartAction(Side,"block",0);return;}
         const FName Locomotion=A.Speed>12?"move":"idle";
         if(X.Kind!=Locomotion)StartAction(Side,Locomotion,0);
         return;
@@ -258,8 +259,8 @@ void FYard::Act(int32 Side,float Dt)
     }
     const bool Dodge=Key=="dodge",Bash=Key=="bash",Heavy=Key=="heavy";
     if(!Dodge&&!Bash&&!Heavy&&Key!="light")return;
-    const float Cost=Dodge?(A.Has("slip")?17.f:25.f):Bash?18.f:A.Stats.Cost*(Heavy?1.62f:1.f);
-    if(A.Stamina+.001f<Cost){Event("out",Side,0,NAME_None,false,"stamina");return;}
+    const float Cost=YardEffort::Cost(A,Key);
+    if(!YardEffort::Enough(A,Cost)){Event("out",Side,0,NAME_None,false,"stamina");return;}
     A.Stamina=FMath::Max(0.f,A.Stamina-Cost);A.LastEffort=Clock;
     if(Dodge)
     {

@@ -1,3 +1,37 @@
+    void IronMoves(float X,float Y,bool Bow)
+    {
+        // The slash only means there is too little stamina for this move.
+        // Leave every binding in place as the bar empties and refills.
+        const bool Pad=Game.UsingPad;
+        const auto Strike=Bow?T(TEXT("Hold to draw"),TEXT("Segure para puxar")):
+            You.Weapon()=="crossbow"?T(TEXT("Shoot"),TEXT("Atirar")):T(TEXT("Strike"),TEXT("Golpe"));
+        const FName Moves[]={"light","heavy","block","bash","dodge"};
+        const TCHAR* Keys[]={Pad?TEXT("RT"):TEXT("Z"),Pad?TEXT("RB"):TEXT("C"),Pad?TEXT("LT"):TEXT("X"),
+                             Pad?TEXT("LB"):TEXT("E"),Pad?TEXT("A"):PT?TEXT("Espaço"):TEXT("Space")};
+        const FString MoveText[]={Strike,T(TEXT("Heavy"),TEXT("Forte")),T(TEXT("Guard"),TEXT("Guarda")),
+                                T(TEXT("Bash"),TEXT("Empurrar")),T(TEXT("Dodge"),TEXT("Esquiva"))};
+        float Total=0.f,KeySize[5],NameSize[5];
+        for(int32 I=0;I<5;++I)
+        {
+            KeySize[I]=Measure(Keys[I],18.f);
+            NameSize[I]=Measure(MoveText[I],17.5f);
+            Total+=KeySize[I]+NameSize[I]+6.f+(I?19.f:0.f);
+        }
+        const float Fit=FMath::Min(1.f,542.f/Total);
+        float At=X-.5f*Total*Fit;
+        for(int32 I=0;I<5;++I)
+        {
+            const bool Enough=Moves[I]=="block"?You.Guarding||YardEffort::CanRaiseGuard(You):
+                YardEffort::Enough(You,YardEffort::Cost(You,Moves[I]));
+            const float KeyW=KeySize[I]*Fit,NameW=NameSize[I]*Fit;
+            Halo(Keys[I],At+.5f*KeyW,Y,18.f*Fit,Enough?Gold:Mist,KeyW);
+            if(!Enough)Line(At-1,Y+7,At+KeyW+1,Y-7,Down,1.8f);
+            At+=KeyW+6.f*Fit;
+            Halo(MoveText[I],At+.5f*NameW,Y,17.5f*Fit,Enough?Ivory:Smoke,NameW);
+            At+=NameW+19.f*Fit;
+        }
+    }
+
     void IronArena()
     {
         const bool Polish=Folio::Polished()&&!Game.ChapterCombat;
@@ -58,15 +92,23 @@
         }
         IronHUD::Basin(*this,X-323,Y-4,108,You.HP,You.Stats.HP,false,PT?TEXT("Vida"):TEXT("Health"),RecentLoss(0));
         IronHUD::Basin(*this,X+323,Y-4,108,You.Mana,You.Stats.Mana,true,TEXT("Mana"));
-        const FString Defence=Game.UsingPad?T(TEXT("    RB Heavy    LT Guard    LB Bash    A Dodge"),TEXT("    RB Forte    LT Guarda    LB Empurrar    A Esquiva")):
-            T(TEXT("    C Heavy    X Guard    E Bash    Space Dodge"),TEXT("    C Forte    X Guarda    E Empurrar    Espaço Esquiva"));
-        const FString Tap=Game.UsingPad?FString(TEXT("RT ")):FString(TEXT("Z "));
-        const auto Attack=Tap+(Bow?T(TEXT("Hold to draw"),TEXT("Segure para puxar")):T(TEXT("Strike"),TEXT("Golpe")));
-        Halo(Attack+Defence,X,H-27,16.5f,Ivory,530);
+        if(Polish)IronMoves(X,H-27,Bow);
+        else
+        {
+            const FString Defence=Game.UsingPad?T(TEXT("    RB Heavy    LT Guard    LB Bash    A Dodge"),TEXT("    RB Forte    LT Guarda    LB Empurrar    A Esquiva")):
+                T(TEXT("    C Heavy    X Guard    E Bash    Space Dodge"),TEXT("    C Forte    X Guarda    E Empurrar    Espaço Esquiva"));
+            const FString Tap=Game.UsingPad?FString(TEXT("RT ")):FString(TEXT("Z "));
+            const auto Attack=Tap+(Bow?T(TEXT("Hold to draw"),TEXT("Segure para puxar")):T(TEXT("Strike"),TEXT("Golpe")));
+            Halo(Attack+Defence,X,H-27,16.5f,Ivory,530);
+        }
         const float Wing=FMath::Min(X-423,285.f);
         Label(Weapon(You),24,H-74,20,Ivory,Wing);
-        Label(RangeText(),24,H-45,17,Mist,Wing*.39f);
-        if(!Polish)End(StaminaText,24+Wing,H-45,17,Up,Wing*.60f);
+        if(Polish)Label(T(TEXT("Distance  "),TEXT("Distância  "))+RangeText(),24,H-45,18,Mist,Wing);
+        else
+        {
+            Label(RangeText(),24,H-45,17,Mist,Wing*.39f);
+            End(StaminaText,24+Wing,H-45,17,Up,Wing*.60f);
+        }
         End(Game.UsingPad?T(TEXT("Menu   Pause"),TEXT("Menu   Pausa")):
             T(TEXT("Esc   Pause"),TEXT("Esc   Pausa")),W-24,H-45,17,Ivory,Wing);
         if(!Game.ChapterCombat)End(Game.UsingPad?T(TEXT("View   Gear"),TEXT("View   Itens")):
@@ -87,13 +129,24 @@
         }
         if(Game.Profile.Mode=="drill")Label(T(TEXT("Parry or dodge   "),TEXT("Apare ou esquive   "))+
             FString::Printf(TEXT("%d / 5"),Game.Passes),24,86,17,Light,Rail);
-        End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
-            T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-24,29,16.5f,Mist,Rail);
-        End(Game.UsingPad?T(TEXT("R3   Swap shoulder"),TEXT("R3   Trocar lado")):
-            T(TEXT("P   PT     Q   Camera"),TEXT("P   EN     Q   Câmera")),W-24,55,16.5f,Mist,Rail);
-        if(!Game.ChapterCombat)
-            End(Game.UsingPad?T(TEXT("L3   Exit"),TEXT("L3   Sair")):
-                T(TEXT("T   Light     B   Exit"),TEXT("T   Luz     B   Sair")),W-24,81,16,Mist,Rail);
+        if(Polish)
+        {
+            End(FString(Game.UsingPad?TEXT("R3"):TEXT("Q"))+T(TEXT("   Swap shoulder"),TEXT("   Trocar lado")),
+                W-24,30,18,Mist,Rail);
+            End(FString(Game.UsingPad?TEXT("L3"):TEXT("B"))+T(TEXT("   Exit"),TEXT("   Sair")),
+                W-24,58,18,Mist,Rail);
+            if(!Game.Sound)End(T(TEXT("Sound off"),TEXT("Sem som")),W-24,86,17,Gold,Rail);
+        }
+        else
+        {
+            End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
+                T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-24,29,16.5f,Mist,Rail);
+            End(Game.UsingPad?T(TEXT("R3   Swap shoulder"),TEXT("R3   Trocar lado")):
+                T(TEXT("P   PT     Q   Camera"),TEXT("P   EN     Q   Câmera")),W-24,55,16.5f,Mist,Rail);
+            if(!Game.ChapterCombat)
+                End(Game.UsingPad?T(TEXT("L3   Exit"),TEXT("L3   Sair")):
+                    T(TEXT("T   Light     B   Exit"),TEXT("T   Luz     B   Sair")),W-24,81,16,Mist,Rail);
+        }
         Halo(Trainer(),X,29,24,Ivory,352);
         Gauge(X-209,49,418,10,Pigment(0xca3727),Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
         Gauge(X-142,69,284,3,Leaf,Ratio(Foe.Stamina,Foe.Stats.Stamina));

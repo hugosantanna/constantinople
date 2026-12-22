@@ -1,5 +1,6 @@
 #include "YardHUD.h"
 #include "Yard.h"
+#include "YardEffort.h"
 #include "YardHunt.h"
 #include "YardMenuPaint.h"
 #include "YardMenuArt.h"
