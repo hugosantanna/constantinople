@@ -9,6 +9,7 @@ param(
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
+    [switch]$GalataWalk,
     [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,[switch]$ShowKeyGuide,
     [switch]$SimpleCrowd,[switch]$StreamPortraits,[switch]$Shoulder,
     [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
@@ -99,7 +100,14 @@ try {
     if($BackgroundFilm){$flags+=@('-BackgroundFilm','-corelimit=4')}
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
-    $flags+=@(Get-DistrictEntryOptions -Route $Route)
+    if($GalataWalk){
+        if($Route -notmatch '^Galata(Foot|Ground|Grove|Ridge|Market|Twilight|Entry|Ride|Overview)(Views)?$'){
+            throw 'Choose an explicit Galata walking route for the north bank.'
+        }
+        $flags+=@('-GalataWalk','-DistrictWalk','-NoYardSave')
+    }else{
+        $flags+=@(Get-DistrictEntryOptions -Route $Route)
+    }
     # The four temporary visits must finish their startup record before
     # the test exits. An old record from a previous run never matches.
     $ticket=$null

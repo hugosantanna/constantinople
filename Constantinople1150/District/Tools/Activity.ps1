@@ -3,6 +3,7 @@ function Get-DistrictEntryOptions {
     param([string]$Route)
     switch ($Route) {
         'Racecourse' { '-Hippodrome' }
+        'MilionEntry' { '-Milion'; '-DistrictWalk'; '-NoYardSave' }
         'SophiaEntry' { '-HagiaSophia' }
         'GeorgeEntry' { '-StGeorge' }
         # The first stop checks the named arrival before the walk can move.

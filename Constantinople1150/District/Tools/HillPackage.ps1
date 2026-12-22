@@ -4,7 +4,8 @@ function New-FirstHillPackageSource {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Source,
-        [Parameter(Mandatory)][string]$Destination
+        [Parameter(Mandatory)][string]$Destination,
+        [switch]$WithGalata
     )
     $ErrorActionPreference='Stop'
     # A private cook must stay outside all folders robocopy traverses.
@@ -26,6 +27,22 @@ function New-FirstHillPackageSource {
         if($hash -ne $item[1]){throw "Campaign input changed. Import -FirstHill before cooking. $($item[0])"}
     }
     $expected=@{FirstHill=$stamps.map}
+    if($WithGalata){
+        $bank=Join-Path $Source 'Checks/GalataWalk'
+        $north=Get-Content -LiteralPath (Join-Path $bank 'Imported.json') -Raw | ConvertFrom-Json
+        $bundle=Get-Content -LiteralPath (Join-Path $bank 'Bundle.json') -Raw | ConvertFrom-Json
+        if($north.base -ne $stamps.base -or $north.scene -ne $bundle.scene -or
+            $bundle.format -cne 'galata-1' -or (($bundle.masters.PSObject.Properties.Name|Sort-Object) -join '') -cne 'FPRSW'){
+            throw 'Both shores must use the same survey and all five accepted Galata models.'
+        }
+        foreach($record in @(
+            @('Bundle.json',$north.bundle),@('Scene/world.json',$north.scene),@('Entry.json',$bundle.entry))){
+            if((Get-FileHash -LiteralPath (Join-Path $bank $record[0]) -Algorithm SHA256).Hash -ne $record[1]){
+                throw "Galata input changed. Stage and import -GalataWalk before cooking. $($record[0])"
+            }
+        }
+        $expected['GalataWalk']=$north.map
+    }
     foreach($entry in $stamps.interiors.PSObject.Properties){
         $key=$entry.Name
         if($key -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $key"}
@@ -65,7 +82,11 @@ function New-FirstHillPackageSource {
     Copy-HillDirectory 'Binaries' @('Regia-Win64-Shipping.*')
     # The full map and the full-size plan pages have their own distribution.
     # Exclude local, unregistered sounds from DirectoriesToAlwaysCook.
-    $omit=@('HagiaSophia.umap','PlanEN.uasset','PlanPT.uasset','PlaceEN.uasset','PlacePT.uasset','Neighbourhood.uasset')
+    $omit=@('HagiaSophia.umap')
+    if(!$WithGalata){
+        $omit+=@('GalataWalk.umap','GT_*.uasset','MI_GT_*.uasset',
+                 'PlanEN.uasset','PlanPT.uasset','PlaceEN.uasset','PlacePT.uasset','Neighbourhood.uasset')
+    }
     $registry=Join-Path (Split-Path -Parent $Source) 'SourceFiles.json'
     $sounds=@{}
     foreach($entry in (Get-Content -LiteralPath $registry -Raw | ConvertFrom-Json)){

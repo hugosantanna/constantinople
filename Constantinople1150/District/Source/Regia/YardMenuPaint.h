@@ -84,9 +84,9 @@ struct FPaint
 #endif
     void UseGuideType(bool Yard=false)
     {
-        QuietMarks=Wardrobe;
+        QuietMarks=Yard&&RegiaInterface::WardrobeActive();
 #if REGIA_YARD_FONTS
-        if(!Type)Type=FGuideType::Get(Yard,Yard&&RegiaInterface::WardrobeActive());
+        if(!Type)Type=FGuideType::Get(Yard,QuietMarks);
 #endif
     }
 

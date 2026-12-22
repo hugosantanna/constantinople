@@ -26,7 +26,9 @@ shared_textures={}
 if galata_walk:
     if first_hill:
         raise ValueError('The Galata walking test requires the full-city scene')
-    from galata_walk import overlay, LEVEL
+    from galata_walk import overlay, LEVEL, ENTRY, sha, write
+    bank = root / ENTRY.parent
+    receipt = sha(bank / 'Bundle.json')
     shared_sources,shared_textures=overlay(world,root)
 if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
     raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
@@ -820,6 +822,11 @@ spawn(u.PlayerStart,'Arrival',position,R(pitch=0.,yaw=world['aim'][1],roll=0))
 u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(V(*position)+V(0,0,75),pose)
 u.CityFabric.finish_construction()
 req(level.save_current_level(),'save map')
+if galata_walk:
+    req(receipt == sha(bank / 'Bundle.json'), 'Galata changed during import')
+    write(bank / 'Imported.json', dict(map=sha(root / 'Content/OldCity/GalataWalk.umap'),
+                                      bundle=receipt, base=sha(data / 'world.json'),
+                                      scene=sha(bank / 'Scene/world.json')))
 if first_hill:
     def checksum(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()

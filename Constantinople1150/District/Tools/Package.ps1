@@ -9,6 +9,7 @@ param(
     [switch]$Offline,
     [switch]$CheckSources,
     [switch]$FirstHill,
+    [switch]$WithGalata,
     [switch]$Waterfront,
     [string]$CampaignRoot,
     [ValidatePattern('^[A-Za-z0-9_-]+\z')][string[]]$CookRoutes=@()
@@ -18,6 +19,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/BuildStamp.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
+if($WithGalata -and !$FirstHill){throw 'Use -WithGalata with a private -FirstHill package.'}
 if($Waterfront -and !$FirstHill){throw 'Use -Waterfront on a private First Hill development package.'}
 if($Waterfront -and !(Test-Path -LiteralPath "$project/Content/WaterfrontDev/Resident_1150/BP_Waterfront.uasset" -PathType Leaf)){
     throw 'Install the Resident_1150 actor before selecting -Waterfront.'
@@ -65,7 +67,8 @@ if($FirstHill){
     $map='/Game/OldCity/FirstHill'
     $privateSource=Join-Path $buildRoot ($Label+'-Cook/District')
     $newCook=!(Test-Path -LiteralPath (Split-Path -Parent $privateSource))
-    New-FirstHillPackageSource -Source $project -Destination $privateSource
+    New-FirstHillPackageSource -Source $project -Destination $privateSource -WithGalata:$WithGalata
+    if($WithGalata){$map+='+/Game/OldCity/GalataWalk'}
     $imported=Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json
     $rooms=$imported.interiors
     foreach($name in ($rooms.PSObject.Properties.Name | Sort-Object)){
