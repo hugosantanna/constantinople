@@ -282,7 +282,8 @@ def wall_soot(x,y,z):
     back=.45*_up(-y,5.6,8.1)*_up(z,1.9,3.1)
     front=.55*_up(y,-3.,-.7)*_up(z,1.85,3.1)
     swab=.65*_g(x+2.39,.45)*_up(z,1.,1.4)*(1.-_up(z,2.4,2.9))*backwall
-    return _any(film,oven,back,front,swab)
+    from mese_light import lamp_soot     # package 4
+    return _any(film,oven,back,front,swab,lamp_soot(x,y,z))
 def front_soot(x,z):
     """0..1 on the inside of the shop front: smoke leaves at the top of the
     three arches, so the spandrels darken over each crown and the lintel
@@ -726,6 +727,10 @@ def grit(f,rng):
 
 
 # ------------------------------------------------------------ 2.2 walls
+def _niche_wall(lo,hi):
+    """Package 4: the right wall's skin with the lamp niche left open."""
+    import mese_light
+    return cell(WALL_Y,lo,FRONT,hi).difference(Polygon(mese_light.opening()))
 def walls(a):
     """Lime-wash skins over the three inner wall faces, from the top of the
     red-ochre dado (z .933) to the rail (3.176), with the window openings
@@ -747,7 +752,7 @@ def walls(a):
          place,(0.,1.,0.))
     for s in (-1,1):
         x=s*(WALL_X-SKIN);place=lambda u,v,x=x:(x,u,v)
-        poly=cell(WALL_Y,lo,FRONT,hi);colour=lambda u,v,x=x:wall_colour(x,u,v)
+        poly=cell(WALL_Y,lo,FRONT,hi) if s<0 else _niche_wall(lo,hi);colour=lambda u,v,x=x:wall_colour(x,u,v)
         if s<0:
             poly=opened(poly,LEFT_WINDOWS,LEFT_SILLS,place,(-.007,0.,0.))
             colour=lambda u,v,x=x:under_sill(wall_colour(x,u,v),u,v,LEFT_WINDOWS,LEFT_SILLS)

@@ -11,6 +11,7 @@ from avenue import pier,cook_lamps
 from dwellings import roof,roof_tiles
 from house import wood_window
 from occupied import mark
+import mese_light
 import mese_bread,mese_wares
 
 def bake_shell(a,b):
@@ -44,7 +45,10 @@ def bake_shell(a,b):
         last=-w/2
         for x,d,z,head in windows+[(w/2,.0,.0,.0)]:
             l=x-d*.5;r=x+d*.5
-            if l>last:p.box('ShopPlaster',.5*(last+l),-.212,-.15,l-last,.429,top+.154,c=.893)
+            if l>last:
+                # Package 4: the wall without windows opens for the lamp niche.
+                p.box('ShopPlaster',.5*(last+l),-.212,-.15,l-last,.429,top+.154,c=.893,omit=() if windows else (2,))
+                if not windows:mese_light.wall_face(p,last,l,-.15,top+.004)
             last=r
             if not d:break
             p.box('OldBrick',x,-.212,-.151,d,.427,z+.151,c=.777)
@@ -579,21 +583,13 @@ def dough_board(a,b):
 
 
 def lighting(a):
+    # Package 4: the lamps, their lights and the wall niche are in
+    # mese_light; places, strengths and importer settings in mese_rig.
     cook_lamps()
-    for i,(x,y,z) in enumerate([(-2.54,-3.62,2.255),(2.773,-3.133,2.285),(-.71,-4.7,2.457)]):
-        a.instance('ShopLamp' if i==0 else 'LampDish',x,y,z,73*i,limit=51.)
-        a.instance('EveningWick',x,y,z,limit=48.,style='Wick')
-        a.rod('Iron',(x,y,z+.416),(x,y,3.632),.009,n=7)
-        lamp(a.pt(x,y,z+.249),'Vesper',57 if i<2 else 39,471,2330)
-    # Broad cool sources at the apertures, clear of eyes and hands. The
-    # hot side of the room belongs to the coals. Keep an independent circuit
-    # so that the evening lamps never have to compete with a ceiling fill.
-    for x,y,h,lum,r,temp in [(-4.412,-3.253,2.46,4.82,416,6830),
-                              (-1.509,-1.018,2.474,19.4,608,6230),
-                              (2.639,-1.137,2.118,18.8,521,6690),
-                              (3.296,-7.064,2.265,5.23,381,6200),
-                              (-3.312,-6.884,2.251,4.12,367,5990)]:
-        lamp(a.pt(x,y,h),'ShopDay',lum,r,temp)
+    mese_light.lighting(a)
+    mese_light.niche(a)
+
+
 def bakery():
     from finishes import clone
     from wearing import paving_finish
@@ -610,6 +606,7 @@ def bakery():
     import mese_masonry
     mese_masonry.materials()
     mese_bread.materials()
+    mese_light.materials();mese_light.meshes()
     mese_bread.basin_mesh();mese_bread.dough_meshes();mese_bread.bread_meshes()
     provisions()
     # Package 3b: weights, balance, coins, vessels, baskets, sacks.
@@ -653,6 +650,7 @@ def bakery():
     mese_front.views()
     mese_masonry.views()
     mese_bread.views()
+    mese_light.views()
     mese_wares.views()
 
 

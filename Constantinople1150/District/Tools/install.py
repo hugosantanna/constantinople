@@ -10,6 +10,7 @@ root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0,str(root/'Tools'))
 from surface_policy import addressing, check_architecture
 from glass_pigment import field_join,lettering,INK,TINT
+import mese_rig
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors=u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -195,6 +196,15 @@ def makeparent(label,r):
     if not master:master=factory.create_asset(label,matfolder.rstrip('/'),u.Material,u.MaterialFactoryNew())
     else:edit.delete_all_material_expressions(master)
     setprops(master,two_sided=bool(r.get('both',False)))
+    if r.get('haze'):
+        # Smoke and flour of the Mese bakery. A volume has no surface
+        # inputs, so the graph below does not apply.
+        import mese_haze
+        mese_haze.build(globals())
+        save(master)
+        cache[path]=version
+        savecache()
+        return master
     if r.get('thin'):
         setprops(master,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
         plug(scalar('Clarity',.34),'OPACITY')
@@ -493,6 +503,10 @@ def use(name,r):
         label+='_Torch'+revision
         sig+='-torch'+revision
     if r.get('dust'):label+='_Dust01'
+    if r.get('haze'):
+        import mese_haze
+        label+='_Haze'+mese_haze.REVISION
+        sig+='-haze'+mese_haze.REVISION
     if r.get('roadway'):label+='_SurfaceWater03'
     if label not in parents:parents[label]=makeparent(label,r)
     mi=lookup(key)
@@ -714,6 +728,9 @@ for x,y,z,tagname,lumens,radius,temp in world['lights']:
         setprops(c,cast_shadows=True,source_radius=13.,max_draw_distance=6100.,
                  max_distance_fade_range=1560.,volumetric_scattering_intensity=.26,
                  contact_shadow_length=18.,contact_shadow_length_in_ws=True)
+    own=mese_rig.settings(x,y,z,tagname)
+    if own:setprops(c,**own)
+mese_rig.spots(globals())
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
 pose=R(pitch=world['aim'][0],yaw=world['aim'][1],roll=0)

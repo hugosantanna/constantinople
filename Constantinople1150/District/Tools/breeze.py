@@ -139,9 +139,14 @@ def furnace():
         else:x,y,z=(rng.uniform(2.863,3.713),rng.uniform(-4.52,-3.317),rng.uniform(.938,1.701))
         s=rng.uniform(.0015,.0041)
         val=rng.uniform(.146,.781)
-        p.round('MealDust',x,y,z,s,.72*s,n=5,c=shade(val,.024,rng.random()))
+        # Package 4: a third of the size and a quarter of the brightness, so
+        # that they read as dust in the light and not as white flakes in front
+        # of the camera. Same draws.
+        p.round('MealDust',x,y,z,.36*s,.26*s,n=5,c=shade(.25*val,.024,rng.random()))
     p.mesh.save(False)
     place(p.mesh.name,origin.pt(0,0,0),origin.a,limit=15.,style='Dust')
+    from mese_light import air
+    air(origin)
 
 def weather():
     canopies()

@@ -390,8 +390,8 @@ def oven(a,b):
     # the back right; the mouth light, at half its lumens, hangs under the
     # dome behind the inner-mouth wall and lights the loaves' side. The
     # floor in front of the inner mouth is now lit through the mouth only.
-    lamp(m.pt(.82,-1.22,.32),'Oil',37,217,1820)
-    lamp(m.pt(-.15,-1.05,.42),'Oil',6.3,322,2110)
+    # Package 4: both lights stand in mese_rig.POINTS (fire, dome) with the
+    # other lamps of the shop; written here as well they would count twice.
     # Hooks on the cornice front, as before.
     for s in [-1,1]:
         for j in range(2):
