@@ -33,7 +33,7 @@ struct FYardItem
     FString Name(bool Portuguese)const{return Portuguese?PT:EN;}
     FString Description(bool Portuguese)const{return Portuguese?DetailPT:DetailEN;}
     bool PlainArmour()const{return Family=="armor"&&DetailEN.IsEmpty()&&DetailPT.IsEmpty();}
-    float ManaOnHit()const{return Id=="froststaff"?9.f:8.f;}
+    float ManaOnHit()const{return Magic<=0.f?0.f:Id=="froststaff"?9.f:8.f;}
 };
 struct FYardTalent : FYardItem
 {
@@ -80,6 +80,8 @@ struct FYardAction
 };
 struct FYardFighter : FYardProfile
 {
+    // Shared by the actual guard and its equipment comparison. GuardDelay
+    // still suppresses the window when the player repeatedly taps guard.
     static float ParrySeconds(FName Item){return Item=="buckler"?.236f:Item=="kite"?.148f:.18f;}
     FName Creature;
     FName ChapterSkin;

@@ -346,7 +346,10 @@ def plan(system, rows, *, area=None, shots=None, ids=None):
             require(shot == "TestExpedition", f"Missing frames in {shot}")
             job["logic_only"] = True
         if shot in system.get("rehearsals", {}):
-            job["steps"] = system["rehearsals"][shot]["steps"]
+            recipe = system["rehearsals"][shot]
+            job["steps"] = recipe["steps"]
+            if "variants" in recipe:
+                job["variant_steps"] = {key: item["steps"] for key, item in recipe["variants"].items()}
         if shot in daphne.ROUTES:
             job["native"] = daphne.native(shot)
             job["flags"] = daphne.flags(shot)

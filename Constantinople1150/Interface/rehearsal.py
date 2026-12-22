@@ -302,7 +302,7 @@ def collect(system, styles, folders, size, *, revision=None, binary=None):
             if shot == "Collection" and system.get("pieces") and meta.get("pieces") != system["pieces"]:
                 continue
             if shot.startswith(steps.PREFIX):
-                recipe = system.get("rehearsals", {}).get(shot)
+                recipe = steps.for_style(system.get("rehearsals", {}).get(shot), key)
                 if not recipe or meta.get("steps_sha256") != recipe["sha256"]:
                     continue
             walk = shot in system.get("walks", [])
@@ -373,6 +373,8 @@ def capture(jobs, args, styles):
             group = label(variant, lang)
             for job in pending_jobs(jobs, args, stamp, variant, lang):
                 shot = job["shot"]
+                if variant in job.get("variant_steps", {}):
+                    job = dict(job, steps=job["variant_steps"][variant])
                 if shot == "TestExpeditionLoad" and group + "/TestExpedition" in failures:
                     continue
                 code = job.get("steps")

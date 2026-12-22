@@ -2,6 +2,7 @@
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
+#include "InterfaceStyle.h"
 #include "YardJournal.h"
 #include "StreetTalk.h"
 #include "StoryGuide.h"
@@ -225,8 +226,13 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     }
     At(1034,EKeys::B);
     At(1044,EKeys::Four);
-    At(1054,EKeys::Gamepad_DPad_Right);
-    At(1061,EKeys::Gamepad_DPad_Right);
+    if(RegiaInterface::WardrobeActive())
+        At(1061,EKeys::Gamepad_DPad_Down);
+    else
+    {
+        At(1054,EKeys::Gamepad_DPad_Right);
+        At(1061,EKeys::Gamepad_DPad_Right);
+    }
     At(1068,EKeys::Gamepad_FaceButton_Bottom);
     if(F==1073)Check(G&&!G->Playback&&!G->SaveEnabled&&G->Page=="menu"&&G->Tab=="train"&&
         G->Profile.Mode=="drill"&&G->Profile.Build==J.Calling&&G->Profile.Gear.OrderIndependentCompareEqual(Mode.StreetGear),
@@ -267,7 +273,13 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         // inventory, apply it, then verify it again after returning to town.
         const auto Reward=J.Reward();
         if(!Reward.IsNone()&&G->Profile.Owned.Contains(Reward)&&G->Profile.Gear.FindRef("charm")!=Reward)
-            Press(G->Fighters[0].Gear.FindRef("charm")==Reward?EKeys::Gamepad_FaceButton_Left:EKeys::Gamepad_DPad_Down);
+        {
+            // From the weapon, wrap up to charms once. Left and right
+            // visit choices for that slot without changing the other gear.
+            if(G->Fighters[0].Gear.FindRef("charm")==Reward)Press(EKeys::Gamepad_FaceButton_Left);
+            else if(RegiaInterface::WardrobeActive())Press(F==1720?EKeys::Gamepad_DPad_Up:EKeys::Gamepad_DPad_Right);
+            else Press(EKeys::Gamepad_DPad_Down);
+        }
     }
     if(F==1816)Check(G&&!G->SaveEnabled&&G->Profile.Owned.Contains(J.Reward())&&
         G->Profile.Gear.FindRef("charm")==J.Reward(),TEXT("equipped the awarded seal from inventory"));
@@ -302,12 +314,16 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     for(const auto K:{EKeys::Tab,EKeys::J,EKeys::Enter,EKeys::V,EKeys::E,EKeys::F,EKeys::B,EKeys::Four,EKeys::X,
         EKeys::Escape,EKeys::P,EKeys::One,EKeys::Two,
         EKeys::M,EKeys::Zero,EKeys::Three,EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::LeftShift,EKeys::Left,EKeys::Right,
-        EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_FaceButton_Bottom,
+        EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_FaceButton_Bottom,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Left})
     {
-        const bool Down=Keys.Contains(K);
+        // Consume the requested edges. Report a missing binding on the
+        // exact tick of the input, before a later state check can fail.
+        const bool Down=Keys.RemoveSingle(K)>0;
         if(PC.IsInputKeyDown(K)!=Down)
             PC.InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
+    for(const auto& Key:Keys)
+        Notes+=FString::Printf(TEXT("FAILED campaign frame=%d unhandled input %s\n"),F,*Key.GetFName().ToString());
 }
 }

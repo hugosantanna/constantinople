@@ -8,6 +8,13 @@ static bool bAlternative=false;
 static bool bFolio=false;
 static bool bIron=false;
 static bool bIronPolish=false;
+static bool bWardrobe=false;
+
+const TCHAR* WardrobeStyle()
+{
+    return TEXT("eeede7e6e6dfcac8c093938b131311252522c9c7c0a6a59f62625cffffffb7d6b3db987ea8c7d4ce7f6c006400");
+}
+bool WardrobeActive(){return bWardrobe;}
 
 const TCHAR* IronStyle()
 {
@@ -32,6 +39,11 @@ bool RequestedStyle(FString& Wire)
     if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIronPolish")))
     {
         Wire=IronPolishStyle();
+        return true;
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaWardrobe")))
+    {
+        Wire=WardrobeStyle();
         return true;
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("RegiaIron")))
@@ -86,8 +98,9 @@ bool ApplyStyle(const FString& Text)
         if(*Targets[I]!=Native[I])bAlternative=true;
     }
     // Designers can vary the inks without exchanging the whole layout.
+    bWardrobe=Text.Equals(WardrobeStyle(),ESearchCase::IgnoreCase);
     bIronPolish=Text.Equals(IronPolishStyle(),ESearchCase::IgnoreCase);
-    bIron=bIronPolish||Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
+    bIron=bIronPolish||bWardrobe||Text.Equals(IronStyle(),ESearchCase::IgnoreCase)||
         FParse::Param(FCommandLine::Get(),TEXT("RegiaIron"));
     Folio::SelectMaterial(bIron);
     bFolio=bIron||Text.Equals(FolioStyle(),ESearchCase::IgnoreCase)||

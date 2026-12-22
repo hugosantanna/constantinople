@@ -65,6 +65,28 @@ def identity(code):
     return hashlib.sha256(code.encode("ascii")).hexdigest()
 
 
+def for_style(recipe, variant):
+    """A changed layout can need different keys to reach the same observation."""
+    return recipe.get("variants", {}).get(variant, recipe) if recipe else None
+
+
+def inputs(data, changes, allowed, predicates):
+    """Permit only substitutions or omissions of the named existing presses."""
+    keys = list(data["keys"])
+    require(isinstance(changes, list) and changes, "Expected a list of rehearsal key changes")
+    touched = set()
+    for edit in changes:
+        require(isinstance(edit, list) and len(edit) == 3, "Expected tick, original key and new key")
+        tick, old, new = edit
+        require(type(tick) is int and isinstance(old, str) and (new is None or isinstance(new, str))
+                and (tick, old) not in touched, "Invalid or repeated key change")
+        touched.add((tick, old))
+        index = next((i for i, row in enumerate(data["keys"]) if row[:2] == [tick, old]), None)
+        require(index is not None, f"Recheck {data['id']} at {tick}. The original press changed.")
+        keys[index] = None if new is None else [tick, new, keys[index][2]]
+    return encode(dict(data, keys=[k for k in keys if k]), allowed, predicates)
+
+
 def attach(folder, source, system, rows):
     paths = sorted(folder.glob("*.json"))
     system["rehearsals"] = {}
@@ -72,6 +94,16 @@ def attach(folder, source, system, rows):
         return
     allowed, predicates = vocabulary((source / "InterfaceSteps.cpp").read_text("utf-8"))
     ids = {row["id"]: row for row in rows}
+    layouts = {}
+    variants = folder.parent / "Variants"
+    for layout in sorted(variants.glob("*/rehearsals.json")):
+        key = layout.parent.name
+        require(ID.fullmatch(key) and layout.resolve().parent == variants.resolve() / key
+                and (layout.parent / "style.json").is_file(), "Use the variant's own rehearsal inputs")
+        changes = read(layout)
+        require(isinstance(changes, dict) and changes and set(changes) <= {path.stem for path in paths},
+                f"Unknown or missing rehearsal for {key}")
+        layouts[key] = changes
     for path in paths:
         require(path.resolve().parent == folder.resolve(), "Rehearsal outside Rehearsals")
         data = read(path)
@@ -80,7 +112,13 @@ def attach(folder, source, system, rows):
         require(data["id"] == path.stem and shot not in system["shots"] and shot not in system["walks"],
                 f"Conflicting rehearsal ID in {path.name}")
         system["shots"][shot] = data["frames"]
-        system["rehearsals"][shot] = dict(title=data["title"], steps=code, checks=data["checks"], sha256=identity(code))
+        recipe = dict(title=data["title"], steps=code, checks=data["checks"], sha256=identity(code))
+        for variant, changes in layouts.items():
+            if data["id"] in changes:
+                alternate = inputs(data, changes[data["id"]], allowed, predicates)
+                recipe.setdefault("variants", {})[variant] = dict(
+                    steps=alternate, sha256=identity(alternate), checks=data["checks"])
+        system["rehearsals"][shot] = recipe
         for name, frame in data["screens"].items():
             row = ids.get(name)
             require(row and not row["shot"] and not row.get("stop"), f"Unknown or already assigned screen {name}")

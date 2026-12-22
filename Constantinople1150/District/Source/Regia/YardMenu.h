@@ -59,6 +59,16 @@ private:
     bool NeedsHand(const FYard& Game)const;
     void ReturnToShield(FYard& Game);
     bool HasStock(const FYard& Game)const;
+    // A fitting is a trial. Only Change writes to the visitor or purse.
+    bool Fitting()const;
+    static TConstArrayView<FName> Fittings();
+    void FitSlot(FYard& Game,FName Part,FName Prefer=NAME_None);
+    void BrowseFittings(FYard& Game,int32 DX,int32 DY);
+    bool FitAction(FYard& Game,FTarget T);
+    bool CheckFittings(FYard& Game,FString& Report);
+    bool ShowFigures=false,ShowClasses=false;
+    FName LastPurchase,BeforeShop;
+    float TradePause=0.f;
     int32 LastStart()const;
     bool MatchSocket(const FYard& Game);
     bool Market=false,Keyboard=false,Controller=false,Dragging=false,Restored=false;

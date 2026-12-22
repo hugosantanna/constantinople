@@ -9,6 +9,7 @@ import sys
 
 from catalogue import HERE, DISTRICT, ID, LANGS, catalogue, plan, route_plan, check_baked, require, save, read, wire
 import rehearsal
+import steps
 import map_scope
 
 
@@ -214,7 +215,8 @@ def main(argv=None):
                 require(shot in system["shots"], f"Unknown shot {shot}")
                 count = rehearsal.record(args.group, shot, styles[args.variant], args.lang,
                                          yard=args.yard_root,
-                                         recipe=system.get("rehearsals", {}).get(shot), level=args.level,
+                                         recipe=steps.for_style(system.get("rehearsals", {}).get(shot), args.variant),
+                                         level=args.level,
                                          screens=system.get("daphne", {}).get(shot))
                 print(f"Verified {count} images from {shot}")
         elif args.action == "play":
