@@ -115,9 +115,17 @@ FYardMenu::FTarget FYardMenu::Command(const FYard& Game)const
     return {};
 }
 
+bool FYardMenu::ChoosingRefund()const
+{
+    return RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset");
+}
+
 bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
 {
     Out=Game.Profile;
+    // Selling a spare cannot change the worn load. Resetting every talent
+    // cannot be modelled by toggling just the selected one either.
+    if(ChoosingRefund())return false;
     const auto T=Command(Game);
     // Inspect without buying. A locked fighter can try a look, never change it.
     Out.Locked=false;
@@ -271,7 +279,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
 {
     if(T.Op.IsNone())return;
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
-    if(RegiaInterface::IronPolishActive()&&(Confirm.Op=="reset"||Confirm.Op=="sell"))
+    if(ChoosingRefund())
     {
         if(T.Op=="cancel"||T.Op=="close"){Confirm={};Focus={"pick",Selected};return;}
         if(T.Op=="action"||T.Op=="learn"||T.Op=="refund")return;
@@ -314,7 +322,12 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
             Confirm=T;
             // An irreversible choice needs positive movement. Neither a
             // repeated confirm press nor a double click should accept it.
-            const bool Choice=RegiaInterface::IronPolishActive()&&(T.Op=="sell"||T.Op=="reset");
+            const bool Choice=ChoosingRefund();
+            if(Choice&&T.Op=="sell")
+            {
+                Restored=true;
+                Game.Preview(Game.Profile);
+            }
             ConfirmTime=Choice?0.f:3.f;
             Focus=Choice?FTarget{"cancel"}:T;
             return;
@@ -465,7 +478,7 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
     Keyboard=true;
     // Keyboard, pointer and controller share a selection. Direction changes
     // never accept a pending sale, leave request or skill reset.
-    if(RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset"))
+    if(ChoosingRefund())
     {
         const int32 Along=Confirm.Op=="sell"?DX:DY;
         if(Along)Focus=Along<0?Confirm:FTarget{"cancel"};
@@ -599,7 +612,7 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
     CommitClickTime=FMath::Max(0.f,CommitClickTime-Dt);
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
-    const bool Choice=RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset");
+    const bool Choice=ChoosingRefund();
     if(!Choice)
     {
         ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
@@ -1170,7 +1183,12 @@ bool FYardMenu::Verify(FString& Report)
         M.Navigate(G,0,-1);
         if(!M.Confirm.Op.IsNone()||M.Focus.Op!="pick"||M.Focus.Id!=Sale)
             return Bad(TEXT("directional cancel lost selection"));
+        Do("compare","preview");
+        if(G.Fighters[0].Gear.FindRef("torso")!=Sale)return Bad(TEXT("try the coat before selling"));
         Do("sell",Sale);
+        FYardProfile Shown;
+        if(M.Project(G,Shown)||!M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Worn||Shown.Gear.FindRef("torso")!=Worn)
+            return Bad(TEXT("sale shows the worn gear and load"));
         M.Activate(G,M.Focus);
         if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale||!P.Owned.Contains(Sale))return Bad(TEXT("cancel sale restores selected item"));
         Do("sell",Sale);Do("close");
@@ -1200,6 +1218,8 @@ bool FYardMenu::Verify(FString& Report)
     {
         const auto Known=P.Talents;
         Do("reset");Do("action");
+        FYardProfile Shown;
+        if(M.Project(G,Shown)||Shown.Talents!=Known)return Bad(TEXT("no single talent forecast during reset"));
         if(M.Focus.Op!="cancel"||M.Confirm.Op!="reset"||P.Talents!=Known)
             return Bad(TEXT("quick actions cannot bypass a talent refund"));
         M.Activate(G,M.Focus);

@@ -1,7 +1,6 @@
-    void IronMoves(float X,float Y,bool Bow)
+    void IronMoves(float X,float Y,bool Bow,bool Recovering)
     {
-        // The slash only means there is too little stamina for this move.
-        // Leave every binding in place as the bar empties and refills.
+        // Keep the bindings stationary while recovering or low on stamina.
         const bool Pad=Game.UsingPad;
         const auto Strike=Bow?T(TEXT("Hold to draw"),TEXT("Segure para puxar")):
             You.Weapon()=="crossbow"?T(TEXT("Shoot"),TEXT("Atirar")):T(TEXT("Strike"),TEXT("Golpe"));
@@ -21,8 +20,8 @@
         float At=X-.5f*Total*Fit;
         for(int32 I=0;I<5;++I)
         {
-            const bool Enough=Moves[I]=="block"?You.Guarding||YardEffort::CanRaiseGuard(You):
-                YardEffort::Enough(You,YardEffort::Cost(You,Moves[I]));
+            const bool Enough=!Recovering&&(Moves[I]=="block"?You.Guarding||YardEffort::CanRaiseGuard(You):
+                YardEffort::Enough(You,YardEffort::Cost(You,Moves[I])));
             const float KeyW=KeySize[I]*Fit,NameW=NameSize[I]*Fit;
             Halo(Keys[I],At+.5f*KeyW,Y,18.f*Fit,Enough?Gold:Mist,KeyW);
             if(!Enough)Line(At-1,Y+7,At+KeyW+1,Y-7,Down,1.8f);
@@ -35,6 +34,9 @@
     void IronArena()
     {
         const bool Polish=Folio::Polished()&&!Game.ChapterCombat;
+        // A late press can buffer, but nothing starts before the stagger
+        // gauge completes. Keep the player’s stock and costs readable.
+        const bool Recovering=Polish&&YardEffort::Recovering(You);
         UseGuideType(Polish);FineLines=true;
         // The training bar has three spells and a group of three flasks.
         // Daphne uses a smaller bar with a single heal and different keys.
@@ -62,6 +64,7 @@
             }
             if(Bottle)FMark(*this,U,Y+3,42).Flask(Id);
             else if(S)FMark(*this,U,Y+3,39).Spell(Id);
+            if(Recovering)Rect(U-38,Y-32,76,66,Fade(Ink,.58f));
             if(Low||Time>0)Disk(U,Y+3,24,Fade(Ink,.92f),Fade(Ink,.6f),18);
             if(Time>0&&S)
             {
@@ -69,9 +72,11 @@
                 Mid(Amount(Time),U,Y+3,20,Light,32);
             }
             if(Low)Line(U-13,Y+15,U+13,Y-8,Down,1.7f);
-            if(Game.UsingPad&&I<=3)DPad(*this,I,U-25,Y-18,Gold,21);
+            const auto KeyTone=Polish&&(Recovering||Low||Time>0||YardEffort::Full(You,Id))?Mist:Gold;
+            if(Game.UsingPad&&I<=3)DPad(*this,I,U-25,Y-18,KeyTone,21);
             else Mid(Game.UsingPad?FString(I==4?TEXT("X"):TEXT("B")):FString::FromInt(I+1),
-                U-26,Y-19,17.5f,Gold,21);
+                U-26,Y-19,17.5f,KeyTone,21);
+            if(Recovering)Line(U-33,Y-12,U-19,Y-26,Down,1.8f);
             if(Bottle||S)
             {
                 const auto Mark=Bottle?FString::FromInt(Count):Amount(S->Cost);
@@ -92,7 +97,7 @@
         }
         IronHUD::Basin(*this,X-323,Y-4,108,You.HP,You.Stats.HP,false,PT?TEXT("Vida"):TEXT("Health"),RecentLoss(0));
         IronHUD::Basin(*this,X+323,Y-4,108,You.Mana,You.Stats.Mana,true,TEXT("Mana"));
-        if(Polish)IronMoves(X,H-27,Bow);
+        if(Polish)IronMoves(X,H-27,Bow,Recovering);
         else
         {
             const FString Defence=Game.UsingPad?T(TEXT("    RB Heavy    LT Guard    LB Bash    A Dodge"),TEXT("    RB Forte    LT Guarda    LB Empurrar    A Esquiva")):

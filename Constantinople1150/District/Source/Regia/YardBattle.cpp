@@ -240,8 +240,7 @@ void FYard::Act(int32 Side,float Dt)
     }
     if(Key=="red"||Key=="blue"||Key=="green")
     {
-        const bool Full=Key=="red"?A.HP>=A.Stats.HP:Key=="blue"?A.Mana>=A.Stats.Mana:A.Stamina>=A.Stats.Stamina;
-        if(Full||A.Stock.FindRef(Key)<=0||A.Cooldowns.FindRef("flask")>0)
+        if(YardEffort::Full(A,Key)||A.Stock.FindRef(Key)<=0||A.Cooldowns.FindRef("flask")>0)
         {Event("out",Side,0,NAME_None,false,Key);return;}
         StartAction(Side,"drink",.73f,.43f,Key);return;
     }
@@ -249,7 +248,7 @@ void FYard::Act(int32 Side,float Dt)
     {
         if(A.Cooldowns.FindRef(Key)>0||A.Mana<Spell->Cost)
         {Event("out",Side,0,NAME_None,false,A.Mana<Spell->Cost?"mana":"cooldown");return;}
-        if(Key=="mend"&&A.HP>=A.Stats.HP){Event("out",Side,0,NAME_None,false,"health");return;}
+        if(YardEffort::Full(A,Key)){Event("out",Side,0,NAME_None,false,"health");return;}
         A.Mana-=Spell->Cost;A.LastSpell=Clock;A.Cooldowns.Add(Key,Spell->Cooldown);
         const float Total=Key=="storm"?1.47f:Key=="mend"?1.11f:Key=="spark"?.54f:Key=="ward"?.5f:.8f;
         StartAction(Side,"cast",Total,Total*(Key=="storm"?.76f:.59f),Key);

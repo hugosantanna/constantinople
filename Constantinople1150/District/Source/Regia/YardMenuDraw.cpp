@@ -304,12 +304,21 @@ struct FPanel final : FPaint
     {
         FMark(*this,X+18,Y+4,39).Flask(Stock);
         const float A=X+44,Room=Width-54;
-        Label(Title,A,Y-16,19.5f,Ivory,Room*.53f);
-        End(Number(Value),A+Room,Y-17,24,C,Room*.28f);
-        if(Trying&&FMath::Abs(Candidate-Value)>.01f)
+        const bool Change=Trying&&FMath::Abs(Candidate-Value)>.01f;
+        if(Folio::Polished()&&Change)
         {
-            const float Diff=Candidate-Value;
-            End((Diff>0?TEXT("+"):TEXT(""))+Number(Diff),A+Room*.69f,Y-16,17,Diff>0?Up:Down,Room*.2f);
+            Label(Title,A,Y-16,19.5f,Ivory,Room*.42f);
+            End(Number(Value)+TEXT(" → ")+Number(Candidate),A+Room,Y-17,22,Candidate>Value?Up:Down,Room*.56f);
+        }
+        else
+        {
+            Label(Title,A,Y-16,19.5f,Ivory,Room*.53f);
+            End(Number(Value),A+Room,Y-17,24,C,Room*.28f);
+            if(Change)
+            {
+                const float Diff=Candidate-Value;
+                End((Diff>0?TEXT("+"):TEXT(""))+Number(Diff),A+Room*.69f,Y-16,17,Diff>0?Up:Down,Room*.2f);
+            }
         }
         Cut(A,Y+1,Room,6,C,Mix(C,Ink,.42f),2);
         Label(TEXT("+")+Number(Rate,FMath::IsNearlyEqual(Rate,FMath::RoundToFloat(Rate))?0:1)+TEXT(" /s"),A,Y+24,17.5f,Mist,Room*.49f);
@@ -1077,7 +1086,7 @@ struct FPanel final : FPaint
         if(Folio::Polished())
         {
             Rect(R,364,Inside,1,Folio::Ruling);
-            if(Trying)
+            if(Trying||Confirm)
             {
                 Label(YARD("Equipped","Em uso"),R,385,19,Mist,Inside*.30f);
                 End(Name(Game.Items,Current),EdgeX,385,20,Ivory,Inside*.69f);
@@ -1139,7 +1148,10 @@ struct FPanel final : FPaint
             Alert=true;
         }
         else if(Stowing&&Folio::Polished())
-            Hint=YARD("Stows ","Guarda ")+Name(Game.Items,Profile.Gear.FindRef("shield"));
+        {
+            const auto Shield=Name(Game.Items,Profile.Gear.FindRef("shield"));
+            Hint=Portuguese?Shield+TEXT(" guardado"):TEXT("Stows ")+Shield;
+        }
         else if(Stowing)Hint=YARD("Two hands stow your shield","Usar as duas mãos guarda o escudo");
         else if(Folio::Polished()&&!Menu.ReturnShield.IsNone())
             Hint=YARD("Then choose ","Depois, selecione ")+Name(Game.Items,Menu.ReturnShield);

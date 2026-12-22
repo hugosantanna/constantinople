@@ -2,8 +2,8 @@
 
 #include "Yard.h"
 
-// One stamina rule for the simulation and the five combat prompts.
-// Recovery, range, interrupts and buffered input still belong to Act.
+// The HUD reads the same thresholds as the simulation. Timing, contact
+// and the short input buffer are still handled by Act.
 namespace YardEffort
 {
 inline float Cost(const FYardFighter& Fighter,FName Key)
@@ -19,5 +19,15 @@ inline bool Enough(const FYardFighter& Fighter,float Cost)
 inline bool CanRaiseGuard(const FYardFighter& Fighter)
 {
     return Fighter.Stamina>3.f;
+}
+inline bool Recovering(const FYardFighter& Fighter)
+{
+    return Fighter.Action.Kind=="break"||Fighter.Action.Kind=="stagger";
+}
+inline bool Full(const FYardFighter& Fighter,FName Key)
+{
+    if(Key=="red"||Key=="mend")return Fighter.HP>=Fighter.Stats.HP;
+    if(Key=="blue")return Fighter.Mana>=Fighter.Stats.Mana;
+    return Key=="green"&&Fighter.Stamina>=Fighter.Stats.Stamina;
 }
 }

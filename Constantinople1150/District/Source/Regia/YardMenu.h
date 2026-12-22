@@ -85,5 +85,6 @@ private:
     FTarget Command(const FYard& Game)const;
     FTarget Hover()const;
     bool Execute(FYard& Game,FTarget Target);
+    bool ChoosingRefund()const;
     bool Project(const FYard& Game,FYardProfile& Out)const;
 };

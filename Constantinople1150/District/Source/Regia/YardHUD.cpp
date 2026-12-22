@@ -382,7 +382,7 @@ struct FPanel : FPaint
             Mid(Name,MidX,Y,18,Hue,210);
             Gauge(MidX-104,Y+16,208,5,Hue,U);
         }
-        else if(You.Guarding||A.Kind=="break"||A.Kind=="stagger")
+        else if(You.Guarding||YardEffort::Recovering(You))
         {
             const bool Open=!You.Guarding;
             const FString Text=Open?Stagger(You):

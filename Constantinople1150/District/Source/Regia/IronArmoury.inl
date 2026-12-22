@@ -162,9 +162,9 @@
             const auto Amount=[](const FYardStats& S){return FMath::Clamp(S.Weight/FMath::Max(S.Capacity,1.f),0.f,1.f);};
             const float Old=Inside*Amount(Now),Next=Inside*Amount(Then);
             const auto Tone=Heavy?Down:Next<Old?Up:Honey;
-            Label(YARD("Load","Carga"),L,742,19,Mist,Inside*.26f);
+            Label(Shift?YARD("Load if worn","Carga ao equipar"):YARD("Load","Carga"),L,742,19,Mist,Inside*.42f);
             const FString Values=Number(Now.Weight,1)+(Shift?TEXT("  →  ")+Number(Then.Weight,1):FString());
-            End(Values+TEXT(" / ")+Number(Then.Capacity)+TEXT(" kg"),L+Inside,742,20,Heavy?Down:Ivory,Inside*.72f);
+            End(Values+TEXT(" / ")+Number(Then.Capacity)+TEXT(" kg"),L+Inside,742,20,Heavy?Down:Ivory,Inside*.56f);
             Rect(L,761,Inside,5,Edge);
             Rect(L,761,FMath::Min(Old,Next),5,Heavy?Rose:Honey);
             if(Shift)

@@ -102,6 +102,28 @@ bool FYard::Verify(FString& Report)
     Require(!YardEffort::CanRaiseGuard(A)&&!A.Guarding,TEXT("cannot raise guard on three stamina"));
     A.Stamina=3.01f;G.Act(0,1.f/120.f);
     Require(YardEffort::CanRaiseGuard(A)&&A.Guarding,TEXT("can raise guard above three stamina"));
+    for(const FName Key:{FName("red"),FName("blue"),FName("green"),FName("mend")})
+    {
+        Setup("sword",150);
+        G.Input[0].Queue(Key);G.Act(0,1.f/120.f);
+        Require(YardEffort::Full(A,Key)&&Found("out")&&A.Action.Kind=="idle",Key.ToString()+TEXT(" already full"));
+    }
+    for(const FName Kind:{FName("break"),FName("stagger")})
+    {
+        Setup("sword",150);
+        A.HP-=45.f;A.LastHurt=G.Clock;
+        const FName Key=Kind=="break"?"red":"mend";
+        const float Mana=A.Mana;
+        G.StartAction(0,Kind,.5f);
+        G.Input[0].Queue(Key);
+        for(int32 I=0;I<46;++I)G.Act(0,1.f/120.f);
+        Require(YardEffort::Recovering(A)&&!YardEffort::Full(A,Key)&&G.Input[0].Press.IsNone()&&
+            A.Mana==Mana&&A.Stock.FindRef("red")==3,Kind.ToString()+TEXT(" early heal expires without spending"));
+        G.Input[0].Queue(Key);
+        for(int32 I=0;I<17;++I)G.Act(0,1.f/120.f);
+        Require(!YardEffort::Recovering(A)&&A.Action.Spell==Key&&A.Action.Kind==(Key=="red"?"drink":"cast"),
+            Kind.ToString()+TEXT(" buffered heal starts on recovery"));
+    }
     Setup("sword",290);G.Input[0].Queue("light");Run(45);
     Require(Found("miss")&&B.HP==B.Stats.HP,TEXT("out of reach"));
     Require(G.Record[0].Missed==1&&G.Record[0].Landed==0&&G.Record[0].Damage==0,TEXT("miss recorded"));
