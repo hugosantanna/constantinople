@@ -11,11 +11,12 @@ had no lower fire chamber, and a brick-domed oven in a workshop at Tuzla
 (grade B), and the better preserved Roman bakery ovens (Mau; Monteix and
 others; grade C): a low brick dome behind a front smoke chamber, a flue
 inside the oven's own mass, a door for the mouth. The embers lie raked aside
-beside the bread so that the fire can be seen; the sources have the ashes
-raked out and the mouth closed (grade E). Firewood is in the Pantokrator
-typikon of 1136, pine splints among the bakers' costs in the Book of the
-Eparch 18.1 (grade A); its rule 18.3 names hay and brushwood as stores of
-the city's residents, not of bakers. Chimneys are attested in Byzantine texts
+beside the bread, with flames over them, so that the fire can be seen; the
+sources have the ashes raked out and the mouth closed (grade E). Firewood is in the Pantokrator
+typikon of 1136, pine splints or lights among the bakers' costs in the
+Book of the Eparch 18.1 (Nicole: taedae; Kaplan: lighting; grade A); its rule
+18.3 names hay and brushwood as stores of the city's residents, not of bakers.
+Chimneys are attested in Byzantine texts
 (a bath-house's in a law book of about 870 to 907; a chimney's head compared
 to a pierced cap by Eustathios, twelfth century), but no form of a bakery's
 chimney is known: the shape of breast, flue and roof vent is a choice (D).
@@ -27,12 +28,12 @@ Frozen interface kept here: the outer mouth (+-.807, springing .321, rise
 collision boxes, the hearth delivery point (-.037, -.581) and the ember
 regions shared with breeze.furnace (back y -1.529..-1.19, side x .71..1.244).
 
-Round 2: the soot fan, the hearth and sill stains and the hood soot are all
-vertex colour, and the renderer's local exposure flattens mid-tones, so they
-are drawn strong. Round 3: the two oven lights (no shadows) hang deep under
-the dome, the fire light over the hot core and the mouth light at half its
-lumens, so the floor in front of the inner mouth is no longer burnt out by
-day; crisp sill stains.
+Round 2: the hearth and sill stains are vertex colour, and the renderer's
+local exposure flattens mid-tones, so they are drawn strong. Round 3: crisp
+sill stains. Since package 4 the oven's two lights (no shadows) stand in
+mese_rig.POINTS with the shop's other lamps. Since the owner's decision of
+22 December 2026 the smoke and age of the oven's front lie in a surface of
+its own, drawn by mese_soot.py.
 """
 from mason import *
 from finishes import clone,noise,norm,writeimage

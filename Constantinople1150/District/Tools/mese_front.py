@@ -7,15 +7,17 @@ metres, +Y towards the Mese, floor top z = 0 (the shop frame of bakehouse.py).
 Evidence. The Book of the Eparch (18.3) wants bakeries in safe places "not
 below dwellings" (grade A for the rule), so the storey over the oven is shown
 as a store loft, not a home: the domestic shutters, curtains and bars are gone;
-a loading door with a hoist beam over the right bay and timber-framed
-ventilation slits take their place (grade D for the loft and its form). The
-size and shape of the block, its string courses and the hip roof are as before.
-The ground-floor windows get a wooden lattice in place of the round iron bars
-(grade D; no evidence is claimed for either). At the front, bread on a trestle
-board and in baskets, a flour-dusted threshold and faggots stacked by the pier
-(grade D). The same law wants straw, faggots and kindling kept in the open air
-or in stone rooms (A), which fits fuel stacked at the shop front. No sign or
-emblem: none is attested for the period (report 02, A5.7).
+a loading door over the right bay and timber-framed ventilation slits take
+their place (grade D for the loft and its form). The hoist over that door, with
+its hanging sack, is our own invention and rests on no evidence: no Byzantine
+example was found (grade E). The size and shape of the block, its string
+courses and the hip roof are as before. The ground-floor windows get a wooden
+lattice in place of the round iron bars (grade D; shutters and glass are better
+attested). At the front, bread on a trestle board and in baskets, a
+flour-dusted threshold and faggots stacked by the pier (grade D). The same law
+names brushwood among the stores of the city's residents, not of bakers; it is
+no evidence for faggots at a baker's front. No sign or emblem: none of the
+period was found.
 
 Random numbers. bake_shell still runs house.wood_window for the twelve old
 windows, draws the window bars and the solid upper block, into mese_shell.sink

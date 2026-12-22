@@ -8,7 +8,8 @@ one Sardis shop was "partly paved with stone slabs and terracotta tiles"
 (Sardis Expedition, Byzantine shops; grade C), so the public front keeps
 stone flags and the work zone behind the girder line gets square fired-clay
 pavers of Byzantine brick size, whitened by ash at the oven. The walls are
-lime-washed (grade D) with the red-ochre dado kept; the costly cinnabar
+lime-washed (plastered walls at Tuzla and Kherson: grade B; the wash and its
+stains D) with the red-ochre dado kept; the costly cinnabar
 fillet becomes dark red ochre (no evidence for cinnabar in a shop; A5.7 of
 the phase 1 history report). Soot gathers over the oven, under the ceiling,
 at the back and at the front openings where smoke leaves (grade D). The inner

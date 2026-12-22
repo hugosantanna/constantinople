@@ -15,9 +15,10 @@ names pure and bran loaves in Constantinople in the 1070s. A small ring roll
 (koullouritsi) existed in the 12th century (B), but the poem shows it at the
 hearth of a home: that shops sold rings is not claimed. Stamps are known for
 church bread only, so no loaf here is stamped. Rusks (paximadi) are reported
-as the keeping bread of soldiers and sailors (C). The look of the linen, the
-cuts in the loaves, the meshes of the sieves, the form of the basin and all
-arrangements are D.
+as the keeping bread of soldiers and sailors (C). The kinds of sieve are C:
+Roman texts name horsehair, linen, rush and leather (Pliny, 18.108; the price
+edict of 301, chapter 15). The look of the linen, the cuts in the loaves, the
+number of sieves, the form of the basin and all arrangements are D.
 
 Random numbers. Replaced calls either still run into mese_shell.sink or had no
 draws; instances only change their mesh name; everything new draws from its own

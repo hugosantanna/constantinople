@@ -18,20 +18,21 @@ beam of some 18 cm for coins and light goods (same book). No stand for a balance
 is known: it hangs from a hook on a small wooden gallows (D). A steelyard: a
 lead ball for a large one lay in the bakery excavated at Kherson (Golofast and
 Ryzhov 2003: B), and a merchant ship wrecked about 1025 carried a Byzantine
-steelyard, three balances and two sets of balance weights, the same outfit
-(Serce Limani: B); that scales carried the eparch's lead seal is law for other
+steelyard, three balances and two sets of balance weights, one Byzantine and
+one Fatimid (Serce Limani: B); that scales carried the eparch's lead seal is law for other
 trades (A there, C here). Copper: small flat coins of Manuel I with busts, no
 cross (DOC IV.1: A/B). Amphorae: the types Guensenin I and III (B), their sizes
 from finds; the board they stand in is D, a lidded chest for flour C, a wooden
 measure in the open sack C (the Price Edict, 15, lists such measures). Bakers
 ground their own grain with animals (Book of the Eparch 18, Pantokrator typikon
-of 1136: A), but nobody knows the form or size of such a mill, so the large flat
-stone is D; the two small ones have the size of the nine limestone stones found
+of 1136: A), but we found no published form or size of such a mill, so the large
+flat stone is D; the two small ones have the size of the nine limestone stones found
 in the Kherson bakery (B). Hay fed the mill horses of the Pantokrator (A). A
-cross by the door: a slab with one stood at the entrance of the Kherson bakery,
-and three with forked ends were cut into the plaster of its grain cistern (B for
-a cut cross in a bakery); its place on the jamb is D. The things on the walls, their arrangement and
-all wear are D.
+cross by the door: a slab with one most probably adorned the entrance of the
+Kherson bakery, and three with forked ends were cut into the plaster of its
+cistern, which most likely held grain (B for a cut cross in a bakery); its
+place on the jamb is D. The things on the walls, their arrangement and all wear
+are D.
 
 Random numbers. Replaced helpers still run in their place with their art sent to
 mese_shell.sink, so every draw is made in the same order; instances only change

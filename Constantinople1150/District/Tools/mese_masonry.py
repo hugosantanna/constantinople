@@ -19,9 +19,10 @@ Evidence (three audits of 21 and 22 December 2026).
   twelfth-century arches described there are all of brick (grade B). Only the
   springers of the street arches are stone. No source was found for a smooth
   stone moulding round an arch.
-- Smoke breast: over the front chamber of Pompeian bakery ovens the walls rise,
-  then draw together towards a built flue inside the oven's own mass (Monteix
-  and others, 2014 and 2015; grade C). Chimneys were known in the city: a law
+- Smoke breast: in a bakery at Pompeii a chimney stood over the front of the
+  oven, its pipe cased in masonry; in a house there the walls over the oven's
+  front draw together, probably towards a built flue (Monteix and others, 2015
+  and 2014; grade C). Chimneys were known in the city: a law
   book of about 870 to 907 (Procheiros Nomos, repeated by Harmenopoulos) names
   the chimney of a bath-house, and Eustathios (twelfth century) compares the
   head of a chimney to a pierced cap (grade B for the thing). No form of a
