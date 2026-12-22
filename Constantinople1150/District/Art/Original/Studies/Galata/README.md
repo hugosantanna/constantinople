@@ -29,6 +29,21 @@ The [sightline check](Site/rider.py) writes RiderSight.csv and a 15-stop Quarter
 
 These are game measurements. Opaque foliage rays can miss gaps that show through leaves. The probes exclude the later tower, use static geometry, and check neither the new planting nor horse collision. Verify leaf transparency, the moving boats and barrier, two-way travel, sky transitions and the play camera in engine after the separate drawing, model and import reviews.
 
+### Check the foreground
+
+Use the same full-city bake and Python environment as the ride survey, with SciPy installed. Run the [foreground check](Site/meadow.py) once for the baseline. Supply the artist's coverage table on a second run. Repeat `--plants` for additional layers placed over the same terrain.
+
+```powershell
+python -B -X utf8 Art/Original/Studies/Galata/Site/meadow.py Checks/MeadowBase
+python -B -X utf8 Art/Original/Studies/Galata/Site/meadow.py Checks/MeadowTest --plants $coverCsv
+```
+
+Set `$coverCsv` to the Blender artist's `CoverInstances.csv`. The table uses Blender metres, with horizontal coordinates `X,Y` and a `prototype` name. The script reflects Y once to get game coordinates. It counts low planting centres and ignores stones, trees and props. Keep the same input digests when comparing the two surveys, apart from the planting files.
+
+The twelve cameras cover the approach, the bend and the exit, a low view along the shoulder and the original 37° inspection lens. The CSV coordinates identify ground visible through the original scene geometry. The summary tests the distance to a plant beyond the four-metre track. This exposes a bare strip after a verge ends, even when the nearest ten metres look lush. A nearby root says little about how tall a grass blade looks. Inspect the rendered silhouettes, height changes, wear and passing shadows in the same views and in motion.
+
+Keep the city on the far bank visible. The slope below the player needs irregular vegetation that follows the land. Taller groups should rise between shorter patches with occasional bare ground and warm soil. Avoid continuous upright borders, a constant height or abrupt changes at the end of the track dressing.
+
 ## Design sequence
 
 | Stage | Painting | Working documents | What must survive in the model |
