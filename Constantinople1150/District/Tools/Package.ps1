@@ -10,6 +10,7 @@ param(
     [switch]$CheckSources,
     [switch]$FirstHill,
     [switch]$WithGalata,
+    [switch]$StageDirect,
     [switch]$Waterfront,
     [string]$CampaignRoot,
     [ValidatePattern('^[A-Za-z0-9_-]+\z')][string[]]$CookRoutes=@()
@@ -20,6 +21,9 @@ $ErrorActionPreference='Stop'
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
 if($WithGalata -and !$FirstHill){throw 'Use -WithGalata with a private -FirstHill package.'}
+if($StageDirect -and (!$FirstHill -or !$Label.StartsWith('DistrictBuildDev',[StringComparison]::OrdinalIgnoreCase))){
+    throw 'Direct staging requires a new DistrictBuildDev First Hill label.'
+}
 if($Waterfront -and !$FirstHill){throw 'Use -Waterfront on a private First Hill development package.'}
 if($Waterfront -and !(Test-Path -LiteralPath "$project/Content/WaterfrontDev/Resident_1150/BP_Waterfront.uasset" -PathType Leaf)){
     throw 'Install the Resident_1150 actor before selecting -Waterfront.'
@@ -95,7 +99,15 @@ try {
     # A second build can claim this engine during the First Hill copy.
     # UAT and UnrealBuildTool hold separate locks. Wait for both, including
     # when another checkout has started a standalone editor build.
-    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun -WaitForUATMutex "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" @extraContent -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-WaitMutex -MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
+    # UAT normally copies the entire staged game into a second archive.
+    # On a small drive, let UAT stage the development build into its own
+    # fresh destination. The private project and cook receipt stay separate.
+    $outputFlags=@('-archive',"-archivedirectory=$dst")
+    if($StageDirect){
+        if(Test-Path -LiteralPath $dst){throw "Stage destination was claimed during preparation. $dst"}
+        $outputFlags=@("-stagingdirectory=$dst")
+    }
+    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun -WaitForUATMutex "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" @extraContent -stage -pak -iostore -compressed @outputFlags -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-WaitMutex -MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
     $code=$LASTEXITCODE
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
