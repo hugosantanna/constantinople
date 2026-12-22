@@ -24,12 +24,17 @@ Run these commands from District. Set `$windows` to the First Hill development p
 ```powershell
 python -B -X utf8 Tools/Longsword/prepare.py
 python -B -X utf8 Tools/Longsword/check_hands.py
+python -B -X utf8 Tools/Longsword/check_game_grip.py --installed
+python -B -X utf8 Tools/Longsword/check_game_grip_test.py
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeHands -Shot Pose -Pose 'warden/longsword/heavy@020:hands-right34' -Clean
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLift -Shot Pose -Pose 'warden/longsword/heavy@110:hands-left34'
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeSwap -Shot TestModels -Iron -Samples 351_355_367
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeCut -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -Samples 74_75_76_104_105_106
+python -B ../../.agents/skills/regia-combat-review/scripts/motion.py Checks/Yard/BladeCut/VaultSolo/run.json --frame 105 --require-grip
 ```
+
+After the geometry pass, `check_game_grip.py` uses the installed Wayfarer mesh with its eight skin weights per vertex. It checks the scene digest, poses all fifteen finger joints of each hand and tests each of the three detail levels. Run it alongside the source and rendered checks.
 
 The hand check poses the Wayfarer and Waterfront source cages using the fifteen finger rotations per hand from the game. For Waterfront it also applies the FBX axis conversion, the half turn and the exchange of left and right joints. It checks both extremes of the leather radius as the wrists roll, plus axial clearance from the guard and pommel. The negative end measures possible overlap. The positive end measures how far the nearest point of any finger could be from the leather. Inspect the final skinned hands in motion too. Subdivision and vertices shared with the forearm are outside the estimate.
 

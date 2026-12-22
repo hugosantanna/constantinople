@@ -90,8 +90,9 @@ try {
     if($Waterfront){$extraContent+="-CookDir=$project\Content\WaterfrontDev\Resident_1150"}
     $start=Get-Date
     # A second build can claim this engine during the First Hill copy.
-    # Let Unreal queue the staged project instead of losing the new label.
-    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun -WaitForUATMutex "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" @extraContent -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
+    # UAT and UnrealBuildTool hold separate locks. Wait for both, including
+    # when another checkout has started a standalone editor build.
+    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun -WaitForUATMutex "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" @extraContent -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-WaitMutex -MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
     $code=$LASTEXITCODE
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
