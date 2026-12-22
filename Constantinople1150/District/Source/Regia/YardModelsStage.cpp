@@ -514,7 +514,11 @@ void FYardModels::Aim(FYard& Live)
     }
     if(Focus&&Ready)Pivot=Focus==2?Head:Focus==3?Support:Detail;
     const bool Grip=Focus==1&&Person();
+    // With the controls hidden, a longsword study can use the space
+    // normally reserved for the title and playhead. Fit the blade below.
+    const bool CleanBlade=Live.Cinematic&&Person()&&Held()=="longsword"&&(!Focus||Grip);
     double Radius=Focus?(Focus==2?39.:52.):FMath::Max(Margin,Width/Aspect);
+    if(CleanBlade)Radius=Grip?44.:116.;
     const double Distance=Focus?(Grip?512.:410.):815.;
     const double Bearing=BossSequence()?180.:0.;
     const FVector Back=FRotator(Pitch,Bearing+Orbit,0.).Vector();
@@ -524,6 +528,7 @@ void FYardModels::Aim(FYard& Live)
     const auto Right=Basis.GetUnitAxis(EAxis::Y);
 
     const bool Hands=Focus==RegiaModelView::BothHands&&Stage&&Ready&&Posed==Frame&&Person();
+    const double Framing=CleanBlade||(Hands&&Live.Cinematic)?0.:.118;
     if(Hands)
     {
         // The blade can travel outside this view. Keep the palm centres
@@ -547,7 +552,7 @@ void FYardModels::Aim(FYard& Live)
         // the body at contact. Intersect the allowed camera shifts in
         // perspective, leaving both the top bar and the timeline clear.
         // Keep the take's resting lens and aim whenever they already fit.
-        constexpr double Above=.69,Below=.46;
+        const double Above=CleanBlade?.89:.69,Below=CleanBlade?.89:.46;
         double Low=-1.e9,High=1.e9,Nearest=1.,WidthNeeded=0.;
         for(const auto& P:Points)
         {
@@ -564,14 +569,14 @@ void FYardModels::Aim(FYard& Live)
         Radius+=Extra;
         Low-=Above*Extra*Nearest;
         High+=Below*Extra*Nearest;
-        const double Offset=FMath::Clamp(-Radius*.118,Low,FMath::Max(Low,High));
-        Pivot+=Up*(Offset+Radius*.118);
+        const double Offset=FMath::Clamp(-Radius*Framing,Low,FMath::Max(Low,High));
+        Pivot+=Up*(Offset+Radius*Framing);
         // Start on the whole drawn item. As the user magnifies it, draw
         // the grip back to the centre instead of cropping away the hand.
         if(Grip)Pivot=FMath::Lerp(Pivot,Detail,FMath::Clamp((double(Zoom)-1.)/1.4,0.,1.));
     }
     Radius/=Zoom;
-    Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Hands&&Live.Cinematic?0.:Radius*.118);
+    Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Radius*Framing);
     Live.Lens=Test.Lens=float(FMath::RadiansToDegrees(2.*FMath::Atan(Radius*Aspect/Distance)));
 }
 

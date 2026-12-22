@@ -498,7 +498,7 @@ FVector FYardArms::Socket(int32 Side,FName Slot) const
     return Side>=0&&Side<2?Figures[Side].Sockets.FindRef(Slot):FVector::ZeroVector;
 }
 
-void FYardArms::CheckLongsword(int32 Side,FString& Report) const
+void FYardArms::CheckLongsword(int32 Side,FString& Report,int32 StrikeFrame) const
 {
     const auto* Weapon=Figures[Side].Pieces.Find("weapon");
     const auto* Part=Weapon?Cast<UStaticMeshComponent>(Weapon->Mesh.Get()):nullptr;
@@ -517,8 +517,13 @@ void FYardArms::CheckLongsword(int32 Side,FString& Report) const
         return FVector::Distance(Part->GetSocketLocation(Model),Socket(Side,Rig));
     };
     const double Haft=Gap("Grip_R","haft"),Tip=Gap("Tip","tip");
-    Report+=FString::Printf(TEXT("%s SM_Rosette_Regia M_Rosette lods=3 side=%d haft_cm=%.3f tip_cm=%.3f right_cm=%.3f left_cm=%.3f\n"),
-        Haft<.05&&Tip<.05?TEXT("PASS"):TEXT("FAILED"),Side,Haft,Tip,Gap("Grip_R","right"),Gap("Grip_L","left"));
+    const double Lead=Gap("Grip_R","right"),Rear=Gap("Grip_L","left");
+    const bool Strike=StrikeFrame!=INDEX_NONE;
+    const bool Fits=Haft<.05&&Tip<.05&&(!Strike||(Lead<.05&&Rear<.05));
+    Report+=FString::Printf(TEXT("%s SM_Rosette_Regia M_Rosette lods=3 side=%d haft_cm=%.3f tip_cm=%.3f right_cm=%.3f left_cm=%.3f"),
+        Fits?(Strike?TEXT("grip"):TEXT("PASS")):TEXT("FAILED"),Side,Haft,Tip,Lead,Rear);
+    if(Strike)Report.Appendf(TEXT(" frame=%d"),StrikeFrame);
+    Report+=TEXT("\n");
 }
 
 int32 FYardArms::CreatureParts() const

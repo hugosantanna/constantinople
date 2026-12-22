@@ -686,6 +686,9 @@ void FDelve::Pose(APassers& Cast,float Dt)
         }
         if((A.Kind=="light"||A.Kind=="heavy")&&!Ranged(H.Weapon()))
         {
+            // JointFrame is set only for a rendered rehearsal. Read the
+            // actual mesh after the pose has reached both hands this tick.
+            if(H.Weapon()=="longsword")G.Arms->CheckLongsword(0,JointRows,JointFrame);
             const bool Tracked=Foes.IsValidIndex(PoseTarget-1);
             if(YardForge::TwoHands(H.Weapon()))
             {
