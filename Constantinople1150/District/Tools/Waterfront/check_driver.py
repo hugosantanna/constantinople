@@ -19,7 +19,9 @@ def check(handoff):
     # Handoff centres already include the FBX Y conversion. Regia's pose
     # looks down +Y so the child needs a half turn in component space.
     meta=json.loads(handoff.read_text('utf8'))
-    work=handoff.parents[2]
+    work=handoff.parents[1]/'Inputs'
+    if not work.exists():  # Historical studies saved these at the work root.
+        work=handoff.parents[2]
     names=json.loads((work/'body.json').read_text('utf8'))['bones']
     index=np.array([names.index(driver(name)) for name in names])
     if len(names)!=65 or set(names)!=set(meta['joints_cm']):

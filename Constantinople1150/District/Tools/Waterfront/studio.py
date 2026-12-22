@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import sys
+import shutil
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -382,6 +383,17 @@ def build(opt):
         path=folder/'Waterfront.blend'
         if path.exists():
             raise FileExistsError(path)
+        if opt.body:
+            # Save a matching set of fitted arrays. Other studies overwrite
+            # the intermediate files at the root of Checks/Waterfront.
+            inputs=folder/'Inputs'
+            inputs.mkdir()
+            for name in ('body.json','body.npz','hand-bake.json','fabric-bake.json'):
+                if (STUDY/name).is_file():
+                    shutil.copyfile(STUDY/name,inputs/name)
+            if opt.skin:
+                for name in ('panel.py','Review.cmd'):
+                    shutil.copyfile(HERE/name,folder/name)
         bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
     for name in opt.views:
         scene.camera=bpy.data.objects[name]
