@@ -2,9 +2,32 @@
 
 [Open the route study](Site/Galata.html) · [Historical setting](../../../../../Docs/Galata.md) · [Source notes](../../../../../Docs/HISTORICAL_SOURCES.md)
 
-This is a compact outskirts test through the hill country above the Golden Horn. They belong to the full-city study. The First Hill campaign still begins at the landing and the visitor build still opens at the Milion. No player start or walkable area changes with these drawings.
+This compact outskirts test through the hill country above the Golden Horn belongs to the full-city study. The First Hill campaign still begins at the landing and the visitor build still opens at the Milion. No player start or walkable area changes with these drawings.
 
 **Site review, 21 December.** The approved second issues turn [three cottages](SpringLane/05-Gables-at-the-Spring.png) toward the spring and [twelve shops and houses](Harbour/09-Comparison.png) toward the street, work yards and landing. Compare the [two views from the stair](Harbour/10-StreetViews.png) with the first scheme. The first drawings remain available at revision `d1d7481`. Preserve the woodland route and check the farm and wood together against the [art direction](../../../../../Docs/ART_DIRECTION.md#how-a-neighbourhood-grows).
+
+## The view across the Golden Horn
+
+The descending ride has two parts. First see the city between the trees, then follow the turning road onto the open shoulder. Keep normal steering, full camera control, continuous time and a consistent skyline from every eye. A player should be able to stop or look back. The reference photos inform how the other bank reads through the air. Keep Galata rural. Use broken meadow grass in sun and shade, scrub, a worn track and individual broadleaf trees. Leave the exposed patches of earth and the distant water visible.
+
+Use the master road in [RidgeRoad.csv](Woodland/RidgeRoad.csv) and the full-city geometry. From the District directory with a complete bake, NumPy, the existing Embree bindings and Tools on the Python path, choose an unused output directory and run
+
+```powershell
+$env:REGIA_FIRST_HILL = '0'
+$env:PYTHONPATH = (Resolve-Path -LiteralPath Tools).Path
+python -B -X utf8 Art/Original/Studies/Galata/Site/rider.py Checks/RidgeSurvey
+```
+
+The [sightline check](Site/rider.py) writes RiderSight.csv and a 15-stop QuarterArt.json camera comparison for PackagedTest.ps1. The 2.30 m eye is a design estimate. At each metre, 44 rays sample the dome, one tests the landing light and two fans of 133 rays test openings through the near bank toward the city and water. The fans cover 66° centred on the church. Offset measures how far right a rider must look from the tangent. An open ray can point outside the screen. Use the 72° rider views to check the composition. The pair at 37° is for inspecting distant details only.
+
+| Road station | What to check |
+| --- | --- |
+| 180 to 193 m | Existing cypresses mask, then release the dome to the right of the rider. Keep overhead branches clear. |
+| 346 to 389 m | The water opens. Hagia Sophia passes close to the centre near 386 m and moves left as the road turns. Preserve the lower fort and the chain. |
+| 447 to 527 m | The rider turns away and passes behind existing houses. An off-screen church should keep its position in the world. |
+| 602 m | The church comes back into view over the roofs. |
+
+These are game measurements. Opaque foliage rays can miss gaps that show through leaves. The probes exclude the later tower, use static geometry, and check neither the new planting nor horse collision. Verify leaf transparency, the moving boats and barrier, two-way travel, sky transitions and the play camera in engine after the separate drawing, model and import reviews.
 
 ## Design sequence
 
