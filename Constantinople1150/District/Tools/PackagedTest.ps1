@@ -101,7 +101,7 @@ try {
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
     if($GalataWalk){
-        if($Route -notmatch '^Galata(Foot|Ground|Grove|Ridge|Market|Twilight|Entry|Ride|Overview)(Views)?$'){
+        if($Route -notmatch '^Galata(Foot|Ground|Grove|Ridge|Market|Twilight|Entry|Ride|Overview|Verge)(Views)?$'){
             throw 'Choose an explicit Galata walking route for the north bank.'
         }
         $flags+=@('-GalataWalk','-DistrictWalk','-NoYardSave')

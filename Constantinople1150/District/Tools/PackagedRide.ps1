@@ -1,11 +1,12 @@
-# Drive the First Hill opening and the Hippodrome with actual visitor input.
+# Drive the First Hill opening, the Hippodrome and Galata with visitor input.
 # The label selects an isolated user directory. With -FirstHillGame, use
 # the same label for the first journey and StableRide on the next launch.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='Saddle',
-    [ValidateSet('RideHome','FastRide','WalkToBakery','RunToBakery','TrialRide','SteerRide','StableRide')]
+    [ValidateSet('RideHome','FastRide','WalkToBakery','RunToBakery','TrialRide','SteerRide','StableRide',
+                 'GalataHorse','GalataWoods','GalataSteer')]
     [string]$Route='RideHome',
     [ValidateRange(15,120)][int]$Fps=30,
     [switch]$FirstHillGame,
@@ -22,6 +23,16 @@ if(Get-Process -Name Regia-Win64-Shipping -ErrorAction SilentlyContinue|Where-Ob
 }){throw 'This distribution is in use.'}
 $exe=Join-Path $root 'Regia\Binaries\Win64\Regia-Win64-Shipping.exe'
 if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw "Missing $exe"}
+$north=$Route -in 'GalataHorse','GalataWoods','GalataSteer'
+if($north){
+    if($FirstHillGame){throw 'The mounted Galata routes use a separate north bank start.'}
+    $maps=Get-Content -LiteralPath "$root\TwoShores.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    if($maps.schema -ne 1 -or $maps.git_commit -cne $stamp.git_commit -or
+        $maps.galata -notmatch '^[0-9a-f]{64}\z' -or $maps.galata_scene -notmatch '^[0-9a-f]{64}\z' -or
+        $maps.shipping_sha256 -ne $stamp.shipping_sha256 -or (Get-FileHash -LiteralPath $exe).Hash -ne $stamp.shipping_sha256){
+        throw 'The Galata ride needs the matching two-shore distribution.'
+    }
+}
 $district=Split-Path -Parent $PSScriptRoot
 $test=Join-Path $district "Checks\$Label"
 if($FirstHillGame){
@@ -41,6 +52,11 @@ $flags=@('-unattended','-RenderOffscreen','-NoSplash','-NoPause','-NoSound',
          '-UseFixedTimeStep',"-fps=$Fps",'-RideCheck')
 if($FirstHillGame){
     $flags+=$plan.Arguments.Replace('-ResX=1600 -ResY=900',"-ResX=$Width -ResY=$Height")
+}elseif($north){
+    $flags+=@('-windowed',"-ResX=$Width","-ResY=$Height",('-UserDir="'+$test+'"'),'-NoYardSave','-GalataWalk','-DistrictWalk')
+    if($Route -eq 'GalataSteer'){$flags+='-RideSteer'}else{$flags+='-RideFast'}
+    if($Route -eq 'GalataWoods'){$flags+='-GalataWoods';$Pad=$true}
+    if($Portuguese){$flags+='-PT'}
 }else{
     $flags+=@('-windowed',"-ResX=$Width","-ResY=$Height",('-UserDir="'+$test+'"'),'-FirstHill','-NoYardSave')
     switch($Route){
