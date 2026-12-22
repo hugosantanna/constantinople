@@ -24,12 +24,17 @@ internal sealed class TwoShores : Form
     static readonly bool ResidentStart = Package.GetManifestResourceInfo("Mangana") != null;
     static readonly string[] IDs = ResidentStart
         ? new[]{"Resident", "Milion", "Longsword", "Training", "Wardrobe", "Models", "Language"}
-        : new[]{"Galata", "Milion", "Resident", "Training", "Wardrobe", "Models", "Language"};
+        : new[]{"Galata", "Milion", "Resident", "Training", "Wardrobe", "Models", "Longsword", "Language"};
     static readonly int Language = IDs.Length - 1;
-    static readonly Rectangle[] Areas = {
+    static readonly Rectangle[] Areas = ResidentStart ? new[] {
         new Rectangle(32,114,471,388), new Rectangle(521,114,471,388),
         new Rectangle(32,520,320,55), new Rectangle(352,520,196,55),
         new Rectangle(548,520,234,55), new Rectangle(782,520,210,55),
+        new Rectangle(896,28,96,40)} : new[] {
+        new Rectangle(32,114,471,388), new Rectangle(521,114,471,388),
+        new Rectangle(32,520,264,55), new Rectangle(296,520,146,55),
+        new Rectangle(442,520,176,55), new Rectangle(618,520,154,55),
+        new Rectangle(772,520,220,55),
         new Rectangle(896,28,96,40)};
     static readonly BuildStamp Build = ReadBuild();
     readonly Image[] views = { Picture(ResidentStart ? "Mangana" : "Galata"), Picture("Milion") };
@@ -44,6 +49,9 @@ internal sealed class TwoShores : Form
     {
         public string git_commit { get; set; }
         public string shipping_sha256 { get; set; }
+        public string first_hill { get; set; }
+        public string galata { get; set; }
+        public string galata_scene { get; set; }
     }
     static BuildStamp ReadBuild()
     {
@@ -61,7 +69,7 @@ internal sealed class TwoShores : Form
     }
     TwoShores()
     {
-        Text = ResidentStart ? "Constantinople 1150 | First Hill | Development" : "Constantinople 1150";
+        Text = ResidentStart ? "Constantinople 1150 | First Hill | Development" : "Constantinople 1150 | Two Shores | Development";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -124,11 +132,8 @@ internal sealed class TwoShores : Form
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         bool loading = ticket != null;
-        if (ResidentStart)
-        {
-            Label(g,T("DEVELOPMENT","DESENVOLVIMENTO"),34,39,12,Gold,false,false);
-            Label(g,Build == null ? T("Preview","Prévia") : Build.git_commit.Substring(0,8),34,60,13,Muted,false,false);
-        }
+        Label(g,T("DEVELOPMENT","DESENVOLVIMENTO"),34,39,12,Gold,false,false);
+        Label(g,Build == null ? T("Preview","Prévia") : Build.git_commit.Substring(0,8),34,60,13,Muted,false,false);
         Label(g,T("C O N S T A N T I N O P L E","C O N S T A N T I N O P L A"),512,44,28,TextInk,true);
         using (var p = new Pen(Color.FromArgb(150,Gold),1))
         {
@@ -189,7 +194,7 @@ internal sealed class TwoShores : Form
         {
             var rect=Areas[i];
             if (selected==i) using(var b=new SolidBrush(Color.FromArgb(23,Gold))) g.FillRectangle(b,rect);
-            Label(g,Caption(i),rect.Left+rect.Width/2,rect.Top+rect.Height/2,i==Language?14:17,selected==i?Gold:TextInk);
+            Label(g,Caption(i),rect.Left+rect.Width/2,rect.Top+rect.Height/2,i==Language?14:(ResidentStart?17:15),selected==i?Gold:TextInk);
         }
         Divider(g,580);
         Label(g,T("WASD   Walk      ·      Shift   Run      ·      G   Fly      ·      V   Camera      ·      Esc   Controls",
@@ -261,7 +266,7 @@ internal sealed class TwoShores : Form
             if(!File.Exists(Game) || !File.Exists(Path.Combine(Root,ResidentStart ? "RegiaBuild.json" : "TwoShores.json")))
                 throw new FileNotFoundException(T("Keep this launcher beside the complete Windows folder.",
                                                  "Mantenha o aplicativo ao lado da pasta Windows completa."));
-            if(ResidentStart && !MatchingGame())
+            if(!MatchingGame())
                 throw new InvalidDataException(T("Use the launcher supplied with this build.",
                                                   "Use o iniciador que acompanha esta versão."));
             ticket=Guid.NewGuid().ToString("N");
@@ -278,8 +283,9 @@ internal sealed class TwoShores : Form
     {
         if(Build==null) return false;
         var here = new JavaScriptSerializer().Deserialize<BuildStamp>(
-            File.ReadAllText(Path.Combine(Root,"RegiaBuild.json")));
+            File.ReadAllText(Path.Combine(Root,ResidentStart ? "RegiaBuild.json" : "TwoShores.json")));
         if(here==null || here.git_commit!=Build.git_commit ||
+           here.first_hill!=Build.first_hill || here.galata!=Build.galata || here.galata_scene!=Build.galata_scene ||
            !String.Equals(here.shipping_sha256,Build.shipping_sha256,StringComparison.OrdinalIgnoreCase)) return false;
         using(var sha=SHA256.Create())
         using(var file=File.OpenRead(Game))
@@ -367,7 +373,7 @@ internal sealed class TwoShores : Form
                            x.Arguments.Contains("-Milion")!=(IDs[i]=="Milion") ||
                            x.Arguments.Contains("-FirstHillGame")!=(IDs[i]=="Resident") ||
                            x.Arguments.Contains("-Expedition")!=(IDs[i]=="Resident") ||
-                           x.Arguments.Contains("-BronzeYard")!=(i>=3) ||
+                           x.Arguments.Contains("-BronzeYard")!=(IDs[i]=="Training" || IDs[i]=="Wardrobe" || IDs[i]=="Models") ||
                            x.Arguments.Contains("-RegiaWardrobe")!=(IDs[i]=="Wardrobe") ||
                            x.Arguments.Contains("-RegiaModels")!=(IDs[i]=="Models") ||
                            x.Arguments.Contains("-VaultWeapon=longsword")!=(IDs[i]=="Longsword") ||

@@ -37,11 +37,27 @@ try {
        $modes[6] -cne 'Language'){throw 'Unexpected First Hill destinations.'}
     & $builder -Package $pair -Galata $first -Milion $second -ProofFolder "$pair/Proof" -ProofOnly | Out-Null
     $other=Get-Content -LiteralPath "$pair/Proof/Modes.tsv"
-    if($other.Count -ne 7 -or $other[0] -cne "Galata`t-GalataWalk" -or $other[1] -cne $modes[1] -or
+    if($other.Count -ne 8 -or $other[0] -cne "Galata`t-GalataWalk" -or $other[1] -cne $modes[1] -or
        $other[2] -cne $modes[0] -or $other[3] -cne $modes[3] -or $other[4] -cne $modes[4] -or
-       $other[5] -cne "Models`t-FirstHill -BronzeYard -RegiaModels" -or $other[6] -cne 'Language'){
+       $other[5] -cne "Models`t-FirstHill -BronzeYard -RegiaModels" -or
+       $other[6] -cne $modes[2] -or $other[7] -cne 'Language'){
         throw 'Unexpected two-shore destinations.'
     }
+    Copy-Item -LiteralPath "$hill/Windows" -Destination "$pair/Windows" -Recurse
+    $bank=@{schema=1;git_commit=$record.git_commit;shipping_sha256=$hash
+            first_hill='1'*64;galata='2'*64;galata_scene='3'*64}
+    $marker="$pair/Windows/TwoShores.json"
+    [IO.File]::WriteAllText($marker,($bank|ConvertTo-Json))
+    $argsPair=@{Package=$pair;Galata=$first;Milion=$second;ProofFolder="$pair/Proof"}
+    & $builder @argsPair | Out-Null
+    $bank.galata='4'*64
+    [IO.File]::WriteAllText($marker,($bank|ConvertTo-Json))
+    $p=Start-Process -FilePath "$pair/Play Constantinople.exe" -WindowStyle Hidden -PassThru -Wait -ArgumentList @('--proof',('"'+$pair+'\Changed"'))
+    if($p.ExitCode -ne 4){throw 'Two-shore launcher failed to detect a different Galata map.'}
+    $bank.git_commit='b'*40
+    [IO.File]::WriteAllText($marker,($bank|ConvertTo-Json))
+    try {& $builder @argsPair | Out-Null;throw 'Accepted a mismatched two-shore build.'}
+    catch {if($_.Exception.Message -notmatch 'Package this pair'){throw}}
 
     function Confirm-InvalidLauncher([string]$Reason) {
         try {& $builder @argsHill | Out-Null}

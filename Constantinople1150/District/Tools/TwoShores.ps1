@@ -35,10 +35,15 @@ if(!$ProofOnly){
         $resources+="/resource:$stamp,Build"
     }else{
         $manifest=Get-Content -Raw -LiteralPath $marker|ConvertFrom-Json
-        if($manifest.schema -ne 1 -or !$manifest.galata -or !$manifest.first_hill -or
-            $digest -ne $manifest.shipping_sha256){
+        $record=Get-Content -Raw -LiteralPath "$folder/Windows/RegiaBuild.json"|ConvertFrom-Json
+        if($manifest.schema -ne 1 -or $record.schema -ne 1 -or $record.level -cne 'FirstHill' -or
+            $manifest.git_commit -cnotmatch '^[0-9a-f]{40}\z' -or $manifest.git_commit -cne $record.git_commit -or
+            $manifest.galata -notmatch '^[0-9a-f]{64}\z' -or $manifest.first_hill -notmatch '^[0-9a-f]{64}\z' -or
+            $manifest.galata_scene -notmatch '^[0-9a-f]{64}\z' -or
+            $digest -ne $manifest.shipping_sha256 -or $digest -ne $record.shipping_sha256){
             throw 'Package this pair of maps together before making the launcher.'
         }
+        $resources+="/resource:$marker,Build"
     }
 }elseif((Test-Path -LiteralPath $game) -or !$ProofFolder){
     throw 'Use an empty test folder and specify ProofFolder for a launcher proof.'
