@@ -42,13 +42,13 @@ try{
         Confirm-HillCondition ($walk.UserDir -eq (Join-Path $records 'Survey') -and $walk.Arguments.Contains('-DistrictWalk -NoYardSave') -and $walk.Arguments.Contains('-PT ')) $mode
         if($mode -ne 'Survey'){Confirm-HillCondition ($walk.Arguments.Contains("-$mode ")) "$mode entry"}
     }
-    foreach($pose in 'warden/axe/heavy #118','keeper/toll@290','city-cloth/talk  #237','lion-2/heavy@106'){
+    foreach($pose in 'warden/axe/heavy #118','keeper/toll@290','city-cloth/talk  #237','lion-2/heavy@106','city-cloth/talk #237:head-left34'){
         $review=& $play -DryRun -Profiles $records -Language EN -Mode Models -Pose $pose
         $wire=$pose -replace ' *#','@'
         Confirm-HillCondition ($review.Arguments.Contains("-NoYardSave -BronzeYard -RegiaModels -RegiaPose=$wire ") -and
             $review.Arguments -notmatch '-Regia(Iron|Style|Folio)' -and $review.UserDir -eq (Join-Path $records 'ModelReview')) "pose $wire"
     }
-    foreach($pose in 'warden/sword/cleave','lion/heavy@-1','keeper/toll@290 -Arrival','a/b/c/d@44','city-cloth/talk@12.4'){
+    foreach($pose in 'warden/sword/cleave','lion/heavy@-1','keeper/toll@290 -Arrival','a/b/c/d@44','city-cloth/talk@12.4','city-cloth/talk@12:head-up','city-cloth/talk@12:'){
         $rejected=$false
         try{& $play -DryRun -Profiles $records -Mode Models -Pose $pose|Out-Null}
         catch{$rejected=$_.Exception.Message.Contains('Use -Mode Models')}

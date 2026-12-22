@@ -1,4 +1,5 @@
 #include "YardModelsUI.h"
+#include "YardModelsView.h"
 #include "YardMenuPaint.h"
 
 namespace RegiaModelUI
@@ -145,7 +146,14 @@ struct FBar : FPaint
         Label(Step,A,Y+19,17,Pale,101);
         Label(D.Beat(PT),A,Y+40,18,Metal,126);
         const float Clock=Board.R-136;
-        End(D.Code(),Clock-21,Y+30,19,Bone,Clock-A-157);
+        const auto Address=D.Code();
+        int32 Split=0;
+        if(Board.Span<1110&&Address.FindChar(':',Split))
+        {
+            End(Address.Left(Split),Clock-21,Y+19,18,Bone,Clock-A-157);
+            End(Address.Mid(Split),Clock-21,Y+40,17,Metal,Clock-A-157);
+        }
+        else End(Address,Clock-21,Y+30,19,Bone,Clock-A-157);
         Rect(Clock-7,Y+10,1,40,Thread);
         End(FString::Printf(TEXT("%03d  /  %03d"),D.Frame,D.Last()),Board.R,Y+18,22,Bone,132);
         End(FString::Printf(TEXT("%.3f s   ·   120 Hz"),float(D.Frame)/FYardModels::Hz),Board.R,Y+41,16,Pale,130);
@@ -162,6 +170,9 @@ struct FBar : FPaint
             T(TEXT("Full view"),TEXT("Corpo inteiro"));
         Button(Detail,View,Pad?TEXT("RS"):TEXT("F"));
         Button(Reset,T(TEXT("Reset view"),TEXT("Enquadrar")),Pad?TEXT(""):TEXT("R"));
+        const int32 Named=RegiaModelView::Current(D);
+        Button(Angle,Named==INDEX_NONE?T(TEXT("Angle"),TEXT("Ângulo")):
+            T(RegiaModelView::Angles[Named].EN,RegiaModelView::Angles[Named].PT),Pad?TEXT("LS"):TEXT("C"));
         const auto HelpLine=Pad?
             T(TEXT("D-pad   Fighter / motion      ·      LB  RB   Step      ·      RS   Orbit      ·      LT  RT   Zoom      ·      Menu   Help"),
               TEXT("Direcional   Modelo / ação      ·      LB  RB   Quadro      ·      RS   Girar      ·      LT  RT   Zoom      ·      Menu   Ajuda")):
@@ -182,7 +193,7 @@ struct FBar : FPaint
             {TEXT("Home   /   V"),TEXT("X / Y"),TEXT("Replay  /  Speed"),TEXT("Repetir  /  Velocidade")},
             {TEXT("W A S D"),TEXT("RS"),TEXT("Orbit and tilt"),TEXT("Girar e inclinar")},
             {TEXT("[   /   ]"),TEXT("LT / RT"),TEXT("Zoom"),TEXT("Zoom")},
-            {TEXT("F"),TEXT("RS"),TEXT("Change focus"),TEXT("Mudar foco")},
+            {TEXT("F   /   C"),TEXT("RS  /  LS  < >"),TEXT("Focus  /  Fixed angle"),TEXT("Foco  /  Ângulo fixo")},
             {TEXT("F8"),TEXT("View"),TEXT("Equipment gallery"),TEXT("Galeria de itens")},
             {TEXT("P   /   Esc"),TEXT("LS / B"),TEXT("Language  /  Back"),TEXT("Idioma  /  Voltar")}
         };

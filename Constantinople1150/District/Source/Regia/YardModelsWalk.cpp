@@ -1,4 +1,5 @@
 #include "YardModelsUI.h"
+#include "YardModelsView.h"
 #include "YardShowcase.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -62,6 +63,26 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
             !OpenPose(TEXT("warden/bow/cleave@020"))&&!OpenPose(TEXT("warden/sword/no-take@003"))&&
             !OpenPose(TEXT("warden/no-gear/idle@003"))&&!OpenPose(TEXT("lion/axe/heavy@106"));
         Check(Invalid,TEXT("reject unavailable model addresses"));
+        const bool BadView=!OpenPose(TEXT("warden/sword/heavy@000:"))&&!OpenPose(TEXT("warden/sword/heavy@000:head"))&&
+            !OpenPose(TEXT("warden/sword/heavy@000:head-up"))&&!OpenPose(TEXT("warden/sword/heavy@:head-front"))&&
+            !OpenPose(TEXT("lion/heavy@000:off-front"));
+        Check(BadView,TEXT("reject unavailable views"));
+        bool Views=true;
+        for(int32 F=0;F<4;++F)for(int32 A=0;A<RegiaModelView::Count;++A)
+        {
+            const FString Name=FString::Printf(TEXT("warden/sword/heavy@000:%s-%s"),
+                RegiaModelView::Targets[F],RegiaModelView::Angles[A].Id);
+            Views&=OpenPose(Name)&&Focus==F&&RegiaModelView::Current(*this)==A&&Code().Replace(TEXT("  #"),TEXT("@"))==Name;
+            Select(1);
+            Views&=Focus==F&&RegiaModelView::Current(*this)==A;
+            RegiaModelView::Turn(*this,1);RegiaModelView::Turn(*this,-1);
+            Views&=RegiaModelView::Current(*this)==A;
+            Orbit+=1.f;
+            Views&=!Code().Contains(TEXT(":"));
+        }
+        Views&=OpenPose(TEXT("warden/sword/heavy@000"))&&!Code().Contains(TEXT(":"));
+        Check(Views,TEXT("named views reopen and follow the cast"));
+        ResetView();
         Select(0);
     }
     if(Step>=-97&&Step<0)
@@ -209,11 +230,20 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
     };
     if(Step==480)
     {
-        Select(0,"idle");Seek(0);Speed=2;
+        Check(OpenPose(TEXT("wayfarer/run@000"))&&Neighbour()&&Motion()=="run"&&
+            !OpenPose(TEXT("wayfarer/talk@000"))&&OpenPose(TEXT("wayfarer/idle@000:head-front")),
+            TEXT("playable street costume and tracks"));
+        Speed=2;
         Live.UsingPad=false;
         Notes+=FString::Printf(TEXT("native model subjects=%d\n"),Subjects.Num());
     }
-    Tap(483,EKeys::Period);Tap(489,EKeys::Comma);
+    Tap(483,EKeys::Period);Tap(485,EKeys::C);Tap(489,EKeys::Comma);Tap(491,EKeys::C);
+    if(Step==494)
+    {
+        Check(Ready&&Rendered=="wayfarer"&&Code()==TEXT("wayfarer/idle  #000:head-right"),
+            TEXT("street portrait front through profile"));
+        Select(0,"idle");ResetView();Seek(0);
+    }
     Tap(495,EKeys::Gamepad_DPad_Right);Tap(501,EKeys::Gamepad_DPad_Down);
     Tap(507,EKeys::SpaceBar);Tap(515,EKeys::SpaceBar);
     Tap(521,EKeys::P);Tap(527,EKeys::P);
@@ -227,7 +257,7 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
         Tap(533,EKeys::LeftMouseButton);
     }
     else WalkPointer=FVector2D(-1.,-1.);
-    Tap(539,EKeys::F);Tap(544,EKeys::V);Tap(549,EKeys::F8);Tap(556,EKeys::Right);
+    Tap(539,EKeys::F);Tap(544,EKeys::V);Tap(545,EKeys::C);Tap(549,EKeys::F8);Tap(556,EKeys::Right);
     Tap(563,EKeys::Escape);Tap(570,EKeys::Tab);Tap(576,EKeys::Down);Tap(582,EKeys::Enter);
     Tap(588,EKeys::Escape);Tap(594,EKeys::Gamepad_FaceButton_Right);
     Tick(Live,PC,1.f/30.f);
@@ -242,6 +272,8 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
     if(Step==537)Check(!Playing&&FMath::Abs(Frame-Last()*.5f)<1.1f,TEXT("scrub to midpoint"));
     if(Step==543)Check(Focus==1,TEXT("grip camera"));
     if(Step==548)Check(Speed==3,TEXT("playback speed"));
+    if(Step==549)Check(Focus==1&&Code().EndsWith(TEXT(":grip-front")),TEXT("fixed angle"));
+    if(Step==580)ResetView();
     if(Step==554||Step==561)
     {
         const auto* Shelf=Live.Gallery.Get();

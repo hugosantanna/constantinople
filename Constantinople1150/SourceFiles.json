@@ -890,6 +890,81 @@
   "sha256": "663dba09fade5f22f061fd14c4c4b42fba5021647ea403460716bdbae1716c1b"
  },
  {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Back.png",
+  "size": 2625914,
+  "sha256": "23850be88dd4547efecb38d982ffed18c635c903ca25437aee1047ece0d4cb47"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Boots.png",
+  "size": 2603922,
+  "sha256": "82b32c1bcf5a542f16c054facf2bfb2f3a4e09e3d43fd303fc0094af0a8ce717"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Forearm.png",
+  "size": 2376844,
+  "sha256": "ae69a45e49d52e54a5a13dedb2fe8c1b6d73e32de2fac46dd57ed7228e08ebfb"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Front.png",
+  "size": 2731483,
+  "sha256": "4d668d2ed99e03dbf5437aa21d124f029a78465c2a3e8bf8353595b275aac208"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Hands.png",
+  "size": 3465713,
+  "sha256": "bb5fc62f3fc4d2b3a5802901f1ad12cf7c7b54852423791f8396739efd4f5942"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Palms.png",
+  "size": 3185945,
+  "sha256": "60146ad380e5e680f0fbe8dc0a45234a62b4a75648082b8e50e4b7ce57855b68"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Pouch.png",
+  "size": 3377654,
+  "sha256": "197761d7dbab6abe1c49d1c8ee55894ab385a962d415dadef5628d304ba8ae83"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Side.png",
+  "size": 2433968,
+  "sha256": "e3afae35213c6b002b91e148b46c98b8f7a0dc3aa9a7298b64605eeaef309559"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Sleeve.png",
+  "size": 2860524,
+  "sha256": "e01ca8430ce51b6222f1a5029699c9f2e3c85c76f45b44b49818277b60e3e9df"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Body/Stride.png",
+  "size": 2521406,
+  "sha256": "bab7354ea906bf752e7508fe1d9db6f96c1e3c7982101ae536e68753c7a153ca"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/Front.png",
+  "size": 2816736,
+  "sha256": "9c1b4777e180bfdacae4c17904e325d7830128b085532b2538eedd4804458857"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ProfileLeft.png",
+  "size": 2836900,
+  "sha256": "8e73b764ef7c30b4f72d5a7a9db7df34b4a8b9ccb3b10f16140ffab41f15ae2a"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ProfileRight.png",
+  "size": 2877946,
+  "sha256": "be236539dba01189962841e4f06994c95d511ad6e8e4cafb597fc6f98bf4b957"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ThreeQuarterLeft.png",
+  "size": 2747877,
+  "sha256": "49f98c9b54a6e17c76801c323ddec0e96cd968169935c877af3aeea71cccee45"
+ },
+ {
+  "file": "District/Art/Original/Studies/Waterfront/ThreeQuarterRight.png",
+  "size": 2824108,
+  "sha256": "83b19b2627eab62b660eb5ce7726fde78d2cde8aee79496dc6fc265edea94210"
+ },
+ {
   "file": "District/Art/Original/Theotokos.png",
   "size": 4239692,
   "sha256": "ecf67678ded88031db72a93fed47826ab2215a7dc8dfff11e4d4295a90009d6a"

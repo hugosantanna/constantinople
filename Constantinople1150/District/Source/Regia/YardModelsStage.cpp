@@ -1,4 +1,6 @@
 #include "YardModels.h"
+#include "WaterfrontSkin.h"
+#include "YardModelsView.h"
 #include "Misc/CommandLine.h"
 #include "YardArms.h"
 #include "YardCreature.h"
@@ -40,6 +42,7 @@ namespace RegiaModelLight
     {
         FVector Offset;
         TWeakObjectPtr<URectLightComponent> Lamp;
+        float Power,PortraitPower;
     };
 
     // A body solve samples the preceding ankle transforms. Creature feet,
@@ -59,7 +62,7 @@ namespace RegiaModelLight
     const FRegiaTrack& Track(const FRegiaRig& Rig,FName Id)
     {
         if(Id=="walk")return Rig.Walk;
-        if(Id=="talk")return Rig.Talk;
+        if(Id=="talk"||Id=="run")return Rig.Talk;
         if(Id=="offer")return Rig.Offer;
         if(Id=="setdown")return Rig.SetDown;
         if(Id=="examine")return Rig.Examine;
@@ -80,6 +83,7 @@ struct FYardModelStage
     TArray<FVector> Silhouette,InHand;
     FVector ProbeEye=FVector::ZeroVector;
     float ProbeLens=0.f;
+    bool bWaterfrontBody=false;
 
     // Use each live section in its posed orientation. BoundsScale on the
     // traveller is a culling allowance, not the extent of this silhouette.
@@ -116,7 +120,11 @@ struct FYardModelStage
     {
         for(auto& Entry:Lights)if(auto* Lamp=Entry.Lamp.Get())Lamp->DestroyComponent();
         if(auto* Surface=Wall.Get())Surface->DestroyComponent();
-        if(auto* Body=Resident.Get())Body->DestroyComponent();
+        if(auto* Body=Resident.Get())
+        {
+            UWaterfrontSkin::Release(*Body);
+            Body->DestroyComponent();
+        }
     }
 
     void Prepare(APassers& Cast,FYardModels& Desk)
@@ -134,7 +142,7 @@ struct FYardModelStage
         Surface->RegisterComponent();
         RegiaModelLight::Sweep(*Surface);
         Wall=Surface;
-        const auto Add=[&](FVector Offset,float W,float H,float Power,FLinearColor Colour,bool Shadow,bool Wash)
+        const auto Add=[&](FVector Offset,float W,float H,float Power,float PortraitPower,FLinearColor Colour,bool Shadow,bool Wash)
         {
             auto* Lamp=NewObject<URectLightComponent>(&Cast,NAME_None,RF_Transient);
             Lamp->SetMobility(EComponentMobility::Movable);
@@ -149,13 +157,13 @@ struct FYardModelStage
             Lamp->SetVolumetricScatteringIntensity(0.f);
             Lamp->SetWorldLocationAndRotation(Desk.Test.Centre+Offset,(-Offset).Rotation());
             Lamp->RegisterComponent();
-            Lights.Add({Offset,Lamp});
+            Lights.Add({Offset,Lamp,Power,PortraitPower});
         };
         // Avoid clipping the red channel on the lighter resident faces.
-        Add({233.,-176.,241.},181.f,178.f,72.f,{.93f,.89f,.83f},true,false);
-        Add({142.,226.,64.},148.f,229.f,28.f,{.67f,.81f,1.f},false,false);
-        Add({-208.,57.,132.},69.f,217.f,51.f,{.79f,.88f,1.f},false,false);
-        Add({281.,0.,88.},301.f,297.f,31.f,{.86f,.91f,1.f},false,true);
+        Add({233.,-176.,241.},181.f,178.f,72.f,55.f,{.93f,.89f,.83f},true,false);
+        Add({142.,226.,64.},148.f,229.f,28.f,15.f,{.67f,.81f,1.f},false,false);
+        Add({-208.,57.,132.},69.f,217.f,51.f,2.3f,{.79f,.88f,1.f},false,false);
+        Add({281.,0.,88.},301.f,297.f,31.f,31.f,{.86f,.91f,1.f},false,true);
         Discover(Cast,Desk);
     }
 
@@ -164,9 +172,19 @@ struct FYardModelStage
         const FVector Feet=Desk.Neighbour()?Desk.Test.Centre:Desk.Samples[Desk.Frame].Body.Feet;
         const FRotator Bearing(0.,Desk.Test.View.Yaw,0.);
         if(auto* Sweep=Wall.Get())Sweep->SetWorldLocationAndRotation(Feet,Bearing);
+        // Keep the three subject lights fixed between named views. The
+        // fourth lamp washes only the moving backdrop.
+        const bool Fixed=RegiaModelView::Current(Desk)!=INDEX_NONE;
         for(auto& Entry:Lights)if(auto* Lamp=Entry.Lamp.Get())
         {
-            const auto R=FRotator(0.,Bearing.Yaw+180.,0.).RotateVector(Entry.Offset);
+            // The back light shines straight through individual strands at
+            // the front camera. Keep a soft edge and the same backdrop
+            // while inspecting this portrait. Restore the rig on exit.
+            const bool Portrait=bWaterfrontBody&&Desk.Focus==2&&Lamp->LightingChannels.bChannel1;
+            Lamp->SetIntensity(Portrait?Entry.PortraitPower:Entry.Power);
+            Lamp->SetSpecularScale(Portrait?.48f:1.f);
+            const auto R=Fixed&&Lamp->LightingChannels.bChannel1?Entry.Offset:
+                FRotator(0.,Bearing.Yaw+180.,0.).RotateVector(Entry.Offset);
             Lamp->SetWorldLocationAndRotation(Feet+FVector(0.,0.,102.)+R,(-R).Rotation());
         }
     }
@@ -180,7 +198,8 @@ struct FYardModelStage
         TArray<FYardModels::FSubject> Locals;
         for(int32 I=0;I<Cast.Models.Num();++I)
         {
-            if(!Cast.Models[I]||!Cast.Rigs.IsValidIndex(I)||I==Cast.Traveller.Costume)continue;
+            if(!Cast.Models[I]||!Cast.Rigs.IsValidIndex(I))continue;
+            const bool Hero=I==Cast.Traveller.Costume;
             const auto& Rig=Cast.Rigs[I];
             const auto Name=Cast.Models[I]->GetName();
             if(!Name.StartsWith(TEXT("P_"))||Rig.Joints<=0||Rig.Head==INDEX_NONE)continue;
@@ -188,7 +207,7 @@ struct FYardModelStage
             int32 Under=0;
             if(Role.FindChar(TEXT('_'),Under))Role.LeftInline(Under);
             if(Role.IsEmpty())continue;
-            const auto Id=FName(*(TEXT("city-")+Role.ToLower()));
+            const auto Id=Hero?FName("wayfarer"):FName(*(TEXT("city-")+Role.ToLower()));
             if(Locals.ContainsByPredicate([&](const FYardModels::FSubject& S){return S.Id==Id;}))continue;
             struct FIdentity {const TCHAR* Role;const TCHAR* EN;const TCHAR* PT;};
             static const FIdentity Names[]={
@@ -205,6 +224,7 @@ struct FYardModelStage
             };
             FString EN=Role,PT=Role;
             for(const auto& Match:Names)if(Role==Match.Role){EN=Match.EN;PT=Match.PT;break;}
+            if(Hero){EN=TEXT("Wayfarer");PT=TEXT("Viajante");}
             FYardModels::FSubject Subject{{Id,EN,PT},FYardModels::ERole::Resident,Id,I};
             const auto Add=[&](FName Key,const TCHAR* English,const TCHAR* Local)
             {
@@ -214,7 +234,9 @@ struct FYardModelStage
             };
             Add("idle",TEXT("Idle"),TEXT("Repouso"));
             Add("walk",TEXT("Walk"),TEXT("Caminhada"));
-            Add("talk",TEXT("Talk"),TEXT("Conversa"));
+            // The second track on the playable rig is the running gait.
+            if(Hero)Add("run",TEXT("Run"),TEXT("Corrida"));
+            else Add("talk",TEXT("Talk"),TEXT("Conversa"));
             Add("work",TEXT("Work"),TEXT("Trabalho"));
             Add("fetch",TEXT("Fetch"),TEXT("Buscar"));
             Add("offer",TEXT("Offer"),TEXT("Oferecer"));
@@ -232,7 +254,11 @@ struct FYardModelStage
         if(!Cast.Rigs.IsValidIndex(Index))return;
         if(Costume!=Index||!Resident.IsValid())
         {
-            if(auto* Previous=Resident.Get())Previous->DestroyComponent();
+            if(auto* Previous=Resident.Get())
+            {
+                UWaterfrontSkin::Release(*Previous);
+                Previous->DestroyComponent();
+            }
             Costume=Index;
             FNeighbour N;
             N.Costume=Index;N.Location=Desk.Test.Centre;N.Heading=0.f;
@@ -258,7 +284,14 @@ struct FYardModelStage
             Body->BoneSpaceTransforms[J]=FTransform(Local);
         }
         Body->RefreshBoneTransforms();
+        if(Index==Cast.Traveller.Costume)
+        {
+            UWaterfrontSkin::Fit(*Body);
+            bWaterfrontBody=UWaterfrontSkin::StudioLighting(*Body,double(Desk.Frame)/FYardModels::Hz);
+        }
         Desk.Head=Body->GetBoneTransform(R.Head).GetLocation();
+        if(Body->DoesSocketExist("globe_l")&&Body->DoesSocketExist("globe_r"))
+            Desk.Head=(Body->GetSocketLocation("globe_l")+Body->GetSocketLocation("globe_r"))*.5;
         Person(*Body,Desk.Head);
         Desk.Detail=Body->DoesSocketExist("hand_r")?Body->GetSocketLocation("hand_r"):
             Desk.Test.Centre+FVector(0.,0.,115.);
@@ -351,7 +384,7 @@ struct FYardModelStage
         if(Desk.Person())
         {
             if(!Fig.Body.IsValid()||!Fig.Body->IsVisible()||!Cast.Models.IsValidIndex(Fig.Costume))return;
-            Fig.Body->SetLightingChannels(false,true,false);
+            bWaterfrontBody=UWaterfrontSkin::StudioLighting(*Fig.Body.Get(),double(Desk.Frame)/FYardModels::Hz);
             for(const auto& Pair:Fig.Pieces)if(auto* Piece=Pair.Value.Mesh.Get())
             {
                 Piece->SetLightingChannels(false,true,false);
@@ -411,7 +444,11 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
     {
         Stage->Take=Take;
         Stage->History.Reset();
-        if(auto* Body=Stage->Resident.Get())Body->SetVisibility(false);
+        if(auto* Body=Stage->Resident.Get())
+        {
+            Body->SetVisibility(false);
+            UWaterfrontSkin::Show(*Body,false);
+        }
         if(Neighbour())Live.Arms->Release();
         Ready=false;
     }
@@ -419,6 +456,7 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
     {
         Ready=false;
         Head=Detail=Support=FVector::ZeroVector;
+        Stage->bWaterfrontBody=false;
         Stage->Silhouette.Reset();Stage->InHand.Reset();
         Mesh.Reset();Parts=0;
         if(Neighbour()){Cast.ShowTraveller(false);Stage->Street(Cast,*this);}
@@ -562,7 +600,8 @@ bool FYardModels::Camera(FMinimalViewInfo& Out)const
     auto& Grade=Out.PostProcessSettings;
     Grade.bOverride_AutoExposureMethod=true;Grade.AutoExposureMethod=AEM_Manual;
     Grade.bOverride_AutoExposureApplyPhysicalCameraExposure=true;Grade.AutoExposureApplyPhysicalCameraExposure=false;
-    Grade.bOverride_AutoExposureBias=true;Grade.AutoExposureBias=-.97f;
+    Grade.bOverride_AutoExposureBias=true;
+    Grade.AutoExposureBias=Stage&&Stage->bWaterfrontBody&&Focus==2?-1.62f:-.97f;
     Grade.bOverride_LocalExposureHighlightContrastScale=true;
     Grade.bOverride_LocalExposureShadowContrastScale=true;
     Grade.LocalExposureHighlightContrastScale=Grade.LocalExposureShadowContrastScale=1.f;

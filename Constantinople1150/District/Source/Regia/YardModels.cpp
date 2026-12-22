@@ -1,4 +1,5 @@
 #include "YardModels.h"
+#include "YardModelsView.h"
 #include "Delve.h"
 #include "CryptLayout.h"
 #include "YardCollection.h"
@@ -70,7 +71,8 @@ bool FYardModels::BossSequence()const{return RegiaModelTakes::Special(Motion());
 FString FYardModels::Code()const
 {
     const FString Gear=Held().IsNone()?FString():TEXT("/")+Held().ToString();
-    return FString::Printf(TEXT("%s%s/%s  #%03d"),*Actor().Id.ToString(),*Gear,*Motion().ToString(),Frame).ToLower();
+    return FString::Printf(TEXT("%s%s/%s  #%03d%s"),*Actor().Id.ToString(),*Gear,*Motion().ToString(),Frame,
+        *RegiaModelView::Suffix(*this)).ToLower();
 }
 
 
@@ -79,7 +81,15 @@ FString FYardModels::Code()const
 bool FYardModels::OpenPose(const FString& Address)
 {
     FString Path,Number;
-    if(Address.Len()>128||!Address.Split(TEXT("@"),&Path,&Number)||Number.IsEmpty()||Number.Len()>6)return false;
+    if(Address.Len()>128||!Address.Split(TEXT("@"),&Path,&Number))return false;
+    int32 ViewFocus=0,ViewAngle=INDEX_NONE;
+    const int32 Colon=Number.Find(TEXT(":"));
+    if(Colon!=INDEX_NONE)
+    {
+        if(!RegiaModelView::Read(Number.Mid(Colon+1),ViewFocus,ViewAngle))return false;
+        Number.LeftInline(Colon);
+    }
+    if(Number.IsEmpty()||Number.Len()>6)return false;
     for(TCHAR Digit:Number)if(Digit<'0'||Digit>'9')return false;
     const int32 Target=FCString::Atoi(*Number);
     TArray<FString> Keys;
@@ -92,6 +102,7 @@ bool FYardModels::OpenPose(const FString& Address)
     if(ActorIndex==INDEX_NONE)return false;
     const auto Role=Subjects[ActorIndex].Role;
     if((Role==ERole::Player||Role==ERole::Trainer)!=(Keys.Num()==3))return false;
+    if(ViewFocus==3&&Keys.Num()!=3)return false;
     Playing=false;
     Select(ActorIndex);
     if(Person())
@@ -111,6 +122,7 @@ bool FYardModels::OpenPose(const FString& Address)
     if(Track!=Clip)Play(Track);
     if(Target>Last())return false;
     ResetView();
+    if(ViewAngle!=INDEX_NONE){Focus=ViewFocus;RegiaModelView::Apply(*this,ViewAngle);}
     Seek(Target);
     return true;
 }
@@ -138,6 +150,8 @@ float FYardModels::Rate()const
 void FYardModels::Select(int32 Index,FName Preferred)
 {
     if(!Subjects.IsValidIndex(Index))return;
+    // Keep a named view while comparing the same angle across the cast.
+    const int32 Kept=RegiaModelView::Current(*this),Target=Focus;
     Subject=Index;
     Side=Person()&&Actor().Role==ERole::Player?0:1;
     Weapons.Reset();
@@ -161,6 +175,11 @@ void FYardModels::Select(int32 Index,FName Preferred)
         }
     }
     ResetView();
+    if(Kept!=INDEX_NONE)
+    {
+        Focus=Target==3&&!Person()?0:Target;
+        RegiaModelView::Apply(*this,Kept);
+    }
     Motions();
     const int32 Match=Clips.IndexOfByPredicate([&](const FChoice& C){return C.Id==Preferred;});
     Play(FMath::Max(Match,0));
