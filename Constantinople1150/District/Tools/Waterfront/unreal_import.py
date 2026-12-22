@@ -79,7 +79,23 @@ def animate_face(clip,skeleton,tracks,morphs):
         log('Face curve',clip.get_name(),key,len(times),'keys')
 
 
-def character(meta):
+def street(meta):
+    """Optional in-place fitted loops exported from the same packed study."""
+    if os.environ.get('REGIA_STREET_TAKES')!='1':
+        return {}
+    folder=source.parent/'Street'
+    extra=json.loads((folder/'motion.json').read_text('utf8'))
+    require(extra['source_sha256']==meta['source_sha256'],'Street take source differs')
+    require(extra['bones']==meta['bones'] and extra['fps']==meta['fps'],'Street take rig differs')
+    expected={'StreetIdle','StreetWalk','StreetJog','StreetRun'}
+    require(set(extra['ranges'])==expected,'Unexpected street take names')
+    for name in expected:
+        clip=name+'.fbx'
+        require(hashlib.sha256((folder/clip).read_bytes()).hexdigest()==extra['sha256'][clip],clip)
+    return extra['ranges']
+
+
+def character(meta,extra):
     imp=setprops(u.FbxImportUI(),import_mesh=True,import_as_skeletal=True,
         import_textures=False,import_materials=False,import_animations=False,
         automated_import_should_detect_type=False,create_physics_asset=False,
@@ -109,13 +125,16 @@ def character(meta):
     log('Mesh',height,'cm',count,'joints',len(morphs),'morphs',worst,'cm maximum joint error')
     save(mesh)
     clips={}
-    for name,(first,last) in meta['ranges'].items():
+    for name,(first,last) in {**meta['ranges'],**extra}.items():
         anim=setprops(u.FbxImportUI(),import_mesh=False,import_as_skeletal=True,
             import_animations=True,automated_import_should_detect_type=False,
             mesh_type_to_import=u.FBXImportType.FBXIT_ANIMATION,skeleton=skeleton)
         setprops(anim.get_editor_property('anim_sequence_import_data'),
                  use_default_sample_rate=False,custom_sample_rate=meta['fps'])
-        clip=load(name+'.fbx',u.AnimSequence,anim,u.FbxFactory())
+        file=name+'.fbx'
+        if name in extra:
+            file=str(source.parent/'Street'/file)
+        clip=load(file,u.AnimSequence,anim,u.FbxFactory())
         seconds=clip.get_play_length()
         require(abs(seconds-(last+1-first)/meta['fps'])<.001,(name,seconds))
         require(clip.get_editor_property('skeleton')==skeleton,name+' skeleton')
@@ -413,7 +432,7 @@ def run():
         return
     require(not lib.does_directory_exist(dest),'Use a new REGIA_PASS. Folder exists '+dest)
     log('Import',label,'install',install)
-    mesh,clips=character(meta)
+    mesh,clips=character(meta,street(meta))
     hair_materials=surfaces(mesh,meta)
     groups=grooms(meta,mesh,hair_materials)
     if install:

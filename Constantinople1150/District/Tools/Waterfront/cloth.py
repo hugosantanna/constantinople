@@ -234,6 +234,32 @@ def drape(suit,vertices):
     return np.concatenate((v,v[:,:1]),1)
 
 
+def wear(v,colour,sleeve=False):
+    # Exposed folds lose dye faster than compressed hollows. Average on
+    # the uncut pattern, so the duplicate at the UV seam gets the same tint.
+    surface=v[:,:-1]
+    radial=unitrow(surface-surface.mean(1,keepdims=True))
+    across=gaussian_filter1d(surface,3.4 if sleeve else 5.1,axis=1,mode='wrap')
+    along=gaussian_filter1d(surface,3.1,axis=0,mode='nearest')
+    depth=np.sum(radial*(surface-across),axis=2)
+    depth-=depth.mean(1,keepdims=True)
+    relief=depth+np.sum(radial*(surface-along),axis=2)*(.97 if sleeve else .61)
+    ridges=np.tanh(relief/(.0051 if sleeve else .0074))
+    t=np.linspace(0.,1.,len(v))[:,None]
+    # Keep the turned edges and underarm seam distinct from the sleeve.
+    if sleeve:
+        ridges*=ease((t-.054)/.082)*ease((.94-t)/.16)
+        rub=.52*np.exp(-((t-.53)/.164)**2)+.46*np.exp(-((t-.101)/.07)**2)
+    else:
+        ridges*=ease(t/.063)*ease((.94-t)/.17)
+        rub=.53*np.exp(-((t-.026)/.052)**2)+.72*ease((t-.76)/.17)
+    base=colour[:,:-1]*[1.19,1.32,1.28]
+    # A small warmer, less saturated change simulates wear on high spots.
+    light=np.clip(ridges,0.,1.)+.69*rub
+    dyed=base*(1.+.246*ridges[:,:,None])+light[:,:,None]*[.045,.029,.021]
+    return np.concatenate((dyed,dyed[:,:1]),1)
+
+
 def sleeves(side):
     def shape(v):
         # Project the old corrugated profile on a smoother cross-section
@@ -263,8 +289,12 @@ def sleeves(side):
         r+=.0042*elbow*np.cos(3*a+1.3+13*t)
         radius-=.0032*np.exp(-((t-.431)/.155)**2)
         radius-=.0055*peak+.0022*np.exp(-((t-.71)/.18)**2)
+        # Keep the sleeve close to the upper arm. Taper toward the elbow
+        # and let the last rings overlap the yoke at the armhole.
+        radius-=.0055*np.exp(-((t-.65)/.24)**2)+.0056*np.exp(-((t-.828)/.098)**2)
+        r*=.74+.43*elbow
         out=c+n*(radius+r*ease((t-.087)/.091)*ease((.969-t)/.097))[:,:,None]
-        out[:,:,2]-=.011*peak*ease((t-.57)/.23)
+        out[:,:,2]-=.016*peak*ease((t-.57)/.23)*ease((1.-t)/.10)
         # Even the closely spaced loops over the lower forearm. The
         # original doubled cuff rings can fold over after subdivision.
         q=np.linspace(.141,.96,24)[:,None,None]
@@ -407,7 +437,7 @@ def wrist(suit,index,side):
     weights=np.concatenate([W[8:9].repeat(len(lip),axis=0),W[12:]])
     tone=.92+.039*np.sin(5*a+side+.09*np.arange(len(outer))[:,None])
     tone[:6]*=np.array([.52,.69,.86,1.14,.94,.87])[:,None]
-    tint=suit.dye*tone[:,:,None]
+    tint=wear(outer,suit.dye*tone[:,:,None],sleeve=True)
     suit.sheet(mat,outer[:,:-1],weights[:,:-1],tint[:,:-1],scale=.38,tag='fitted sleeve')
     suit.buffers[index]=suit.buffers.pop()
     suit.pieces.pop('fitted sleeve')
@@ -427,9 +457,7 @@ def hem(suit):
     c=col.reshape(V.shape).copy()
     c[:28]=c[28]*.96
     c[:3]*=.87
-    # Let cast shadows describe the folds rather than painting in the
-    # previous pattern's relief. Darken the underside of the overhang.
-    c=.41*c+.59*suit.dye*.926
+    c=wear(V,.41*c+.59*suit.dye*.926)
     c[63:68]*=.79
     suit.buffers[i]=(mat,v,w,uv,f,c.reshape(-1,3),n)
 

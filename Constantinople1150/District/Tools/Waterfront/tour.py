@@ -14,7 +14,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from studio import cycles,orient,surface
 import panel
 
-SHOTS=('Orbit','Costume','Idle','Walk')
+SHOTS=('Orbit','Costume','Idle','Walk','Run')
 
 
 def aim(camera,pivot,distance,degrees,tilt):
@@ -36,6 +36,12 @@ def pose(scene,cam,shot,i,count,ranges):
             aim(cam,(0.,.023,.894),5.92,47.,2.4)
         else:
             aim(cam,(0.,.062,1.585),1.285,-12.,1.7)
+    elif shot=='Run':
+        # Each game key gets one display frame for a slow view of the stride.
+        first,last=ranges['Street run']
+        at=first+u*(last+1-first)
+        scene.frame_set(int(at),subframe=at-int(at))
+        aim(cam,(0.,.047,.893),6.14,68.,2.)
     elif shot=='Orbit':
         aim(cam,(0.,.057,1.607),1.121,360.*u,2.6+3.2*math.sin(math.tau*u))
     elif shot=='Costume':
@@ -120,8 +126,14 @@ def still(scene,name,opt,ranges,path):
 def movie(scene,folder,opt,ranges):
     cam=dolly(scene)
     scene.camera=cam
+    inputs=Path(bpy.data.filepath).parent/'Inputs'
+    if 'Run' in opt.shots:
+        panel.street_takes(scene,inputs)
+        ranges=json.loads(scene['ranges'])
+        if 'Street run' not in ranges:
+            raise ValueError('Prepare Inputs/street.npz for the game run')
     for shot in opt.shots:
-        count={'Orbit':opt.turn,'Costume':opt.turn}.get(shot)
+        count={'Orbit':opt.turn,'Costume':opt.turn,'Run':48}.get(shot)
         if not count:
             start,end=ranges[shot]
             count=(end+1-start)//2
@@ -131,6 +143,8 @@ def movie(scene,folder,opt,ranges):
         info=dict(scene=hashlib.sha256(Path(bpy.data.filepath).read_bytes()).hexdigest(),
                   samples=opt.samples,size=opt.size,raw=opt.raw,frames=count,take=shot,
                   blender=bpy.app.version_string,recipe=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+        if shot=='Run':
+            info['street']=hashlib.sha256((inputs/'street.npz').read_bytes()).hexdigest()
         stamp=target/'frames.json'
         if stamp.exists() and json.loads(stamp.read_text('utf8'))!=info:
             raise ValueError('Choose a fresh folder for a changed render')
@@ -150,7 +164,7 @@ def movie(scene,folder,opt,ranges):
             continue
         output=folder/(shot+'.mp4')
         if not output.exists():
-            result=encode(target,output,opt.ffmpeg,4 if shot=='Walk' else 1)
+            result=encode(target,output,opt.ffmpeg,4 if shot=='Walk' else 3 if shot=='Run' else 1)
             info.update(stream=result,sha256=hashlib.sha256(output.read_bytes()).hexdigest())
             (folder/(shot+'.json')).write_text(json.dumps(info,indent=2),'utf8')
             print('STUDY MOVIE',shot,result,flush=True)

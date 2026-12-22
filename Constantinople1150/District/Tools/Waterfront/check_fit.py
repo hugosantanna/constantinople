@@ -8,6 +8,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
+from fitting_poses import samples
+
 
 AXES=np.array(list(product((-1.,0.,1.),repeat=3)))[:13]
 AXES/=np.linalg.norm(AXES,axis=1,keepdims=True)
@@ -60,7 +62,7 @@ def pose(sample,data):
     return r,p-np.einsum('nij,nj->ni',r,data['heads']*1000.)
 
 
-def check(work):
+def check(work,extra=None):
     meta=json.loads((work/'body.json').read_text('utf8'))
     with np.load(work/'body.npz') as archive:
         data={k:archive[k] for k in archive.files}
@@ -80,16 +82,17 @@ def check(work):
     bag=piece(data,fit['purse']+fit.get('keeper',[])+fit['bag seams'])
     belt=piece(data,fit['girdle']+fit['buckle']+fit['punch'])
     shoes=piece(data,fit['shoes']+fit['sole'])
-    pose_names=[(track['name'],i) for track in meta['tracks'] for i in range(track['count'])]
-    if len(pose_names)!=len(data['poses']):
-        raise ValueError('Pose manifest does not match samples')
+    pose_names,poses,label=samples(meta,data,extra)
     candidates=[]
     contacts=[]
     nearest={}
     tests=0
-    for sample,frame in zip(data['poses'],pose_names):
+    for sample,frame in zip(poses,pose_names):
         rt=pose(sample,data)
-        contacts.append(float(shoes[0](*rt)[:,2].min()))
+        # Running includes flight. A planted sole is only required on the
+        # original studio tracks, where at least one foot supports the body.
+        if not extra:
+            contacts.append(float(shoes[0](*rt)[:,2].min()))
         gear=[(name,fn(*rt),f) for name,(fn,f) in [('purse',bag),('belt',belt)]]
         for side,(fn,fa) in hands.items():
             a=fn(*rt)
@@ -106,12 +109,13 @@ def check(work):
     # Keep the negative control independent of the actual clearance.
     if not close(a,fa,b+(a[fa[0,0]]-b[fb[0,0]]),fb):
         raise AssertionError('Artificial hand contact went undetected')
-    if not np.isfinite(contacts).all() or max(map(abs,contacts))>2.5:
+    if contacts and (not np.isfinite(contacts).all() or max(map(abs,contacts))>2.5):
         raise ValueError('A weighted sole moved over 2.5 mm from the floor')
     if candidates:
         raise ValueError(f'Review possible gear contacts within 8 mm: {candidates[:8]}')
-    print(f'PASS {len(contacts)} source poses, lowest sole from {min(contacts):.2f} to {max(contacts):.2f} mm')
-    print(f'PASS {tests} hand and equipment pairs cleared 8 mm screen, artificial contact detected')
+    if contacts:
+        print(f'PASS {len(contacts)} source poses, lowest sole from {min(contacts):.2f} to {max(contacts):.2f} mm')
+    print(f'PASS {label}, {tests} hand and equipment pairs cleared 8 mm screen, artificial contact detected')
     for label,(distance,frame) in nearest.items():
         print(f'{label} closest vertices {distance:.2f} mm at {frame[0]} sample {frame[1]}')
 
@@ -119,4 +123,6 @@ def check(work):
 if __name__=='__main__':
     p=ArgumentParser(description=__doc__)
     p.add_argument('inputs',type=Path,help='Checks/Waterfront or a study Inputs directory')
-    check(p.parse_args().inputs)
+    p.add_argument('--motion',type=Path,help='Check hand clearance on fitted or captured poses')
+    opts=p.parse_args()
+    check(opts.inputs,opts.motion)

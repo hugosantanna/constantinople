@@ -547,7 +547,8 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Seated)Mode->Ride->Seat(*Figure);
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
-    UWaterfrontSkin::Fit(*Figure);
+    const bool bFreeHand=!Seated&&!Lit&&!Held&&!Carry&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
+    UWaterfrontSkin::Fit(*Figure,Seated?0.f:Pawn->Walking*(1.f-T.Engage),bFreeHand);
     if(TravellerLook.bRequested)
     {
         // Eye view can keep both arms active. Honour the same neck cull

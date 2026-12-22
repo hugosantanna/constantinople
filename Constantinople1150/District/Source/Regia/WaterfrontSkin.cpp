@@ -1,4 +1,6 @@
 #include "WaterfrontSkin.h"
+#include "WaterfrontHem.h"
+#include "Misc/FileHelper.h"
 #include "Components/ChildActorComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -38,6 +40,104 @@ namespace Waterfront
         return Target;
     }
 
+    // The traveller's compact chains end in eight siblings of the thighs.
+    // Other body layouts keep their own authored movement.
+    constexpr int32 Hips=1,Shoulder=24,Arm=25,Wrist=27,ArmEnd=43,Left=45,Right=49,FirstFold=57,EndFold=FirstFold+8;
+
+    bool HasHem(const FReferenceSkeleton& Source)
+    {
+        if(Source.GetNum()<EndFold||Source.GetBoneName(Hips)!="pelvis")return false;
+        if(Source.GetBoneName(Shoulder)!="clavicle_r"||Source.GetBoneName(Arm)!="upperarm_r"||
+           Source.GetBoneName(Wrist)!="hand_r"||Source.GetParentIndex(Arm)!=Shoulder||
+           Source.GetBoneName(ArmEnd)!="neck_01")return false;
+        for(int32 J=Arm+1;J<ArmEnd;++J)
+            if(Source.GetParentIndex(J)<Arm||Source.GetParentIndex(J)>=J)return false;
+        for(int32 J:{Left,Right})
+        {
+            if(Source.GetBoneName(J)!=(J==Left?"thigh_l":"thigh_r")||
+               Source.GetBoneName(J+1)!=(J==Left?"calf_l":"calf_r")||
+               Source.GetBoneName(J+2)!=(J==Left?"foot_l":"foot_r")||
+               Source.GetParentIndex(J)!=Hips||Source.GetParentIndex(J+1)!=J||
+               Source.GetParentIndex(J+2)!=J+1)return false;
+        }
+        for(int32 J=FirstFold;J<EndFold;++J)
+            if(Source.GetParentIndex(J)!=Hips||
+               Source.GetBoneName(J)!=FName(*FString::Printf(TEXT("fold_%d"),J-FirstFold)))return false;
+        return true;
+    }
+
+    void FitHem(const TArray<FTransform>& Local,double Walking,FTransform* Out)
+    {
+        const auto Leg=[&](int32 J,double Side)
+        {
+            const FQuat Thigh=Local[J].GetRotation();
+            const FVector U=Thigh.RotateVector(Local[J+1].GetTranslation());
+            const FVector V=-(Thigh*Local[J+1].GetRotation()).RotateVector(Local[J+2].GetTranslation());
+            return WaterfrontHem::Measure(U.X,U.Y,U.Z,V.Y,V.Z,Side);
+        };
+        const auto L=Leg(Left,1.),R=Leg(Right,-1.);
+        const double Blend=WaterfrontHem::Weight(Walking);
+        for(int32 I=0;I<8;++I)
+        {
+            const auto F=WaterfrontHem::Fit(I,L,R);
+            const FQuat Q=FQuat(FVector::XAxisVector,F.Pitch)*FQuat(FVector::YAxisVector,F.Tilt);
+            Out[I]=Local[FirstFold+I];
+            Out[I].SetRotation(FQuat::FastLerp(Out[I].GetRotation(),Q,Blend).GetNormalized());
+            Out[I].AddToTranslation(FVector(F.X,F.Y,F.Z)*Blend);
+        }
+    }
+
+    FQuat GuideHand(const TArray<FTransform>& Base,float Walking)
+    {
+        const auto& Pelvis=Base[Hips];
+        const auto Hand=Pelvis.InverseTransformPosition(Base[Wrist].GetTranslation());
+        const auto Guide=WaterfrontHem::ClearPouch(Hand.X,Hand.Y,Walking);
+        const FQuat Offset=FQuat(FVector::XAxisVector,Guide.Forward)*FQuat(FVector::YAxisVector,Guide.Out);
+        const auto Q=Pelvis.GetRotation();
+        return Q*Offset*Q.Inverse();
+    }
+
+    // Capture post-footplant local joints for Blender alongside the run's
+    // screenshots. No recording or filesystem activity during normal play.
+    bool TraceRun()
+    {
+        FString Route;
+        return FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Route)&&Route==TEXT("AvatarRun");
+    }
+
+    void SavePose(const UPoseableMeshComponent& Original,const FTransform* Folds,
+                  const FQuat& Guide,float Walking,int32& Frame)
+    {
+        if(Frame<0||Frame>=4096)return;
+        FString Line;
+        Line.Reserve(6500);
+        if(!Frame)
+        {
+            const auto& Rig=Original.GetSkinnedAsset()->GetRefSkeleton();
+            Line=TEXT("seconds,walking");
+            for(int32 J=0;J<EndFold;++J)Line+=TEXT(",")+Rig.GetBoneName(J).ToString();
+            Line+=TEXT("\n");
+        }
+        Line.Appendf(TEXT("%.6f,%.6f"),double(Original.GetWorld()->GetTimeSeconds()),double(Walking));
+        for(int32 J=0;J<EndFold;++J)
+        {
+            const auto& T=(Folds&&J>=FirstFold)?Folds[J-FirstFold]:Original.BoneSpaceTransforms[J];
+            FQuat Q=T.GetRotation();
+            if(J==Arm)
+            {
+                const FQuat Parent=Original.GetComponentSpaceTransforms()[Shoulder].GetRotation();
+                Q=Parent.Inverse()*Guide*Parent*Q;
+            }
+            const auto P=T.GetTranslation();
+            Line.Appendf(TEXT(",%.8f %.8f %.8f %.8f %.6f %.6f %.6f"),Q.X,Q.Y,Q.Z,Q.W,P.X,P.Y,P.Z);
+        }
+        Line+=TEXT("\n");
+        const FString File=FPaths::ProjectSavedDir()/TEXT("DistrictReview/AvatarRun/Waterfront.csv");
+        if(FFileHelper::SaveStringToFile(Line,*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
+            &IFileManager::Get(),Frame?uint32(FILEWRITE_Append):0u))++Frame;
+        else Frame=-1;
+    }
+
     TArray<FQuat> RestRotations(const FReferenceSkeleton& Bones)
     {
         TArray<FQuat> Result;
@@ -59,7 +159,7 @@ UWaterfrontSkin* UWaterfrontSkin::Find(const UPoseableMeshComponent& Original)
     return nullptr;
 }
 
-void UWaterfrontSkin::Fit(UPoseableMeshComponent& Original)
+void UWaterfrontSkin::Fit(UPoseableMeshComponent& Original,float Walking,bool bFreeHand)
 {
     if(!Waterfront::Available()||Original.ComponentHasTag(Waterfront::Fallback))return;
     auto* Skin=Find(Original);
@@ -79,7 +179,7 @@ void UWaterfrontSkin::Fit(UPoseableMeshComponent& Original)
             return;
         }
     }
-    Skin->Pose(Original);
+    Skin->Pose(Original,Walking,bFreeHand);
     Skin->SetShown(Original.IsVisible());
 }
 
@@ -103,6 +203,8 @@ bool UWaterfrontSkin::Install(UPoseableMeshComponent& Original,UClass* Asset)
     TargetRef=Waterfront::RestRotations(Target);
     Neck=Source.FindBoneIndex(TEXT("neck_01"));
     if(Neck==INDEX_NONE||Target.GetNum()!=65)return false;
+    bHasHem=Waterfront::HasHem(Source);
+    if(bHasHem&&Waterfront::TraceRun())RunFrame=0;
     Components.SetNum(Target.GetNum());
     int32 Mapped=0;
     for(int32 I=0;I<Target.GetNum();++I)
@@ -161,10 +263,16 @@ bool UWaterfrontSkin::Install(UPoseableMeshComponent& Original,UClass* Asset)
     return true;
 }
 
-void UWaterfrontSkin::Pose(const UPoseableMeshComponent& Original)
+void UWaterfrontSkin::Pose(const UPoseableMeshComponent& Original,float Walking,bool bFreeHand)
 {
     const auto& Base=Original.GetComponentSpaceTransforms();
     const auto& Bones=Model->GetSkeletalMeshAsset()->GetRefSkeleton();
+    FTransform Folds[8];
+    const bool Moving=bHasHem&&Walking>.001f;
+    if(Moving)Waterfront::FitHem(Original.BoneSpaceTransforms,Walking,Folds);
+    const bool Guiding=bHasHem&&bFreeHand;
+    const FQuat Adjustment=Guiding?Waterfront::GuideHand(Base,Walking):FQuat::Identity;
+    if(RunFrame>=0)Waterfront::SavePose(Original,Moving?Folds:nullptr,Adjustment,Walking,RunFrame);
     for(int32 I=0;I<SourceJoint.Num();++I)
     {
         const int32 J=SourceJoint[I];
@@ -178,7 +286,15 @@ void UWaterfrontSkin::Pose(const UPoseableMeshComponent& Original)
             Components[I]=Driver->BoneSpaceTransforms[I]*Components[Parent];
             continue;
         }
-        const auto& Bone=Base[J];
+        FTransform Bone=Base[J];
+        if(Moving&&J>=Waterfront::FirstFold&&J<Waterfront::EndFold)
+            Bone=Folds[J-Waterfront::FirstFold]*Base[Waterfront::Hips];
+        if(Guiding&&J>=Waterfront::Arm&&J<Waterfront::ArmEnd)
+        {
+            const FVector Pivot=Base[Waterfront::Arm].GetTranslation();
+            Bone.SetTranslation(Pivot+Adjustment.RotateVector(Bone.GetTranslation()-Pivot));
+            Bone.SetRotation(Adjustment*Bone.GetRotation());
+        }
         const auto Delta=Bone.GetRotation()*SourceRefInverse[I];
         const FQuat Rotation(-Delta.X,-Delta.Y,Delta.Z,Delta.W);
         const FVector P=Bone.GetTranslation();

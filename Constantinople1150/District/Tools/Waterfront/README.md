@@ -50,6 +50,45 @@ python -B -X utf8 Tools/Waterfront/check_fit.py $inputs
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P Tools/Waterfront/check_layers.py -- $inputs
 ```
 
+## Test the actual street movement
+
+The saved Blender Walk is a studio cycle. Regia samples a different wait, walk and run for the player. The studio cycle missed a calf through the tunic. The first fix cleared the legs but still let the hand cross the purse when leaving the idle gesture. Test all three pairs independently.
+
+With the district Python and a C++17 compiler, create the fitted samples beside a fresh dressed scene. The first command reads the original Wayfarer tracks. For an independent repeat use `--tracks "$inputs/tracks.npz"` in place of `--save-tracks` and choose another output path. The solver compiles in a temporary directory. These files stay in the study.
+
+```powershell
+$tools = 'Tools/Waterfront'
+$inputs = 'Checks/Waterfront/Portrait01/Inputs'
+python -B -X utf8 "$tools/street_motion.py" $inputs "$inputs/street.npz" --save-tracks "$inputs/tracks.npz"
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$tools/check_layers.py" -- $inputs --motion "$inputs/street.npz"
+```
+
+The 921 samples include idle, both strides, half steps, three walk to run blends and five departures from rest for each stride. Run the generator with `--unfitted` and a different output name to test the original 96 walking and running keys. On this outfit the original must show contacts. The Blender check tests intersections on weighted geometry. It does not measure tension, motion blur, screen visibility or the final subdivided skin.
+
+To test all four fitted loops in Unreal, use the original packed scene with `Inputs/street.npz` and a fresh `Street` output folder. With `$path` pointing to the scene and `$tools` to this directory, run these commands before the importer.
+
+```powershell
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 $path -P "$tools/street_export.py" -- Street
+if ($LASTEXITCODE) { throw 'Street export failed' }
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$tools/check_street_fbx.py" -- "$(Split-Path $path)/Street"
+if ($LASTEXITCODE) { throw 'Street reimport failed' }
+$env:REGIA_STREET_TAKES = '1'
+```
+
+Set `REGIA_INSTALL=0` and a new `REGIA_PASS` for an in-memory test and stop after `unreal_import.py`. Confirm all seven durations and the scene hash in the JSON receipt. Clear `REGIA_STREET_TAKES` for a standard three-clip import. A successful in-memory test leaves the installed actor and packaged game unchanged.
+
+Opening `Review.cmd` with `Inputs/street.npz` present adds an in-memory Game motion row with Idle, Walk, Jog and Run. Open the Portrait tab, choose Full, Side or Back and press Space. Jog uses the midpoint blend. Save a copy before editing keys. The panel leaves the approved source file on disk unchanged. In the motion gallery the optional Run clip plays the 48 keys at 30 fps for inspection. The District clip uses game time.
+
+`Source/Regia/WaterfrontHem.h` uses knee and ankle vectors in the pelvis frame. The front panel clears the raised thigh. The lower leg lifts the trailing panels. The free hand moves around the purse during the transition from rest. Keep these corrections on the optional fitted player. Leave the original joints, item sockets, held poses and combat poses alone. Refit clearances for a different cut or bag position.
+
+After packaging, run a rendered `AvatarRun` with shoulder view and a fresh test label. The dressed model records its fitted local transforms after foot placement to `Waterfront.csv` alongside the screenshots. This recording is limited to that route. Check the successful walk receipt and replay every sample. Inspect the actual screenshots where the hem crosses a shin, the fingers pass the purse and the camera comes close.
+
+```powershell
+$run = 'Checks/BodyRun/Saved/DistrictReview/AvatarRun'
+python -B -X utf8 "$tools/street_motion.py" $inputs "$run/fitted.npz" --capture "$run/Waterfront.csv"
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$tools/check_layers.py" -- $inputs --motion "$run/fitted.npz"
+```
+
 ## Keep the approved face
 
 Keep the previous packed scene before changing the clothes. Compare the two files after `check.py` and before export. This example assumes an approved scene named Portrait01 and a dressed revision named Portrait02.
@@ -132,7 +171,7 @@ blender @render --folder Motion --size 960 --samples 24 --turn 180 --ffmpeg ffmp
 python -B -X utf8 "$tools/gallery.py" $street --log $log --scene (Split-Path $path) --actor "Saved/Waterfront/$env:REGIA_VIEW"
 ```
 
-FFmpeg and ffprobe must be installed together. A stopped sequence resumes when the scene and render settings still match. Existing stills are kept. Pass only missing camera names on a resumed run. Use a fresh output folder for a changed study.
+Add `Run` after `Walk` in the shots list to include the slow game stride when fitted street poses are present. FFmpeg and ffprobe must be installed together. A stopped sequence resumes when the scene and render settings still match. Existing stills are kept. Pass only missing camera names on a resumed run. Use a fresh output folder for a changed study.
 
 To include a run through the city, add `--run <AvatarRun folder>` to the gallery command. Point it at the folder containing `result.txt` and the full `Moving_*.png` sequence. The encoder preserves the timing of the 30 Hz simulation, including the gaps when the camera recorded a stop. It saves the clip and a hash receipt beside those captures. The District tab gains a Market run video. Use comma and period to step one sample, or choose a slower speed to inspect the hands, hem and footfalls.
 
