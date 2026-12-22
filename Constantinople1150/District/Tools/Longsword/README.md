@@ -26,6 +26,7 @@ python -B -X utf8 Tools/Longsword/prepare.py
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeGear -Shot TestGear -Frames 240 -View Ringside -Clean -Samples 119_124_137_141_154_180
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeCut -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -Samples 74_75_76_104_105_106
+python -B ../../.agents/skills/regia-combat-review/scripts/motion.py Checks/Yard/BladeCut/VaultSolo/run.json --frame 105 --require-grip
 ```
 
 Rendered Vault takes write one `grip` row per light or heavy longsword attack sample. The check reads the live mesh after the pose update. It fails if either palm, the weapon origin or the blade tip is 0.5 mm or more from its matching rig point. The `frame` value matches the `blade` row and the recording clock, even when saving only selected images. Other actions can deliberately let go.

@@ -62,6 +62,43 @@ def receipt(root, rows, *, weapon='sword'):
 
 
 class Motion(unittest.TestCase):
+    def test_native_grip_tracks_each_light_and_heavy_cut(self):
+        lines = []
+        for row in fixture(angle=0):
+            words = row.split()
+            if words[0] in ('motion', 'blade'):
+                row = row.replace('100.00 0.00 90.00', '125.20 0.00 90.00')
+            if words[0] in ('vault', 'blade'):
+                row = row.replace(' sword ', ' longsword ')
+                if int(words[1]) >= 4:
+                    row = row.replace(' light ', ' heavy ').replace(' Light ', ' Heavy ')
+            if words[0] == 'stride' and int(words[1]) >= 4:
+                words[2] = '3'  # Heavy footwork
+                row = ' '.join(words)
+            if words[0] == 'blade':
+                lines.append('grip SM_Rosette_Regia M_Rosette lods=3 side=0 haft_cm=0.000 tip_cm=0.000 '
+                             f'right_cm=0.001 left_cm=0.002 frame={words[1]}')
+                row = row.replace('10.00 -15.00 90.00', '-5.50 0.00 90.00')
+            lines.append(row)
+        grip = report(lines)['longsword_grip']
+        self.assertEqual(grip['frames'], 6)
+        self.assertEqual(grip['peak']['left_cm'], .002)
+        marker = next(r for r in lines if r.startswith('grip '))
+        for bad in (lines + [marker], [r for r in lines if r != marker],
+                    [r.replace('side=0', 'side=1') for r in lines],
+                    [r.replace('0.002 frame=', '0.501 frame=') for r in lines],
+                    [r.replace('-5.50 0.00 90.00', '-4.50 0.00 90.00') for r in lines],
+                    [r.replace('125.20 0.00 90.00', '124.20 0.00 90.00') for r in lines]):
+            with self.assertRaises(ValueError):
+                report(bad)
+        # Older baselines remain comparable, but cannot prove what mesh was drawn.
+        with tempfile.TemporaryDirectory() as folder:
+            current = receipt(Path(folder) / 'new', lines, weapon='longsword')
+            prior = receipt(Path(folder) / 'old', [r for r in lines if not r.startswith('grip ')], weapon='longsword')
+            self.assertIn('delta', motion.inspect(current, prior, require_grip=True))
+            with self.assertRaisesRegex(ValueError, 'No rendered longsword'):
+                motion.inspect(prior, require_grip=True)
+
     def test_exit_tracks_a_late_redirection_without_counting_it_as_a_swing(self):
         lines = fixture(angle=0)
         # The blade is still on the first idle tick. Move it through a
