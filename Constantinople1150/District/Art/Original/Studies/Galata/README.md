@@ -14,6 +14,12 @@ These are the first approved construction drawings for an optional journey throu
 
 The paintings establish atmosphere. The SVGs, dimensions, ground samples and protected outlines govern placement. Their figures are design values in the game, never surveyed measurements of a medieval village. Keep the paintings, editable drawings and build recipes together. The separate Paintings folders include the first alternatives and reference chains. Every sketch and drawing is original project art. The paintings used OpenAI image generation, with prompts and dependencies preserved alongside them. The other sources are geometric studies and calculated samples of the project's city model.
 
+## Trees on the ride
+
+Look for the change from woodland to fruit trees as the byre comes into view. The [grove schedule](Woodland/Planting.csv) includes 432 oaks, 434 hornbeams, 552 coppice stools and 14 figs. A stool is the base from which several stems regrow after cutting. Four more figs sit near the lower edge of the [farm](SpringLane/Dimensions.json). The vine shades a working space. The great plane by the water is a single planted shade tree. Keep the sunlit breaks, beds and orchard edges visible through the last bend.
+
+These are planting decisions. The [evidence for the species](../../../../../Docs/HISTORICAL_SOURCES.md#trees-above-sykai) is strongest for figs on the slopes. The extent of the forest follows the approved ride.
+
 ## Frames and joins
 
 Use metres in the right-handed artist files. Bank coordinates U, V refer to the north-shore frame in `Tools/galata_site.py`. Elevations in the drawing schedules are relative to game sea level. Use `bank()` exactly once for placement in the city. Check the direction of the winding and the scale before committing geometry.
