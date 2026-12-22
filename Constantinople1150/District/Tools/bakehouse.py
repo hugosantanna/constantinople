@@ -11,6 +11,7 @@ from avenue import pier,cook_lamps
 from dwellings import roof,roof_tiles
 from house import wood_window
 from occupied import mark
+import mese_bread
 
 def bake_shell(a,b):
     import mese_shell
@@ -336,10 +337,10 @@ def sell_bread(a,b):
     for s in (-1,1):
         t.box('Wood',1.524*s,0,-.767,.133,.469,.702,.009,c=.711,grain=3)
         t.box('Cedar',0,.289*s,-.057,3.219,.023,.061,.004,c=.864,grain=1)
-    cloth_edge(t,.017,.298,.008,1.588,.558,.405,True)
+    mese_bread.linen(t,'MeseLinenRed',.017,.298,.008,1.588,.558,.405,'Counter',rumple=.003)
     # The two soft-lined trays bracket the exchange, exactly at hand height.
-    shallow(p,.366,.449,COUNTER+.003,.187,.077)
-    shallow(p,-.367,.74,COUNTER+.003,.19,.084)
+    mese_bread.lined_basket(p,.366,.449,COUNTER+.003,.187,.077,40.)
+    mese_bread.lined_basket(p,-.367,.74,COUNTER+.003,.19,.084,10.)
     t.instance('TrayBalance',-1.133,-.033,.001,-7,.832,29.)
     t.instance('NestedWeights',-1.259,.194,.003,-9,.893,20.)
     t.instance('Aspron0',-.916,.113,.003,17,1.,13.)
@@ -349,8 +350,9 @@ def sell_bread(a,b):
     for i in range(3):
         for s in (-1,1):
             u=.781+.311*i+.018*s;v=(.126+.017*cos(i*.91+s))*s
-            t.instance('BreadBatch'+str([0,3,2][i]),u,v,.006,39*i+73*s,(.824+.053*sin(i+2.*s),.881,.861+.092*s),31.)
-            if i>0:t.instance('BreadBatch'+str([3,0,2][i]),u-.031,v+.017,.006+(.083 if i==2 else .109)*(.861+.092*s),19*s+47*i,(.813,.799,.779),30.)
+            low=mese_bread.stock('BreadBatch'+str([0,3,2][i]),i+s)
+            t.instance(low,u,v,.006,39*i+73*s,(.824+.053*sin(i+2.*s),.881,.861+.092*s),31.)
+            if i>0:t.instance(mese_bread.stock('BreadBatch'+str([3,0,2][i]),i+s),u-.031,v+.017,.006+mese_bread.rise(low)*(.861+.092*s),19*s+47*i,(.813,.799,.779),30.)
     for i in range(39):
         u=t.rng.uniform(.667,1.561)
         t.round('Wheaten' if i%3 else 'HotCrust',u,t.rng.uniform(-.23,.28),.001,t.rng.uniform(.0014,.006),.005,6,c=.773)
@@ -389,8 +391,8 @@ def bread_rack(a,b,x,y,yaw,w,raw):
         # The top slats hold drying rings. Fold one cloth back where
         # the morning rush has already taken much of the middle shelf.
         half=j==2 and not raw
-        cloth_edge(p,-.473 if half else .032,.277,z+.004,w-(1.397 if half else .391),
-                   .463,.193 if j==1 else .112,j%2)
+        mese_bread.linen(p,'MeseLinenRed' if j%2 else 'MeseLinenBlue',-.473 if half else .032,.277,z+.004,w-(1.397 if half else .391),
+                         .463,.193 if j==1 else .112,'Rack%d%d'%(raw,j))
         cooled=[(0,1,3,3,0,0,1,1),(1,1,0,0,3,3,3,2),(2,2,2,2,3,1,1,2)]
         removed=[(1,1),(2,4),(2,5),(3,2),(3,7)]
         for i in range(nx):
@@ -399,14 +401,14 @@ def bread_rack(a,b,x,y,yaw,w,raw):
             u=(i+.5)*(w-.244)/nx-(w-.244)/2+r.uniform(-.021,.021)
             v=r.uniform(-.095,.076)
             kind=cooled[j-1][i%8]
-            key='Unbaked' if raw else 'BreadBatch'+str(kind)
+            key=mese_bread.stock('Unbaked' if raw else 'BreadBatch'+str(kind),i+j)
             wide=r.uniform(.73,.987)
             length=wide*r.uniform(.917,1.208)
             high=wide*r.uniform(.717,1.258)
             base=z+(.001 if half and i>4 else .007)
             p.instance(key,u,v,base,r.uniform(0,180.),(wide,length,high),31.)
             if not raw and (j,i) in [(1,0),(1,4),(1,6),(2,2),(3,1),(3,5)]:
-                lift=high*(.083 if kind==2 else .108)
+                lift=high*mese_bread.rise(key)
                 p.instance(key,u+r.uniform(-.034,.039),v-.017,base+lift,
                            r.uniform(0,180.),(wide*.968,length*.945,high*.843),27.)
         if not raw:
@@ -500,14 +502,14 @@ def loading_board(a,b):
     p.box('Wood',.067,-.292,.031,.012,.181,.373,.003,c=.814)
     for i in range(7):
         p.box('Pine',.0,.105*i-.367,.394,1.149,.101,.036,.005,c=.821,grain=1)
-    cloth_edge(p,0.,.42,.433,1.119,.832,.127)
+    mese_bread.linen(p,'MeseLinenPlain',0.,.42,.433,1.119,.832,.127,'Hood')
     for u in (-.531,.534):
         p.rod('Rope',(u,-.358,.439),(u,.373,.437),.005,n=7)
     for j in range(13):
         x=p.rng.uniform(-.481,.509)
         p.round('Milled',x,p.rng.uniform(.248,.381),.032,.005,.004,n=7)
-    p.instance('Unbaked',.148,.043,.44,12.,.817,24.)
-    p.instance('Unbaked',.366,-.017,.44,26.,.765,24.)
+    p.instance('MeseDough0',.148,.043,.44,12.,.817,24.)
+    p.instance('MeseDough1',.366,-.017,.44,26.,.765,24.)
     p.instance('BreadBatch3',-.247,.015,.44,39.,.879,24.)
     p.instance('ReedBasket',0.,-.02,.213-OVEN[2]+.032,.0,1.281,29.)
     a.mesh.flush()
@@ -517,7 +519,12 @@ def dough_board(a,b):
     p=a.sub(x,y,0,angle);q=b.sub(x,y,0,angle)
     table=stallbench(p,q,0.,.643,0.,2.467,.851,BOARD-.042,'Wood')
     t=p.sub(.0,.643,BOARD)
-    t.slab('PeelWood',0.,0.,0.,2.436,.827,.046,.012,c=.927,chip=.536,grain=1)
+    # Package 3a: the slab, its scratches, splats and grains run into a sink
+    # (same draws); board_top lays the same slab with the meal painted on it.
+    import mese_shell
+    hidden=mese_shell.sink(t)
+    hidden.slab('PeelWood',0.,0.,0.,2.436,.827,.046,.012,c=.927,chip=.536,grain=1)
+    mese_bread.board_top(t)
     t.box('Pine',.0,.4,-.033,2.447,.044,.109,.007,c=.84,grain=1)
     for s in (-1,1):
         t.box('Pine',s*1.196,0.,-.038,.038,.814,.086,.006,c=.798,grain=2)
@@ -525,25 +532,26 @@ def dough_board(a,b):
     # Dusted board, scratches from the bench scraper and loose flour.
     for i in range(44):
         y=t.rng.uniform(-.331,.301)
-        t.rod('Wood',(-.516,y,.0001),(t.rng.uniform(-.401,.35),y+.046,.0001),.00057,.543,4,end=.259)
+        hidden.rod('Wood',(-.516,y,.0001),(t.rng.uniform(-.401,.35),y+.046,.0001),.00057,.543,4,end=.259)
     for j in range(13):
-        mark(t,'WhiteDust',t.rng.uniform(-.491,.251),t.rng.uniform(-.25,.136),.0007+j*.00013,.29+t.rng.random()*.262,.219+t.rng.random()*.175,t.rng.uniform(0.,180.),.94)
+        mark(hidden,'WhiteDust',t.rng.uniform(-.491,.251),t.rng.uniform(-.25,.136),.0007+j*.00013,.29+t.rng.random()*.262,.219+t.rng.random()*.175,t.rng.uniform(0.,180.),.94)
     for i in range(87):
         u=t.rng.uniform(-.782,.974);v=t.rng.uniform(-.364,.317)
-        t.round('Milled',u,v,-.001,t.rng.uniform(.001,.008),.005,n=6)
+        hidden.round('Milled',u,v,-.001,t.rng.uniform(.001,.008),.005,n=6)
     for j in range(3):
         for s in (-1,1):
             if j==2 and s==1:continue
-            t.instance('Unbaked',-.514-.241*j,.151*s,.002,17.+j*57,t.rng.uniform(.623,.784),18.)
+            t.instance(mese_bread.stock('Unbaked',j+s),-.514-.241*j,.151*s,.0005,17.+j*57,t.rng.uniform(.623,.784),18.)
     t.instance('Pitcher',.988,-.209,.002,-69.,1.041,30.)
-    t.instance('MortarDish',.698,.144,.001,0.,1.22,27.)
-    t.round('Milled',.696,.147,.074,.169,.091,23,c=.951)
-    t.round('Milled',.984,.105,.0,.083,.024,13)
+    mese_bread.leaven(t)
+    t.instance('MeseBasin',.698,.144,.0005,0.,1.,56.)    # as far as the meal in it
+    mese_bread.heap(t,.698,.144,.066,.136,.076,'Basin',lip=.1565)
+    mese_bread.heap(t,.984,.115,.0,.080,.050,'Board')
     scraper=t.sub(.567,-.226,.002,28.)
     scraper.box('IronTools',0.,0.,.001,.151,.094,.003,.001,c=.737)
     scraper.rod('Pine',(-.084,-.046,.016),(.084,-.046,.016),.018,n=12)
     for s in (-1,1):scraper.drum('Iron',s*.048,-.046,.031,.005,.004,9)
-    cloth_edge(t,.869,.426,.005,.46,.133,.332)
+    mese_bread.linen(t,'MeseLinenBlue',.869,.426,.005,.46,.133,.332,'Towel')
     for i in range(2):p.instance('ReedBasket' if i else 'ReedGrain',.72-i*1.411,.603,.212,0.,1.263,30.)
     a.mesh.flush()
     bread_rack(a,b,4.598,-6.479,90.,2.967,True)
@@ -552,7 +560,7 @@ def dough_board(a,b):
         a.instance('FlourStore'+str([0,2,0,1,3,2][k]),u,v,.003,31*k,r,38.)
         b.drum('Collision',u,v,0,.263*r,.609*r,10)
         for j in range(3):
-            mark(a,'WhiteDust',u+a.rng.uniform(-.34,.341),v+a.rng.uniform(-.34,.34),.003+.00016*j,.526,.416,37*j,.71)
+            mark(mese_shell.sink(a),'WhiteDust',u+a.rng.uniform(-.34,.341),v+a.rng.uniform(-.34,.34),.003+.00016*j,.526,.416,37*j,.71)
     a.mesh.flush()
 
 
@@ -585,6 +593,8 @@ def bakery():
     mese_shell.materials()
     import mese_front
     mese_front.materials()
+    mese_bread.materials()
+    mese_bread.basin_mesh();mese_bread.dough_meshes();mese_bread.bread_meshes()
     provisions()
     p,q=yardframe('Bakehouse')
     a=p.sub(*LOT);b=q.sub(*LOT)
@@ -607,6 +617,11 @@ def bakery():
     mese_bakery.gear(a,b)
     # Package 2b: bread, baskets and fuel at the shop front (art only).
     mese_front.display(a,b)
+    # Package 3a: the trough (one new collision box), linen over proving
+    # rounds and the sieves, after everything else and on their own generators.
+    mese_bread.trough(a,b)
+    mese_bread.proving(a)
+    mese_bread.sieves(a)
     a.mesh.save(limit=56.)
     q.mesh.save()
     bread_views()
@@ -614,6 +629,7 @@ def bakery():
     mese_bakery.views()
     mese_shell.views()
     mese_front.views()
+    mese_bread.views()
 
 
 def workday(a,b):
@@ -653,15 +669,18 @@ def workday(a,b):
                 a.rod('Flax',(x,-7.857,2.572),(x+x0,-7.828,2.036+abs(x0)),.024,n=6,c=.729)
     # Batches resting by the street window.
     t=stallbench(a,b,-4.173,-.951,-3.,1.578,.681,.886,'Pine')
-    cloth_edge(t,0.,.341,.006,1.409,.598,.351)
+    mese_bread.linen(t,'MeseLinenBlue',0.,.341,.006,1.409,.598,.351,'Window')
     for i in range(5):
         u=(i-2.)*.26
         for j in range(2):
-            t.instance('BreadBatch'+str((i+j)%4),u,(j-.5)*.27,.009,t.rng.uniform(0.,180.),.791,42.)
+            turn=t.rng.uniform(0.,180.)
+            # Package 3a: a basket of rusks stands in place of the last pair;
+            # the first pair stood half inside the folded shop leaf.
+            if 0<i<4:t.instance(mese_bread.stock('BreadBatch'+str((i+j)%4),i),u,(j-.5)*.27,.009,turn,.791,42.)
+    t.instance('MeseRuskBasket',.555,.0,.009,24.,1.,42.)
     for j in range(5):
         u=2.497+.372*j
         a.rod('Iron',(u,-4.916,2.661),(u,-5.148,2.661),.012,n=8)
-        hoop(a,'Basket',(u,-5.141,2.478),.16,.008,n=21)
     a.box('Wood',3.242,-5.176,2.671,2.017,.116,.107,.009,c=.737,grain=1)
     for s in (-1,1):
         a.rod('Iron',(3.242+s*.827,-5.176,2.67),(3.242+s*.827,-5.176,3.56),.008,n=7)
@@ -675,7 +694,8 @@ def workday(a,b):
             d*=.33
         # The six ink-like SootTrack decals are gone (package 2a: ash and
         # charcoal are now on the pavers, mese_shell); the draws above stay.
-        if j>=11:mark(a,'FallenLime',x,y,.002+.00011*j,w,d,j*14,.669)
+        # The 13 FallenLime decals are gone as well: package 3a paints the meal
+        # on the floor stones (mese_bread.MealFloor).
     a.mesh.flush()
 
 

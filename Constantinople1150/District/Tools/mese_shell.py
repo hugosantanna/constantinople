@@ -294,9 +294,10 @@ def lintel_soot(x,z):
     over=max(_g(x-u,.9*r) for u,r,c in ARCHES)
     return min(.97,.875+.08*over+.02*_wob(x,-.5,z))
 def wall_flour(x,y,z):
-    knead=.55*_g(y+3.45,1.1)*_up(x,4.6,4.9)*(1.-_up(z,1.3,2.3))
-    sacks=.4*_g(x-3.25,.75)*_up(-y,7.9,8.1)*(1.-_up(z,1.2,2.0))
-    front=.3*_g(y+1.4,.55)*_up(x,4.6,4.9)*(1.-_up(z,1.15,1.85))
+    # Package 3a: stronger (were .55, .4 and .3, which barely showed).
+    knead=.8*_g(y+3.45,1.1)*_up(x,4.6,4.9)*(1.-_up(z,1.3,2.3))
+    sacks=.6*_g(x-3.25,.75)*_up(-y,7.9,8.1)*(1.-_up(z,1.2,2.0))
+    front=.45*_g(y+1.4,.55)*_up(x,4.6,4.9)*(1.-_up(z,1.15,1.85))
     return _any(knead,sacks,front)
 def wall_grease(x,y,z):
     """0..1. Hands and shoulders at the left wall: by the counter's end and
@@ -588,6 +589,11 @@ def floor(f):
     pavers (Byzantine brick size, about 0.35 m) behind the girder line;
     ash fanned from the oven, trodden charcoal, worn paths. Tops stay
     between z -0.007 and 0 (the collision floor stays at 0)."""
+    # Package 3a: stones on which meal lies take the same stone with the meal
+    # painted on it (mese_bread.MealFloor); all others are laid as before.
+    # No draw, place or shape changes.
+    from mese_bread import MealFloor
+    meal=MealFloor()
     rng=f.rng
     # Round 2: new variation (wider, uneven joints, size and tone, a few
     # replaced or cracked units) draws from a second generator, so the
@@ -634,7 +640,8 @@ def floor(f):
             def uvf(x_,y_,rot=rot,ou=ou,ov=ov):
                 u,v=((x_,y_),(-y_,x_),(-x_,-y_),(y_,-x_))[rot]
                 return (u/1.4+ou,v/1.4+ov)
-            laid(f,'MeseFlagWorn' if tp>.45 else 'MeseFlagstone',x0+g,x1-g,ybot+g,ytop-g,
+            mat,cf,uvf=meal.stone('MeseFlagWorn' if tp>.45 else 'MeseFlagstone',(x0,x1,ybot,ytop),(x0+g,x1-g,ybot+g,ytop-g),cf,uvf)
+            laid(f,mat,x0+g,x1-g,ybot+g,ytop-g,
                  .016+.014*tp,.0045+.0015*tp,.16,zf,cf,uvf,cracked(x0,x1,ybot,ytop))
         ytop=ybot
     # Pavers: 28 across, 14 rows from the girder line to the back wall.
@@ -667,8 +674,10 @@ def floor(f):
             def uvf(x_,y_,rot=rot,ou=ou,ov=ov):
                 u,v=((x_,y_),(-y_,x_),(-x_,-y_),(y_,-x_))[rot]
                 return (u/.9+ou,v/.9+ov)
-            laid(f,'MesePaver',x0+g+j[0],x1-g+j[1],y0+g+j[2],y1-g+j[3],.011,.004,.18,zf,cf,uvf,
+            mat,cf,uvf=meal.stone('MesePaver',(x0,x1,y0,y1),(x0+g+j[0],x1-g+j[1],y0+g+j[2],y1-g+j[3]),cf,uvf)
+            laid(f,mat,x0+g+j[0],x1-g+j[1],y0+g+j[2],y1-g+j[3],.011,.004,.18,zf,cf,uvf,
                  cracked(x0,x1,y0,y1))
+    meal.finish(f)
     grit(f,rng)
 def laid(f,mat,x0,x1,y0,y1,bev,drop,step,zf,cf,uvf,crack=None):
     """tile(), or a cracked unit: two parts with a hairline gap across one

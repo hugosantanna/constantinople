@@ -26,10 +26,11 @@ mese_shell.own frames with their own random.Random(seedfor(key)) and appended
 after the existing content of the Bakehouse and BakeryTables pieces. No
 collision is added or changed.
 
-Where the shop-front bread is (for package 3, which restocks it): the trestle
-board in the right bay (top z FRONT_BOARD[4]), the reed tray on it and the
-reed basket on the threshold, all BreadBatch2 (ring) and BreadBatch3 (round)
-instances placed in display() below.
+The shop-front bread stands on the trestle board in the right bay (top z
+FRONT_BOARD[4]), in the reed tray on it and in the reed basket on the
+threshold. Package 3a restocked it with mese_bread's loaves, tied the
+trestles together, moved the basket clear of the table's leg and softened
+the change of density in the threshold meal.
 
 Round 2 (after review).
 - The loading door is a real opening: the solid block is now a shell with the
@@ -92,7 +93,8 @@ FRONT_BOARD=(3.10,-.36,1.70,.52,.78)
 # the right half of the threshold, each y Y0 to Y1. A plate of its own size is
 # named Panel_* (surface_policy.addressing): clamped and always resident.
 SLAB_TINT=.746
-MEAL_MAP='Panel_MeseThresholdC'
+MEAL_MAP='Panel_MeseThresholdD'
+MEAL_SEED='Panel_MeseThresholdC'    # the pattern chosen in package 2b
 MEAL_Y=(-.106,.326)
 MEAL_SIZE=(4096,1024)  # the whole image: along the half threshold, across both rows
 SCANS=TEXTURES         # where the stone's own maps lie
@@ -400,10 +402,12 @@ def meal(X,Y,rng):
     px,py=X[0,1]-X[0,0],Y[1,0]-Y[0,0]
     noise=lambda sx,sy:_noise(X.shape,rng,sx/px,sy/py)
     film=.5+.2*noise(.17,.11)+.14*noise(.05,.044)+.075*noise(.016,.016)
-    film-=np.where(X<-1.409,.5,np.where(X<1.653,0.,.08))
+    # Package 3a: thinner in the side bays by a fade behind each pier's foot
+    # (it changed at one x and left a bright bar beside the slab joint).
+    film-=.5*(1.-_sm((X+1.60)/.38))+.08*_sm((X-1.46)/.38)
     film-=.32*_sm((Y+.01)/.3)
     # Smears of feet: some spread the meal, some wipe the stone.
-    picks=random.Random(seedfor(MEAL_MAP+'Smears'+MEAL_SALT))
+    picks=random.Random(seedfor(MEAL_SEED+'Smears'+MEAL_SALT))
     fibre=noise(.003,.003)
     for k in range(84):
         sx,sy=picks.uniform(X.min(),X.max()),picks.uniform(-.02,.3)
@@ -443,7 +447,7 @@ def _threshold_maps(key):
     paths=[TEXTURES/(key+s) for s in ('_C.png','_N.png','_M.png')]
     if all(p.exists() for p in paths):return
     import cv2
-    rng=np.random.default_rng(seedfor(key+MEAL_SALT))
+    rng=np.random.default_rng(seedfor(MEAL_SEED+MEAL_SALT))
     base=surfaces['Bedrock'];mx,my=base['metres']
     maps=[cv2.cvtColor(cv2.imread(str(SCANS/(base[k]+'.png')),cv2.IMREAD_COLOR),cv2.COLOR_BGR2RGB).astype('f4')
           for k in ('colorMap','normalMap','armMap')]
@@ -524,11 +528,19 @@ def trestle_board(f,cx,cy,length,depth,top,rng):
         f.box('Wood',x,cy,top-.12,.08,depth-.06,.07,.006,c=rng.uniform(.52,.6),grain=2,offset=True)
         for t in (-1,1):
             f.beam('Wood',(x,cy+t*(depth*.5-.05),0.),(x,cy+t*.07,top-.12),.06,.06,c=rng.uniform(.5,.58))
+    # Package 3a: a cross rail in each trestle, let into its legs, carries the
+    # ends of the stretcher (which touched nothing). Fixed tints, no draws.
+    for s in (-1,1):
+        x=cx+s*(length*.5-.24)
+        f.beam('Wood',(x,cy-.165,.26),(x,cy+.165,.26),.045,.055,c=.54)
+        f.rod('Wood',(x+s*.035,cy,.26),(x-s*.03,cy,.26),.013,c=.62,n=8)
     f.beam('Wood',(cx-length*.5+.24,cy,.26),(cx+length*.5-.24,cy,.26),.05,.05,c=.55)
 def loaves(f,spots,rng,limit=42.):
-    """BreadBatch2 (ring) and BreadBatch3 (round) loaves: (x, y, z, kind, scale)."""
-    for x,y,z,kind,k in spots:
-        f.instance('BreadBatch'+str(kind),x,y,z,rng.uniform(0.,360.),k,limit)
+    """Loaves: (x, y, z, mesh, scale, turn); without a turn one draw gives it.
+    A spot without a mesh only takes its draw."""
+    for x,y,z,key,k,*turn in spots:
+        a=rng.uniform(0.,360.)
+        if key:f.instance(key,x,y,z,turn[0] if turn else a,k,limit)
 def display(a,b):
     """Row 2.7 on the BakeryTables piece: bread at the front of the right bay,
     faggots against the right edge pier. Art only, out of every walking way:
@@ -537,25 +549,30 @@ def display(a,b):
     f=own(a,'MeseFrontDisplay');rng=f.rng
     cx,cy,length,depth,top=FRONT_BOARD
     trestle_board(f,cx,cy,length,depth,top,rng)
-    # A shallow reed tray heaped with round loaves at the board's left end.
+    # A shallow reed tray heaped with small rolls at the board's left end.
+    # Package 3a: new bread everywhere; the turns below are still drawn one per
+    # old loaf, so the faggots after them keep their shape. The baskets are
+    # drawn as far as the bread in them.
     tx,ty=cx-length*.5+.37,cy
-    f.instance('ReedBasket',tx,ty,top+.001,41.,(1.02,1.02,.3),29.)
-    heap=[(tx+.1*cos(t),ty+.1*sin(t),top+.02,3,.58) for t in (.3,1.9,3.5,5.1)]
-    heap+=[(tx+.02,ty-.01,top+.072,3,.6)]
-    # Rows of rings and rounds on the bare board.
+    f.instance('ReedBasket',tx,ty,top+.001,41.,(1.02,1.02,.3),42.)
+    turn=[rng.uniform(0.,360.) for k in range(5)]
+    f.instance('MeseRollHeap',tx,ty,top+.001,turn[0],1.,42.)
+    # On the bare board: bran loaves behind, white loaves and rings in front;
+    # the last is broken open, its halves one behind the other at the end.
     rows=[]
-    for j,y in enumerate((cy-.13,cy+.13)):
-        for i in range(4):
+    for j,(y,keys) in enumerate(((cy-.13,('MeseLoaf3','MeseRingLoaf','MeseLoaf4',None)),
+                                 (cy+.13,('MeseLoaf0','MeseLoaf1','MeseRingLoaf','MeseLoafBroken')))):
+        for i,key in enumerate(keys):
             x=cx-.12+.25*i+.05*j
-            rows.append((x,y,top+.002,2 if (i+j)%2 else 3,.72 if (i+j)%2 else .68))
-    rows+=[(cx+.05,cy,top+.05,3,.66),(cx+.57,cy+.01,top+.05,2,.7)]
-    loaves(f,heap+rows,rng)
-    # A tall reed basket of ring loaves on the threshold in front of the board.
-    bx,by=cx-length*.5+.2,.06
-    f.instance('ReedBasket',bx,by,-.007,rng.uniform(0.,360.),1.,29.)
-    ring=[(bx+.105*cos(t),by+.105*sin(t),.2,2,.62) for t in (0.,1.26,2.51,3.77,5.03)]
-    ring+=[(bx+.03,by-.02,.245,2,.64),(bx-.04,by+.04,.282,3,.56)]
-    loaves(f,ring,rng)
+            rows.append((x-.015,y+.005,top+.001,key,.74,0.) if key=='MeseLoafBroken' else (x,y,top+.001,key,.76 if key!='MeseRingLoaf' else .74))
+    rows+=[(cx+.02,cy+.005,top+.066,'MeseLoaf2',.72),(cx+.50,cy-.10,top+.062,'MeseLoaf3',.70)]
+    loaves(f,rows,rng)
+    # A tall reed basket of ring rolls on the threshold, between the table's
+    # leg and the pier's foot.
+    bx,by=cx-length*.5+.05,.06
+    f.instance('ReedBasket',bx,by,-.007,rng.uniform(0.,360.),1.,42.)
+    turn=[rng.uniform(0.,360.) for k in range(7)]
+    f.instance('MeseRingHeap',bx,by,-.007,turn[0],1.,42.)
     # Faggots stacked in the open against the edge pier's inner side.
     # Clear of the folded shop leaf (x 4.78 to 4.85 from y -.35 inwards).
     for x0,z0,y0,y1 in ((4.63,0.,-.62,.14),(4.41,0.,-.6,.16),(4.52,.18,-.64,.12)):
