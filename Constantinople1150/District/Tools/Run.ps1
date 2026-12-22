@@ -91,12 +91,12 @@ try {
     }
     if($Task -in 'Import','All'){
         Assert-DistrictSourcesFree
+        & python -B -X utf8 "$PSScriptRoot/Longsword/prepare.py" --engine $Engine
+        if($LASTEXITCODE){throw 'Check the Regia longsword import before installing the district.'}
         if($GalataWalk){
             python -B -X utf8 Tools/galata_walk.py
             if($LASTEXITCODE){throw 'Galata approach survey failed.'}
         }
-        & python -B -X utf8 "$PSScriptRoot/Longsword/prepare.py" --engine $Engine
-        if($LASTEXITCODE){throw 'Check the Regia longsword import before installing the district.'}
         & $editor $project "-ExecutePythonScript=$root\Tools\install.py" @flags -nullrhi -NoSound *> Checks/Import.log
         Confirm-DistrictExit 'Checks/Import.log'
         if(!(Select-String -Path Checks/Import.log -Pattern 'REGIA level saved' -Quiet)){throw 'Level failed to save.'}
