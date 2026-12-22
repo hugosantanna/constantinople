@@ -70,6 +70,7 @@ bool FYard::Change(FName Type,FName Id,FName Slot,int32 Index)
         }
         else if(const auto* S=Spells.Find(Id))Notice=S->Name(Portuguese);
         else if(const auto* B=Builds.Find(Id))Notice=B->Name(Portuguese);
+        else if(RegiaInterface::IronPolishActive()&&!ChapterCombat)Notice.Reset();
         else Notice=Portuguese?TEXT("Pronto"):TEXT("Ready");
         Preview(Profile);
         // An equipped item can be on any socket. The active weapon alone

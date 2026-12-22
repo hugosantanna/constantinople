@@ -89,7 +89,6 @@
             const float Y=274+(I/FYardMenu::Columns)*(Height+6);
             if(!Menu.Entries.IsValidIndex(N))
             {
-                if(Folio::Polished()&&Menu.Market)break;
                 Rect(X,Y,Width,Height,Fade(Ink,.55f));
                 Folio::Border(*this,X,Y,Width,Height,Fade(Smoke,.12f));
                 continue;
@@ -105,8 +104,7 @@
                 D->Price<0?Gold:Worn?Pigment(0xacc8b6):Pigment(0x96928a);
             if(Folio::Polished())
             {
-                Folio::Well(*this,X,Y,Width,Height,Mix(Slate,Colour,Magic?.072f:Worn?.035f:.012f),Picked,Hot);
-                if(Magic)Disk(X+.5f*Width,Y+43,Width*.45f,Fade(Colour,.12f),Fade(Colour,0),24);
+                Folio::Well(*this,X,Y,Width,Height,Worn?Mix(Slate,Colour,.035f):Slate,Picked,Hot);
             }
             else
             {
@@ -135,19 +133,6 @@
         if(Active)
         {
             const float EndX=L+Inside;
-            if(Folio::Polished()&&Menu.Market&&Count<=FYardMenu::Columns*2)
-            {
-                const int32 Balance=Profile.Coins-Active->Price;
-                Rect(L,502,Inside,1,Folio::Ruling);
-                Label(YARD("Purse","Saldo"),L,530,19,Mist,Inside*.6f);
-                End(Number(Profile.Coins),EndX,530,21,Ivory,Inside*.35f);
-                Label(YARD("Price","Preço"),L,561,19,Mist,Inside*.6f);
-                End(TEXT("− ")+Number(Active->Price),EndX,561,21,Ivory,Inside*.35f);
-                Rect(L,581,Inside,1,Folio::Ruling);
-                Label(Balance<0?YARD("Short by","Faltam"):YARD("After purchase","Após a compra"),L,610,21,Ivory,Inside*.66f);
-                FMark(*this,EndX-60,610,24).Coin();
-                End(Number(FMath::Abs(Balance)),EndX,610,23,Balance<0?Down:Gold,46);
-            }
             const auto LabelText=Active->Name(Portuguese);
             Label(LabelText,L,678,22,Ivory,Inside);
             const FString Cue=Menu.Controller?TEXT("RT"):TEXT("V");
@@ -198,10 +183,12 @@
         End(Name(Game.Slots,D.Slot)+TEXT("   ·   ")+Number(D.Weight,2)+TEXT(" kg"),R+Inside,135,18.5f,Mist,Inside*.58f);
         Label(D.Name(Portuguese),R,175,33,Ivory,Inside);
 
-        const float Size=FMath::Min(124.f,Inside*.38f);
+        const bool Plain=D.PlainArmour();
+        const float Size=FMath::Min(Plain?128.f:106.f,Inside*.36f);
+        const float Y=Plain?274.f:251.f;
         const float A=R+Size+18,Space=Inside-Size-18;
-        Disk(R+Size*.5f,250,.55f*Size,Fade(Folio::Foil,.08f),Fade(Folio::Foil,0),32);
-        FMark(*this,R+Size*.5f,250,Size).Item(D.Id,D.Slot,D.Type);
+        Disk(R+Size*.5f,Y,.55f*Size,Fade(Folio::Foil,.08f),Fade(Folio::Foil,0),32);
+        FMark(*this,R+Size*.5f,Y,Size).Item(D.Id,D.Slot,D.Type);
         if(Seal)
         {
             const auto Effect=D.Id=="sun"?YARD("Health","Vida"):D.Id=="wave"?YARD("Stamina","Vigor"):
@@ -215,25 +202,13 @@
             const FString Value=Weapon?Number(D.Damage):Shield?Number(100*D.Block)+TEXT("%"):Number(D.Armor);
             const FString Unit=Weapon?YARD("base hit","dano base"):Shield?YARD("block","bloqueio"):YARD("armour","armadura");
             const float Digits=Measure(Value,42);
-            Label(Value,A,235,42,Light,Space*.48f);
-            Label(Unit,A+Digits+10,241,19.5f,Mist,Space-Digits-10);
+            Label(Value,A,Y-16,42,Light,Space*.48f);
+            Label(Unit,A+Digits+10,Y-10,19.5f,Mist,Space-Digits-10);
             FString Detail=Element(D.Type);
             if(Weapon)Detail+=D.Hands==2?YARD("   ·   Two hands","   ·   Duas mãos"):YARD("   ·   One hand","   ·   Uma mão");
-            Label(Detail,A,274,19.5f,Ivory,Space);
+            Label(Detail,A,Y+23,19.5f,Ivory,Space);
         }
-        if(D.PlainArmour())
-        {
-            const auto Range=[&](float Before,float After)
-            {
-                const FString Old=Number(Before,1),Next=Number(After,1);
-                return Trying&&Old!=Next?Old+TEXT("  →  ")+Next:Old;
-            };
-            Label(YARD("Poise","Firmeza"),R,319,18.5f,Mist,Inside*.55f);
-            End(Range(Now.Poise,Then.Poise),R+Inside,319,18.5f,Ivory,Inside*.43f);
-            Label(YARD("Stamina recovery","Recuperação de vigor"),R,343,18.5f,Mist,Inside*.55f);
-            End(Range(Now.StaminaRegen,Then.StaminaRegen)+TEXT(" /s"),R+Inside,343,18.5f,Ivory,Inside*.43f);
-        }
-        else Folio::TextBlock(*this,D.Description(Portuguese),R,309,Inside,44,18.5f,Mist);
+        if(!Plain)Folio::TextBlock(*this,D.Description(Portuguese),R,309,Inside,44,18.5f,Mist);
     }
 
     void IronDetails(const FYardItem& D,const FString& Status,bool Worn)

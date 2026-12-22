@@ -271,14 +271,28 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
 {
     if(T.Op.IsNone())return;
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
-    if(RegiaInterface::IronPolishActive()&&Confirm.Op=="reset"&&
-        (T.Op=="action"||T.Op=="learn"||T.Op=="refund"))return;
+    if(RegiaInterface::IronPolishActive()&&(Confirm.Op=="reset"||Confirm.Op=="sell"))
+    {
+        if(T.Op=="cancel"){Confirm={};Focus={"pick",Selected};return;}
+        if(T.Op=="action"||T.Op=="learn"||T.Op=="refund")return;
+    }
     if(IronGear&&Confirm.Op=="sell")
     {
         // E/X means equip. It must never accept a sale or change what
         // is worn while the player is deciding whether to sell.
-        if(T.Op=="action"||T.Op=="equip"||T.Op=="remove"||T.Op=="buy")return;
-        if(T.Op=="cancel"){Confirm={};Focus={"pick",Selected};return;}
+        if(T.Op=="equip"||T.Op=="remove"||T.Op=="buy"||T.Op=="compare")return;
+    }
+    if(T.Op=="compare"&&RegiaInterface::IronPolishActive()&&(Tab=="gear"||(Tab=="train"&&!Game.HuntPreview())))
+    {
+        // Only the model changes. Keep the selection, receipt, live camera
+        // and both sets of numbers in place while the player compares.
+        FYardProfile Trial;
+        if(!Project(Game,Trial))return;
+        Restored=T.Id.IsNone() ? !Restored : T.Id=="worn";
+        Game.Preview(Restored?Game.Profile:Trial);
+        if(!Keyboard)Focus={"pick",Selected};
+        LastClick=NAME_None;DoubleClick=0;
+        return;
     }
     if(IronGear&&T.Op=="freehand"&&NeedsHand(Game))
     {
@@ -295,7 +309,16 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     if(T.Op=="action")T=Command(Game);
     if(T.Op=="sell"||T.Op=="reset"||T.Op=="leave")
     {
-        if(!(Confirm==T)){Confirm=T;ConfirmTime=3.f;Focus=T;return;}
+        if(!(Confirm==T))
+        {
+            Confirm=T;
+            // An irreversible choice needs positive movement. Neither a
+            // repeated confirm press nor a double click should accept it.
+            const bool Choice=RegiaInterface::IronPolishActive()&&(T.Op=="sell"||T.Op=="reset");
+            ConfirmTime=Choice?0.f:3.f;
+            Focus=Choice?FTarget{"cancel"}:T;
+            return;
+        }
     }
     Confirm={};
     if(T.Op=="gallery"&&Tab=="gear")
@@ -389,6 +412,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         T={"trainer",Keys[(Keys.IndexOfByKey(Game.Profile.Trainer)+T.Index+N)%N]};
     }
     const auto Before=Selected;
+    const int32 Purse=Game.Profile.Coins;
     if(Execute(Game,T))
     {
         if(T.Op=="equip"&&!ReturnShield.IsNone())
@@ -404,7 +428,19 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
             Game.Feedback=0;
         }
         if(T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))Market=false;
-        Refresh(Game,T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt")?Game.Profile.Build:Before);
+        const auto* Sold=IronGear&&T.Op=="sell"?Game.Items.Find(T.Id):nullptr;
+        const FName ReturnTo=Sold?Game.Profile.Gear.FindRef(Sold->Slot):
+            T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt")?Game.Profile.Build:Before;
+        Refresh(Game,ReturnTo);
+        if(Sold)
+        {
+            // A transaction should not silently try on the first other
+            // piece on the page, even when the sold slot is now empty.
+            Restored=true;
+            Game.Preview(Game.Profile);
+            Game.Notice=(Game.Portuguese?TEXT("Vendido   ·   "):TEXT("Sold   ·   "))+Sold->Name(Game.Portuguese)
+                +FString::Printf(TEXT("   +%d"),Game.Profile.Coins-Purse);
+        }
         if(IronGear&&T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))
         {
             Purchase=T.Id;
@@ -429,6 +465,13 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
     Keyboard=true;
     // Keyboard, pointer and controller share a selection. Direction changes
     // never accept a pending sale, leave request or skill reset.
+    if(RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset"))
+    {
+        const int32 Along=Confirm.Op=="sell"?DX:DY;
+        if(Along)Focus=Along<0?Confirm:FTarget{"cancel"};
+        else Activate(Game,{"cancel"});
+        return;
+    }
     Confirm={};
     if(Tab=="train"&&DX&&!Game.Profile.Locked)
     {
@@ -554,10 +597,22 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     Controller=Game.UsingPad;
     if(Controller)Keyboard=true;
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
-    ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
     BuyClickTime=FMath::Max(0.f,BuyClickTime-Dt);
-    if(ConfirmTime==0)Confirm={};
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
+    const bool Choice=RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset");
+    if(!Choice)
+    {
+        ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
+        if(ConfirmTime==0)Confirm={};
+    }
+    if((IronGear||(Tab=="train"&&RegiaInterface::IronPolishActive()&&!Game.HuntPreview()))&&
+        (Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_Special_Left)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Left);
+        Keyboard=true;
+        Activate(Game,{"compare"});
+        return true;
+    }
     if(IronGear&&(Press(EKeys::Q)||Press(EKeys::Gamepad_LeftTrigger)))
     {
         Controller=Game.UsingPad=Press(EKeys::Gamepad_LeftTrigger);
@@ -595,7 +650,7 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     }
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::RightMouseButton))
     {
-        if(IronGear&&Confirm.Op=="sell")Activate(Game,{"cancel"});
+        if(Choice)Activate(Game,{"cancel"});
         else if(!Confirm.Op.IsNone())Confirm={};
         else Activate(Game,{"close",NAME_None});
         return true;
@@ -798,10 +853,17 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightY,IE_Axis,V));
     }
     Key(47,GridUI?EKeys::Gamepad_DPad_Left:EKeys::Gamepad_DPad_Up);
+    const bool Compare=RegiaInterface::IronPolishActive();
+    if(Compare)
+    {
+        Key(48,EKeys::Gamepad_Special_Left);
+        Key(51,EKeys::Gamepad_Special_Left);
+    }
     Check(49,Panel&&Panel->Inspecting&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&
+        (!Compare||(Panel->Restored&&Focused("pick","roundshield")&&Visitor->Shield()=="kite"))&&
         Game->LookSide==1.f,TEXT("right stick turns and zooms the inspection camera"));
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
-        Visitor->Shield()=="roundshield",TEXT("try round shield without equipping"));
+        Visitor->Shield()=="roundshield"&&(!Compare||!Panel->Restored),TEXT("try round shield without equipping"));
     Check(56,Panel&&Panel->Inspecting&&FMath::Abs(Game->PreviewYaw)<.5f&&
         FMath::Abs(Game->PreviewZoom-1.f)<.004f,TEXT("right stick returns the orbit"));
     Key(57,EKeys::Gamepad_FaceButton_Left);
@@ -829,7 +891,9 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Key(101,EKeys::Gamepad_DPad_Right);Key(107,EKeys::Gamepad_DPad_Right);Key(113,EKeys::Gamepad_DPad_Right);
     Check(117,Focused("mode","dummy")&&Panel->Tab=="train"&&Game->Profile.Mode=="duel",TEXT("inspect training mode"));
     Key(119,EKeys::Gamepad_FaceButton_Bottom);
-    Check(124,Panel&&Game->Profile.Mode=="dummy",TEXT("choose free practice"));
+    if(Compare){Key(121,EKeys::Gamepad_Special_Left);Key(125,EKeys::Gamepad_Special_Left);}
+    Check(124,Panel&&Game->Profile.Mode=="dummy"&&(!Compare||(Panel->Restored&&Focused("mode","dummy")&&
+        Visitor->Shield()=="roundshield"&&Visitor->Spells==Game->Profile.Spells)),TEXT("choose free practice"));
     Key(127,EKeys::Gamepad_FaceButton_Top);
     Check(140,Game&&Game->Page=="arena"&&!Game->Cursor&&Visitor->Shield()=="roundshield",TEXT("begin with chosen gear"));
 
@@ -1083,11 +1147,26 @@ bool FYardMenu::Verify(FString& Report)
         return Bad(TEXT("buy does not equip"));
     if(RegiaInterface::IronPolishActive())
     {
-        Do("sell",Sale);Do("action");
+        const auto Worn=P.Gear.FindRef("torso");
+        Do("compare","preview");
+        if(M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Sale||M.Purchase!=Sale||
+            P.Gear.FindRef("torso")!=Worn||P.Coins!=Purse-Coat->Price)return Bad(TEXT("compare a purchase"));
+        Do("compare","worn");
+        if(!M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Worn||M.Purchase!=Sale||M.Selected!=Sale)
+            return Bad(TEXT("return to the worn outfit"));
+        Do("sell",Sale);Do("action");Do("compare");
         if(M.Confirm.Op!="sell"||P.Gear.FindRef("torso")==Sale||P.Coins!=Purse-Coat->Price)
             return Bad(TEXT("equip crossed pending sale"));
-        Do("cancel");
-        if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale)return Bad(TEXT("cancel sale restores selected item"));
+        if(!M.Restored||G.Fighters[0].Gear.FindRef("torso")!=Worn)return Bad(TEXT("sale changed the model"));
+        if(M.Focus.Op!="cancel")return Bad(TEXT("sale needs an explicit choice"));
+        M.Navigate(G,-1,0);
+        if(!(M.Focus==M.Confirm))return Bad(TEXT("sale confirmation is reachable"));
+        M.Navigate(G,0,-1);
+        if(!M.Confirm.Op.IsNone()||M.Focus.Op!="pick"||M.Focus.Id!=Sale)
+            return Bad(TEXT("directional cancel lost selection"));
+        Do("sell",Sale);
+        M.Activate(G,M.Focus);
+        if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale||!P.Owned.Contains(Sale))return Bad(TEXT("cancel sale restores selected item"));
     }
     Do("action");
     if(P.Gear.FindRef("torso")!=Sale||M.Execute(G,{"sell",Sale}))return Bad(TEXT("equipped sale"));
@@ -1099,6 +1178,7 @@ bool FYardMenu::Verify(FString& Report)
     if(P.Owned.Contains(Sale)||P.Coins!=Purse-Coat->Price+Coat->Price*3/5)return Bad(TEXT("resale accounting"));
     if(RegiaInterface::IronPolishActive())
     {
+        if(!G.Fighters[0].Gear.FindRef("torso").IsNone())return Bad(TEXT("empty slot after sale"));
         const auto Saved=P;
         for(const auto& Pair:G.Items)if(Pair.Value.Price>0)P.Owned.AddUnique(Pair.Key);
         Do("market",NAME_None,1);

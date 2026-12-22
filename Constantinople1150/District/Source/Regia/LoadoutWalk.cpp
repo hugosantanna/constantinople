@@ -73,14 +73,18 @@ struct FLoadoutProbe
         Key(48,Grid?EKeys::Right:EKeys::Down);
         if(Iron)
         {
+            Key(52,EKeys::SpaceBar);Key(57,EKeys::SpaceBar);
             // Right half of Buy becomes Sell. A repeated click there must
             // leave the purchase alone. Hover another cell without selecting.
             Point(65,"action",NAME_None,.75f);
             Key(66,EKeys::LeftMouseButton);Key(70,EKeys::LeftMouseButton);
-            if(F==75&&M&&M->Entries.IsValidIndex(M->First))Point(75,"pick",M->Entries[M->First]);
+            Point(76,"compare","preview");Key(76,EKeys::LeftMouseButton);
+            Point(80,"compare","worn");Key(80,EKeys::LeftMouseButton);
+            if(F==82&&M&&M->Entries.IsValidIndex(M->First))Point(82,"pick",M->Entries[M->First]);
             if(F==86&&M)M->WalkPointer=FVector2D(-1.,-1.);
             Key(107,EKeys::Gamepad_FaceButton_Left);
             Key(112,EKeys::E);
+            Key(122,EKeys::Gamepad_DPad_Left);
             Key(193,EKeys::Gamepad_LeftTrigger);
         }
         else Key(66,EKeys::E);
@@ -188,8 +192,11 @@ struct FLoadoutProbe
             Key(721,EKeys::One);
             Point(723,"socket","torso");Key(723,EKeys::LeftMouseButton);
             Point(726,"pick","lamellar");Key(726,EKeys::LeftMouseButton);
-            Point(729,"sell","lamellar");Key(729,EKeys::LeftMouseButton);
-            Point(733,"sell","lamellar");Key(733,EKeys::LeftMouseButton);
+            Point(728,"sell","lamellar");Key(728,EKeys::LeftMouseButton);
+            // Same screen position. A second click must cancel the sale.
+            Key(730,EKeys::LeftMouseButton);
+            Point(732,"sell","lamellar");Key(732,EKeys::LeftMouseButton);
+            Point(735,"sell","lamellar");Key(735,EKeys::LeftMouseButton);
             if(F==737&&M)M->WalkPointer=FVector2D(-1.,-1.);
         }
         Key(738,EKeys::B);
@@ -201,7 +208,7 @@ struct FLoadoutProbe
             Notes+=Street?TEXT("PASS loadout frame=756 return on foot\n"):TEXT("FAILED loadout frame=756 return on foot\n");
         }
         if(F==LoadoutWalk::Frames-2&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS loadout controls\n");
-        const bool Extra=Iron&&(F==195||F==428||F==435||F==736);
+        const bool Extra=Iron&&(F==55||F==78||F==123||F==195||F==428||F==435||F==730||F==734||F==736);
         if(F<24||F>=738||(F%12&&F!=414&&!Extra))return;
         if(!M||G->Page!="menu"||G->Portuguese!=PT||M->Hits.IsEmpty())
         {
@@ -236,7 +243,7 @@ struct FLoadoutProbe
         const bool Warden=P.Gear.FindRef("weapon")=="sword"&&P.Gear.FindRef("shield")=="kite"&&
             P.Gear.FindRef("torso")=="mail"&&P.Gear.FindRef("head")=="helm";
         const bool Bought=P.Coins==52&&P.Owned.Contains("lamellar")&&P.Gear.FindRef("torso")=="mail";
-        const bool Prompt=M->Confirm.Op=="sell"&&M->Confirm.Id=="lamellar"&&M->ConfirmTime>0;
+        const bool Prompt=M->Confirm.Op=="sell"&&M->Confirm.Id=="lamellar"&&(Iron?M->ConfirmTime==0:M->ConfirmTime>0);
         Check(24,Chosen("gear","sword")&&Warden&&P.Coins==160&&P.Points==2&&!P.Owned.Contains("lamellar"),
             TEXT("fresh Warden with sword and shield"));
         Check(60,Chosen("gear","lamellar")&&M->Market&&Item&&Item->Price==108&&Enabled("action")&&
@@ -246,17 +253,27 @@ struct FLoadoutProbe
             Enabled("sell","lamellar")&&M->Confirm.Op.IsNone(),TEXT("coat owned with sale available"));
         if(Iron)
         {
+            Check(55,Chosen("gear","lamellar")&&M->Market&&M->Restored&&M->Focus.Id=="lamellar"&&
+                Warden&&Model.Gear.FindRef("torso")=="mail"&&P.Coins==160,TEXT("space compares equipped mail without buying"));
+            Check(78,M->Purchase=="lamellar"&&Bought&&!M->Restored&&M->Selected=="lamellar"&&
+                Model.Gear.FindRef("torso")=="lamellar",TEXT("pointer previews coat without losing receipt"));
             Check(84,M->Purchase=="lamellar"&&M->Hover().Op=="pick"&&M->Hover().Id!="lamellar"&&
-                Model.Gear.FindRef("torso")=="mail",TEXT("duplicate buy and hover keep mail and receipt"));
-            Check(120,!Enabled("action")&&Enabled("cancel")&&Bought&&Prompt,TEXT("pending sale excludes quick equip"));
+                M->Restored&&Model.Gear.FindRef("torso")=="mail",TEXT("duplicate buy and hover keep mail and receipt"));
+            Check(120,!Enabled("action")&&Enabled("cancel")&&M->Focus.Op=="cancel"&&Bought&&Prompt,
+                TEXT("pending sale defaults to cancel and excludes quick equip"));
+            Check(123,Prompt&&Bought&&M->Focus==M->Confirm,TEXT("left explicitly selects sale"));
             Check(195,!M->Market&&M->Filter=="weapon"&&M->Selected=="sword",TEXT("pad leaves empty stock without losing filter"));
             Check(420,M->ReturnShield=="buckler"&&M->Selected=="sword"&&
                 !M->Entries.Contains("spear")&&P.Gear.FindRef("weapon")=="spear",TEXT("show compatible weapons only"));
             Check(428,Chosen("gear","buckler")&&M->ReturnShield.IsNone()&&P.Gear.FindRef("weapon")=="sword"&&
                 P.Gear.FindRef("shield").IsNone()&&Model.Shield()=="buckler",TEXT("return to shield without auto equip"));
             Check(435,P.Gear.FindRef("shield")=="buckler"&&Model.Shield()=="buckler",TEXT("explicit shield choice"));
-            Check(732,Prompt&&Bought,TEXT("pointer sale waits for confirmation"));
-            Check(736,!P.Owned.Contains("lamellar")&&P.Coins==116&&Warden&&M->Confirm.Op.IsNone(),
+            Check(730,Prompt&&Bought&&M->Hover().Op=="cancel",TEXT("pointer sale waits for confirmation"));
+            Check(732,Bought&&M->Confirm.Op.IsNone()&&M->Focus.Op=="pick"&&M->Focus.Id=="lamellar",
+                TEXT("second click on sale cancels without refund"));
+            Check(734,Prompt&&Bought&&Enabled("sell","lamellar"),TEXT("pointer can request sale again"));
+            Check(736,!P.Owned.Contains("lamellar")&&P.Coins==116&&Warden&&M->Confirm.Op.IsNone()&&
+                M->Selected=="mail"&&Model.Gear.FindRef("torso")=="mail",
                 TEXT("single refund of 64 keeps mail and purse 116"));
         }
         Check(120,Chosen("gear","lamellar")&&Prompt&&Bought,TEXT("first sale press keeps coat"));
@@ -284,7 +301,8 @@ struct FLoadoutProbe
             !P.Talents.Contains("step")&&!P.Talents.Contains("fletch"),TEXT("True flight needs Light step"));
         const bool Spent=P.Points==0&&P.Talents.Contains("step")&&P.Talents.Contains("fletch")&&!P.Talents.Contains("breath");
         Check(564,Chosen("talents","breath")&&Spent&&!Enabled("action"),TEXT("no points left for Second wind"));
-        Check(600,Spent&&M->Tab=="talents"&&M->Confirm.Op=="reset"&&M->ConfirmTime>0&&Enabled("reset"),
+        const bool SafeReset=Iron?M->ConfirmTime==0&&Enabled("cancel")&&M->Focus.Op=="cancel"&&!Enabled("action"):M->ConfirmTime>0;
+        Check(600,Spent&&M->Tab=="talents"&&M->Confirm.Op=="reset"&&SafeReset&&Enabled("reset"),
             TEXT("first reset press keeps both skills"));
         Check(612,Spent&&M->Confirm.Op.IsNone()&&M->Tab=="talents",TEXT("cancel reset keeps both skills"));
 

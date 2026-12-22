@@ -365,17 +365,14 @@ struct FPanel final : FPaint
         const FString Start=Restart?YARD("Restart bout","Reiniciar luta"):
             Game.Crossing()?YARD("Start crossing","Iniciar travessia"):
             Game.Hunting()?YARD("Start hunt","Iniciar caçada"):YARD("Start bout","Iniciar luta");
-        const bool Trial=Folio::Polished()&&Trying&&(Menu.Tab=="gear"||Menu.Tab=="train");
-        const bool Caption=MidBout()||Trial;
+        const bool Caption=MidBout()||Folio::Polished();
         Button(A,Caption?812:822,Action,Caption?51:59,Prompt(Start,TEXT("F"),TEXT("Y")),{"fight",NAME_None},false,true);
         if(MidBout())
             Mid(YARD("Changes apply next bout","Mudanças valem na próxima luta"),A+Action*.5f,882,17.5f,Light,Action);
-        else if(Trial)
+        else if(Folio::Polished())
         {
-            const auto* Item=Game.Items.Find(Menu.Selected);
-            const auto Current=Item?Name(Game.Items,Profile.Gear.FindRef(Item->Slot)):Class(Profile.Build);
-            const auto LineText=Item&&Profile.Gear.FindRef(Item->Slot).IsNone()?
-                FString(YARD("Slot stays empty","Espaço continua vazio")):YARD("With ","Com ")+Current;
+            const auto Weapon=Name(Game.Items,Profile.Gear.FindRef("weapon"));
+            const auto LineText=Menu.Tab=="train"?Class(Profile.Build)+TEXT("  ·  ")+Weapon:YARD("With ","Com ")+Weapon;
             Mid(LineText,A+Action*.5f,881,18.5f,Ivory,Action-6);
         }
     }
@@ -400,7 +397,7 @@ struct FPanel final : FPaint
         if(D)FMark(*this,X+35,754,52).Item(D->Id,D->Slot,D->Type);
         else FMark(*this,X+35,754,45).Item(Part,Part,"cloth");
         const FString Caption=Position+TEXT("   /   ")+(D?D->Name(Portuguese):FString(YARD("Empty","Vazio")));
-        Label(Caption,X+73,742,20.5f,Gold,Width-86);
+        Label(Caption,X+73,742,20.5f,Folio::Polished()?Ivory:Gold,Width-86);
         FString Description;
         if(BySlot)
         {
@@ -421,12 +418,13 @@ struct FPanel final : FPaint
             if(Game.Trial(Preview,"equip",D->Id))
             {
                 const auto Sample=Game.Attributes(Preview);
+                const FString To=Folio::Polished()?TEXT(" → "):TEXT(" > ");
                 if(Part=="weapon")
-                    Description=YARD("Damage ","Dano ")+Number(Now.Damage,1)+TEXT(" > ")+Number(Sample.Damage,1)+
-                        YARD("    ·    Block ","    ·    Bloqueio ")+Number(100*Now.Block)+TEXT("% > ")+Number(100*Sample.Block)+TEXT("%");
+                    Description=(Folio::Polished()?YARD("Physical hit ","Dano físico "):YARD("Damage ","Dano "))+Number(Now.Damage,1)+To+Number(Sample.Damage,1)+
+                        YARD("    ·    Block ","    ·    Bloqueio ")+Number(100*Now.Block)+TEXT("%")+To+Number(100*Sample.Block)+TEXT("%");
                 else if(Part=="charm")Description=D->Description(Portuguese);
-                else Description=YARD("Armour ","Armadura ")+Number(Now.Armor)+TEXT(" > ")+Number(Sample.Armor)+
-                        YARD("    ·    Load ","    ·    Carga ")+Number(Now.Weight,1)+TEXT(" > ")+Number(Sample.Weight,1)+TEXT(" kg");
+                else Description=YARD("Armour ","Armadura ")+Number(Now.Armor)+To+Number(Sample.Armor)+
+                        YARD("    ·    Load ","    ·    Carga ")+Number(Now.Weight,1)+To+Number(Sample.Weight,1)+TEXT(" kg");
             }
             else Description=Part=="shield"?YARD("A shield needs a free hand","O escudo requer uma mão livre"):
                 YARD("That load exceeds capacity","Esse peso ultrapassa o limite");
@@ -435,6 +433,29 @@ struct FPanel final : FPaint
         return true;
     }
 
+    void PresetSwitch(float Centre,float Width)
+    {
+        const float X=Centre-.5f*Width;
+        const FString Current=YARD("Current","Atual");
+        const FString Trial=YARD("Preset","Padrão");
+        const FString Key=Menu.Controller?TEXT("View"):Portuguese?TEXT("Espaço"):TEXT("Space");
+        const float Cap=Measure(Key,16)+14;
+        const float Span=(Width-Cap-12)*.5f;
+        Rect(X,101,Width,41,Ink);
+        Folio::Border(*this,X,101,Width,41,Brass);
+        for(int32 I=0;I<2;++I)
+        {
+            const bool Selected=Menu.Restored==(I==0);
+            const float A=X+Span*I;
+            const bool Hot=Target(A,101,Span,41,{"compare",I?FName("preview"):FName("worn")});
+            if(Hot||Selected)Rect(A+1,102,Span-2,39,Fade(Folio::Foil,Hot?.18f:.09f));
+            if(Selected)Rect(A+6,139,Span-12,3,Folio::Foil);
+            if(Hot)Folio::Border(*this,A,101,Span,41,Light);
+            Mid(I?Trial:Current,A+Span*.5f,121,19,Selected||Hot?Ivory:Mist,Span-10);
+        }
+        const bool Hot=Target(X+2*Span,101,Cap+12,41,{"compare"});
+        Keycap(Key,X+Width-Cap*.5f-6,121,Cap,Hot?Light:Ivory);
+    }
     void Stage()
     {
         const bool Gear=Menu.Tab=="gear";
@@ -442,12 +463,14 @@ struct FPanel final : FPaint
         const float Width=FMath::Min(302.f,Middle-(Gear?Tool+46.f:128.f));
         const float Centre=Half-(Gear?(Tool+10)*.5f:0.f);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
-        if(!Game.HuntPreview())
+        if(Folio::Polished()&&Trying&&Menu.Tab=="train"&&!Game.HuntPreview())
+            PresetSwitch(Centre,Width);
+        else if(!Game.HuntPreview())
         {
             const FString Title=Class(Preview?Peek.Build:Profile.Build);
             FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):
                 MidBout()?YARD("NEXT BOUT","PRÓXIMA LUTA"):YARD("CLASS","CLASSE");
-            if(Folio::Polished())Tag=Profile.Locked?YARD("Paused","Pausa"):Preview?YARD("Preview","Prévia"):
+            if(Folio::Polished())Tag=Profile.Locked?YARD("Paused","Pausa"):
                 MidBout()?YARD("Next bout","Próxima luta"):YARD("Class","Classe");
             const bool Hot=Target(Centre-.5f*Width,101,Width,41,{"tab","train",2});
             if(Folio::On())
@@ -486,16 +509,25 @@ struct FPanel final : FPaint
         {
             const float Size=FMath::Min(516.f,Middle-20);
             const bool Reset=Target(Half-Size*.5f,742,Size,39,{"view",NAME_None});
-            const auto Apply=Menu.Controller?FString(TEXT("X")):FString(TEXT("E"));
-            const auto Switch=Apply+YARD("   Apply ","   Usar ")+Class(Menu.Selected);
-            const auto Equipped=YARD("Current   ·   ","Em uso   ·   ")+Class(Profile.Build);
+            TArray<FString> Changes;
+            FName Slot;
+            int32 Pieces=0,Bindings=0;
+            for(const auto& Part:Game.Slots)
+                if(Peek.Gear.FindRef(Part.Key)!=Profile.Gear.FindRef(Part.Key)){++Pieces;Slot=Part.Key;}
+            for(int32 I=0;I<Peek.Spells.Num();++I)
+                if(!Profile.Spells.IsValidIndex(I)||Profile.Spells[I]!=Peek.Spells[I])++Bindings;
+            if(Pieces==1)Changes.Add(Name(Game.Items,Profile.Gear.FindRef(Slot))+TEXT(" → ")+Name(Game.Items,Peek.Gear.FindRef(Slot)));
+            else if(Pieces)Changes.Add(Number(Pieces)+YARD(" gear changes"," peças alteradas"));
+            if(Bindings)Changes.Add(Number(Bindings)+(Bindings==1?YARD(" spell key"," tecla de feitiço"):YARD(" spell keys"," teclas de feitiço")));
+            if(Peek.Talents!=Profile.Talents)Changes.Add(YARD("New talents","Novos talentos"));
             Rect(Half-Size*.5f,742,Size,39,Fade(Ink,.97f));
-            Mid(Reset?FString(YARD("Reset view","Restaurar visão")):Equipped+TEXT("     /     ")+Switch,
+            Mid(Reset?FString(YARD("Reset view","Restaurar visão")):FString::Join(Changes,TEXT("   ·   ")),
                 Half,762,19,Reset?Light:Ivory,Size-22);
         }
         else if(Game.Feedback>0&&!Game.Notice.IsEmpty()&&(!Folio::Polished()||Menu.Purchase.IsNone()))
         {
-            Plate(Half-Middle*.45f,735,Middle*.9f,49,Honey,Ink,16);
+            if(Folio::Polished())Rect(Half-Middle*.45f,735,Middle*.9f,49,Fade(Ink,.95f));
+            else Plate(Half-Middle*.45f,735,Middle*.9f,49,Honey,Ink,16);
             Mid(Game.Notice,Half,760,21,Light,Middle*.9f-32);
         }
         else
@@ -648,20 +680,24 @@ struct FPanel final : FPaint
                 if(S.Part=="weapon")Part=YARD("Weapon","Arma");
                 if(S.Part=="shield")Part=YARD("Shield","Escudo");
             }
-            if(Folio::Polished()&&Stowed)Part=YARD("Stowed","Guardado");
-            else if(Blocked)Part=YARD("Two hands","Duas mãos");
+            if(Blocked)Part=YARD("Two hands","Duas mãos");
             const float Size=Folio::Polished()?18.5f:17.5f;
             const float Tag=FMath::Min(Room,Measure(Part,Size)+22);
             const float TextY=Y+Box*.5f+15;
             if(!Folio::On())Cut(X-Tag*.5f,TextY-13,Tag,26,Fade(Ink,.97f),Fade(Ink,.9f),7);
-            Mid(Part,X,TextY,Size,Folio::Polished()&&Stowed?Down:C,Tag-12);
+            Mid(Part,X,TextY,Size,C,Tag-12);
         }
     }
     void InventoryTitle()
     {
-        Label(YARD("Inventory","Inventário"),L,140,32,Ivory,Inside*.63f);
-        FMark(*this,L+Inside-69,139,30).Coin();
-        End(Number(Profile.Coins),L+Inside,139,23.5f,Gold,53);
+        const auto* Offer=Folio::Polished()&&Menu.Market?Game.Items.Find(Menu.Selected):nullptr;
+        const bool Affordable=Offer&&Offer->Price<=Profile.Coins&&!Profile.Locked;
+        FString Purse=Number(Profile.Coins);
+        if(Affordable)Purse+=TEXT("  →  ")+Number(Profile.Coins-Offer->Price);
+        const float Digits=Affordable?FMath::Min(Inside*.39f,Measure(Purse,23.5f)+2):53.f;
+        Label(YARD("Inventory","Inventário"),L,140,32,Ivory,Affordable?Inside-Digits-41:Inside*.63f);
+        FMark(*this,L+Inside-Digits-16,139,30).Coin();
+        End(Purse,L+Inside,139,23.5f,Gold,Digits);
         const float Width=(Inside-6)*.5f;
         const bool Iron=Folio::Polished(),SoldOut=Iron&&!Menu.HasStock(Game);
         const FString Owned=YARD("Owned","Meus itens"),Trade=YARD("Merchant","Mercador");
@@ -855,6 +891,30 @@ struct FPanel final : FPaint
         }
         else End(First,EdgeX,Y,20.5f,Ivory,Inside*.48f);
     }
+    void CompareHeader(bool Confirm)
+    {
+        const float NowX=R+Inside*.685f,EdgeX=R+Inside;
+        const bool Interactive=Trying&&!Confirm;
+        const float A=R+Inside*.45f,B=R+Inside*.735f;
+        Rect(R-5,401,Inside+10,31,Fade(Folio::Foil,.073f));
+        if(Interactive)
+        {
+            const FString Key=Menu.Controller?TEXT("View"):Portuguese?TEXT("Espaço"):TEXT("Space");
+            const float Cap=Measure(Key,16)+12;
+            const bool Swap=Target(R-5,401,A-R+5,31,{"compare"});
+            Label(YARD("Compare","Comparar"),R,416,18,Swap?Light:Ivory,A-R-Cap-9);
+            Keycap(Key,A-Cap*.5f-2,416,Cap,Swap?Light:Mist);
+            if(Swap)Folio::Border(*this,R-5,401,A-R+5,31,Light);
+            const bool HoverWorn=Target(A,401,B-A,31,{"compare","worn"});
+            const bool HoverTrial=Target(B,401,EdgeX+5-B,31,{"compare","preview"});
+            if(HoverWorn||HoverTrial)Folio::Border(*this,HoverWorn?A:B,401,HoverWorn?B-A:EdgeX+5-B,31,Light);
+            const float OnBody=Menu.Restored?NowX:EdgeX;
+            Rect(OnBody-Inside*.18f,430,Inside*.18f,2,Folio::Foil);
+        }
+        else Label(Class(Profile.Build),R,416,18,Mist,Inside*.42f);
+        if(Trying)End(YARD("Now","Atual"),NowX,416,18,Menu.Restored?Ivory:Mist,Inside*.22f);
+        End(Trying?YARD("If worn","Prévia"):YARD("Now","Atual"),EdgeX,416,18,Trying&&Menu.Restored?Mist:Ivory,Inside*.24f);
+    }
     void Stats(const FYardItem& D)
     {
         const bool Weapon=D.Slot=="weapon";
@@ -891,24 +951,49 @@ struct FPanel final : FPaint
         else if(Weapon)
         {
             Comparison(Y,Iron?YARD("Physical hit","Dano físico"):YARD("Damage","Dano"),Now.Damage,Then.Damage,1);
-            Comparison(Y+Step,YARD("Strikes /s","Ataques /s"),Now.Speed,Then.Speed,2);
             const auto* Arm=Game.Items.Find(Profile.Gear.FindRef("weapon"));
-            const bool Ranged=Iron&&(D.Family=="bow"||(Arm&&Arm->Family=="bow"));
-            Comparison(Y+2*Step,Ranged?YARD("Range","Alcance"):YARD("Reach","Alcance"),Now.Reach*.01f,Then.Reach*.01f,2,TEXT(" m"));
-            Comparison(Y+3*Step,YARD("Penetration","Perfuração"),Now.Pierce*100,Then.Pierce*100,0,TEXT("%"));
-            Comparison(Y+4*Step,YARD("Stamina cost","Custo de vigor"),Now.Cost,Then.Cost,1,TEXT(""),true);
-            Comparison(Y+5*Step,YARD("Block","Bloqueio"),Now.Block*100,Then.Block*100,0,TEXT("%"));
-            if(Iron&&Arm&&(D.Magic>0||Arm->Magic>0))
+            const bool Magic=Iron&&Arm&&(D.Magic>0||Arm->Magic>0);
+            if(Magic)
             {
                 const auto OnHit=[&](const FYardItem& Item)->FString
                 {
                     if(Item.Magic<=0)return YARD("None","Nenhum");
                     return TEXT("+")+Number(Item.Magic)+TEXT(" ")+Element(Item.Element);
                 };
-                Label(YARD("On hit","Ao acertar"),R,Y+6*Step,19,Ivory,Inside*.39f);
-                if(Trying)End(OnHit(*Arm),R+Inside*.685f,Y+6*Step,19,Mist,Inside*.28f);
-                End(OnHit(Trying?D:*Arm),R+Inside,Y+6*Step,20,D.Magic>0?Light:Smoke,Inside*.30f);
+                const auto Gain=Trying&&D.Magic!=Arm->Magic;
+                Label(YARD("On hit","Ao acertar"),R,Y+Step,19,Ivory,Inside*.39f);
+                if(Trying)End(OnHit(*Arm),R+Inside*.685f,Y+Step,19,Mist,Inside*.28f);
+                End(OnHit(Trying?D:*Arm),R+Inside,Y+Step,20,Gain?(D.Magic>Arm->Magic?Up:Down):Ivory,Inside*.29f);
             }
+            const bool Ranged=Iron&&(D.Family=="bow"||(Arm&&Arm->Family=="bow"));
+            const float Base=Magic?Y+Step:Y;
+            Comparison(Base+Step,YARD("Strikes /s","Ataques /s"),Now.Speed,Then.Speed,2);
+            Comparison(Base+2*Step,Ranged?YARD("Range","Alcance"):YARD("Reach","Alcance"),Now.Reach*.01f,Then.Reach*.01f,2,TEXT(" m"));
+            Comparison(Base+3*Step,YARD("Penetration","Perfuração"),Now.Pierce*100,Then.Pierce*100,0,TEXT("%"));
+            Comparison(Base+4*Step,YARD("Stamina cost","Custo de vigor"),Now.Cost,Then.Cost,1,TEXT(""),true);
+            Comparison(Base+5*Step,YARD("Block","Bloqueio"),Now.Block*100,Then.Block*100,0,TEXT("%"));
+        }
+        else if(Iron)
+        {
+            // Put each effect of the piece on the same scale. The load
+            // gauge already gives both weights and remaining capacity.
+            int32 At=0;
+            Comparison(Y+At++*Step,YARD("Armour","Armadura"),Now.Armor,Then.Armor);
+            if(D.Slot=="shield")
+            {
+                Comparison(Y+At++*Step,YARD("Block","Bloqueio"),Now.Block*100,Then.Block*100,0,TEXT("%"));
+                Comparison(Y+At++*Step,YARD("Parry window","Tempo p/ aparar"),
+                    1000.f*FYardFighter::ParrySeconds(Profile.Gear.FindRef("shield")),
+                    1000.f*FYardFighter::ParrySeconds(Peek.Gear.FindRef("shield")),0,TEXT(" ms"));
+            }
+            else if(!FMath::IsNearlyEqual(Now.Block,Then.Block))
+                Comparison(Y+At++*Step,YARD("Block","Bloqueio"),Now.Block*100,Then.Block*100,0,TEXT("%"));
+            Comparison(Y+At++*Step,YARD("Poise","Firmeza"),Now.Poise,Then.Poise,1);
+            if(D.Slot!="shield"&&(Now.Resist>0||Then.Resist>0))
+                Comparison(Y+At++*Step,YARD("Element resist.","Resist. elemental"),Now.Resist*100,Then.Resist*100,0,TEXT("%"));
+            Comparison(Y+At++*Step,YARD("Stamina /s","Vigor /s"),Now.StaminaRegen,Then.StaminaRegen,1);
+            Comparison(Y+At++*Step,YARD("Move speed","Movimento"),Now.Move*.01f,Then.Move*.01f,2,TEXT(" m/s"));
+            Comparison(Y+At*Step,YARD("Strikes /s","Ataques /s"),Now.Speed,Then.Speed,2);
         }
         else
         {
@@ -918,10 +1003,6 @@ struct FPanel final : FPaint
             Comparison(Y+3*Step,YARD("Move speed","Movimento"),Now.Move*.01f,Then.Move*.01f,2,TEXT(" m/s"));
             Comparison(Y+4*Step,YARD("Strikes /s","Ataques /s"),Now.Speed,Then.Speed,2);
             Comparison(Y+5*Step,YARD("Load","Carga"),Now.Weight,Then.Weight,1,TEXT(" kg"),true);
-            if(Iron&&D.Slot=="shield")
-                Comparison(Y+6*Step,YARD("Parry window","Tempo p/ aparar"),
-                    1000.f*FYardFighter::ParrySeconds(Profile.Gear.FindRef("shield")),
-                    1000.f*FYardFighter::ParrySeconds(Peek.Gear.FindRef("shield")),0,TEXT(" ms"));
         }
     }
     // A purchase only moves the item to the pack. Attributes come from the
@@ -999,10 +1080,7 @@ struct FPanel final : FPaint
                 End(Arm->Name(Portuguese),EdgeX,385,20,Ivory,Inside*.64f);
             }
             else Label(YARD("Current equipment","Equipamento atual"),R,385,21,Ivory,Inside);
-            Rect(R-5,404,Inside+10,27,Fade(Folio::Foil,.073f));
-            Label(YARD("Fighter","Combatente"),R,417,18,Mist,Inside*.42f);
-            if(Trying)End(YARD("Now","Atual"),R+Inside*.685f,417,18,Mist,Inside*.22f);
-            End(Trying?YARD("If worn","Prévia"):YARD("Now","Atual"),EdgeX,417,18,Ivory,Inside*.29f);
+            CompareHeader(Confirm);
             Stats(*D);
             Rect(R,638,Inside,1,Folio::Ruling);
         }
@@ -1057,14 +1135,10 @@ struct FPanel final : FPaint
         else if(Stowing)Hint=YARD("Two hands stow your shield","Usar as duas mãos guarda o escudo");
         else if(Folio::Polished()&&!Menu.ReturnShield.IsNone())
             Hint=YARD("Then choose ","Depois, selecione ")+Name(Game.Items,Menu.ReturnShield);
-        else if(Folio::Polished()&&Menu.Purchase==D->Id)
-            Hint=YARD("Still wearing ","Ainda em uso  ")+Name(Game.Items,Current);
         else if(Folio::Polished()&&Buying)Hint=YARD("Buy for your pack. Equip separately.","Vai para a bolsa. Equipe depois.");
         else if(Folio::Polished()&&Worn&&Purchased)Hint=YARD("Unequip to sell","Retire para vender");
         else if(Folio::Polished()&&Worn&&D->Slot=="weapon")
             Hint=YARD("Equip another weapon to switch","Equipe outra arma para trocar");
-        else if(Folio::Polished()&&D->Magic>0)
-            Hint=Number(D->ManaOnHit())+YARD(" mana per hit"," de mana por acerto");
         else if(Folio::Polished())Hint.Reset();
         else if(D->Magic>0)Hint=TEXT("+")+Number(D->Magic)+TEXT("  ")+Element(D->Element);
         else if(D->Slot=="weapon")Hint=Element(D->Type)+TEXT("   ·   ")+(D->Hands==2?YARD("Two hands","Duas mãos"):YARD("One hand","Uma mão"));
@@ -1093,13 +1167,16 @@ struct FPanel final : FPaint
             {
                 Mid(YARD("Sell ","Vender ")+D->Name(Portuguese)+TEXT("?"),X,658,20,Light,Inside);
                 Mid(Note,X,685,18.5f,Gold,Inside);
-                Button(R,Y,Width,Height,Prompt(YARD("Cancel","Cancelar"),TEXT("Esc"),TEXT("B")),{"cancel"});
-                Button(X+4,Y,Width,Height,Prompt(YARD("Sell  ","Vender  ")+Number(AfterSale.Coins-Profile.Coins),
-                    TEXT("Enter"),TEXT("A")),Sell,false,true,!CanSell);
-                Rect(X+4,Y+Height+1,Width*FMath::Clamp(Menu.ConfirmTime/3.f,0.f,1.f),3,Folio::Foil);
+                // A second click in the original Sell rectangle cancels.
+                // Confirming with the pointer requires a deliberate move.
+                const bool Accept=Menu.Focus==Sell;
+                const FString Cancel=YARD("Cancel","Cancelar");
+                const FString Return=YARD("Sell  ","Vender  ")+Number(AfterSale.Coins-Profile.Coins);
+                Button(X+4,Y,Width,Height,Accept?Prompt(Cancel,TEXT("Esc"),TEXT("B")):Prompt(Cancel,TEXT("Enter"),TEXT("A")),{"cancel"});
+                Button(R,Y,Width,Height,Accept?Prompt(Return,TEXT("Enter"),TEXT("A")):Return,Sell,false,Accept,!CanSell);
                 return;
             }
-            if(Buying&&CanAct&&Menu.Entries.Num()<=FYardMenu::Columns*2)Note.Reset();
+            if(Buying&&(CanAct||Owed>0))Note.Reset();
             if(Sale&&CanSell)Note.Reset();
             if(NeedsHand)Note.Reset();
             const bool Both=!Hint.IsEmpty()&&!Note.IsEmpty();
@@ -1389,7 +1466,8 @@ struct FPanel final : FPaint
                 Mid(Name(Game.Spells,Chosen->Spells[J]),X,660,16.5f,Mist,Inside/3-6);
             }
         }
-        const FString Action=Trying?Prompt(Folio::Polished()?YARD("Apply ","Usar ")+Chosen->Name(Portuguese):
+        const bool Restore=Profile.Build==Chosen->Id;
+        const FString Action=Trying?Prompt(Folio::Polished()?(Restore?YARD("Restore ","Restaurar "):YARD("Apply ","Usar "))+Chosen->Name(Portuguese):
             FString(YARD("Apply class","Aplicar classe"))):FString(YARD("Class equipped","Classe em uso"));
         Button(L,685,Inside,53,Action,{"action",NAME_None},false,true,Profile.Locked||!Trying);
         Mid(YARD("Replaces gear, spells and talents","Substitui itens, feitiços e talentos"),L+Inside*.5f,762,17,Mist,Inside);
@@ -1526,7 +1604,7 @@ struct FPanel final : FPaint
         {
             const auto* From=Nodes.FindByPredicate([&N](const FNode& A){return A.Talent->Id==N.Talent->Parent;});
             if(!From)continue;
-            const FTint Path=Folio::Iron()?(N.Learned?Pigment(0xe4523f):From->Learned?Folio::Foil:Edge):
+            const FTint Path=Folio::Iron()?(N.Learned?(Folio::Polished()?Folio::Verdigris:Pigment(0xe4523f)):From->Learned?Folio::Foil:Edge):
                 Fade(C,N.Learned?.92f:From->Learned?.51f:.19f);
             const float Thickness=N.Learned?3.2f:1.8f;
             const float Joint=N.Y-(Folio::On()?68.f:75.f);

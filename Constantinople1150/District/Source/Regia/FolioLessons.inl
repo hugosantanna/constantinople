@@ -96,7 +96,7 @@
         {
             if(const auto* D=Game.Talents.Find(*Child))Hint=YARD("Refund first   ·   ","Devolva antes   ·   ")+D->Name(Portuguese);
         }
-        else if(NeedsParent)Hint=YARD("Learn the previous talent first","Aprenda o talento anterior");
+        else if(NeedsParent&&!Folio::Polished())Hint=YARD("Learn the previous talent first","Aprenda o talento anterior");
         else if(!Known&&!Profile.Points)Hint=YARD("No points available","Sem pontos disponíveis");
         if(Profile.Locked)Hint=YARD("Talents locked during the bout","Talentos bloqueados na luta");
         const bool Can=Trying&&!Profile.Locked;
@@ -107,6 +107,19 @@
         const FTarget Reset{"reset",NAME_None};
         const bool Confirming=Menu.Confirm==Reset;
         const FString Verb=Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento");
+        if(Folio::Polished()&&Confirming)
+        {
+            const bool Accept=Menu.Focus==Reset;
+            const auto Amount=Number(Profile.Talents.Num());
+            const FString Refund=YARD("Refund ","Devolver ")+Amount+(Profile.Talents.Num()==1?
+                YARD(" point"," ponto"):YARD(" points"," pontos"));
+            const FString Cancel=YARD("Cancel","Cancelar");
+            Button(R,600,Inside,53,Accept?Prompt(Refund,TEXT("Enter"),TEXT("A")):Refund,Reset,false,Accept);
+            Rule(R,670,Inside,Folio::Ruling);
+            Button(R,688,Inside,46,Accept?Prompt(Cancel,TEXT("Esc"),TEXT("B")):Prompt(Cancel,TEXT("Enter"),TEXT("A")),{"cancel"});
+            Mid(YARD("Removes every learned talent","Remove todos os talentos aprendidos"),X,755,18,Folio::Rubric,Inside);
+            return;
+        }
         const bool Unavailable=!Can||(Folio::Polished()&&Confirming);
         Button(R,600,Inside,53,Folio::Polished()&&Unavailable?Verb:Prompt(Verb),
             {"action",NAME_None},false,!Confirming,Unavailable);
