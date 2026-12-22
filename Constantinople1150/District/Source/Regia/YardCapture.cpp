@@ -752,6 +752,13 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FilmFrame>=0)
         {
             auto& A=G.Fighters[0];auto& B=G.Fighters[1];
+            // Sample inside the equipped segment. Passers draws after
+            // the game mode, so the switch frame still holds the axe.
+            if(FilmShot=="TestGear"&&!GUsingNullRHI&&FilmFrame%60==21&&A.Weapon()=="longsword")
+            {
+                if(G.Arms)G.Arms->CheckLongsword(0,FilmNotes);
+                else FilmNotes+=TEXT("FAILED missing gear trial arms\n");
+            }
             FilmNotes+=FString::Printf(TEXT("%d %s %s %s %.3f %.1f %s %s %.3f %.1f %.1f %s\n"),
                 FilmFrame,*G.Page.ToString(),*A.Weapon().ToString(),*A.Action.Kind.ToString(),A.Action.Progress,A.HP,
                 *B.Weapon().ToString(),*B.Action.Kind.ToString(),B.Action.Progress,B.HP,G.Range,*G.Phase.ToString());

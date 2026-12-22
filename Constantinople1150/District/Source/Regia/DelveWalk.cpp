@@ -318,6 +318,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     if(Frame<0)return;
     if(Frame==0)Note(!G.SaveEnabled&&G.ProfileFile.IsEmpty()&&V.Phase==EDelvePhase::Ready&&
         (GUsingNullRHI||(G.Arms&&G.Arms->Socket(0,"eyes").Z>V.Centre.Z+70)),TEXT("isolated loadout and rig"));
+    if(Frame==0&&!GUsingNullRHI&&G.Arms&&H.Weapon()=="longsword")G.Arms->CheckLongsword(0,Report);
     if(Controls)
     {
         if(Frame==12)Note(H.Weapon()=="longsword"&&H.Shield().IsNone(),TEXT("two handed selection"));

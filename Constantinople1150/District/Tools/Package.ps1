@@ -48,6 +48,8 @@ $oldCache=$env:UE_LocalDataCachePath
 $stampSource=$project
 $initialRevision=Get-RegiaPackageRevision $stampSource
 if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
+& python -B -X utf8 "$PSScriptRoot/Longsword/prepare.py" --engine $Engine
+if($LASTEXITCODE){throw 'Check the Regia longsword assets before cooking.'}
 if($CheckSources){
     # A skipped editor build still supplies the module used by the cook.
     & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target development
@@ -113,6 +115,7 @@ try {
         $marker.close_view=$true
         $marker.expedition=$true
         Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1","$PSScriptRoot/CryptExpedition.cmd" -Destination $dst
+        Copy-Item -LiteralPath "$PSScriptRoot/Longsword/Play-Longsword.cmd" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File

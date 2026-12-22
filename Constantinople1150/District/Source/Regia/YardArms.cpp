@@ -6,7 +6,9 @@
 #include "Passers.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Math/RotationMatrix.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -126,29 +128,22 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
             if(Mesh)Mesh->SetVisibility(false);
             return;
         }
-        if(!Mesh)
+        if(!Mesh||Part.Id!=Id)
         {
-            Mesh=NewObject<UProceduralMeshComponent>(&Cast);
-            Mesh->SetMobility(EComponentMobility::Movable);
-            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Mesh->SetCanEverAffectNavigation(false);
-            Mesh->SetGenerateOverlapEvents(false);
-            Mesh->SetLightingChannels(true,true,false);
-            Mesh->SetCastShadow(true);
-            Mesh->SetWorldTransform(World);
-            Mesh->RegisterComponent();
+            Mesh=YardForge::Equip(Cast,Mesh,Id);
+            if(!Mesh->IsRegistered())
+            {
+                Mesh->SetLightingChannels(true,true,false);
+                Mesh->SetWorldTransform(World);
+                Mesh->RegisterComponent();
+            }
             Part.Mesh=Mesh;
-            Part.Id=NAME_None;
-        }
-        if(Part.Id!=Id)
-        {
-            YardForge::Build(*Mesh,Id);
             Part.Id=Id;
             Part.Draw=0.f;
         }
         if(Slot=="weapon"&&YardForge::Launcher(Id)&&(Figure.Seek?float(Figure.Draw)!=Part.Draw:FMath::Abs(Figure.Draw-Part.Draw)>.0005))
         {
-            YardForge::Draw(*Mesh,Id,Figure.Draw);
+            YardForge::Draw(*CastChecked<UProceduralMeshComponent>(Mesh),Id,Figure.Draw);
             Part.Draw=float(Figure.Draw);
         }
         Mesh->SetVisibility(true);
@@ -473,6 +468,34 @@ void FYardArms::TraceResident(bool Visible)
 FVector FYardArms::Socket(int32 Side,FName Slot) const
 {
     return Side>=0&&Side<2?Figures[Side].Sockets.FindRef(Slot):FVector::ZeroVector;
+}
+
+void FYardArms::CheckLongsword(int32 Side,FString& Report,int32 StrikeFrame) const
+{
+    const auto* Weapon=Figures[Side].Pieces.Find("weapon");
+    const auto* Part=Weapon?Cast<UStaticMeshComponent>(Weapon->Mesh.Get()):nullptr;
+    const UStaticMesh* Blade=Part?Part->GetStaticMesh().Get():nullptr;
+    if(!Blade||!Part->IsRegistered()||!Part->IsVisible()||Blade->GetFName()!="SM_Rosette_Regia"||
+       !Part->GetMaterial(0)||Part->GetMaterial(0)->GetFName()!="M_Rosette"||
+       Part->GetCollisionEnabled()!=ECollisionEnabled::NoCollision||Blade->GetNumLODs()!=3)
+    {
+        Report+=TEXT("FAILED native longsword, material, visibility, collision or LODs\n");
+        return;
+    }
+    // Compare the component that actually draws with the rig and the
+    // combat sweep. A gesture can temporarily release either hand.
+    const auto Gap=[&](FName Model,FName Rig)
+    {
+        return FVector::Distance(Part->GetSocketLocation(Model),Socket(Side,Rig));
+    };
+    const double Haft=Gap("Grip_R","haft"),Tip=Gap("Tip","tip");
+    const double Lead=Gap("Grip_R","right"),Rear=Gap("Grip_L","left");
+    const bool Strike=StrikeFrame!=INDEX_NONE;
+    const bool Fits=Haft<.05&&Tip<.05&&(!Strike||(Lead<.05&&Rear<.05));
+    Report+=FString::Printf(TEXT("%s SM_Rosette_Regia M_Rosette lods=3 side=%d haft_cm=%.3f tip_cm=%.3f right_cm=%.3f left_cm=%.3f"),
+        Fits?(Strike?TEXT("grip"):TEXT("PASS")):TEXT("FAILED"),Side,Haft,Tip,Lead,Rear);
+    if(Strike)Report.Appendf(TEXT(" frame=%d"),StrikeFrame);
+    Report+=TEXT("\n");
 }
 
 int32 FYardArms::CreatureParts() const
