@@ -2,11 +2,13 @@
 import json
 import numpy as np
 from form import anatomy, STUDY, skin
+from figure import unitrow, vector_rotation
 from motion import Pose, LR, motion, ease
 from tailor import Outfit
 from stonework import surfaces
+import fibre
 from cloth import finish
-from figure import unitrow
+from hand_surface import build as fit_hands
 
 
 def influences(w):
@@ -20,67 +22,28 @@ def influences(w):
     return idx.astype('i'),q.astype('uint8')
 
 
-def hands(body,ids):
-    """Shade the actual phalanges and cuticles across both mirrored hands."""
-    v=body.V[ids]
-    rgb=np.broadcast_to([.411,.187,.11],v.shape).copy()
-    nail=np.zeros(len(v))
-    for suffix,sign in LR:
-        side=body.joint('pinky_01'+suffix)-body.joint('index_01'+suffix)
-        hand=body.joint('hand'+suffix)
-        center=body.joint('middle_01'+suffix)-hand
-        back=sign*unitrow(np.cross(side,center))
-        span=unitrow(np.cross(center,back))
-        a=(v-hand)@unitrow(center)
-        b=sign*(v-hand)@span
-        dorsum=ease(((v-hand)@back+.003)/.019)*ease((.094-a)/.032)*ease((a+.002)/.033)
-        vein=.0
-        for branch in [-.021,.005,.019]:
-            route=branch+.0043*np.sin(118.*a+.7*sign+42.*branch)+branch*(a-.056)
-            vein+=np.exp(-((b-route)/.0045)**2)
-        rgb-=dorsum[:,None]*vein[:,None]*np.array([.068,.015,.002])
-        for digit in ['index','middle','ring','pinky','thumb']:
-            name=digit+'_03'+suffix
-            base,tip=body.joint(name),body.joint(name,True)
-            axis=unitrow(tip-base)
-            normal=sign*unitrow(np.cross(side,axis))
-            if digit=='thumb':
-                normal=unitrow(np.cross(axis,[sign*.86,0.,sign*(-.3)]))*-sign
-                normal=unitrow(normal+[-.24*sign,0.,0.])
-            extent=np.linalg.norm(tip-base)*1e3
-            strip=unitrow(np.cross(normal,axis))
-            length=(v-base)@axis*1e3
-            tall=(v-base)@normal*1e3
-            across=(v-base)@strip*1e3
-            weight=body.W[ids,body.bones[name]]
-            region=(weight>.24)&(length>extent*.44)
-            cap=np.percentile(tall[region],94.)
-            middle=np.median(across[region&(tall>cap-2.5)])
-            t=(length-extent*.81)/(.34*extent)
-            radius={'pinky':4.95,'thumb':7.25}.get(digit,5.95)
-            u=(across-middle)/radius
-            coverage=ease((1.39-u**4-t**4)/.88)*ease((tall-cap+4.4)/2.5)*ease(weight/.43)
-            nail=np.maximum(nail,coverage)
-            # Local reddish pads, darker creases and pressure at the joints.
-            for j in ['01','02','03']:
-                joint=body.joint(digit+'_'+j+suffix)
-                q=(v-joint)*1e3
-                r=np.linalg.norm(q,axis=1)
-                glow=np.exp(-(r/(18. if j=='01' else 12.4))**2)
-                crease=np.exp(-((q@axis)/1.95)**2)*ease((19.-r)/8.)
-                rgb+=glow[:,None]*np.array([.052,-.045,-.02])
-                rgb-=crease[:,None]*np.array([.092,.047,.032])
-            rgb+=weight[:,None]*np.array([.024,-.022,-.014])
-            keratin=np.array([.515,.249,.195])+ease((t-.47)/.39)[:,None]*[.052,.102,.084]
-            rgb+=coverage[:,None]*(keratin-rgb)
-    rgba=np.column_stack((np.clip(rgb,.02,1.),np.ones(len(rgb))))
-    return rgba.astype('f'),nail
-
-
 def stand(h):
     pose=Pose(h)
+    a=h.a
+    # Flex in the plane of this palm, independent of thumb abduction.
+    # Absolute yaw and flexion of the three phalanges in the portrait.
+    targets=(('index',(2,14,16),(25,49,62)),
+             ('middle',(0,10,13),(27,54,68)),
+             ('ring',(5,-4,-4),(30,57,72)),
+             ('pinky',(9,-20,-29),(33,57,73)),
+             ('thumb',(-51,-25,8),(40,22,18)))
     for s,g in LR:
-        pose.arm(s,g,-9.+g*1.43,24.-g*3.5,13.3,1.,roll=13.1+g*3.,curl=30.+g*4.,wrist=-7.4)
+        pose.arm(s,g,-9.+g*1.43,24.-g*3.5,16.5-.8*g,1.,roll=13.1+g*3.,curl=0.,wrist=-7.4)
+        d=unitrow(a.joint('middle_01'+s)-a.joint('hand'+s))
+        b=g*unitrow(np.cross(a.joint('pinky_01'+s)-a.joint('index_01'+s),d))
+        frame=pose.R[h.b['hand'+s]]@np.column_stack((d,g*np.cross(d,b),b))
+        for finger,yaws,bends in targets:
+            for j,(yaw,bend) in enumerate(zip(yaws,bends),1):
+                key=f'{finger}_0{j}{s}'
+                R=pose.R[h.P[h.b[key]]]
+                y,t=np.radians([yaw,bend])
+                goal=frame@[np.cos(t)*np.cos(y),np.cos(t)*np.sin(y),-np.sin(t)]
+                pose.bone(key,vector_rotation(R@(a.joint(key,True)-a.joint(key)),goal)@R,world=True)
     ankles=[h.a.joint('foot'+s).copy() for s,g in LR]
     for point,g in zip(ankles,(1,-1)):
         point[0]=.126*g
@@ -101,21 +64,51 @@ def take(h):
             else:
                 p=motion(h,k/count,name,'Waterfront')
             samples.append(p.local())
-    return tracks,np.stack(samples)
+    # Use the fitted hand as the resting influence in the two unarmed
+    # review clips. Live weapon grips still come from the original driver.
+    samples=np.stack(samples)
+    fingers=[i for i,key in enumerate(h.names) if key.partition('_')[0] in
+             ('thumb','index','middle','ring','pinky')]
+    q=samples[1:,fingers,:4]
+    rest=samples[0,fingers,:4]
+    q*=np.where((q*rest).sum(2,keepdims=True)<0.,-1.,1.)
+    q=.39*q+.61*rest
+    samples[1:,fingers,:4]=q/np.linalg.norm(q,axis=2,keepdims=True)
+    return tracks,samples
+
+
+def sections(suit):
+    # Outfit.data groups draw calls by material. Keep named ranges so
+    # fit tests can isolate the shoe or bag without guessing vertex IDs.
+    tags={i:tag for tag,indices in suit.pieces.items() for i in indices}
+    counts={}
+    groups={}
+    for i,(mat,v,_,_,f,*_) in enumerate(suit.buffers):
+        start,first=counts.get(mat,(0,0))
+        counts[mat]=(start+len(v),first+len(f))
+        tag=tags[i]
+        rows=groups.setdefault(tag,[])
+        if rows and rows[-1][0]==mat and rows[-1][2]==start:
+            rows[-1][2]=start+len(v)
+            rows[-1][4]=first+len(f)
+        else:
+            rows.append([mat,start,start+len(v),first,first+len(f)])
+    return groups
 
 
 def main():
     body,origin=anatomy()
     # The named traveller pattern opts out of street face randomisation.
     # Supply the new face and proportions *before* measuring the garment.
-    suit=Outfit('Wayfarer',body,skin=6,dye=0x883133,band=0x993e32,lining=0x59483c,
-                leather=0x573628,hair=0x30201a,eyes=0x5c351a)
+    suit=Outfit('Wayfarer',body,skin=6,dye=0x974f44,band=0x934133,lining=0x695245,
+                leather=0x88604a,hair=0x30201a,eyes=0x5c351a)
     suit.name='Waterfront'
     suit.cut.work=True
     suit.cut.ornate=False
     suit.cut.sash=False
     suit.cut.bound=False
     suit.cut.cream=np.array([.796,.661,.492])
+    suit.cut.waist-=.061
     suit.trunk(.486,False,True,True)
     suit.cut.work=False
     suit.sleeves(False)
@@ -145,16 +138,14 @@ def main():
     for s,g in LR:
         mask|=g*(body.V[q].mean(axis=1)[:,0]-body.joint('hand'+s)[0])>-.066*suit.k
     ids,inverse=np.unique(q[mask],return_inverse=True)
-    payload['Hands_v']=body.V[ids].astype('f')
     payload['Hands_f']=inverse.reshape(-1,4).astype('i')
-    payload['Hands_tint'],nails=hands(body,ids)
-    payload['Hands_nails']=(nails[payload['Hands_f']].mean(1)>.33).astype('i')
-    print('Nail faces',payload['Hands_nails'].sum())
-    payload['Hands_uv']=body.uv[body.uvw[:,::-1][mask]]
+    hand_report=fit_hands(body,ids,mask,payload)
+    print('Anatomical nail faces',payload['Hands_nails'].sum())
     payload['Hands_bones'],payload['Hands_weights']=influences(h.W[ids])
     payload['ids']=head['ids']
     print('Hands',len(ids),'vertices. Rig',len(h.names),'joints')
-    data=dict(bones=h.names,tracks=tracks,parts=parts,materials={k:surfaces[k] for k in parts})
+    data=dict(bones=h.names,tracks=tracks,parts=parts,hands=hand_report,
+              sections=sections(suit),materials=fibre.materials(parts,surfaces),fabrics=fibre.bake(STUDY))
     np.savez(STUDY/'body.npz',**payload)
     (STUDY/'body.json').write_text(json.dumps(data,indent=2),'utf-8')
 

@@ -28,6 +28,11 @@ main{padding:24px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(320p
 #stage.wipe,#stage.magnified{touch-action:none}
 #stage.wipe{cursor:ew-resize}#stage.magnified{cursor:grab}#stage.magnified:active{cursor:grabbing}
 #frame{position:relative;width:100%;max-width:min(68.2vh,1010px);aspect-ratio:3/4;overflow:hidden}
+#modelpane{position:absolute;inset:0;overflow:hidden}
+#stage #frame.paired{max-width:min(128vh,100%);aspect-ratio:3/2}
+#stage:fullscreen #frame.paired{width:min(100vw,150vh);max-width:none}
+#frame.paired #modelpane{inset:0 0 0 calc(50% + 2px)}
+#frame.paired #mask{inset:0 calc(50% + 2px) 0 0;clip-path:none}
 #frame.district{aspect-ratio:16/9;max-width:none}
 #thumbs.district{grid-template-columns:repeat(2,minmax(0,1fr))}
 #thumbs.district img{aspect-ratio:16/9}
@@ -85,9 +90,20 @@ aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{
 @media(max-width:440px){.status{display:none}.tools .bar{min-width:52px}nav button{padding:.42rem .47rem}#thumbs span{font-size:10.8px}}
 @media(max-width:460px){header #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px}#tabs button{min-height:34px}.status{display:none}}
 @media(min-width:891px){main>section:first-child{position:sticky;top:14px}
-  #stage:not(:fullscreen) #frame:not(.district){max-width:clamp(300px,75vh - 130px,1010px)}}
+  #stage:not(:fullscreen) #frame:not(.district):not(.paired){max-width:clamp(300px,75vh - 130px,1010px)}}
 @media(min-width:540px){.tools.movie .bar{display:none}}
 @media(max-width:539px){.tools.movie{flex-wrap:wrap}#transport{order:1;flex-basis:100%;justify-content:space-between}}
+@media(max-width:890px){
+  #compare{order:1}#views{order:2}
+  #thumbs,#thumbs.short,#thumbs.district{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(19.5%,112px);overflow-x:auto;padding:4px 3px 9px;scroll-snap-type:x proximity;scrollbar-color:var(--line) transparent}
+  #thumbs.district{grid-auto-columns:min(42%,176px)}
+  #thumbs button{scroll-snap-align:start}
+  #help{margin-top:7px}
+}
+@media(max-width:460px){
+  #thumbs,#thumbs.short{grid-auto-columns:22%}
+  #stage #left,#stage #right{font-size:8px;letter-spacing:.06em;top:5px;padding:.24rem .38rem}
+}
 </style>
 </head>
 <body>
@@ -101,7 +117,7 @@ aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{
 <section aria-label="Character viewer">
   <figure id="stage" tabindex="0" aria-label="Portrait viewer">
     <div id="frame" style="--pos:39%">
-      <img id="model" draggable="false" alt="Blender render">
+      <div id="modelpane"><img id="model" draggable="false" alt="Blender render"></div>
       <div id="mask"><img id="ref" draggable="false" alt="Synthetic portrait reference"></div>
       <div id="divider"><b>◂ ▸</b></div>
       <span class="source" id="left">Reference</span>
@@ -146,9 +162,9 @@ aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{
   </div>
   <details id="keys">
     <summary>Editing in Blender</summary>
-    <p>Double-click <b>Review.cmd</b> beside this file. Open the Portrait tab with <b>N</b>. The ten face sliders edit the mesh. Use <b>Portrait</b> for the neutral pose and <b>Reset to fitted face</b> to undo a variation.</p>
-    <p>Select a camera, then use <b>Reference</b> to blend in the matching study. Switch between Form and Cycles. Select Idle or Walk and press Space to play. Save a copy to keep your edits.</p>
-    <p>The five studies depict an invented adult. The body, hidden anatomy, clothing and movement are interpretations. The District tab shows the playable Unreal version. Editing the Blender file does not change the installed game.</p>
+    <p>Double-click <b>Review.cmd</b> beside this file. Press <b>N</b> to show the sidebar and choose Portrait. The ten face sliders edit the mesh. Use <b>Portrait</b> for the neutral pose and <b>Reset to fitted face</b> to undo a variation.</p>
+    <p>Select a face angle, Full, Side or Back and raise <b>Reference</b> to see the source. Use the Wool, Leather and Hose sliders to adjust brightness. Switch between Form and Cycles. Select Idle or Walk and press Space to play. Use Knuckles or Palm for an open hand. Choose a motion to return to the animated rig. Save a copy to keep your edits.</p>
+    <p>The studies depict an invented adult. His clothing, hidden anatomy and movement are interpretations. The District tab shows the playable Unreal version. Editing the Blender file does not change the installed game.</p>
   </details>
 </aside>
 </main>
@@ -176,6 +192,18 @@ const sections=[
   text:'The playable traveller under district lighting. The helmet is hidden. Other equipment and the camera follow the game settings.',
   entries:[['Court','Court'],['Stoa','Stoa'],['OpenStreet','Street'],['Conversation','Conversation'],['Waist','Tunic'],['Standing','Standing'],['Milion','Milion']]}
 ];
+const hasBody=false;
+if(hasBody)sections[2]={
+  title:'Body',label:'Body and clothing',medium:'Blender Cycles',
+  text:'The photographs guide the cut, surface and proportions. The camera and pose differ between the reference and the fitted figure.',
+  entries:[
+    ['Full','Front',null,'Front'],['Side','Profile',null,'Side'],['Back','Back',null,'Back'],
+    ['Dress','Turn',null,'Front'],['Step','Stride',null,'Stride'],['Stitches','Neckline',null,'Sleeve'],
+    ['Sleeve','Sleeve',null,'Sleeve'],['Belt','Purse',null,'Pouch'],['Boots','Shoes',null,'Boots'],
+    ['Hand','Wrist',null,'Forearm'],['Knuckles','Knuckles',null,'Hands'],['Palm','Palm',null,'Palms']
+  ]};
+const actorDetails=false;
+if(actorDetails)sections[4].entries.push(['Back','Back'],['Belt','Purse'],['Sleeve','Sleeve'],['Hand','Hand'],['Footwear','Shoes'],['BeltStride','Pouch in motion'],['BackWalk','Walk away']);
 const hasRun=false;
 if(hasRun)sections[5].entries.push(['Chase','Market run ▷','Chase']);
 let group=0,index=2,mode=1,scale=1,x=0,y=0,drag=null,position=39,speed=2;
@@ -227,12 +255,16 @@ function transform(){
 function magnify(level,cx=.5,cy=.5){
   x=cx-(cx-x)*level/scale;y=cy-(cy-y)*level/scale;scale=level;transform();
 }
+function fitting(){return group===2&&hasBody}
+function comparing(){return group===0||fitting()}
 function applyMode(k){
   mode=k;const split=group===0&&k===1;
-  $('mask').hidden=group!==0||k===2;
+  frame.classList.toggle('paired',fitting()&&k===1);
+  $('mask').hidden=!comparing()||k===2;
+  $('modelpane').hidden=comparing()&&k===0;
   $('divider').hidden=$('split').hidden=!split;
-  $('left').hidden=group!==0||k===2;
-  $('right').hidden=!film.hidden||(group===0&&k===0);
+  $('left').hidden=!comparing()||k===2;
+  $('right').hidden=!film.hidden||(comparing()&&k===0);
   $('right').textContent=group>=4?'Unreal 5.9':'Blender';
   frame.style.setProperty('--pos',(k===0?100:position)+'%');
   $('split').value=position;
@@ -260,12 +292,25 @@ function show(i){
   model.hidden=motion;model.alt=data.medium+' · '+label;
   if(!motion)model.src=path(key);
   ref.alt=label+' · synthetic portrait';
-  $('reference').hidden=group!==0;
+  $('reference').hidden=!comparing();
+  $('reference').textContent=fitting()?'Source study ↗':'Source portrait ↗';
+  if(fitting()){
+    ref.src='References/Body/'+entries[index][3]+'.png';
+    ref.alt=label+' · synthetic body reference';$('reference').href=ref.src;
+    if(key==='Hand')$('description').textContent='The grip study guides the wrist and skin. The playable tunic keeps its sleeves down and the hand here is relaxed.';
+    if(key==='Palm'||key==='Knuckles')$('description').textContent='One hand in the rig’s open rest pose. Compare the folds, nail beds and texture around the finger webs.';
+    if(key==='Step')$('description').textContent='The walking figure is a frame from the rigged cycle. Open Motion to step through the whole stride.';
+  }
   if(group===0){ref.src='References/'+key+'.png';$('reference').href=ref.src}
   $('viewname').textContent=label;
   $('count').textContent=String(index+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');
   $('zoom').hidden=motion;pressed($('thumbs'),index);
   applyMode(mode);magnify(1);
+  const strip=$('thumbs'),active=strip.children[index];
+  if(strip.scrollWidth>strip.clientWidth){
+    const rect=active.getBoundingClientRect(),bounds=strip.getBoundingClientRect();
+    if(rect.left<bounds.left||rect.right>bounds.right)strip.scrollLeft+=rect.left-bounds.left-3;
+  }
 }
 function tab(i){
   group=i;pressed($('tabs'),i);
@@ -273,7 +318,11 @@ function tab(i){
   $('description').textContent=data.text;
   $('label').textContent=data.label;
   $('medium').textContent=data.medium;
-  $('compare').hidden=i!==0;
+  $('compare').hidden=!comparing();
+  $('compare').querySelector('h2').textContent=fitting()?'Compare the fit':'Compare the likeness';
+  $('modes').children[1].textContent=fitting()?'Side by side':'Wipe';
+  $('help').textContent=fitting()?'Press C to switch views. Zoom in and drag either image to pan both together.':'Drag the dividing line or use the slider. Zoom in and drag the image to inspect a feature.';
+  mode=1;
   $('thumbs').classList.toggle('short',[2,3,4].includes(group));
   $('thumbs').classList.toggle('district',group===5);
   frame.classList.toggle('district',group===5);
@@ -303,10 +352,15 @@ stage.addEventListener('pointermove',e=>{
   if(!drag)return;
   const [u,v]=point(e);
   if(drag.onBar)wipe(u*100);
-  else{x=drag.x+u-drag.u;y=drag.y+v-drag.v;transform()}
+  else{x=drag.x+(u-drag.u)*(frame.classList.contains("paired")?2:1);y=drag.y+v-drag.v;transform()}
 });
 stage.addEventListener('lostpointercapture',()=>{drag=null});
-stage.addEventListener('dblclick',e=>{if(film.hidden)magnify(scale>1?1:2,...point(e))});
+stage.addEventListener('dblclick',e=>{
+  if(!film.hidden)return;
+  let [u,v]=point(e);
+  if(frame.classList.contains('paired'))u=(2*u)%1;
+  magnify(scale>1?1:2,u,v);
+});
 $('split').addEventListener('input',e=>wipe(+e.target.value));
 $('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
 async function fullscreen(){
@@ -320,14 +374,15 @@ document.addEventListener('keydown',e=>{
   }
   if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','VIDEO'].includes(e.target.tagName))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){show(index+(e.key==='ArrowLeft'?-1:1));e.preventDefault()}
-  if(e.key.toLowerCase()==='c'&&group===0)applyMode((mode+1)%3);
+  if(e.key.toLowerCase()==='c'&&comparing())applyMode((mode+1)%3);
   if(e.key.toLowerCase()==='f')fullscreen();
 });
 buttons($('tabs'),sections.map(s=>s.title),tab);
 buttons($('modes'),['Reference','Wipe','Model'],applyMode);
 buttons($('zoom'),['Fit','2×','3×'],i=>magnify(i+1));
 buttons($('speed'),rates.map(n=>n+'×'),rate);
-tab(0);
+const requested=sections.findIndex(s=>s.title.toLowerCase()===location.hash.slice(1).toLowerCase());
+tab(requested>=0?requested:hasBody?2:0);
 </script>
 </body>
 </html>

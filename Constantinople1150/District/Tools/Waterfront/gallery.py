@@ -14,8 +14,10 @@ TOOLS=Path(__file__).resolve().parent
 ROOT=TOOLS.parents[1]
 ART=ROOT/'Art/Original/Studies/Waterfront'
 ANGLES='Front ThreeQuarterLeft ThreeQuarterRight ProfileLeft ProfileRight'.split()
+BODY='Front Side Back Stride Sleeve Pouch Boots Forearm Hands Palms'.split()
 STILLS='Study Detail Glance Quay Reverse Nape Bust Shoulder SideLight Clay Full Dress Side Back Stitches Belt Hand Boots Step'.split()
 ACTOR='Front Quarter Eye Blink Full Stride Return'.split()
+ACTOR_BODY='Back Belt Sleeve Hand Footwear BeltStride BackWalk'.split()
 STREET='Court Stoa OpenStreet Conversation Waist Standing Milion'.split()
 MOVIES='Orbit Costume Idle Walk'.split()
 
@@ -122,17 +124,30 @@ def assemble(scene,actor,street,log,run=None,ffmpeg='ffmpeg'):
     ensure(source==installation['source_sha256'] and installation['saved'],'Stale Unreal import')
     ensure(report['bones']==installation['joints']==65 and len(installation['grooms'])==8,'Rig mismatch')
     poses=read(actor/'poses.json')
-    ensure(set(poses)==set(ACTOR) and math.dist(poses['Stride']['hand_l'],poses['Return']['hand_l'])>=3.,
+    details=bool(set(ACTOR_BODY)&set(poses))
+    expected=ACTOR+(ACTOR_BODY if details else [])
+    ensure(set(poses)==set(expected) and math.dist(poses['Stride']['hand_l'],poses['Return']['hand_l'])>=3.,
            'Unverified stride')
     copies={scene/'Gallery.html':TOOLS/'Gallery.html'}
     for keys,origin,group in [(ANGLES,ART,'References'),(ANGLES,scene/'Compare','Stills'),
-                             (STILLS,scene/'Stills','Stills'),(ACTOR,actor,'UnrealViews'),
+                             (STILLS,scene/'Stills','Stills'),(expected,actor,'UnrealViews'),
                              (STREET,street,'District')]:
         for key in keys:
             name=key+'.png'
             path=origin/name
             verify_frame(path)
             copies[scene/group/name]=path
+    body=(scene/'Inputs/body.json').is_file() and 'sections' in read(scene/'Inputs/body.json')
+    if body:
+        for key in BODY:
+            name=key+'.png'
+            path=ART/'Body'/name
+            verify_frame(path)
+            copies[scene/'References/Body'/name]=path
+        for name in ('Knuckles.png','Palm.png','Sleeve.png'):
+            path=scene/'Stills'/name
+            verify_frame(path)
+            copies[path]=path
     for key in MOVIES:
         video=scene/'Motion'/(key+'.mp4')
         metadata=read(video.with_suffix('.json'))
@@ -151,9 +166,15 @@ def assemble(scene,actor,street,log,run=None,ffmpeg='ffmpeg'):
     hashes={}
     for dest,src in copies.items():
         if src!=dest and (not dest.exists() or dest.name=='Gallery.html'):
-            dest.parent.mkdir(exist_ok=True)
-            if dest.name=='Gallery.html' and run:
-                page=src.read_text('utf8').replace('const hasRun=false;','const hasRun=true;')
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            if dest.name=='Gallery.html':
+                page=src.read_text('utf8')
+                if run:
+                    page=page.replace('const hasRun=false;','const hasRun=true;')
+                if details:
+                    page=page.replace('const actorDetails=false;','const actorDetails=true;')
+                if body:
+                    page=page.replace('const hasBody=false;','const hasBody=true;')
                 dest.write_text(page,encoding='utf8')
             else:
                 copyfile(src,dest)

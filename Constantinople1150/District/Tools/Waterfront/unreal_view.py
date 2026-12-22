@@ -69,12 +69,15 @@ def light(pos,target,intensity,hue):
 
 
 def setup():
+    backdrop=None
     for line in ['r.HairStrands.Visibility.MSAA.SamplePerPixel 8',
                  'r.AntiAliasingMethod 2','r.TemporalAACurrentFrameWeight 0.076',
                  'r.TemporalAASamples 16','r.MotionBlurQuality 0','r.BloomQuality 0']:
         u.SystemLibrary.execute_console_command(world,line)
     for pos,scale in [((0.,190.,165.),(20.,.1,15.)),((0.,0.,-5.7),(20.,20.,.1))]:
         shell=spawn(u.StaticMeshActor,pos)
+        if pos[1]>0.:
+            backdrop=shell
         m=shell.get_component_by_class(u.StaticMeshComponent)
         m.set_mobility(u.ComponentMobility.MOVABLE)
         m.set_static_mesh(lib.load_asset('/Engine/BasicShapes/Cube'))
@@ -83,9 +86,13 @@ def setup():
         wall=m.create_dynamic_material_instance(0,lib.load_asset('/Engine/BasicShapes/BasicShapeMaterial'))
         wall.set_vector_parameter_value('Color',u.LinearColor(.142,.123,.094,1.))
     target=(0.,0.,150.)
-    light((104.,-176.,224.),target,1.27,(1.,.994,.972))
-    light((-145.,-173.,175.),target,.97,(.86,.921,1.)).set_cast_shadows(False)
-    light((-58.,189.,251.),target,1.32,(1.,.925,.861))
+    rig=[]
+    for pos,power,hue,shadows in [((104.,-176.,224.),1.27,(1.,.994,.972),True),
+                                  ((-145.,-173.,175.),.97,(.86,.921,1.),False),
+                                  ((-58.,189.,251.),1.32,(1.,.925,.861),True)]:
+        lamp=light(pos,target,power,hue)
+        lamp.set_cast_shadows(shadows)
+        rig.append((lamp.get_owner(),look(pos,target),look((-pos[0],-pos[1],pos[2]),target)))
     location=(8.,-115.,181.)
     softbox=spawn(u.RectLight,location,look(location,(0.,-12.,162.)))
     glow=softbox.get_component_by_class(u.RectLightComponent)
@@ -109,11 +116,18 @@ def setup():
     temporal=u.EngineShowFlagsSetting()
     temporal.set_editor_properties(dict(show_flag_name='TemporalAA',enabled=True))
     comp.set_editor_property('show_flag_settings',[temporal])
-    return cap,comp,rt
+    # Keep the key and fill on the same side of the lens on each
+    # turnaround. A fixed front fill backlights the nape through the head.
+    def turn(rear):
+        backdrop.set_actor_location(V(0.,-190. if rear else 190.,165.),False,True)
+        for source,front,back in rig:
+            source.set_actor_rotation(back if rear else front,False)
+        glow.set_intensity(0. if rear else .42)
+    return cap,comp,rt,turn
 
 
 hero,body,hair=inspect()
-cap,comp,rt=setup()
+cap,comp,rt,turn=setup()
 clips={k:lib.load_asset(dest+'/'+k) for k in ('Idle','Walk','Portrait')}
 for channel in ('Blink_L','Blink_R'):
     value=u.AnimationLibrary.get_float_value_at_time(clips['Idle'],channel,94./60.)
@@ -126,7 +140,18 @@ shots=[('Front',(0.,-115.,162.),(0.,-9.,161.64),12.4),
        ('Blink',(0.,-115.,162.),(0.,-9.,161.64),12.4),
        ('Stride',(376.,-472.,98.),(0.,-3.,87.),14.1),
        ('Return',(376.,-472.,98.),(0.,-3.,87.),14.1)]
-motion={'Blink':('Idle',94./60.),'Stride':('Walk',5./60.),'Return':('Walk',37./60.)}
+if os.environ.get('REGIA_BODY_VIEWS')=='1':
+    # Portrait and action shots retain their established framing. Keep a
+    # separate set of close cameras for the actual imported garment slots.
+    shots.extend([('Back',(0.,613.,98.),(0.,-3.,87.),14.1),
+                  ('Belt',(105.,-202.,102.),(8.,-14.,97.),12.3),
+                  ('Sleeve',(247.,-151.,124.),(21.,-6.,120.),12.1),
+                  ('Hand',(111.,-68.,89.),(28.,-8.,85.),12.5),
+                  ('BeltStride',(105.,-202.,102.),(8.,-14.,97.),12.3),
+                  ('BackWalk',(-127.,599.,98.),(0.,-3.,87.),14.1),
+                  ('Footwear',(117.,-199.,47.),(0.,-6.,20.),12.1)])
+motion={'Blink':('Idle',94./60.),'Stride':('Walk',5./60.),'Return':('Walk',37./60.),
+        'BeltStride':('Walk',5./60.),'BackWalk':('Walk',37./60.)}
 clock=time.monotonic()
 ticks=0
 started=False
@@ -151,6 +176,7 @@ def tick(dt):
                 finish()
                 return
             name,pos,pivot,fov=shots[0]
+            turn(name.startswith('Back'))
             take,sec=motion.get(name,('Portrait',0.))
             body.set_animation(clips[take])
             body.set_position(sec,False)

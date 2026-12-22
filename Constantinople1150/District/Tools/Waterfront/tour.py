@@ -74,6 +74,7 @@ def dolly(scene):
 
 def still(scene,name,opt,ranges,path):
     scene.frame_set(opt.frame)
+    panel.camera_pose(name)
     if name in ('Step','Boots'):
         camera=dolly(scene)
         if name=='Boots':
@@ -185,6 +186,7 @@ def render(opt):
                 raise FileExistsError(out)
             still(scene,name,opt,ranges,out)
     if opt.shots:
+        panel.camera_pose('Full')
         panel.light(scene,'Window')
         movie(scene,folder,opt,ranges)
 

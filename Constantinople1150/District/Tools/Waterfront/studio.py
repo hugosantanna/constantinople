@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import sys
+import shutil
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -336,12 +337,14 @@ def build(opt):
     clay=surface('Clay',(.37,.288,.23),.56)
     import optics
     mat=optics.skin(surface('Skin',(.46,.2,.12)),STUDY/'Textures') if opt.skin else clay
+    if opt.body:
+        import dressing
+        a['skin']=dressing.collar_fit(a['skin'],origin)
     head=mesh('Waterfront',a['skin'],a['quads'],mat,a['uv'],3)
     optics.eyes(a,mesh,surface,None if opt.skin else clay)
     if opt.groom:
         strands(origin)
     if opt.body:
-        import dressing
         import expression
         expression.sculpt(head,a)
         rig=dressing.costume(STUDY,head,mesh,surface)
@@ -382,8 +385,22 @@ def build(opt):
         path=folder/'Waterfront.blend'
         if path.exists():
             raise FileExistsError(path)
+        if opt.body:
+            # Save a matching set of fitted arrays. Other studies overwrite
+            # the intermediate files at the root of Checks/Waterfront.
+            inputs=folder/'Inputs'
+            inputs.mkdir()
+            for name in ('body.json','body.npz','hand-bake.json','fabric-bake.json'):
+                if (STUDY/name).is_file():
+                    shutil.copyfile(STUDY/name,inputs/name)
+            if opt.skin:
+                for name in ('panel.py','Review.cmd'):
+                    shutil.copyfile(HERE/name,folder/name)
         bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
     for name in opt.views:
+        if opt.body:
+            import panel
+            panel.camera_pose(name)
         scene.camera=bpy.data.objects[name]
         scene.render.filepath=str(folder/(name+'.png'))
         bpy.ops.render.render(write_still=True)
