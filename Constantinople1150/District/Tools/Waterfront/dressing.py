@@ -8,6 +8,29 @@ import character_review
 import portrait_blender
 
 
+def collar_fit(rest,origin):
+    """Shape the sides of the neck to the linen without moving the face or hair roots."""
+    x,y,z=((rest-origin)*1000.).T
+    def ease(t):
+        f=np.clip(t,0.,1.)
+        return f*f*(3.-2.*f)
+    # Ease from the nape into the yoke. Keep the buried edge of the neck
+    # behind the facing, including at the two rear quarter turns.
+    wrap=ease((-y-66.)/40.)
+    start=ease((-z-86.)/39.)
+    seat=ease((z+164.)/33.)
+    lateral=(abs(x)/65.)**2
+    relief=4.7+5.8*lateral
+    dy=wrap*start*(seat*relief+2.7*lateral*ease((z+187.)/38.))
+    # Paired neck extensors diverge towards the shoulders and leave a
+    # narrow hollow down the centre. Lose their relief under the collar.
+    bands=15.-.18*(z+88.)
+    groove=1.05*np.exp(-(x/9.)**2)-1.22*np.exp(-((abs(x)-bands)/10.)**2)
+    dy+=groove*ease((-y-116.)/22.)*ease((-z-87.)/21.)*ease((z+150.)/22.)
+    dx=-x*wrap*ease((-z-86.)/34.)*ease((z+153.)/38.)*.071
+    return rest+.001*np.column_stack((dx,dy,np.zeros_like(z)))
+
+
 def bind(obj,rig,raw,name):
     portrait_blender.bind(obj,rig,dict(bones=raw[name+'_bones'],weights=raw[name+'_weights']))
     obj.modifiers.move(len(obj.modifiers)-1,0)

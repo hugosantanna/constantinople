@@ -24,6 +24,15 @@ def neck(v):
     return out
 
 
+def shoulder(v):
+    # Apply one slope to both pattern pieces across the armhole. The
+    # collar itself, the elbow centres and the rig stay in place.
+    x=abs(v[:,:,0])
+    fall=ease((x-.127)/.088)*(.015+.005*ease((x-.191)/.060))
+    v[:,:,2]-=fall*ease((v[:,:,2]-1.323)/.098)
+    return v
+
+
 def pressure(x):
     """A fabric ridge with a narrow compressed hollow beside it."""
     return np.exp(-x*x)-.53*np.exp(-((x-1.27)/.71)**2)
@@ -123,6 +132,13 @@ def compress(suit,v,u):
     # Soften the turn by controlling the circumference, not each fold.
     factors=np.interp(rows,[3,5,8,12,16,20,24],[1.,.998,.974,.974,.99,1.,1.])
     v[lo:hi+1,:,:2]=(v[lo:hi+1,:,:2]-[0.,.021])*factors[:,None,None]+[0.,.021]
+    # The belt already fits in plan. Take up fullness front to back
+    # above it, spreading the reduction upwards as far as the lower ribs.
+    height=v[:,:,2].mean(1)[:,None]-waist
+    front=np.maximum(np.cos(u),0.)
+    back=np.maximum(-np.cos(u),0.)
+    take=np.interp(height,[.014,.025,.045,.058,.084,.129,.189],[0.,.21,.74,1.,.84,.48,0.])
+    v[:,:,1]+=take*(.016*back**1.55-.027*front**1.35)
     return v
 
 
@@ -145,6 +161,9 @@ def skirt_cut(v,h,u):
     r=length/distance[i]
     slope=np.array([.010,.014])*unitrow((v[i,:,:2]-[0.,.021]))
     v[:i,:,:2]=v[i,:,:2]+(1.-r[:,:,None])*slope
+    # Keep the knee sweep in front and taper the extra cloth behind.
+    turn=ease((.315-distance)/.259)
+    v[:,:,1]+=turn*(.017*np.maximum(0.,-np.cos(u))**2-.005*np.maximum(0.,np.cos(u))**2)
     return v
 
 
@@ -211,7 +230,7 @@ def drape(suit,vertices):
     v+=r[:,:,None]*radial
     v=compress(suit,v,u)
     v=neck(v.reshape(-1,3)).reshape(v.shape)
-    v=yoke(v,u)
+    v=shoulder(yoke(v,u))
     return np.concatenate((v,v[:,:1]),1)
 
 
@@ -235,8 +254,8 @@ def sleeves(side):
         for centre,width,skew,scale,phase in (
                 (.223,.018,.009,.0031,.2),(.291,.024,-.029,.003,.54),
                 (.351,.021,-.021,.0037,.32),(.418,.027,-.023,.0041,1.38),
-                (.474,.019,.017,.0102,1.22),(.532,.021,.029,.0128,.46),
-                (.593,.020,.022,.0119,1.24),(.651,.032,.041,.0064,1.65),
+                (.474,.019,.017,.007,1.22),(.532,.021,.029,.0083,.46),
+                (.593,.020,.022,.0077,1.24),(.651,.032,.041,.0064,1.65),
                 (.753,.031,-.026,.0042,.81)):
             angle=side*a+phase+.39*side
             bias=skew*np.sin(angle)+.008*np.cos(2*angle+7*t)
@@ -255,7 +274,7 @@ def sleeves(side):
         v1=out[36]-n[36]*r[36,:,None]
         out[12:36]=v0*(1.-q)+v1*q+n[12:36]*r[12:36,:,None]*ease((q-.056)/.624)
         out[:12]=v[:12]
-        return out
+        return shoulder(out)
     return shape
 
 

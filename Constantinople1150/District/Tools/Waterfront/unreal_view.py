@@ -86,9 +86,13 @@ def setup():
         wall=m.create_dynamic_material_instance(0,lib.load_asset('/Engine/BasicShapes/BasicShapeMaterial'))
         wall.set_vector_parameter_value('Color',u.LinearColor(.142,.123,.094,1.))
     target=(0.,0.,150.)
-    light((104.,-176.,224.),target,1.27,(1.,.994,.972))
-    light((-145.,-173.,175.),target,.97,(.86,.921,1.)).set_cast_shadows(False)
-    light((-58.,189.,251.),target,1.32,(1.,.925,.861))
+    rig=[]
+    for pos,power,hue,shadows in [((104.,-176.,224.),1.27,(1.,.994,.972),True),
+                                  ((-145.,-173.,175.),.97,(.86,.921,1.),False),
+                                  ((-58.,189.,251.),1.32,(1.,.925,.861),True)]:
+        lamp=light(pos,target,power,hue)
+        lamp.set_cast_shadows(shadows)
+        rig.append((lamp.get_owner(),look(pos,target),look((-pos[0],-pos[1],pos[2]),target)))
     location=(8.,-115.,181.)
     softbox=spawn(u.RectLight,location,look(location,(0.,-12.,162.)))
     glow=softbox.get_component_by_class(u.RectLightComponent)
@@ -112,11 +116,18 @@ def setup():
     temporal=u.EngineShowFlagsSetting()
     temporal.set_editor_properties(dict(show_flag_name='TemporalAA',enabled=True))
     comp.set_editor_property('show_flag_settings',[temporal])
-    return cap,comp,rt,backdrop
+    # Keep the key and fill on the same side of the lens on each
+    # turnaround. A fixed front fill backlights the nape through the head.
+    def turn(rear):
+        backdrop.set_actor_location(V(0.,-190. if rear else 190.,165.),False,True)
+        for source,front,back in rig:
+            source.set_actor_rotation(back if rear else front,False)
+        glow.set_intensity(0. if rear else .42)
+    return cap,comp,rt,turn
 
 
 hero,body,hair=inspect()
-cap,comp,rt,backdrop=setup()
+cap,comp,rt,turn=setup()
 clips={k:lib.load_asset(dest+'/'+k) for k in ('Idle','Walk','Portrait')}
 for channel in ('Blink_L','Blink_R'):
     value=u.AnimationLibrary.get_float_value_at_time(clips['Idle'],channel,94./60.)
@@ -165,9 +176,7 @@ def tick(dt):
                 finish()
                 return
             name,pos,pivot,fov=shots[0]
-            # A front camera looks toward the positive-Y wall. Reverse
-            # its position for the rear camera so it cannot hide the rig.
-            backdrop.set_actor_location(V(0.,-190. if name.startswith('Back') else 190.,165.),False,True)
+            turn(name.startswith('Back'))
             take,sec=motion.get(name,('Portrait',0.))
             body.set_animation(clips[take])
             body.set_position(sec,False)

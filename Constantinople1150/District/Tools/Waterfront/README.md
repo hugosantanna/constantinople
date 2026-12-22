@@ -50,6 +50,20 @@ python -B -X utf8 Tools/Waterfront/check_fit.py $inputs
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P Tools/Waterfront/check_layers.py -- $inputs
 ```
 
+## Keep the approved face
+
+Keep the previous packed scene before changing the clothes. Compare the two files after `check.py` and before export. This example assumes an approved scene named Portrait01 and a dressed revision named Portrait02.
+
+```powershell
+$old = "$pwd/Checks/Waterfront/Portrait01/Waterfront.blend"
+$new = "$pwd/Checks/Waterfront/Portrait02/Waterfront.blend"
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 $new -P Tools/Waterfront/check_identity.py -- $old
+```
+
+The check compares the rest cage, facial shape keys, eyes, skin images, UVs and all eight groups of hair curves. It writes `identity.json` beside the new scene on success. For this head the only permitted movement of the cage is behind the beard and below the scalp, at least 66 mm behind and 86 mm below the eye midpoint. The neck adjustment runs only when dressing the body. Re-measure these bounds and name a new baseline when working on a different head.
+
+Inspect the side profile from the ear to the shoulder. A neck that bulges over the rear facing is easy to miss from the front. Compare cloth depth above the belt as well as width. Move the yoke and the sleeve crown together. Check a rear camera at game distance. If hair colour seems to change, compare it under the district lights and under a reversed studio rig before editing its material. A shadowless fill aimed through the head can brighten dark hair.
+
 ## Install a local player
 
 Build RegiaEditor Development and Regia Shipping for Win64 and import the district first. The editor launch path also works with `REGIA_ENGINE` set to the UE 5.9 installation root. The following PowerShell example runs inside District. Use an unused view name and a fresh content folder. The importer checks for existing packages before it writes.

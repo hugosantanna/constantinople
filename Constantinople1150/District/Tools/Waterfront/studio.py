@@ -337,12 +337,14 @@ def build(opt):
     clay=surface('Clay',(.37,.288,.23),.56)
     import optics
     mat=optics.skin(surface('Skin',(.46,.2,.12)),STUDY/'Textures') if opt.skin else clay
+    if opt.body:
+        import dressing
+        a['skin']=dressing.collar_fit(a['skin'],origin)
     head=mesh('Waterfront',a['skin'],a['quads'],mat,a['uv'],3)
     optics.eyes(a,mesh,surface,None if opt.skin else clay)
     if opt.groom:
         strands(origin)
     if opt.body:
-        import dressing
         import expression
         expression.sculpt(head,a)
         rig=dressing.costume(STUDY,head,mesh,surface)
