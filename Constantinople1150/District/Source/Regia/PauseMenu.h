@@ -25,6 +25,7 @@ struct FRegiaPauseView
     bool Opening=false;
     int32 HomeWeapon=0,HomeRank=0,BestFloor=0,Returns=0;
     FString Scene;
+    bool MilionWalk=false;
     void Draw(AHUD& Hud,UCanvas& Canvas)const;
     FVector2D ButtonPoint(int32 Width,int32 Height,int32 Index)const;
     int32 Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const;

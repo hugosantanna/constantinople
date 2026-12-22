@@ -1,5 +1,7 @@
 """Repeatable ground checks for the independent First Hill level."""
 from math import atan2, degrees
+import json
+from pathlib import Path
 import stonework as sw
 
 # The arena runs slightly west of the local Y axis. Stay off the spina,
@@ -143,6 +145,9 @@ def build():
     walk('GateMarket',list(reversed(market_link())),True)
     walk('Racecourse',lap)
     walk('RaceDusk',list(reversed(lap)),True)
+    # Use the same walking path for the portable smoke test and UI atlas.
+    arrival=Path(__file__).with_name('MilionEntry.json')
+    sw.inspection('MilionEntry',json.loads(arrival.read_text('utf-8-sig'))['stops'])
     sw.inspection('TrackViews',[
         sw.stop('Approach',-214.,194.,-.42,7.,91.,1.8),
         sw.stop('Entrance',-214.,209.,-.33,0.,88.,1.6),

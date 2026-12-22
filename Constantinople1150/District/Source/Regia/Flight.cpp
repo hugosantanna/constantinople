@@ -44,7 +44,8 @@ void ADistrictMode::ReturnFromFlight(AVisitor* V,APlayerController* PC)
     PC->SetControlRotation(ParkView);
     V->bResetCamera=bSkipMouse=true;
     Area=PendingArea=Nearby=INDEX_NONE;
-    AreaTime=AreaDwell=FlightNotice=0.f;
+    AreaDwell=FlightNotice=0.f;
+    Titles.Hide();
 }
 bool ADistrictMode::Land(AVisitor* V,APlayerController* PC)
 {

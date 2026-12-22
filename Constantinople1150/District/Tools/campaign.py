@@ -140,6 +140,9 @@ def build():
     report['scenery']=scenery(SOURCE,world)
     import shore_fishing
     report['fishing']=shore_fishing.install(world,SOURCE)
+    # Keep the two donkey models adjacent to the household suffix.
+    import stable_horses
+    report['stallHorses']=stable_horses.install(world)
     import riding
     report['riding']=riding.install(world,SOURCE)
     import traveller_trial
@@ -157,14 +160,22 @@ def build():
     report['garden']=first_hill_garden.build(world)
     report['horizon']=first_hill_horizon.build(world)
     report['westCoast']=west_coast.build(world)
+    import stable_parts
+    report['stables']=stable_parts.build(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
     report['houseFinishes']=dress(world)
+    from first_hill_fronts import build as street_fronts
+    report['streetFronts']=street_fronts(world)
+    from first_hill_yards import build as workyards
+    report['workyards']=workyards(world)
     from historic_masonry import register as masonry
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
     report['civicFinishes']=finishes(world)
+    from street_patina import install as road_wear
+    report['streetWear']=road_wear(world)
     from western_doors import doors
     changes,report['westLeaves']=doors(world)
     sw.emit(DEST.parent/'WestLeaves.json',changes)
@@ -181,6 +192,10 @@ def build():
     assert hashlib.sha256(path.read_bytes()).hexdigest()==stamp
     from campaign_guide import build as guide
     guide(world)
+    from street_review import views as street_views
+    street_views()
+    from stable_views import views as stable_views
+    sw.inspection('StableStudies',stable_views())
     sw.emit(DEST/'world.json',world)
     sw.emit(DEST.parent/'Cut.json',report)
     print(json.dumps(report,ensure_ascii=False,indent=1))

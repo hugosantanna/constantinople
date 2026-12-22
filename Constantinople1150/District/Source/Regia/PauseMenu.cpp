@@ -161,6 +161,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         View=FRegiaPauseView{};
         View.SaveError=Dirty;
         View.Pad=Menu;View.PT=Mode.Yard?Mode.Yard->Portuguese:Mode.bPortuguese;
+        View.MilionWalk=Mode.IsMilionWalk()&&!Mode.Yard&&!Mode.BelowHill();
         if(Mode.Yard&&!Landing)Mode.Yard->Input[0]=FYardIntent{};
         if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
         View.Chapter=InChapter;

@@ -6,7 +6,7 @@ param(
     [string]$CompletedLog = '-',
     [string]$CancelledLog = '-',
     [switch]$Install,
-    [switch]$EastGardens,
+    [Alias('EastGardens')][switch]$PalaceComplex,
     [string]$Package
 )
 $ErrorActionPreference = 'Stop'
@@ -67,7 +67,7 @@ if($Package){
     $stamp=Get-Content -LiteralPath "$Package\RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
     if($stamp.level -cne 'FirstHill'){throw 'Choose a tested First Hill package.'}
     $inputs+=$Package
-    $EastGardens=$true
+    $PalaceComplex=$true
 }
 & $checks @inputs
 if($LASTEXITCODE){throw 'Offline checks failed'}
@@ -96,20 +96,20 @@ foreach($r in $records){
     Write-Output "Installed $($r.Path)"
 }
 
-if($EastGardens){
+if($PalaceComplex){
     # Keep the old three bookmark profiles and their shortcuts intact.
     # Only install these after testing the four matching native entry points.
-    $newWalks=Join-Path $palace 'Walk East Gardens'
+    $newWalks=Join-Path $palace 'Walk Palace Complex'
     $base=($records | Where-Object Id -eq 'Tribunal').Direct
     $icon=$base.IconLocation
     $suffix=''
     if($Package){
-        $newWalks=Join-Path $palace 'Play East Gardens'
+        $newWalks=Join-Path $palace 'Play Palace Complex'
         $icon=(Join-Path $Package 'Regia.exe')+',0'
         $suffix=' "'+$Package+'"'
     }
     $entries=[ordered]@{
-        Gardens='1 - East Gardens'
+        Gardens='1 - Palace Complex'
         Court='2 - Great Palace'
         OldWing='3 - Daphne ruins'
         Boukoleon='4 - Boukoleon harbour'

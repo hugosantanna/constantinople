@@ -145,6 +145,20 @@ try {
     catch [System.Management.Automation.ParameterBindingException]{$refused=$true}
     Assert-VaultFixture $refused 'missing seed value'
     $feature.riding=$true
+    foreach($flag in $null,$false,'true'){
+        if($null -ne $flag){$feature.first_hill_game=$flag}
+        Write-VaultFixture
+        $value=& $play -FirstHillGame -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'missing or invalid arrival marker'
+    }
+    $feature.first_hill_game=$true
+    foreach($key in 'riding','expedition','resident_door'){
+        $feature[$key]=$false
+        Write-VaultFixture
+        $value=& $play -FirstHillGame -Profiles $profiles -DryRun -Language PT
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'incomplete First Hill features'
+        $feature[$key]=$true
+    }
     Write-VaultFixture
     foreach($option in @(@{},@{FromHome=$true},@{FromPier=$true},@{RideTrial=$true},
         @{Expedition=$true;FromPier=$true},@{Expedition=$true;RideTrial=$true},
@@ -176,6 +190,21 @@ try {
     Assert-VaultFixture ($near.Arguments.EndsWith(' -VaultCloseView') -and
         !$near.Arguments.Contains('-VaultForce') -and !$regular.Arguments.Contains('-VaultCloseView') -and
         $near.Arguments.Replace($near.UserDir,$regular.UserDir) -eq "$($regular.Arguments) -VaultCloseView") 'close view only changes the starting camera'
+    foreach($start in @(@{FromHome=$true},@{FromPier=$true},@{RideTrial=$true},@{Mode='Solo'},@{Weapon='axe'})){
+        $value=& $play @start -FirstHillGame -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'arrival uses saved resident and equipment'
+    }
+    foreach($entry in $one,$two){
+        $game=& $play -FirstHillGame -Profiles $profiles -DryRun -Language $entry.Language
+        Assert-VaultFixture ($game.UserDir -ceq $entry.UserDir -and
+            $game.Arguments -ceq $entry.Arguments.Replace('-ManganaHome','-FirstHillGame')) 'shared resident and language on First Hill'
+    }
+    if($env:OS -eq 'Windows_NT'){
+        $hill=Join-Path $root 'Play First Hill.cmd'
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Play First Hill.cmd') -Destination $hill
+        $entry=& $hill -DryRun -Profiles $profiles -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match '-FirstHillGame -Expedition') 'double-click First Hill entry'
+    }
     foreach($bad in @(@{Mode='old'},@{Weapon='long sword'},@{Language='unknown'})){
         $refused=$false
         try{& $play @bad -Profiles $profiles -DryRun | Out-Null}catch [System.Management.Automation.ParameterBindingException]{$refused=$true}

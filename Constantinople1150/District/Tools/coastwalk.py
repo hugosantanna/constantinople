@@ -52,14 +52,14 @@ def routes():
         follow(name,trip,name=='ManganaDusk',look)
         emit(OUT/(name+'Sections.json'),sections)
     from_route={key:(x,y,z) for key,x,y,z in trip}
-    # Exercise a short visit, an early arrival, a return after the
-    # cooldown, and a fresh destination. Camera cuts are deliberate here.
+    # Two brief passes cannot spend a discovery. Return to the pier, then
+    # linger in the gardens within the old 32 second suppression window.
     inspection('AreaRun',[stop(title,*from_route[key],pitch,yaw,duration,True)
         for title,key,pitch,yaw,duration in [
             ('Landing','Cargo',-4.,YAW+90.,.19),
             ('SamePier','Jetty',-5.,YAW+102.,2.1),
-            ('TooSoon','Houses',-4.,-88.,2.4),
-            ('Road','PilotsWell',-6.,-30.,27.6),
+            ('TooSoon','Houses',-4.,-88.,.31),
+            ('Road','PilotsWell',-6.,-30.,5.2),
             ('Passing','GardenGate',-3.,-91.,.56),
             ('Return','Cargo',-3.,YAW+101.,2.5),
             ('Gardens','Houses',-4.,-88.,2.57),

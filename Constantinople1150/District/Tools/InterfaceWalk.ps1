@@ -98,6 +98,9 @@ try{
         "-RegiaTest=$Route",('-UserDir="'+$profileDir+'"'),'-UseFixedTimeStep','-fps=30','-NoSound','-PreviewUI')
     $flags+=@(Get-DistrictEntryOptions -Route $Route)
     if($Route -eq 'TrackViews'){$flags+='-PreviewMap'}
+    # Work in an ordinary developer package too. On the same walk the
+    # guide preview waits for the starting strip to disappear.
+    if($Route -eq 'MilionEntry'){$flags+=@('-Milion','-PreviewKeyGuide')}
     if($Portuguese){$flags+='-PT'}
     if($Style){$flags+="-RegiaStyle=$Style"}
     $failure='busy'

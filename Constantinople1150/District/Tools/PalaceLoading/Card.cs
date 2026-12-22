@@ -38,7 +38,7 @@ namespace Regia.PalaceLoading
             switch (route)
             {
                 case "Gardens":
-                    title = pt ? "Jardins do Oriente" : "East Gardens";
+                    title = pt ? "Complexo Palaciano" : "Palace Complex";
                     photo = @"Marmara\Pictures\Gardens.png"; break;
                 case "Court":
                     title = pt ? "Pátio imperial" : "Imperial court";

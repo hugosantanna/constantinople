@@ -92,7 +92,13 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
         }
         if(Loading)Check(Profile.Returns==1&&Profile.BestFloor>=2&&Profile.Equipped==1&&
             Profile.Ranks[1]==2&&Profile.Chest.Trophies==1&&!Profile.Receipt.Empty(),TEXT("saved rank and trophies"));
-        else Check(Profile==FCryptProfile{},TEXT("fresh chest"));
+        else
+        {
+            FCryptProfile Expected;
+            const bool Arrived=FParse::Param(FCommandLine::Get(),TEXT("TestSavedArrival"));
+            if(Arrived)Expected.Revision=1;
+            Check(Profile==Expected,Arrived?TEXT("saved arrival at the bakery"):TEXT("fresh chest"));
+        }
     }
     if(F==6)Tap(Loading?EKeys::Gamepad_DPad_Up:EKeys::I);
     if(F==12)Check(Chest.Open&&Chest.Selected==Profile.Equipped&&Chest.Pad==Loading,TEXT("chest controls"));

@@ -99,6 +99,22 @@
     "frame": 72
   },
   {
+    "id": "pause-milion-key-guide",
+    "title": "Walking and flying",
+    "pt": "Caminhada e voo",
+    "purpose": "Compare movement on the street and in free flight in the Milion visit.",
+    "open": "In the Milion walk press Esc, Down twice and Enter. MilionEntry with ShowKeyGuide previews this page.",
+    "check": "Check both tables, including G on the street and on the map, T to land and the explanation of R3. The pause fixture supplies the open guide page without reading player input.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseMenu.h",
+      "PauseDraw.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "pause-chapter-key-guide",
     "title": "Chapter key guide",
     "pt": "Guia de comandos do capítulo",

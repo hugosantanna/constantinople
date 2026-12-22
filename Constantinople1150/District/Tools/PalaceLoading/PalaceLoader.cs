@@ -37,7 +37,7 @@ namespace Regia.PalaceLoading
             if (package != null)
             {
                 if (destination == null || !Path.IsPathRooted(package))
-                    throw new InvalidDataException("Check the East Gardens shortcut.");
+                    throw new InvalidDataException("Check the Palace Complex shortcut.");
                 string root = Path.GetFullPath(package);
                 string exe = Path.Combine(root, @"Regia\Binaries\Win64\Regia-Win64-Shipping.exe");
                 if (!File.Exists(exe) || !File.Exists(Path.Combine(root, "RegiaBuild.json")))

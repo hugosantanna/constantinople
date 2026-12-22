@@ -12,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -73,7 +74,46 @@ FString ADistrictMode::LocalFile(const TCHAR* Name) const
         return Directory.IsEmpty()?FString():Directory/Name;
     }
     if(bManganaHome)return FPaths::ProjectSavedDir()/TEXT("ManganaHome")/Name;
+    if(TourStart==TEXT("Milion"))return FPaths::ProjectSavedDir()/TEXT("MilionWalk")/Name;
     return FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"))/Name;
+}
+
+// Separate from settings, gear and campaign state. A gallery capture may
+// exercise persistence only inside its dedicated inspection profile.
+void ADistrictMode::LoadDiscoveries()
+{
+    if(bFilm||(bInspect&&Test!=TEXT("DistrictTitles")))return;
+    const FString File=LocalFile(TEXT("Landmarks.json"));
+    if(File.IsEmpty())return;
+    if(IFileManager::Get().FileExists(*File))
+    {
+        TArray<FString> Keys;
+        const auto Page=RegiaGuide::ReadLocal(File);
+        if(!Page||!Page->TryGetStringArrayField(TEXT("seen"),Keys)||Keys.Num()>128)return;
+        // Preserve unreadable and newer saves verbatim. This visit can
+        // still remember discoveries in memory if the disk is read-only.
+        for(const FString& Key:Keys)
+        {
+            if(Key.IsEmpty()||Key.Len()>40)return;
+            for(TCHAR C:Key)if(!FChar::IsAlnum(C))return;
+        }
+        for(const FString& Key:Keys)SeenLandmarks.Add(Key);
+    }
+    DiscoveryFile=File;
+}
+
+void ADistrictMode::SaveDiscoveries() const
+{
+    if(DiscoveryFile.IsEmpty())return;
+    TArray<FString> Keys=SeenLandmarks.Array();
+    Keys.Sort();
+    const TSharedRef<FJsonObject> Page=MakeShared<FJsonObject>();
+    TArray<TSharedPtr<FJsonValue>> Values;
+    Values.Reserve(Keys.Num());
+    for(const FString& Key:Keys)Values.Add(MakeShared<FJsonValueString>(Key));
+    Page->SetArrayField(TEXT("seen"),MoveTemp(Values));
+    if(!RegiaGuide::Store(DiscoveryFile,Page))
+        UE_LOG(LogTemp,Warning,TEXT("REGIA unable to save landmarks in the visitor profile"));
 }
 
 void ADistrictMode::Notify(RegiaGuide::ENotice Which)

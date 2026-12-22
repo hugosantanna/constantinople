@@ -20,6 +20,7 @@ class TextureBoundaries(unittest.TestCase):
             self.assertEqual(addressing('FH_DwellingWood'+suffix,kind)[:3],('wrap','wrap',False))
 
     def test_paintings(self):
+        self.assertEqual(addressing('FH_TackPaint_C','Color'),('clamp','clamp',False,'01'))
         self.assertEqual(addressing('Panel_Apse_C','Color'),('clamp','clamp',True,'06'))
         self.assertEqual(addressing('Panel_SilverVine_C','Color'),('wrap','clamp',True,'06'))
 

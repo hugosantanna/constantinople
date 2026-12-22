@@ -11,7 +11,7 @@ import cv2
 # sRGB endpoints and a third hue mixed into individual courses.
 STREETS={
     'Porters': (3.84,19,12,(72,74,66),(109,121,122),(167,159,142),(153,130,109)),
-    'Dyers':   (3.84,24,13,(97,87,74),(133,98,79),(189,159,115),(136,151,149)),
+    'Dyers':   (6.19,37,20,(95,83,67),(123,101,84),(173,151,123),(151,150,126)),
     'Cypress': (4.80,11, 7,(75,71,54),(130,131,120),(188,180,157),(121,136,130)),
 }
 
@@ -48,7 +48,7 @@ def cuts(u,v,rng,nx,ny,metres,key):
     # The masons vary each course and reset the head joints at every row.
     h=rng.uniform(.81,1.25,ny).astype('f')
     if key=='Dyers':
-        h[::6]*=1.42
+        h[[2,7,16,20,32]]*=1.28
     h/=h.sum()
     row=np.r_[np.float32(0.),np.cumsum(h)]
     row[-1]=1.
@@ -86,7 +86,7 @@ def make(key,n):
     grit=f(n//5)
     sand=rng.standard_normal((n,n),dtype='f')
     u,v=np.meshgrid(*[(np.arange(n,dtype='f')+.5)/n]*2)
-    bend=.014 if key=='Cypress' else .006
+    bend={'Cypress':.014,'Dyers':.019}.get(key,.006)
     u=(u+(f(9)*bend+f(44)*.0024+grit*.00086)/metres)%1.
     v=(v+(f(7)*bend*.73+f(42)*.0028+f(208)*.0015)/metres)%1.
     x,y,block,course=cuts(u,v,rng,nx,ny,metres,key)
@@ -105,8 +105,10 @@ def make(key,n):
     shade=var[3,block]
     rgb=mix(np.array(light,'f'),np.array(dark,'f'),shade)
     if key=='Dyers':
-        # Thin runs of reused pale stone amongst fired units.
-        alternate=np.where(course%6==0,.86,.05+.28*(var[4,block]>.6))
+        # Broken groups of replacement stone, never a repeating ruler line
+        # across a whole courtyard. Let the courses wander with the bedding.
+        repair=var[4,block]+.12*large+.126*mid+.054*cloud
+        alternate=.07+.59*ramp(3.6*(repair-.578))
     else:
         alternate=.59*(var[4,block]>.82)
     rgb=mix(rgb,np.array(accent,'f'),alternate)
@@ -129,7 +131,7 @@ def make(key,n):
         rgb=mix(rgb,np.array([58.,83.,74.],'f')+(7*grit+8*sand)[...,None],green*.51)
     else:
         # Wash settles in porous beds. Retain raw clay patches in the high spots.
-        dye=ramp((.33-large-.75*mid+.21*grit)*.85)*(.24+.52*(1.-bevel))
+        dye=ramp((.07-large-.75*mid+.21*grit)*.85)*(.096+.34*(1.-bevel))
         rgb=mix(rgb,np.array([56.,77.,97.],'f')+(7*grit+5*sand)[...,None],dye)
     grain=ramp((grit+.43*sand-1.26)*2.)*(1.-top)
     rgb+=(grain*49)[...,None]

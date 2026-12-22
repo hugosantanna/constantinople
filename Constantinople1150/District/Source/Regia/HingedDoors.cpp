@@ -40,6 +40,7 @@ void FRegiaDoors::Init(ADistrictMode& Mode)
         {TEXT("AbbeyLatch"),124.,10.7,223.,3.,110.,.92f,true},
         {TEXT("CellLatch"),124.,10.7,223.,3.,110.,1.06f,true},
         {TEXT("StreetLatch"),124.,10.7,223.,3.,110.,.97f,true},
+        {TEXT("TackLatch"),136.3,17.2,256.8,1.2,-100.,1.02f,true},
         {TEXT("GeorgeNorth"),171.,20.1,314.,0.,-90.,1.58f,false},
         {TEXT("GeorgeSouth"),171.,20.1,314.,0.,90.,1.58f,false},
         {TEXT("BakeLeft"),93.7,11.1,237.1,0.,101.,.93f,false},

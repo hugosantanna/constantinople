@@ -51,7 +51,7 @@ def library(folder,*,compose=art.model,name=KEY):
     return rec,struct.pack('<if',len(bind),104.)+3*track
 
 
-def append(world,name,compose):
+def append(world,name,compose,*,writer=library):
     """Insert ahead of the contiguous household range, leaving all earlier
     model numbers, including those assigned to the shore crew, in place.
     """
@@ -65,7 +65,7 @@ def append(world,name,compose):
     raw=path.read_bytes()
     first,split=shore_fishing.cast_boundary(raw,people)
     assert first==result['firstHousehold'] and sw.digest(raw)==result['motionSha256']
-    rec,track=library(sw.DATA,compose=compose,name=name)
+    rec,track=writer(sw.DATA,compose=compose,name=name)
     result['visitsSha256']=shore_fishing.remap(sw.DATA,world,lambda i:i+(i>=first))
     people.insert(first,rec)
     merged=b''.join((struct.pack('<3i',115078,len(people),first+1),

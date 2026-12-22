@@ -1,5 +1,8 @@
 #include "DistrictMode.h"
 #include "HillBoundary.h"
+#include "Riding.h"
+#include "VisitorDistricts.h"
+#include "VisitorPlaces.h"
 #include "HillInterior.h"
 #include "StoryGuide.h"
 #include "StoryHUD.h"
@@ -48,6 +51,33 @@ namespace RegiaGuide
         return FVector2D((Local?HillLocalX:HillMapX)+(HillCos*X-HillSin*Y)*K,
                          (Local?HillLocalY:HillMapY)+(HillSin*X+HillCos*Y)*K);
     }
+    // A quiet trail from the quay to the bakery. Sample by travelled
+    // distance so a bend uses the same spacing as a straight street.
+    static void WayHome(ADistrictHUD& Hud,const FRide& Ride,const FVector& Feet,
+        float X,float Y,float Scale,float Unit,bool Local=false,float Left=0.f,float Top=0.f,float Span=0.f)
+    {
+        const auto* Road=Ride.WayHome();
+        if(!Road)return;
+        const double At=Road->Nearest(Feet);
+        // Keep the whole route on M when exploring off the road. Near it,
+        // clear the travelled portion so the small chart shows which way to go.
+        const double Begin=FVector::DistSquared(Feet,Road->At(At))<900.*900.?At:0.;
+        const double Step=Local?283.:695.;
+        const FLinearColor Ink(.012f,.024f,.026f,.93f),Gold(1.f,.62f,.156f);
+        for(double S=Road->Length();S>=Begin;S-=Step)
+        {
+            const FVector P=Road->At(S)*.01;
+            const FVector2D Pin=ProjectHill(P.X,P.Y,Local)-FVector2D(Left,Top);
+            const bool Home=S==Road->Length();
+            const float Margin=(Home?10.f:4.f)*Unit;
+            const float U=float(Pin.X)*Scale,V=float(Pin.Y)*Scale;
+            if(Local&&(U<Margin||V<Margin||U>Span*Scale-Margin||V>Span*Scale-Margin))continue;
+            const float D=(Home?8.f:2.33f)*Unit,T=D+1.56f*Unit;
+            Hud.DrawRect(Ink,X+U-T,Y+V-T,T*2,T*2);
+            Hud.DrawRect(Gold,X+U-D,Y+V-D,D*2,D*2);
+            if(Home)Hud.DrawRect(Ink,X+U-D*.5f,Y+V-D*.5f,D,D);
+        }
+    }
     static bool HitVisit(int32 Index,float X,float Y,bool Home=false)
     {
         const auto& B=HillButtons[Index];
@@ -67,6 +97,118 @@ namespace RegiaGuide
     enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,CryptPlan,PageCount };
     // The first eight bilingual notices share the printed message atlas.
     static_assert(SettingCount==7&&int32(ENotice::GearTemporary)==8&&int32(ENotice::Count)==9);
+}
+
+namespace RegiaGuide::Districts
+{
+    using namespace RegiaYardUI;
+    using RegiaAtlas::FRegion;
+
+    static const FRegion* Current(const FVector& Metres,bool Hill)
+    {
+        // The printed atlas is north up. The district model uses church axes.
+        return RegiaAtlas::Locate({HillCos*Metres.X-HillSin*Metres.Y,
+                                   HillSin*Metres.X+HillCos*Metres.Y},Hill);
+    }
+
+    static void DrawPlan(AHUD& Hud,UCanvas& Canvas,const FVector& Metres,bool Hill,bool PT,
+                         float K,float X,float Y)
+    {
+        if(K<=0)return;
+        const FRegion* Region=Current(Metres,Hill);
+        const FTint Colour=Region?Pigment(Region->Colour):Gold;
+        FPaint P(Hud,Canvas,K,X,Y);
+        P.UseGuideType();
+        P.FineLines=true;
+        // The wider city study uses an unrotated street detail for travel.
+        // Only the First Hill plate fits the atlas contours in their entirety.
+        if(Hill&&Region)
+        {
+            auto At=[](int32 I)
+            {
+                const auto& V=RegiaAtlas::Vertices[I];
+                return FPoint(HillMapX+V.East*HillMapScale,HillMapY+V.South*HillMapScale);
+            };
+            for(const auto& Ring:RegiaAtlas::Outlines)
+            {
+                if(!Ring.Hill||&RegiaAtlas::Labels[Ring.Region]!=Region)continue;
+                for(int32 I=Ring.FirstIndex;I<Ring.FirstIndex+Ring.IndexCount;I+=3)
+                {
+                    const auto* Indices=RegiaAtlas::Faces+I;
+                    P.Tri(At(Indices[0]),At(Indices[1]),At(Indices[2]),Fade(Colour,.115f));
+                }
+                FPoint A=At(Ring.Start+Ring.Count-1);
+                for(int32 I=0;I<Ring.Count;++I)
+                {
+                    const FPoint B=At(Ring.Start+I);
+                    P.Line(A.X,A.Y,B.X,B.Y,Fade(Colour,.91f),2.4f);
+                    A=B;
+                }
+            }
+        }
+        // Keep the printed title for standalone plates. The game uses the
+        // space between the date and the rule for the live district name.
+        P.Rect(47,111,558,Hill?89:102,Pigment(0x122224));
+        P.Diamond(77,157,10,Colour,1.48f);
+        P.Diamond(77,157,4,Ink,1.48f);
+        P.Label(Region?Region->Name(PT):(PT?TEXT("Constantinopla"):TEXT("Constantinople")),
+                102,155,57,Ivory,472);
+        P.Flush();
+    }
+
+    // Use the same local faces as the plan. Keep a narrow, coloured rule
+    // for district entries and the existing gold diamond for landmarks.
+    static void Caption(AHUD& Hud,UCanvas& Canvas,const TCHAR* Text,float Mid,float Y,
+                        float K,float Size,float Max,float Alpha)
+    {
+        if(K<=0)return;
+        FPaint P(Hud,Canvas,K,Mid,Y);
+        P.UseGuideType();
+        P.Mid(Text,1,3,Size,Fade(Ink,.94f*Alpha),Max);
+        P.Mid(Text,0,1,Size,Fade(Ink,.86f*Alpha),Max);
+        P.Mid(Text,0,0,Size,Fade(Ivory,Alpha),Max);
+        P.Flush();
+    }
+    static void Banner(AHUD& Hud,UCanvas& Canvas,const TCHAR* Text,uint32 Tint,
+                       float Mid,float Y,float K,float Alpha)
+    {
+        if(K<=0)return;
+        Caption(Hud,Canvas,Text,Mid,Y,K,56,790,Alpha);
+        FPaint P(Hud,Canvas,K,Mid,Y);
+        P.FineLines=true;
+        const auto Colour=Pigment(Tint,Alpha);
+        P.Rule(-175,42,350,Colour);
+        P.Diamond(0,42,6,Colour,1.65f);
+        P.Flush();
+    }
+
+    // Keep the neighbourhood chart at its original size and position.
+    // A named landmark can appear independently below the chart.
+    static void DrawName(AHUD& Hud,UCanvas& Canvas,const FRegion& Region,bool PT,float Mid,float A)
+    {
+        const FString Text=Region.Name(PT);
+        const float MaxWidth=284*A,Middle=49*A;
+        const auto Colour=Pigment(Region.Colour);
+        Hud.DrawRect(Colour,Mid-105*A,74*A,210*A,2*A);
+#if REGIA_YARD_FONTS
+        if(const auto* Type=FGuideType::Get())
+        {
+            const float Size=Type->Points(29*A,false);
+            const auto Dim=Type->Extent(Text,Size,false);
+            const float Fit=FMath::Min(1.f,MaxWidth/FMath::Max(1.f,float(Dim.X)));
+            Type->Draw(Canvas,Text,Ivory,FMath::RoundToFloat(Mid-.5f*float(Dim.X)*Fit),
+                       FMath::RoundToFloat(Middle-.5f*float(Dim.Y)*Fit),Size,false,Fit);
+            return;
+        }
+#endif
+        if(auto* Font=GEngine->GetMediumFont())
+        {
+            float TW=0,TH=0;
+            Hud.GetTextSize(Text,TW,TH,Font,1.f);
+            const float Scale=FMath::Min(MaxWidth/FMath::Max(1.f,TW),30*A/FMath::Max(1.f,TH));
+            Hud.DrawText(Text,Ivory,Mid-.5f*TW*Scale,Middle-.5f*TH*Scale,Font,Scale);
+        }
+    }
 }
 
 namespace RegiaGuide::QuestMap
@@ -384,7 +526,8 @@ bool ADistrictMode::Visit(AVisitor* V,APlayerController* PC,int32 Index)
         FlyFacing=FRotator(D.Pitch,D.Yaw,0.);
         MapIndex=Index;
         Area=PendingArea=Nearby=INDEX_NONE;
-        AreaTime=AreaDwell=0.f;
+        AreaDwell=0.f;
+        Titles.Hide();
         bSkipMouse=true;
         return true;
     }
@@ -1015,6 +1158,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         }
         DrawTexture(Sheet,X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();
+        if(PlayerOwner&&PlayerOwner->GetPawn())
+            Districts::DrawPlan(*this,*Canvas,Mode->ReviewPosition(PlayerOwner->GetPawn())*.01,
+                                Hill,Mode->bPortuguese,K,X,Y);
         if(Hill&&GEngine&&GEngine->GetMediumFont())
         {
             // The First Hill legend reserves the band below its title.
@@ -1040,6 +1186,8 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
             const auto Player=QuestMap::Project(Mode->ReviewPosition(PlayerOwner->GetPawn()),Hill);
+            if(ResidentMap&&Mode->Ride&&!Mode->bFlying&&!Mode->BelowHill())
+                WayHome(*this,*Mode->Ride,Mode->ReviewPosition(PlayerOwner->GetPawn()),X,Y,K,K);
             if(Mode->Chapter&&!Mode->bFlying)
                 QuestMap::Draw(*this,*Canvas,*Mode,StoryGuide::Resolve(*Mode),Player,K,X,Y);
             const float U=float(Player.X),V=float(Player.Y),R=Hill?28.f:40.f;
@@ -1235,7 +1383,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         }
         if(Mode->IsFirstHill()&&!Mode->bSources)
         {
-            RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying);
+            RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying,Mode->IsMilionWalk());
             return true;
         }
         const float A=FMath::Min(W/1046.f,H/1040.f);
@@ -1244,7 +1392,14 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     }
     else if(Mode->Intro>0&&Mode->NoticeSeconds<=0.f&&Mode->Reading==INDEX_NONE&&Mode->Nearby==INDEX_NONE&&!Mode->Trade.Active())
     {
-        if(Iron)Street::Opening(*this,*Canvas,*Mode);
+        if(Mode->IsMilionWalk())
+        {
+            // Context actions and dialogue own the lower edge whenever they are available.
+            if(!Mode->bFlying&&!Mode->Trade.bInReach&&Mode->Trade.Reminder<=0.f&&
+               Mode->FlightNotice<=0.f&&Mode->ArrivalFade<=0.f&&!Mode->bSignsHidden)
+                RegiaHillHelp::Welcome(*this,*Canvas,Mode->bPortuguese,Mode->Intro,ADistrictMode::MilionIntroSeconds);
+        }
+        else if(Iron)Street::Opening(*this,*Canvas,*Mode);
         else
         {
             const float A=FMath::Min(H/1190.f,W/875.f);
@@ -1287,6 +1442,7 @@ namespace RegiaGuide
 {
     struct FSite
     {
+        const TCHAR* Key;
         double X,Y,Z,CentreX,CentreY,RX,RY;
     };
     static constexpr FSite Sites[]={
@@ -1300,6 +1456,30 @@ namespace RegiaGuide
     static constexpr int32 George=Regions+6,VinesLane=Regions+7,SouthWing=Regions+8;
     static constexpr int32 GardenCistern=Regions+9,Undercroft=Regions+10,WineHouse=Regions+11;
     static_assert(HillTitles==12);
+    static constexpr int32 Extra=Regions+HillTitles;
+    static const TCHAR* DiscoveryKey(int32 Zone)
+    {
+        if(Zone>=Extra&&Zone<Extra+RegiaAtlas::PlaceCount)return RegiaAtlas::Places[Zone-Extra].Key;
+        if(Zone>=0&&Zone<SitesCount)
+        {
+            // The avenue already has a district banner on both maps.
+            return FCString::Strcmp(Sites[Zone].Key,TEXT("Mese"))==0?nullptr:Sites[Zone].Key;
+        }
+        switch(Zone)
+        {
+            case Gardens:return TEXT("UpperGardens");
+            case Landing:return TEXT("ManganaLanding");
+            case BurialGrove:return TEXT("BurialGrove");
+            case UnderGrove:return TEXT("GroveCrypt");
+            case Regions+3:return TEXT("Hippodrome");
+            case George:return TEXT("SaintGeorge");
+            case SouthWing:return TEXT("SouthWing");
+            case GardenCistern:return TEXT("GardenCistern");
+            case Undercroft:return TEXT("Undercroft");
+            case WineHouse:return TEXT("WineHouse");
+            default:return nullptr;  // Local street names stay on the chart.
+        }
+    }
     static_assert(UE_ARRAY_COUNT(Street::Titles)==Regions+HillTitles&&UE_ARRAY_COUNT(Street::Inscriptions)==SitesCount);
     static int32 AbbeyZone(const FVector& World,int32 Default)
     {
@@ -1323,13 +1503,13 @@ namespace RegiaGuide
 bool ADistrictMode::CheckedAreaRun() const
 {
     using namespace RegiaGuide;
-    return AnnouncedAreas.Num()==2&&AnnouncedAreas.Contains(Gardens)&&
-        AnnouncedAreas.Contains(Landing)&&(!Acoustics->IsEnabled()||Acoustics->Discoveries()==2);
+    return SeenLandmarks.Num()==2&&SeenLandmarks.Contains(DiscoveryKey(Gardens))&&
+        SeenLandmarks.Contains(DiscoveryKey(Landing))&&(!Acoustics->IsEnabled()||Acoustics->Discoveries()==2);
 }
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||
+    const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||Test==TEXT("DistrictTitles")||
         (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk")||
                      Test==TEXT("CivicFaces")||IsGroveReview())));
     // Show the same action strip beside the keeper as in a normal visit.
@@ -1337,7 +1517,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     const bool CheckSluice=bPreviewUI&&Test==TEXT("SluiceWalk");
     const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
         Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
-        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles&&!CheckSluice);
+        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles&&!CheckSluice&&!(bPreviewUI&&Test==TEXT("MilionEntry")));
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
@@ -1346,7 +1526,8 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     Nearby=INDEX_NONE;
     if(GalataIndex>=0||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)
     {
-        AreaTime=5.f;
+        Titles.Hide();
+        bTitleSurface=false;
         return;
     }
     const auto P=ReviewPosition(V)*.01;
@@ -1361,13 +1542,15 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     {
         // Indices follow campaign_guide.ADDITIONS. The original upper
         // road, detailed grove and individual landmarks retain priority.
-        if(P.Y>=198.&&P.Y<=693.&&P.X>=-266.&&P.X<=-109.)Zone=Regions+3;
+        if(RegiaAtlas::Hippodrome(P.X,P.Y))Zone=Regions+3;
         else if(P.Y>384.&&P.X>-100.)Zone=Regions+4;
         else if(P.X>368.&&P.Y>=-339.&&P.Y<64.)Zone=Regions;
         else if(P.X>=286.&&P.Y>=-249.&&P.Y<36.)Zone=Regions+1;
         else if(P.X>=146.&&P.X<286.&&P.Y>=-66.&&P.Y<69.)Zone=Regions+2;
         else if(P.X>114.&&P.Y>32.&&P.Y<136.)Zone=Regions+5;
         Zone=AbbeyZone(P,Zone);
+        const int32 PalacePlace=RegiaAtlas::LandmarkAt(P.X,P.Y,P.Z);
+        if(PalacePlace>=0)Zone=Extra+PalacePlace;
     }
     // The chambers share their plan coordinates with the burial ground.
     // A walking pawn's centre is 90 cm above the terrace at -12.42 m.
@@ -1419,35 +1602,46 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     if(Zone!=Area&&(Area==INDEX_NONE||bFlying||AreaDwell>.24f))
     {
         Area=Zone;
-        AreaTime=5.f;
     }
-    AreaTime=FMath::Min(AreaTime+Dt,30.f);
-    if(bEntryChecked||AreaDwell<1.45f||Zone!=Area)return;
-    bEntryChecked=true;
-    if(IsGroveReview())
+    if(!bEntryChecked&&AreaDwell>=1.45f&&Zone==Area)
     {
-        if(Zone==BurialGrove)bSawGroveArea=true;
-        if(Zone==UnderGrove)bSawCryptArea=true;
+        bEntryChecked=true;
+        if(IsGroveReview())
+        {
+            if(Zone==BurialGrove)bSawGroveArea=true;
+            if(Zone==UnderGrove)bSawCryptArea=true;
+        }
     }
-    // Generic connecting streets appear only on the small map. Never
-    // queue a blocked announcement to play halfway through a visit.
-    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing&&Zone!=BurialGrove&&Zone!=UnderGrove&&
-       !(bFirstHill&&Zone>=Regions&&Zone<Regions+HillTitles&&Zone!=Regions+5))return;
-    if(bInspect&&!CheckTitles)return;
-    if(Hide||bFlying||bInBackground||bFreeze||V->bFocus||Nearby>=0||Trade.bInReach||
-       ArrivalFade>0.f||NoticeSeconds>0.f||Intro>0.f||Time-LastDiscovery<32.f||
-       AnnouncedAreas.Contains(Zone))return;
-    AnnouncedAreas.Add(Zone);
-    LastDiscovery=Time;
-    AreaTime=0.f;
-    Acoustics->DiscoverPlace();
-    if(bInspect)DiscoveryAudit+=FString::Printf(TEXT("area.%d=%.4f\n"),Zone,Time);
+    // A frame obscured by a conversation, the photo tools or a modal
+    // screen cannot spend a discovery. AreaRun also has a silent CPU test.
+    const bool Surface=bTitleSurface||(bInspect&&CheckTitles&&(!bPreviewUI||GUsingNullRHI));
+    bTitleSurface=false;
+    if(!Surface||Hide||bFilm||bFlying||bInBackground||bFreeze||V->bFocus||
+       ArrivalFade>0.f||NoticeSeconds>0.f||(bInspect&&(!CheckTitles||(!bApproach&&Leg==0))))
+    {
+        Titles.Hide();
+        return;
+    }
+    const auto* Region=Districts::Current(P,bFirstHill);
+    const int32 Index=Region?int32(Region-RegiaAtlas::Labels):INDEX_NONE;
+    const TCHAR* Key=DiscoveryKey(Zone);
+    Titles.Step(Index,Key?Zone:INDEX_NONE,Key&&SeenLandmarks.Contains(Key),Dt);
+    if(bInspect&&Titles.NewDistrict&&Region)
+        DiscoveryAudit+=FString::Printf(TEXT("district.%s=%.4f\n"),ANSI_TO_TCHAR(Region->Id),Time);
+    if(Titles.NewLandmark)
+    {
+        SeenLandmarks.Add(Key);
+        SaveDiscoveries();
+        Acoustics->DiscoverPlace();
+        if(bInspect)
+            DiscoveryAudit+=FString::Printf(TEXT("area.%d=%.4f\nlandmark.%s=%.4f\n"),Zone,Time,Key,Time);
+    }
 }
 bool ADistrictMode::UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad)
 {
     if(Reading>=0)
     {
-        if(Open||Close){Reading=INDEX_NONE;bSkipMouse=true;AreaTime=5.f;}
+        if(Open||Close){Reading=INDEX_NONE;bSkipMouse=true;Titles.Hide();}
         return true;
     }
     if(!Open||Nearby<0||bSignsHidden||Trade.bInReach||Trade.Active())return false;
@@ -1501,30 +1695,48 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     if(Mode->CryptHome&&!Mode->bFlying&&!Mode->bSignsHidden&&
         DrawDaphneInset(*this,*Canvas,*Mode->CryptHome,*Pawn,float(PlayerOwner->GetControlRotation().Yaw),PT))return;
     const bool Hill=Mode->IsFirstHill();
-    if(Mode->Area<0||Mode->Area>=Regions+(Hill?HillTitles:0))return;
-    const float T=Mode->AreaTime;
-    const float Fade=FMath::SmoothStep(0.f,.53f,T)*(1.f-FMath::SmoothStep(2.11f,2.96f,T));
-    auto Title=[&](float Mid,float Top,float K,float Alpha)
+    if(Mode->Area<0||Mode->Area>=(Hill?Extra+RegiaAtlas::PlaceCount:Regions))return;
+    auto Title=[&](int32 Slot,float Mid,float Top,float K,float Alpha)
     {
+        if(Slot>=Extra&&Slot<Extra+RegiaAtlas::PlaceCount)
+        {
+            Districts::Caption(*this,*Canvas,RegiaAtlas::Places[Slot-Extra].Name(PT),
+                Mid,Top+59*K,K,77,895,Alpha);
+            return;
+        }
         const int32 Key=PT?PlacePT:PlaceEN;
         const int32 TitleRows=Papers[Key]->GetSizeY()/120;
         const int32 TitleColumns=Hill?2:1;
-        if(TitleRows<=0||Mode->Area>=TitleRows*TitleColumns)return;
-        const float TitleU=(Mode->Area/TitleRows)/float(TitleColumns);
-        const float V=(Mode->Area%TitleRows)/float(TitleRows);
+        if(TitleRows<=0||Slot>=TitleRows*TitleColumns)return;
+        const float TitleU=(Slot/TitleRows)/float(TitleColumns);
+        const float V=(Slot%TitleRows)/float(TitleRows);
         for(int32 I=2;I>=0;--I)
         {
             const FLinearColor Tint=I==0?FLinearColor(1,1,1,Alpha):FLinearColor(.002f,.006f,.009f,.84f*Alpha);
             DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,TitleU,V,1.f/TitleColumns,1.f/TitleRows,Tint);
         }
     };
-    if(!Mode->bFlying&&Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
+    // Retain the mini-map while either title is fading. A simultaneous
+    // district and landmark arrival uses two independent lines.
+    Mode->bTitleSurface=true;
+    const auto& Cue=Mode->Titles;
+    const float DistrictFade=FVisitorTitles::Opacity(Cue.DistrictAge);
+    if(!Mode->bFlying&&DistrictFade>.001f&&Cue.District>=0)
+    {
+        const auto& D=RegiaAtlas::Labels[Cue.District];
+        const float Top=H*.185f;
+        DrawTexture(Papers[AreaShade],Centre-530*A,Top-116*A,1060*A,232*A,0,0,1,1,
+                    FLinearColor(.003f,.008f,.012f,DistrictFade*.70f));
+        Districts::Banner(*this,*Canvas,D.Name(PT),D.Colour,Centre,Top,A,DistrictFade);
+    }
+    const float Fade=FVisitorTitles::Opacity(Cue.LandmarkAge);
+    if(!Mode->bFlying&&Fade>.001f&&Cue.Landmark>=0)
     {
         const float Top=H*.312f;
         const float K=.903f*A;
         DrawTexture(Papers[AreaShade],Centre-684*K,Top-87*K,1368*K,292*K,0,0,1,1,
             FLinearColor(.003f,.008f,.012f,Fade*.57f));
-        Title(Centre,Top,K,Fade);
+        Title(Cue.Landmark,Centre,Top,K,Fade);
         if(Iron)DrawRect(RegiaYardUI::Fade(RegiaYardUI::Mist,Fade*.65f),Centre-111*K,Top+107*K,222*K,FMath::Max(1.f,1.3f*A));
         else for(float Side:{-1.f,1.f})
         {
@@ -1539,7 +1751,6 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         AbbeyPlans.Num()==3&&AbbeyPlans[2];
     const auto Goal=Mode->Chapter&&!Mode->bFlying&&!Below&&!UnderAbbey?StoryGuide::Resolve(*Mode):FStoryGoal{};
     const bool Track=Goal.Spatial&&!Goal.Title.IsEmpty();
-    if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0&&!Track)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
     auto Local=[Hill](double Px,double Py)
     {
@@ -1554,12 +1765,28 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     const float Left=FMath::Clamp(U-.5f*Span,0.f,ChartWidth-Span);
     const float Upper=FMath::Clamp(V-.5f*Span,0.f,ChartHeight-Span);
     DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
-    Title(Mid,26*A,.346f*A,1.f);
+    const auto* Region=Below||UnderAbbey?nullptr:Districts::Current(P,Hill);
+    if(Region)
+    {
+        Districts::DrawName(*this,*Canvas,*Region,PT,Mid,A);
+        // Ignore the old broad street captions, including the blanket
+        // First Hill title. Keep local landmarks, workplaces and the abbey.
+        const bool Specific=Mode->Area<SitesCount||Mode->Area==Gardens||Mode->Area==Landing||
+            Mode->Area==BurialGrove||(Hill&&Mode->Area>=Regions&&Mode->Area!=Regions+5);
+        if(Specific)
+        {
+            DrawRect(Dark,Mid-154*A,293*A,308*A,48*A);
+            Title(Mode->Area,Mid,293*A,.318f*A,1.f);
+        }
+    }
+    else Title(Mode->Area,Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Iron?RegiaYardUI::Edge:Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
     else DrawTexture(UnderAbbey?AbbeyPlans[2].Get():Papers[Overview].Get(),X,Top,Side,Side,
                      Left/ChartWidth,Upper/ChartHeight,Span/ChartWidth,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
+    if(Hill&&Mode->Ride&&!Mode->bFlying&&!Below&&!UnderAbbey)
+        WayHome(*this,*Mode->Ride,P*100.,X,Top,R,A,true,Left,Upper,Span);
     for(int32 I=0;!Below&&!UnderAbbey&&I<SitesCount;I++)
     {
         const auto& D=Sites[I];

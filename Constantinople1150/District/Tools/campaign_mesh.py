@@ -175,6 +175,9 @@ def rebuild(source,name,rec):
     if name=='Peninsula':
         from palace_ground import excavate as palace_wells
         v,f=palace_wells(v,f,opening)
+    if name=='Slopes':
+        from stable_sites import terrace
+        v,f=terrace(v,f)
     if name in OPENINGS:
         v,f=open_bay(v,f,name)
     if not len(f):

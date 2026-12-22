@@ -4,7 +4,7 @@
 param(
     [string]$Windows,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Joint'+(Get-Date -Format 'yyyyMMddHHmmss')),
-    [ValidateSet('All','Palace','North','City','Shore','Quay','FirstHill','Galata')][string]$Suite='All',
+    [ValidateSet('All','Palace','North','City','Shore','Quay','FirstHill','FirstHillLinks','Galata')][string]$Suite='All',
     [switch]$ListOnly,
     [string]$RouteFolder
 )
@@ -43,6 +43,11 @@ if($Suite -eq 'FirstHill'){
     $sets.Shore=@($sets.Shore | Where-Object {$_ -notin $comparison})
     $sets['EastGardens']=$hillWalks+@('SluiceWalk','ShoreHours')
     $continuous+=$hillWalks
+}elseif($Suite -eq 'FirstHillLinks'){
+    # Run first_hill_links.py after baking the district and campaign.
+    $continuous=@('HomeWalk','HomeDusk','StableWalk','GeorgeWalk','HomeToMilion','MilionToHome',
+                  'MilionToSea','SeaToMilion','PalaceRoundTrip','BasilicaApproach','Racecourse')
+    $sets=[ordered]@{FirstHillLinks=$continuous}
 }elseif($Suite -eq 'Galata'){
     $sets=[ordered]@{Galata=@('GalataShow','GalataRoad','GalataChain')}
 }
@@ -169,9 +174,9 @@ if($ListOnly){$plan;return}
 if(!$Windows){throw 'Pass -Windows with the distribution directory, or use -ListOnly.'}
 $folder=(Resolve-Path -LiteralPath $Windows).Path
 $game=Join-Path $folder 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
-if($Suite -in 'FirstHill','Galata'){
+if($Suite -in 'FirstHill','FirstHillLinks','Galata'){
     $stamp=Get-Content -LiteralPath "$folder/RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-    $expected=if($Suite -eq 'FirstHill'){'FirstHill'}else{'HagiaSophia'}
+    $expected=if($Suite -eq 'Galata'){'HagiaSophia'}else{'FirstHill'}
     if($stamp.level -cne $expected -or $stamp.shipping_sha256 -ne (Get-FileHash -LiteralPath $game).Hash){
         throw "Use a verified $expected game for -Suite $Suite"
     }
@@ -235,7 +240,14 @@ foreach($entry in $plan){
         if($data.passed -ne '1' -or [int]$data.stops -ne $entry.expectedSteps){
             throw "Expected $($entry.expectedSteps) steps, received $($data.stops)"
         }
-        if($Suite -eq 'FirstHill' -and $data.firstHill -ne '1'){throw 'Missing First Hill map'}
+        if($Suite -in 'FirstHill','FirstHillLinks' -and $data.firstHill -ne '1'){throw 'Missing First Hill map'}
+        if($Suite -eq 'FirstHillLinks'){
+            if([double]$data.metres -lt .94*$entry.plannedMetres){throw 'Walk ended short of the planned distance'}
+            if($route -in 'HomeWalk','HomeDusk' -and
+               ($data.homeSpawn -ne '1' -or $data.homeReturn -ne '1' -or $data.homeWorkers -ne '3' -or $data.residentSpectres -ne '0')){
+                throw 'Check the loft, shop and quiet return home'
+            }
+        }
         if($route -eq 'WellGreetings' -and [int]$data.greetingChecks -ne $entry.expectedSteps){
             throw 'Incomplete well conversations'
         }

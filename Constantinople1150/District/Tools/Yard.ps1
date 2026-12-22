@@ -11,6 +11,7 @@ param(
     [string]$Shot='Check',
     [ValidateLength(1,128)][ValidatePattern('\A[a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}@[0-9]{1,6}(?::(?:full|grip|head|off|hands)-(?:front|right34|right|back|left34|left))?\z')][string]$Pose,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
+    [ValidatePattern('^[A-Za-z0-9_-]+\z')][string]$ArrivalLabel,
     [ValidateRange(1,5400)][int]$Frames=1,
     [ValidateRange(1,3600)][int]$Step=1,
     [ValidatePattern('^[0-9]{1,4}(_[0-9]{1,4}){0,255}\z')][string]$Samples,
@@ -226,6 +227,9 @@ if(!$YardRoot){$YardRoot=Join-Path $root 'Checks/Yard'}
 $YardRoot=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($YardRoot)
 if($YardRoot -match '["\r\n]'){throw 'Invalid recording directory.'}
 $homeDir=Join-Path $YardRoot "$Group/$Shot"
+if($ArrivalLabel -and (!$Windows -or !$FirstHill -or !$ExpeditionWalk -or $Shot -ne 'TestExpedition')){
+    throw 'Use ArrivalLabel with a packaged First Hill TestExpedition and ExpeditionWalk.'
+}
 if(Test-Path -LiteralPath $homeDir){throw "Choose another -Group. Existing review at $homeDir"}
 $flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-NoCrashDialog','-NoAnalytics',
     '-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height","-YardFilm=$Shot","-YardFrames=$Frames",
@@ -293,6 +297,28 @@ if($Windows){
     $dest=Join-Path $root "Saved/DistrictReview/Yard/$Group/$Shot"
 }
 if(Test-Path -LiteralPath $dest){throw "Existing output at $dest"}
+if($ArrivalLabel){
+    # Only a disposable PackagedRide profile may seed this test. Never
+    # inspect a player's resident directory or continue the original in place.
+    $source=Join-Path $root "Checks/$ArrivalLabel/Resident"
+    $launch=Get-Content -LiteralPath "$source/StableRide-launch.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    $proof=Get-Content -LiteralPath "$source/Saved/DistrictReview/StableRide/result.txt" -Encoding UTF8
+    $build=Get-Content -LiteralPath "$Windows/RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    if($launch.exit -ne 0 -or $launch.commit -cne $build.git_commit -or
+       $build.level -cne 'FirstHill' -or $launch.shipping_sha256 -ne $build.shipping_sha256 -or
+       $launch.shipping_sha256 -ne (Get-FileHash -LiteralPath "$cwd/Regia/Binaries/Win64/Regia-Win64-Shipping.exe" -Algorithm SHA256).Hash -or
+       'passed=1' -notin $proof -or 'firstHillGame=1' -notin $proof -or 'arrivedByBoat=0' -notin $proof -or
+       'residentRevision=1' -notin $proof -or 'serial=0' -notin $proof){
+        throw 'Expected a verified stable return from this First Hill build.'
+    }
+    $slot=Get-Item -LiteralPath "$source/Saved/ManganaExpeditions/ChestA.sav"
+    if($slot.PSIsContainer -or !$slot.Length -or $slot.Length -gt 65536 -or $slot.LinkType -or
+       (Test-Path -LiteralPath "$source/Saved/ManganaExpeditions/ChestB.sav")){
+        throw 'Use a freshly arrived test resident with one saved slot.'
+    }
+    $saves=@($slot)
+    $flags+='-TestSavedArrival'
+}
 if($Shot -eq 'TestExpeditionLoad'){
     # Never let a film open the live resident profile. Carry the two small
     # banked saves into a separate process and leave the first take intact.
@@ -320,7 +346,7 @@ if($Shot -eq 'TestExpeditionLoad'){
     }
 }
 New-Item -ItemType Directory -Path $homeDir | Out-Null
-if($Shot -eq 'TestExpeditionLoad'){
+if($Shot -eq 'TestExpeditionLoad' -or $ArrivalLabel){
     $targetDir=New-Item -ItemType Directory -Path (Join-Path $homeDir 'Saved/ManganaExpeditions') -Force
     foreach($file in $saves){Copy-Item -LiteralPath $file.FullName -Destination $targetDir.FullName}
 }
@@ -344,6 +370,7 @@ $run=[ordered]@{
         vault_bind=[bool]$VaultBind
         vault_close_view=[bool]$VaultCloseView
         expedition_walk=[bool]$ExpeditionWalk
+        arrival_label=$ArrivalLabel
         expedition_audio=[bool]$ExpeditionAudio
         crypt_deep=[bool]$CryptDeep
         daphne_seed=$DaphneSeed;daphne_risk=[bool]$DaphneRisk;daphne_retreat=[bool]$DaphneRetreat
@@ -537,6 +564,7 @@ if($Shot -eq 'Check'){
                 $run.evidence.room_track=Get-YardRoomTrack "$dest/Room.wav" $proof $Frames
             }
         }
+        if($ArrivalLabel){$expected+='saved arrival at the bakery'}
         foreach($action in $expected){
             if(!($proof -match ('^PASS \d+ crypt '+[regex]::Escape($action)+'$'))){throw "Missing expedition action $action"}
         }

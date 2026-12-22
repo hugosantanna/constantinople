@@ -15,6 +15,7 @@ from monastery_rooms import site, view
 from monastery_site import at, pair, finish, frame, point
 from monastery_terraces import low_wall
 import stable_straw
+import stable_paint
 
 SHED = Frame(None,-101.2,121.5,0.,180.)
 FRONT = 3.24
@@ -67,7 +68,10 @@ def hall(p,r,q):
         a,t=(k.sub(s*6.18,0.,0.,s*90.) for k in (p,q))
         solid(a,t,WALL,0.,0.,-.02,6.75,.356,1.281,.018,.773)
         solid(a,t,'TideLimestone',0.,0.,1.22,6.776,.397,.147,.017,.934)
-        solid(a,t,'FG_Wash',0.,0.,1.345,6.65,.284,EAVE-1.345,.015,.754)
+        solid(a,t,'FG_Wash',0.,0.,1.345,6.65,.284,EAVE-1.345,.015,.754,
+              omit=(6,) if s>0 else ())
+        if s>0:
+            stable_paint.wall(a)
         for x in (-3.068,-1.087,1.087,3.068):
             a.box(TIMBER,x,0.,1.351,.193,.391,EAVE-1.51,.009,.734,grain=3)
         for z in (1.356,2.887):
@@ -203,33 +207,20 @@ def kit(p,r,q):
 
 
 def badge(p):
-    # Hand-cut and painted long-eared head over the open bay.
+    # The painted pack donkey takes the place of the raised profile.
     p=p.sub(0.,3.414,3.134)
-    p.box(BLUE,0.,0.,-.283,1.831,.097,.611,.017,.891,grain=1)
+    stable_paint.board(p,BLUE)
     for z in (-.263,.285):
         p.box(WOOD,0.,.047,z,1.885,.029,.04,.006,.862,grain=1)
     for x in (-.885,.885):
         p.box(WOOD,x,.046,-.264,.041,.029,.571,.006,.767)
         for z in (-.182,.206):
             p.round('Bronze',x,.067,z,.017,n=7)
-    # Profile faces the bakery side of the bend.
-    outline=[(-.276,-.213),(-.191,-.042),(-.147,.077),(-.227,.229),
-             (-.147,.195),(-.052,.103),(-.026,.233),(.021,.213),(.036,.085),
-             (.177,.032),(.352,-.093),(.326,-.168),(.222,-.176),
-             (.067,-.112),(.038,-.213)]
-    p.profile('TideLimestone',outline,.067,.031,.837)
-    p.round(METAL,.067,.089,.011,.021,n=10)
-    p.round(TAN,.293,.094,-.117,.018,n=8)
-    p.rod(TAN,(.152,.091,-.134),(.247,.091,-.017),.013,n=7)
-    for s in (-1,1):
-        for i in range(3):
-            x=s*(.472+.114*i)
-            for t in (-1,1):
-                p.rod('Bronze',(x+.081*t,.073,.029),(x,.073,.084*t+.032),.016,n=6)
 
 
 def build(world):
     stable_straw.register(world)
+    stable_paint.register(world)
     a,b=pair('Stable')
     detail=frame('Tack',df=False)
     p,r,q=site(SHED,a,detail,b)

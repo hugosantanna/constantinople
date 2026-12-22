@@ -103,6 +103,7 @@ def scene():
 
 def glass(p):
     import shapely
+    import donor_glass
     mat=original('Vestibule')
     outer=lunette(R,BASE)
     inside=lunette(R-MARGIN,BASE+MARGIN)
@@ -121,18 +122,23 @@ def glass(p):
     inner=paper.buffer(.008,quad_segs=3).intersection(inside)
     field_end=paper.buffer(.073,quad_segs=4).intersection(inside)
     assert not writing.intersects(inner),writing.intersection(inner).bounds
+    # Replace pigment inside the two imperial haloes. Preserve the field
+    # and lettering, with a single surface all the way through the join.
+    portraits=donor_glass.layout(WIDTH_ART,HEIGHT_ART,BASE_V+BASE/HEIGHT_ART)
+    openings=unary_union([part[0] for part in portraits])
+    assert inner.covers(openings),openings.difference(inner).bounds
     # Use an actual strip on the face, avoiding any coincident decal.
     # The narrow transition needs its own cuts to follow the silhouettes.
     band=field_end.difference(inner)
     px,pz=np.meshgrid(np.linspace(-R,R,39),np.linspace(BASE,BASE+HEIGHT,28))
     squares=shapely.box(px[:-1,:-1],pz[:-1,:-1],px[1:,1:],pz[1:,1:])
     pieces=shapely.intersection(squares.ravel(),band)
-    cuts=[inner,inside.difference(field_end)]+[b for b in pieces if b.area>1.e-9]
+    cuts=[inner.difference(openings),inside.difference(field_end)]+[b for b in pieces if b.area>1.e-9]
     colors=[]
     for tint,area in field(inside.difference(writing),lower,GOLD):
         for part in cuts:
             if area.intersects(part):colors.append((tint,area.intersection(part)))
-    def show(cells,ink=False):
+    def show(cells,ink=False,rim=False):
         if ink:
             # Solve the small triangles in the serif corners before the
             # polygon fill. A straight ear cut can run the length of a
@@ -155,8 +161,8 @@ def glass(p):
         # The lower lines are outside the emblems. Clamp the uncovered art
         # as well to guarantee there is no wrap into the neighbours.
         art=np.clip(np.column_stack((.5+x/WIDTH_ART,BASE_V-(z-BASE)/HEIGHT_ART)),.002,.998)
-        if ink:
-            art[:]=(.5,-1.)
+        if ink or rim:
+            art[:]=(.5,-2. if rim else -1.)
             alpha[:]=1.
         # Keep small corners of the incised letters as precise as the
         # exported world coordinate grid. Discard only whole texture repeats.
@@ -166,8 +172,10 @@ def glass(p):
         submit(p,mat,np.column_stack((x,np.full_like(x,BACK),z)),tri,rgb,
                uv=uv,alpha=alpha,art=art)
     show(colors)
+    donor_glass.lay(p,BACK,portraits)
     show([(GOLD,writing)],True)
-    flat(p,[(RUBY,outer.difference(inside))],BACK)
+    # The trim shares the same continuous metric chart and the same joints.
+    show([(RUBY,outer.difference(inside))],rim=True)
 
 def chain(x,y,w,h):
     """Four round leaves around a square. Corners link adjacent squares."""

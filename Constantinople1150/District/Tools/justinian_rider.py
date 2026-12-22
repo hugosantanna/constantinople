@@ -1,4 +1,4 @@
-"""Fit Claude's helmeted Justinian to the existing First Hill monument.
+"""Fit Claude's version C (coin helmet) to the existing First Hill monument.
 
 Coordinates in the source are unscaled workshop metres. +X is east, +Y is
 the rider's right. The raw export has already converted the Blender axes.
@@ -17,26 +17,30 @@ STUDY = 'ImperialBronze'
 CAST = 'FH_Justinian'
 FINISH = 'FH_JustinianBronze'
 SOURCE = sw.SHARED/'Augustaion'/'JustinianRider.npz'
-EXPORT_HASH = 'be62c39a3a79a7eee230a3c4c1ed0a324932d846b90d6817797f74181ec43b9a'
+# The plain 21 December export is C. The similarly named _helmet_raw is B.
+EXPORT_HASH = '38dba3df8782baf70d5a2a2cdb1475a0c2d83b71a4ae4f1b47cc2d96ffde34a8'
 # Same slab centre offset, top plane, yaw and scale as forum.justinian.
 SOCKET = (-56.786,104.72,36.345)
 YAW, SCALE = -33.5, 2.37
 # Per-channel linear range of this bronze. Texture-free vertex albedo preserves
 # the worn gilding. Alpha is the artist's continuous patina weight.
 RANGE = (.765,.523,.192)
-VERTICES, TRIANGLES = 179229,355383
+VERTICES, TRIANGLES = 185823,366271
 
 
 def prepare(archive, output):
     """One-time conversion from the approved export. The normal bake skips it."""
     archive,output=Path(archive),Path(output)
     if sw.digest(archive.read_bytes())!=EXPORT_HASH:
-        raise ValueError('Use the 20 December helmet export with the revised hand')
+        raise ValueError('Use the 21 December coin helmet export, version C (JustinianRider_raw.npz)')
     with np.load(archive,allow_pickle=False) as source:
         v,f,n=source['v'],source['f'],source['n']
         albedo=source['rgba_linear']/np.array((*RANGE,1.))
         assert albedo.min()>=0. and albedo.max()<=1.
         assert v.shape==n.shape==(VERTICES,3) and f.shape==(TRIANGLES,3)
+        assert albedo.shape==(VERTICES,4) and np.isfinite(v).all()
+        assert np.allclose(np.linalg.norm(n,axis=1),1.,atol=.00001)
+        assert f.min()==0 and f.max()==VERTICES-1
         weights=np.rint(albedo*255.).astype('u1')
         assert np.allclose(weights/255.,albedo,atol=.5/255.)
         # Keep every XYZ and triangle index. Normal quantisation changes
@@ -73,6 +77,9 @@ def column(path,record):
 
 
 def cast():
+    with SOURCE.open('rb') as src:
+        if src.read(4)!=b'PK\x03\x04':
+            raise ValueError('Expected the full JustinianRider.npz archive. Check Git LFS content.')
     with np.load(SOURCE,allow_pickle=False) as data:
         v,f=data['v'],data['deltas'].cumsum(dtype='<i4').reshape(-1,3)
         n=data['n'].astype('d')/32767.
@@ -111,7 +118,7 @@ def build(world,source):
     world['meshes'][CAST]=placed
     del world['meshes'][STUDY]
     actor[0]=CAST
-    return dict(variant='helmet',socket=SOCKET,scale=SCALE,yaw=YAW,
+    return dict(variant='coin_helmet',socket=SOCKET,scale=SCALE,yaw=YAW,
                 column=len(faces),sculpture=placed['triangles']-len(faces))
 
 

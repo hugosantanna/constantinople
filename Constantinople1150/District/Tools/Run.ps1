@@ -8,6 +8,7 @@ param(
     [int]$Fps=24,
     [string]$Reuse='',
     [switch]$FirstHill,
+    [switch]$GalataWalk,
     [switch]$ForceMeshes,
     [switch]$ForceSurfaces,
     [switch]$LiveTiming,
@@ -28,6 +29,7 @@ param(
     [switch]$CheckSources
 )
 $ErrorActionPreference='Stop'
+if($GalataWalk -and ($FirstHill -or $Task -in 'Bake','All')){throw 'Use GalataWalk with a separate Import or Review on the full city bake.'}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Regia.uproject'
@@ -36,8 +38,11 @@ $env:UE_LocalDataCachePath="$root\DerivedDataCache"
 $env:REGIA_REIMPORT_MESHES=if($ForceMeshes){'1'}else{'0'}
 $env:REGIA_REIMPORT_SURFACES=if($ForceSurfaces){'1'}else{'0'}
 $priorHill=$env:REGIA_FIRST_HILL
+$priorGalataWalk=$env:REGIA_GALATA_WALK
+$env:REGIA_GALATA_WALK=if($GalataWalk){'1'}else{'0'}
 $env:REGIA_FIRST_HILL=if($FirstHill){'1'}else{'0'}
 $level=if($FirstHill){'/Game/OldCity/FirstHill'}else{'/Game/OldCity/HagiaSophia'}
+if($GalataWalk){$level='/Game/OldCity/GalataWalk'}
 $env:REGIA_REUSE=$Reuse
 $env:REGIA_RESIDENTS=if($RefreshResidents){'1'}else{'0'}
 $env:OPENBLAS_NUM_THREADS='1'
@@ -88,6 +93,10 @@ try {
         Assert-DistrictSourcesFree
         & python -B -X utf8 "$PSScriptRoot/Longsword/prepare.py" --engine $Engine
         if($LASTEXITCODE){throw 'Check the Regia longsword import before installing the district.'}
+        if($GalataWalk){
+            python -B -X utf8 Tools/galata_walk.py
+            if($LASTEXITCODE){throw 'Galata approach survey failed.'}
+        }
         & $editor $project "-ExecutePythonScript=$root\Tools\install.py" @flags -nullrhi -NoSound *> Checks/Import.log
         Confirm-DistrictExit 'Checks/Import.log'
         if(!(Select-String -Path Checks/Import.log -Pattern 'REGIA level saved' -Quiet)){throw 'Level failed to save.'}
@@ -118,7 +127,8 @@ try {
         if($SimpleCrowd){$timing+='-SimpleCrowd'}
         if($StreamPortraits){$timing+='-StreamPortraits'}
         if($PortraitDelayFrames){$timing+="-PortraitDelayFrames=$PortraitDelayFrames"}
-        $timing+=@(Get-DistrictEntryOptions -Route $Route)
+        if($GalataWalk){$timing+=@('-DistrictWalk','-NoYardSave')}
+        else {$timing+=@(Get-DistrictEntryOptions -Route $Route)}
         if($CheckCrowd){$timing+='-CheckCrowd'}
         if($Cap){$timing+='-RegiaCap'}
         if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$timing+='-PreviewUI'}
@@ -141,5 +151,6 @@ try {
     }
 } finally {
     $env:REGIA_FIRST_HILL=$priorHill
+    $env:REGIA_GALATA_WALK=$priorGalataWalk
     Pop-Location
 }

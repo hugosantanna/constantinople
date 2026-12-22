@@ -124,6 +124,10 @@ try {
             $stamp.git_commit -cne $initialRevision){throw 'Expected the current First Hill shipping stamp.'}
         $marker=[ordered]@{schema=1;git_commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256;resident_door=$true}
         $marker.riding=$imported.riding -is [bool] -and $imported.riding
+        $marker.first_hill_game=[bool]$marker.riding
+        if($marker.first_hill_game){
+            Copy-Item -LiteralPath "$PSScriptRoot/Play First Hill.cmd" -Destination $dst
+        }
         $marker.close_view=$true
         $marker.expedition=$true
         # The player needs the new interaction and the palace walk in this cook.

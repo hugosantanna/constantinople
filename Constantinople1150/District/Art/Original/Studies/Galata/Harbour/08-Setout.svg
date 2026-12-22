@@ -1,0 +1,316 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600mm" height="420mm" viewBox="0 0 2400 1680" stroke-linejoin="round" stroke-linecap="round"><title>Set-out and building kit</title>
+<defs>
+  <pattern id="stone" patternUnits="userSpaceOnUse" width="26" height="14"><path d="M0 0H26M0 7H26M22 0V7M9 7V14" fill="none" stroke="#243e42" stroke-width="0.65" opacity=".35"/></pattern>
+  <pattern id="fill" patternUnits="userSpaceOnUse" width="12" height="12"><path d="M-2 2L2 -2M0 12L12 0M10 14L14 10" fill="none" stroke="#986849" stroke-width="1" opacity=".55"/></pattern>
+  <pattern id="cut" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M0 0L8 8" fill="none" stroke="#a4452c" stroke-width=".95" opacity=".55"/></pattern>
+  <pattern id="water" patternUnits="userSpaceOnUse" width="142" height="33"><path d="M10 6h31m4 0h9m18 18h23m8 0h5" stroke="#fffdf7" stroke-width="1.2" opacity=".75"/></pattern>
+  <pattern id="tile" patternUnits="userSpaceOnUse" width="14" height="10"><path d="M0 1Q7 3 14 1M0 0v10M7 0v10" fill="none" stroke="#7c382c" stroke-width=".95" opacity=".5"/></pattern>
+  <pattern id="timber" patternUnits="userSpaceOnUse" width="23" height="15"><path d="M0 0h23M3 4h11m-2 6h3" fill="none" stroke="#152f34" stroke-width=".75" opacity=".5"/></pattern>
+  </defs>
+<rect x="0.00" y="0.00" width="2400.00" height="1680.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<g id="title-1">
+<text x="64.00" y="55.00" font-family="Segoe UI" font-size="20" font-weight="700" text-anchor="start" letter-spacing="3.4" fill="#18645f">SYKAI    /    GALATA      •      GOLDEN HORN      /      c. 1150</text>
+<text x="63.00" y="120.00" font-family="Georgia" font-size="56" font-weight="400" text-anchor="start" letter-spacing="0" fill="#152f34">Set-out and building kit</text>
+<text x="66.00" y="160.00" font-family="Segoe UI" font-size="24" font-weight="400" text-anchor="start" letter-spacing="0" fill="#62736c">Coordinates mark the centre of each plan at sill height. Yaw is clockwise in the plan. Ridge Z refers to game sea level.</text>
+<text x="2146.00" y="69.00" font-family="Segoe UI" font-size="22" font-weight="700" text-anchor="end" letter-spacing="2" fill="#18645f">DIMENSIONS &amp; FINISHES</text>
+<text x="2146.00" y="109.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="end" letter-spacing="1.8" fill="#a4452c">A  ·  WORKING QUAY</text>
+<text x="2145.00" y="149.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="end" letter-spacing="0" fill="#62736c">Measured proposal     /     Issue 2</text>
+<rect x="2185.00" y="36.00" width="151.00" height="119.00" rx="0" fill="#243e42" stroke="none" stroke-width="1"/>
+<text x="2260.00" y="124.00" font-family="Georgia" font-size="75" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#fffdf7">08</text>
+<path d="M62.00 184.00L2338.00 184.00" fill="none" stroke="#243e42" stroke-width="2"/>
+<path d="M62.00 1599.00L2338.00 1599.00" fill="none" stroke="#243e42" stroke-width="2"/>
+<text x="64.00" y="1640.00" font-family="Segoe UI" font-size="20" font-weight="700" text-anchor="start" letter-spacing="2.2" fill="#243e42">CONSTANTINOPLE 1150</text>
+<text x="389.00" y="1640.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#62736c">Lower harbour   /   The working quay &amp; market stair</text>
+<text x="2336.00" y="1640.00" font-family="Segoe UI" font-size="19" font-weight="700" text-anchor="end" letter-spacing="1" fill="#62736c">21 DEC 2026     /     METRES     /     ±0.00 GAME SEA     /     PRINT 600 × 420 mm AT 100%</text>
+</g>
+<text x="65.00" y="245.00" font-family="Segoe UI" font-size="19" font-weight="700" text-anchor="start" letter-spacing="2.1" fill="#18645f">01   /   MAIN BUILDING MASSES     •     ROOF PROJECTION MEASURED FROM FINISHED WALL OR OUTER FRAME GRID</text>
+<rect x="64.00" y="281.00" width="2273.00" height="55.00" rx="0" fill="#243e42" stroke="none" stroke-width="1"/>
+<text x="83.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">ID</text>
+<text x="165.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Use</text>
+<text x="432.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Kit</text>
+<text x="516.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Centre X</text>
+<text x="663.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Centre Y</text>
+<text x="807.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Yaw</text>
+<text x="926.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Width</text>
+<text x="1056.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Depth</text>
+<text x="1185.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Floor Z</text>
+<text x="1310.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Eaves</text>
+<text x="1445.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Roof</text>
+<text x="1727.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Pitch</text>
+<text x="1875.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Edge</text>
+<text x="2012.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Rise</text>
+<text x="2199.00" y="318.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#fffdf7">Ridge Z</text>
+<rect x="64.00" y="340.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="374.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">M1</text>
+<text x="165.00" y="374.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Factor’s house</text>
+<text x="432.00" y="374.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">H</text>
+<text x="516.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−53.40</text>
+<text x="663.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−20.60</text>
+<text x="807.00" y="374.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+0°</text>
+<text x="926.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">8.80</text>
+<text x="1056.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">7.20</text>
+<text x="1185.00" y="374.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+1.84</text>
+<text x="1310.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.30</text>
+<text x="1445.00" y="374.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hip</text>
+<text x="1727.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">42%</text>
+<text x="1875.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.45</text>
+<text x="2012.00" y="374.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.701</text>
+<text x="2199.00" y="374.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+9.841</text>
+<rect x="64.00" y="384.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="418.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">M2</text>
+<text x="165.00" y="418.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Carrier’s lodging</text>
+<text x="432.00" y="418.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">R</text>
+<text x="516.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−53.49</text>
+<text x="663.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−31.45</text>
+<text x="807.00" y="418.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+14°</text>
+<text x="926.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">7.20</text>
+<text x="1056.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">5.40</text>
+<text x="1185.00" y="418.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+2.68</text>
+<text x="1310.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.10</text>
+<text x="1445.00" y="418.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along Y</text>
+<text x="1727.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">44%</text>
+<text x="1875.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="418.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.760</text>
+<text x="2199.00" y="418.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+10.540</text>
+<rect x="64.00" y="428.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="462.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">M3</text>
+<text x="165.00" y="462.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Twine shop</text>
+<text x="432.00" y="462.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">W</text>
+<text x="516.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−52.52</text>
+<text x="663.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−42.38</text>
+<text x="807.00" y="462.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+12°</text>
+<text x="926.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.72</text>
+<text x="1056.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">4.40</text>
+<text x="1185.00" y="462.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+3.52</text>
+<text x="1310.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.45</text>
+<text x="1445.00" y="462.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along X</text>
+<text x="1727.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">43%</text>
+<text x="1875.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.38</text>
+<text x="2012.00" y="462.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.109</text>
+<text x="2199.00" y="462.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+8.079</text>
+<rect x="64.00" y="472.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="506.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">M4</text>
+<text x="165.00" y="506.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Upper inn</text>
+<text x="432.00" y="506.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">R</text>
+<text x="516.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−53.36</text>
+<text x="663.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−51.20</text>
+<text x="807.00" y="506.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+7°</text>
+<text x="926.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">8.75</text>
+<text x="1056.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">5.40</text>
+<text x="1185.00" y="506.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+4.36</text>
+<text x="1310.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.15</text>
+<text x="1445.00" y="506.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hip</text>
+<text x="1727.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">42%</text>
+<text x="1875.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="506.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.302</text>
+<text x="2199.00" y="506.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11.812</text>
+<rect x="64.00" y="516.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="550.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">W1</text>
+<text x="165.00" y="550.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Cooper’s shop</text>
+<text x="432.00" y="550.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">W</text>
+<text x="516.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−69.56</text>
+<text x="663.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−19.35</text>
+<text x="807.00" y="550.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11°</text>
+<text x="926.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">8.00</text>
+<text x="1056.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.60</text>
+<text x="1185.00" y="550.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+1.84</text>
+<text x="1310.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.55</text>
+<text x="1445.00" y="550.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along X</text>
+<text x="1727.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">40%</text>
+<text x="1875.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.42</text>
+<text x="2012.00" y="550.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.488</text>
+<text x="2199.00" y="550.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+6.878</text>
+<rect x="64.00" y="560.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="594.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">W2</text>
+<text x="165.00" y="594.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Chandler</text>
+<text x="432.00" y="594.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">W</text>
+<text x="516.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−69.27</text>
+<text x="663.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−30.65</text>
+<text x="807.00" y="594.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">−14°</text>
+<text x="926.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.80</text>
+<text x="1056.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">5.25</text>
+<text x="1185.00" y="594.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+2.68</text>
+<text x="1310.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.35</text>
+<text x="1445.00" y="594.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hip</text>
+<text x="1727.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">40%</text>
+<text x="1875.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="594.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.210</text>
+<text x="2199.00" y="594.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+7.240</text>
+<rect x="64.00" y="604.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="638.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">W3</text>
+<text x="165.00" y="638.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Grain loft</text>
+<text x="432.00" y="638.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">R</text>
+<text x="516.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−70.42</text>
+<text x="663.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−40.95</text>
+<text x="807.00" y="638.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">−16°</text>
+<text x="926.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">8.35</text>
+<text x="1056.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">5.85</text>
+<text x="1185.00" y="638.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+3.52</text>
+<text x="1310.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.25</text>
+<text x="1445.00" y="638.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hip</text>
+<text x="1727.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">42%</text>
+<text x="1875.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="638.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.396</text>
+<text x="2199.00" y="638.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11.166</text>
+<rect x="64.00" y="648.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="682.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">W4</text>
+<text x="165.00" y="682.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Courtyard house</text>
+<text x="432.00" y="682.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">R</text>
+<text x="516.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−69.80</text>
+<text x="663.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−52.65</text>
+<text x="807.00" y="682.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+20°</text>
+<text x="926.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">7.35</text>
+<text x="1056.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">4.25</text>
+<text x="1185.00" y="682.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+4.36</text>
+<text x="1310.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">5.95</text>
+<text x="1445.00" y="682.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along X</text>
+<text x="1727.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">43%</text>
+<text x="1875.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="682.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.086</text>
+<text x="2199.00" y="682.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11.396</text>
+<rect x="64.00" y="692.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="726.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">B1</text>
+<text x="165.00" y="726.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hull shed</text>
+<text x="432.00" y="726.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">B</text>
+<text x="516.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−80.70</text>
+<text x="663.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−18.80</text>
+<text x="807.00" y="726.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+0°</text>
+<text x="926.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">7.60</text>
+<text x="1056.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">14.40</text>
+<text x="1185.00" y="726.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+1.84</text>
+<text x="1310.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.55</text>
+<text x="1445.00" y="726.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along Y</text>
+<text x="1727.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">42%</text>
+<text x="1875.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.45</text>
+<text x="2012.00" y="726.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.785</text>
+<text x="2199.00" y="726.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+7.175</text>
+<rect x="64.00" y="736.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="770.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">B2</text>
+<text x="165.00" y="770.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Spar store</text>
+<text x="432.00" y="770.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">W</text>
+<text x="516.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−85.30</text>
+<text x="663.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−35.58</text>
+<text x="807.00" y="770.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">−23°</text>
+<text x="926.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">9.20</text>
+<text x="1056.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">7.40</text>
+<text x="1185.00" y="770.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+3.52</text>
+<text x="1310.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.80</text>
+<text x="1445.00" y="770.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along X</text>
+<text x="1727.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">45%</text>
+<text x="1875.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.42</text>
+<text x="2012.00" y="770.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.854</text>
+<text x="2199.00" y="770.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+9.174</text>
+<rect x="64.00" y="780.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="814.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">B3</text>
+<text x="165.00" y="814.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Shipwright’s loft</text>
+<text x="432.00" y="814.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">R</text>
+<text x="516.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−84.10</text>
+<text x="663.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−49.38</text>
+<text x="807.00" y="814.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11°</text>
+<text x="926.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">8.65</text>
+<text x="1056.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.65</text>
+<text x="1185.00" y="814.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+4.36</text>
+<text x="1310.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.10</text>
+<text x="1445.00" y="814.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hip</text>
+<text x="1727.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">40%</text>
+<text x="1875.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.42</text>
+<text x="2012.00" y="814.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.498</text>
+<text x="2199.00" y="814.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11.958</text>
+<rect x="64.00" y="824.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="858.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">S1</text>
+<text x="165.00" y="858.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Silk workroom</text>
+<text x="432.00" y="858.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">R</text>
+<text x="516.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−33.16</text>
+<text x="663.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−54.50</text>
+<text x="807.00" y="858.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">−18°</text>
+<text x="926.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">11.60</text>
+<text x="1056.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">7.00</text>
+<text x="1185.00" y="858.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+4.36</text>
+<text x="1310.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.05</text>
+<text x="1445.00" y="858.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Hip</text>
+<text x="1727.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">40%</text>
+<text x="1875.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="858.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.560</text>
+<text x="2199.00" y="858.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+11.970</text>
+<rect x="64.00" y="868.00" width="2273.00" height="44.00" rx="0" fill="#faf7f0" stroke="none" stroke-width="1"/>
+<text x="83.00" y="902.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">S2</text>
+<text x="165.00" y="902.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Silk gallery</text>
+<text x="432.00" y="902.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">S</text>
+<text x="516.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−19.03</text>
+<text x="663.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−46.72</text>
+<text x="807.00" y="902.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+21°</text>
+<text x="926.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">6.40</text>
+<text x="1056.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">10.00</text>
+<text x="1185.00" y="902.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+4.36</text>
+<text x="1310.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.25</text>
+<text x="1445.00" y="902.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along Y</text>
+<text x="1727.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">41%</text>
+<text x="1875.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.40</text>
+<text x="2012.00" y="902.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.476</text>
+<text x="2199.00" y="902.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+9.086</text>
+<rect x="64.00" y="912.00" width="2273.00" height="44.00" rx="0" fill="#f1ecdc" stroke="none" stroke-width="1"/>
+<text x="83.00" y="946.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">T1</text>
+<text x="165.00" y="946.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Dry hide store</text>
+<text x="432.00" y="946.00" font-family="Segoe UI" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#243e42">W</text>
+<text x="516.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−103.20</text>
+<text x="663.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">−24.52</text>
+<text x="807.00" y="946.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">−21°</text>
+<text x="926.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">8.60</text>
+<text x="1056.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">5.80</text>
+<text x="1185.00" y="946.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+2.15</text>
+<text x="1310.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">3.05</text>
+<text x="1445.00" y="946.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Gable along X</text>
+<text x="1727.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">40%</text>
+<text x="1875.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">0.35</text>
+<text x="2012.00" y="946.00" font-family="Consolas" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.300</text>
+<text x="2199.00" y="946.00" font-family="Consolas" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" fill="#18645f">+6.500</text>
+<path d="M64.00 976.00L2336.00 976.00" fill="none" stroke="#c8c8b7" stroke-width="1.5"/>
+<text x="66.00" y="1012.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#62736c">Width follows the local X axis. Depth runs inland from the front door along local −Y. The first and last frames define the depth of B1.</text>
+<path d="M65.00 1050.00L2336.00 1050.00" fill="none" stroke="#c8c8b7" stroke-width="1.5"/>
+<path d="M802.00 1084.00L802.00 1558.00" fill="none" stroke="#c8c8b7" stroke-width="1.5"/>
+<path d="M1567.00 1084.00L1567.00 1558.00" fill="none" stroke="#c8c8b7" stroke-width="1.5"/>
+<text x="66.00" y="1107.00" font-family="Segoe UI" font-size="19" font-weight="700" text-anchor="start" letter-spacing="2.1" fill="#18645f">02    /    WALL TYPES</text>
+<text x="66.00" y="1160.00" font-family="Georgia" font-size="31" font-weight="400" text-anchor="start" letter-spacing="0" fill="#152f34">House and workshop</text>
+<rect x="68.60" y="1191.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="89.00" y="1211.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">H</text>
+<text x="128.00" y="1214.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">M1 has 0.45 lower walls and 0.28 above a timber floor at +3.30</text>
+<text x="128.00" y="1243.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">from its sill. The arched windows rise to 5.52 above the sill.</text>
+<rect x="68.60" y="1273.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="89.00" y="1293.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">R</text>
+<text x="128.00" y="1296.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">House with the upper floor at 3.00. The M2 and W3 projecting</text>
+<text x="128.00" y="1325.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">rooms keep 2.72 beneath the floor. Their fronts step out 1.30 and</text>
+<text x="128.00" y="1354.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">1.17.</text>
+<rect x="68.60" y="1384.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="89.00" y="1404.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">W</text>
+<text x="128.00" y="1407.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Single-storey workshop. Set 0.45 rubble walls behind a 3.65 loading</text>
+<text x="128.00" y="1436.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">opening and a 1.10 door.</text>
+<text x="842.00" y="1107.00" font-family="Segoe UI" font-size="19" font-weight="700" text-anchor="start" letter-spacing="2.1" fill="#18645f">03    /    ROOFS AND YARDS</text>
+<text x="842.00" y="1160.00" font-family="Georgia" font-size="31" font-weight="400" text-anchor="start" letter-spacing="0" fill="#152f34">Open working frames</text>
+<rect x="844.60" y="1191.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="865.00" y="1211.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">B</text>
+<text x="904.00" y="1214.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Five hull-shed bents at 3.60 centres. Two low timber rails support</text>
+<text x="904.00" y="1243.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">the hull. Keep clear of the stone quay return.</text>
+<rect x="844.60" y="1273.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="865.00" y="1293.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">S</text>
+<text x="904.00" y="1296.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">The silk gallery opens onto a sheltered court. Frame with 0.24 posts</text>
+<text x="904.00" y="1325.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">and a rear screen. The dry hides stay beyond the hull shed.</text>
+<rect x="844.60" y="1355.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="865.00" y="1375.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">P</text>
+<text x="904.00" y="1378.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">The masonry terraces carry the level streets. A lamp or jar belongs</text>
+<text x="904.00" y="1407.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">in a recess, clear of passing panniers.</text>
+<text x="1605.00" y="1107.00" font-family="Segoe UI" font-size="19" font-weight="700" text-anchor="start" letter-spacing="2.1" fill="#18645f">04    /    EVIDENCE &amp; FINISH</text>
+<text x="1605.00" y="1160.00" font-family="Georgia" font-size="31" font-weight="400" text-anchor="start" letter-spacing="0" fill="#152f34">Material cues</text>
+<rect x="1607.60" y="1191.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="1628.00" y="1211.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">01</text>
+<text x="1667.00" y="1214.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Cream lime over bonded rubble. Let worn corners show red brick</text>
+<text x="1667.00" y="1243.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">and yellow stone. Keep the narrow upper windows deep in shade.</text>
+<rect x="1607.60" y="1273.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="1628.00" y="1293.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">02</text>
+<text x="1667.00" y="1296.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Clay cover tiles on pitched timber. Leave the porch posts exposed.</text>
+<text x="1667.00" y="1325.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">Ochre linen and madder silk mark different trades.</text>
+<rect x="1607.60" y="1355.72" width="40.80" height="28.56" rx="4" fill="#18645f" stroke="#faf7f0" stroke-width="1.1"/>
+<text x="1628.00" y="1375.95" font-family="Segoe UI" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#faf7f0">03</text>
+<text x="1667.00" y="1378.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">The fort and game ground anchor the plan. Work at silk and hides</text>
+<text x="1667.00" y="1407.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">has period support. The buildings and exact locations are</text>
+<text x="1667.00" y="1436.00" font-family="Segoe UI" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#243e42">conjectural.</text>
+</svg>

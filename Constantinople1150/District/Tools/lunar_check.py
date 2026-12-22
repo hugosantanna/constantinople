@@ -27,6 +27,33 @@ void close(const FFrame& a,const FFrame& b)
     assert(std::abs(a.Illuminated-b.Illuminated)<1.e-6);
     assert(std::abs(a.Eclipse-b.Eclipse)<1.e-6);
     assert(std::abs(direct(a)-direct(b))<1.e-6);
+    assert(std::abs(a.StarRadiance()-b.StarRadiance())<1.e-6);
+}
+
+// Match the inverse rotation of the sky material. Measure the actual
+// apparent Moon against the catalogue, including local parallax.
+struct Vec
+{
+    double x,y,z;
+    double dot(Vec b)const {return x*b.x+y*b.y+z*b.z;}
+};
+Vec direction(FDisk disk)
+{
+    const double a=disk.Altitude*Degrees,yaw=disk.Yaw*Degrees;
+    return {std::cos(a)*std::cos(yaw),std::cos(a)*std::sin(yaw),std::sin(a)};
+}
+Vec stellarPosition(const FFrame& f)
+{
+    const auto r=direction(f.Moon),p=direction(Disk(0.,90.*Degrees));
+    const double s=std::sin(f.HourAngle),c=std::cos(f.HourAngle),k=p.dot(r)*(1.-c);
+    return {r.x*c+(r.y*p.z-r.z*p.y)*s+p.x*k,
+            r.y*c+(r.z*p.x-r.x*p.z)*s+p.y*k,
+            r.z*c+(r.x*p.y-r.y*p.x)*s+p.z*k};
+}
+double drift(double seconds)
+{
+    const auto a=stellarPosition(Sample(760.)),b=stellarPosition(Sample(760.+seconds));
+    return std::acos(a.dot(b))/Degrees;
 }
 
 int main()
@@ -34,6 +61,11 @@ int main()
     const auto start=Sample(Morning);
     assert(std::abs(start.Sun.Altitude-23.)<.03&&std::abs(start.Sun.Yaw+25.)<.03);
     assert(direct(Sample(1062.))>.37);
+    assert(start.StarRadiance()==0.f);
+    assert(drift(300.)>2.0&&drift(300.)<2.4);
+    assert(drift(Period)>12.&&drift(Period)<13.);
+    std::printf("Moon drift against stars %.3f degrees over five minutes, %.3f by next evening.\n",
+                drift(300.),drift(Period));
     const auto full=Sample(786.,61),last=Sample(1140.,9),dark=Sample(820.,17),first=Sample(810.,24);
     assert(full.PhaseIndex()==4&&last.PhaseIndex()==6&&dark.PhaseIndex()==0&&first.PhaseIndex()==2);
     assert(direct(full)>.42&&direct(dark)==0.);
@@ -48,6 +80,12 @@ int main()
     assert(std::abs(peak.Moon.Altitude-21.887907)<.03&&std::abs(peak.Moon.Yaw+7.145091)<.03);
     assert(partial.Eclipse>1.178f&&!partial.Totality()&&after.Eclipse<1.822f&&!after.Totality());
     assert(direct(partial)>direct(peak)&&direct(after)>direct(peak));
+    assert(full.StarRadiance()>1.f&&full.StarRadiance()<first.StarRadiance());
+    assert(first.StarRadiance()<dark.StarRadiance()&&last.StarRadiance()<dark.StarRadiance());
+    assert(peak.StarRadiance()>full.StarRadiance()&&peak.StarRadiance()<dark.StarRadiance());
+    assert(Sample(1160.).Moon.Altitude<0.&&Sample(1160.).StarRadiance()==dark.StarRadiance());
+    std::printf("Star radiance full %.3f / quarter %.3f / eclipse %.3f / new %.3f\n",
+                full.StarRadiance(),first.StarRadiance(),peak.StarRadiance(),dark.StarRadiance());
     assert(direct(Sample(990.,2))>.42);
     int contacts=0,total=0;
     for(int j=0;j<12000;j++)
@@ -92,6 +130,8 @@ int main()
             assert(std::abs(f.Moon.Altitude-previous.Moon.Altitude)<.36);
             assert(std::abs(std::remainder(f.Moon.Yaw-previous.Moon.Yaw,360.))<1.65);
             assert(std::abs(direct(f)-direct(previous))<.033);
+            assert(f.StarRadiance()>=f.Stars&&f.StarRadiance()<=2.46f*f.Stars);
+            assert(std::abs(f.StarRadiance()-previous.StarRadiance())<.20f);
             if(f.PhaseIndex()!=previous.PhaseIndex())
             {
                 assert(f.PhaseIndex()==(previous.PhaseIndex()+1)%8);

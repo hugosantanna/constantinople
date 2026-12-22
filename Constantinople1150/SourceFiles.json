@@ -235,6 +235,11 @@
   "sha256": "c4bd85dae0ebbcb95b5c386a0e30ee248e970927aad7dd1deac0c1cca773595d"
  },
  {
+  "file": "District/Art/Original/Emperors.png",
+  "size": 4190818,
+  "sha256": "c72f5ae6f45ebc8f2d57c447fd9a6c268b29fe5ff60f25fc8ecd9dfed43ecf5f"
+ },
+ {
   "file": "District/Art/Original/Gabriel.png",
   "size": 4066366,
   "sha256": "bf9e15023fd0d488876714d781adfe55c15ce829945be7a644242539397c5218"
@@ -290,6 +295,531 @@
   "sha256": "60492e1a299b228d2b4d393c5927895ffc6dadc1970bb7ead932253899e32722"
  },
  {
+  "file": "District/Art/Original/Studies/Galata/Harbour/01-Approach.png",
+  "size": 1150655,
+  "sha256": "51b00e407a0b090e5b25c7c9387f8f9c747f2feb14f39e10133768ccd11ff522"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/01-Approach.svg",
+  "size": 856218,
+  "sha256": "094b532f5a22e6cb744bb24e2419cdca20381b2e1d1630927810e9322ea27163"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/02-Quarter.png",
+  "size": 893175,
+  "sha256": "539c0a022b6b92c103e34d0b6c2d3a39998f5e689db6e3d8a987526eb25ea098"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/02-Quarter.svg",
+  "size": 418499,
+  "sha256": "1a4e0d446e0f64ced3242a15ef14236f5e692318f9564f078a12d5dbe6cfb1e1"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/03-Market.png",
+  "size": 513993,
+  "sha256": "4f95040da6793bd549e3e4a6da755eec9f83886b0f2caddd7b0c79028b5b31c4"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/03-Market.svg",
+  "size": 168977,
+  "sha256": "905cf8adb351b8c53db6fc040e2c9b0ec226cc6b700910bf95e80e366f045fac"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/04-Elevations.png",
+  "size": 361353,
+  "sha256": "9e9f4f9a63f79440719ae4c5db0ad6ea3eea385e6a9126c4e8071b080ef78d59"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/04-Elevations.svg",
+  "size": 74374,
+  "sha256": "f18688ffd6a52294c4c7b5f608fbaba128f9854d9edfd319d10bb12c7f993342"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/05-Ground.png",
+  "size": 422259,
+  "sha256": "aa15c07bcb3ddba1f3ef26fa920a8b937fd053d09355eef8145b1ba9fe06d863"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/05-Ground.svg",
+  "size": 151665,
+  "sha256": "306bc8329c50300a5463dd6cf2dc6482850141ebeed9b23ea0cf91cec34858b5"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/06-Oblique.png",
+  "size": 1567615,
+  "sha256": "e9aacbe42671cea1f2601460978369d4831cf4d8ae1b0b16633a869b87a321b4"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/06-Oblique.svg",
+  "size": 350926,
+  "sha256": "0cec6cbedbda2b3241a5d731f49fd44ba718e10b2ed7c55618cf85045bdbca32"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/07-Details.png",
+  "size": 312894,
+  "sha256": "c966276ae89040296d0dee6bb6909449e006c3608631a189f1355d2d8cbadb59"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/07-Details.svg",
+  "size": 37894,
+  "sha256": "e9c08ff8e5f835531bc3722995bb719ffdfbc47ead3a3124bcb262b5df152678"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/08-Setout.png",
+  "size": 441245,
+  "sha256": "52929fa685b28548e47ab26f546d13d9386c0bb9ff09bdffb94b5c85e8ea1f27"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/08-Setout.svg",
+  "size": 48140,
+  "sha256": "744ce8a612d2c7d7c16b01b0bf2d21a35f54b965337ce2d1d3cea61869545358"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/09-Comparison.png",
+  "size": 585304,
+  "sha256": "d1ca1e2d126bb49f4c81860ddb6c31ed501530e53d5cd94f85c81aa1359d6a72"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/09-Comparison.svg",
+  "size": 293846,
+  "sha256": "fef9f8e88a62f0744ed1e24b3ed4aa943ed31ae9915cd097e1ad564614b483af"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/10-StreetViews.png",
+  "size": 725522,
+  "sha256": "8c2b3981afebe8bba7dadae80d0e24eaa15f2ca1a804f0831cbbed5791800a92"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/10-StreetViews.svg",
+  "size": 1072864,
+  "sha256": "9738082d2e51a597cf4e82a4880e30fc144f5c7204e949b7c3e6ad14c13e37f9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/11-Circulation.png",
+  "size": 665568,
+  "sha256": "50e5294d493a170a295458b6274fb60b824e983fc113f66cf9294f85bb23f975"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/11-Circulation.svg",
+  "size": 501507,
+  "sha256": "9f434fa8364ee40741c4d21f19216cfb19912173795c09f096f378c6e715b318"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/BankFootprints.json",
+  "size": 221510,
+  "sha256": "248109f6901cf753262d7161dbf6bff7a5cf6c8c5bdb8061b0eb0e03ba17d416"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Buildings.csv",
+  "size": 1701,
+  "sha256": "5ebd32128149a610114738760e93e26141f56d7212a84f948b2b4de2518cc739"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Checks.json",
+  "size": 5416,
+  "sha256": "7bfab87d24fffa6c3cee2bbf2395e3262dd7c79fc143a37ac572b27673114e91"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Cheeks.csv",
+  "size": 399,
+  "sha256": "51f574d55a84c9e7524509db9d06d9834d555f7eb72fa272626540744ad08a1c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Clearances.csv",
+  "size": 950,
+  "sha256": "a3fcf17408d3497b53098f62775c468fdfd13288397ba320bf695abcd6844de9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/DoorLandings.csv",
+  "size": 1708,
+  "sha256": "e425c3e7f3bd6e5c5187e6bc195a49e6cdf4a585512e38f12fc1dae9d4308481"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/HarbourSetout.json",
+  "size": 81864,
+  "sha256": "d4963f288c62f4ae150ff2432cd6cdca4c1f28cbef4bfcdd51ff93dce786c795"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/HorseTurn.csv",
+  "size": 30931,
+  "sha256": "ec01dc048ef8720af47f9ef17c1c1b617ee992f53bdc62b32d23c75a5bec2dfa"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/ModuleBasis.json",
+  "size": 28327,
+  "sha256": "9b9696060ef0cfac7e8ac0b6dd2a6dee1bd4d8f976d187bd4c3a8b24de0c407c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/OpeningPositions.csv",
+  "size": 5418,
+  "sha256": "bfbca530ebca0b979951386125c130f53ecee5914eaa905ca009c8550f84076f"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Openings.csv",
+  "size": 895,
+  "sha256": "2680b33cac4f08ccc510fa09c42c75716f6322e6618790a1b7e9567be5223ef7"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/PackLane.csv",
+  "size": 2888,
+  "sha256": "34ab1c12760e9b74f3d72f8afe59c2f333b7ffe556cc8cab84e483a51a82221c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/PackSetout.csv",
+  "size": 46712,
+  "sha256": "728eb86d21f0ea7d049a43a9ee37f64944516c25f4f0e9afbfc90526d3519014"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Paintings/A-MarketStair.png",
+  "size": 4103783,
+  "sha256": "c4c91d7c8feb2cf0bd6a8a8dca3ca9d046ec9772a1d17f0339b449ef8c7e9595"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Paintings/A-Quay.png",
+  "size": 4297879,
+  "sha256": "d0448731ad1bfc5f62a5b95a3c6e1e833798e747f84a4da414f41cb7c13618b8"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Paintings/B-FigPath.png",
+  "size": 4311618,
+  "sha256": "2f3a79573d0a74f7b01f9f7c31540e8e8196d560b3cc7ab4c331722e9a7ea5d9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Paintings/B-Terraces.png",
+  "size": 3945142,
+  "sha256": "7d0423d5423073410eda982fa8ab49f37c793c136465874aea9d1d8f206d66f5"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/RidgeLines.csv",
+  "size": 788,
+  "sha256": "6e968d865848fa713cb37490ca1462445419fe3a253a9198c8d820f21c913181"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/SceneryActions.csv",
+  "size": 13128,
+  "sha256": "596d03a92db13a69b59d8ae9bb15995c55dd3343f16809b5748b0e15bdfa2c61"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/SeamChecks.csv",
+  "size": 774,
+  "sha256": "3c4fc38115808e23f803dc5dc8866b9384f38fd8db39e4bbff8bd57d120981f4"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/StairLevels.csv",
+  "size": 771,
+  "sha256": "6e29722d23cf84a715fe3bbf653fdde3e30e2d5ca83cc4562aac76d06dafb039"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/SurfaceLoops.json",
+  "size": 554632,
+  "sha256": "93a50e1eda53796196f734a23dfececfa2deda064cab1f6d2a641f5d8e12795e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/SwingChecks.csv",
+  "size": 8209,
+  "sha256": "3b302b651ba2878d6e2816d755f55ae25a54647ebdb58d6a139a12321b9f1454"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/Transforms.csv",
+  "size": 1702,
+  "sha256": "292ef67de50d6df0f85a022e0491c12204554632af503e905bd26225eb74d9d8"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/WorkLimits.json",
+  "size": 381919,
+  "sha256": "fde13e686cf189fb6bb8eaa6d22b52bc2183b59782c12ab3eaa2c35551297929"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/PortGround.csv",
+  "size": 518125,
+  "sha256": "0a345bc86a3a9e0b67760e01b329753b4f3921f2af9f3b2842470a52df897989"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/PortPreserve.csv",
+  "size": 19690,
+  "sha256": "cd27c5fa22c806253c4928b84a15e785fc5b363cc9fa6d48a01e1625af13c4e9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/RidgeRoad.csv",
+  "size": 18804,
+  "sha256": "01b056a2c0356c76ea7d3ff4f53f06b3ae1058d3befea17eee316425640f801d"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/SykaiGardens.json",
+  "size": 79960,
+  "sha256": "1f0c9814e280d39c8f3785d9aeed940d79f791b5e730107946d9377eb4774460"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/SykaiPlots.json",
+  "size": 13416,
+  "sha256": "cd64c6d11ed4961c4e79159635d1bb79679d5004c47e84290dea31fc36c2e5c4"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/SykaiStages.json",
+  "size": 310392,
+  "sha256": "377b2fedd366bf34ae60c0695c84d75759bfa6a842e546b98982686fbe14a355"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Harbour/evidence/SykaiStones.json",
+  "size": 111529,
+  "sha256": "72335914785bd83dce63f6d2805451ac8fae96b5629e471716c1be32c7866381"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Site/Coppice.json",
+  "size": 567,
+  "sha256": "1e47bf1aa99fd24f256b1634298244d8de5ddd013cb21a371b879600d22595d9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Site/RidgeRoad.json",
+  "size": 5728,
+  "sha256": "bedeea4e785b457249c1f7342f410745304fa0242249f55034720accc46ead36"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/01-Woodland-Arrival.png",
+  "size": 2023260,
+  "sha256": "cff1fd2ac12568323af396fc14b9b8151b96ba16f8188e7420813463683cfa91"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/01-Woodland-Arrival.svg",
+  "size": 366239,
+  "sha256": "f1e19d4dc6d7948d3e5f5967215a8d45a452402d680d1934636e935838b12332"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/02-Villa-and-Byre.png",
+  "size": 818477,
+  "sha256": "1331d1c333599db769063c58854c210c5156f3b6a5a25c605d8afe3bf499766d"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/02-Villa-and-Byre.svg",
+  "size": 169027,
+  "sha256": "aed39fa11fa6013ac4a5ae632735db8ddb083344176bd3505af44af4b19764ce"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/03-Sections-and-Fabric.png",
+  "size": 676451,
+  "sha256": "5a3dbcc12c6252a23ff9dbc078d458e4bede5b1c041282029d174fd4518ff50b"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/03-Sections-and-Fabric.svg",
+  "size": 89850,
+  "sha256": "5f663c09373eb579d6822de259186e017f720e928498de4bff3da15cb00a8099"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/04-Spring-and-Lanes.png",
+  "size": 635912,
+  "sha256": "af1c85d580e49a01d377a11d0ca969fabec53dc0c7703679ae3bc07ba86f337f"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/04-Spring-and-Lanes.svg",
+  "size": 138436,
+  "sha256": "1bc01b3404a2a0ff8469eafac1f3c6374ee736e3546aa0af049e5b32d5fbf1ae"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/05-Gables-at-the-Spring.png",
+  "size": 1293309,
+  "sha256": "a6929197b853e2af081e1b92a52000a3755b85ea23d44417b45e8c77a765ad49"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/05-Gables-at-the-Spring.svg",
+  "size": 776706,
+  "sha256": "4e6498f88d49efcd1d62b8c6ab6dbe543810ca2c559caea3a2244a929f462bd9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/06-Cottage-Setout.png",
+  "size": 1215059,
+  "sha256": "20d59d6284ccd0aa846b9a0abee045bf10dc528f8f8b17364db6568e8f7c066d"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/06-Cottage-Setout.svg",
+  "size": 110041,
+  "sha256": "a85c229bc1756ca2154ae923c2a912b89944e5b3550cf06878418fe053c84c41"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Dimensions.json",
+  "size": 58541,
+  "sha256": "65d1d0174af6b611eeb5bb9c5387e8dc503a336b27ab518dd6c0c3c33717438b"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Ground.csv",
+  "size": 69113,
+  "sha256": "7e240427075e6179b53b484b4b4b8bee10b4e13f73cb1f27c0493a6c625f3ca3"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Paintings/A-Overview.png",
+  "size": 4219100,
+  "sha256": "0374f90e4bfafb4250401c6ba386f8ad8f068fd423b557edb9a1466dacb5c5e2"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Paintings/A-Ride.png",
+  "size": 3918968,
+  "sha256": "615b52a017f4da91f9cc85ca7416c822f5b52c5b36e6f7dd124ecd7ee2e6fd41"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Paintings/B-Overview.png",
+  "size": 4384292,
+  "sha256": "6fa12a3bfd13966bcd0ef604324cc049aee882aac4ef6ab33d3e0ea226e9a99e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Paintings/B-Ride.png",
+  "size": 4140625,
+  "sha256": "4637e417034aecffca2713ec42668e78b11b0b11db825d1b95004dd5e47651f5"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Source/Baseline.json",
+  "size": 19494,
+  "sha256": "623626d8489a92eb52b6ec7fc2d6f182cfdf80767f35abea3faccca03624b58f"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/SpringLane/Source/Setout.json",
+  "size": 3444,
+  "sha256": "1a2f2e4d260dd193617426481597c2a7618e682d7f218789b7f8ba4df0cda148"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/01-Approach.png",
+  "size": 1235311,
+  "sha256": "67eae1c2184e210873d2937c6cec1f8048df56571379f3a7a0d7ce78f0b5140c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/01-Approach.svg",
+  "size": 1517508,
+  "sha256": "4b8fe20647eb2db3cc18a73a2be3cfa9ca08351c5f7791559ffe98c1afb00aaa"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/02-Bend.png",
+  "size": 1351909,
+  "sha256": "68ddb8db1c53f2871644eb889ea16a55d71486f66450ade2706b910a694c984a"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/02-Bend.svg",
+  "size": 819802,
+  "sha256": "4239502b5a9b29b922e9ea354c6e348297b28f5761c03741a50df2e45dd18dc1"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/03-Saddle.png",
+  "size": 1120823,
+  "sha256": "1b563c8da7db9fb483a17ab79a5309355a8817a4be7546027fee64918b3a0e2e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/03-Saddle.svg",
+  "size": 1607043,
+  "sha256": "cbce5ca10cbf6d9dc0f43fabf9a7a939bf48d6b4a20954ba15bb88da8545f683"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/04-Fabric.png",
+  "size": 1177114,
+  "sha256": "6d15a3d963714a71d62aa32a1626e802290ecd57ce86282f419dab2f54b7c0ea"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/04-Fabric.svg",
+  "size": 2045494,
+  "sha256": "ef4570d0b56e1d2ac70cea40ca2b4d82fe96268477dadc120eabf196f778072e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/05-Grove.png",
+  "size": 1412905,
+  "sha256": "ea2fc455fe7686acb880bc83798cfa5051b9d750f5e1ed1450fad0da97275bee"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/05-Grove.svg",
+  "size": 858814,
+  "sha256": "d9946e054d3c770e087e27f744281c1762062e7891f99634b32c6b5316b7ac4e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Bank.csv",
+  "size": 5787,
+  "sha256": "88c29ff82f44d8697662755ad744ee421fd0f5fb8849e8650c00989d7d48a2cd"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Checks.json",
+  "size": 2203,
+  "sha256": "647d6b88a57fc2cfcf427be57470823302252f7a616a588d6686dd3c42bfc883"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Coppice.csv",
+  "size": 14178,
+  "sha256": "e97ab83df7dc276b1730762964d7d585bd176c0fd5007a60706d420705b19df3"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Coppice.json",
+  "size": 567,
+  "sha256": "1e47bf1aa99fd24f256b1634298244d8de5ddd013cb21a371b879600d22595d9"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/CrossSlopes.csv",
+  "size": 298415,
+  "sha256": "3b929dceabec46dd12d6f999b44dfaa48001dc0cdf71268dee90c6b53b28ecfc"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Grove.json",
+  "size": 2254,
+  "sha256": "bbaa143c14ea7391d06ce969cc740c66467e3d6ea3f8d13c493609a320794806"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/GrovePaths.csv",
+  "size": 24232,
+  "sha256": "a2aa0005ffa24eb188bce62c86f1d693e6618b480c5dfb00d04b71190d4b708f"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/GroveTrees.csv",
+  "size": 4248,
+  "sha256": "b248e6b750b4bb6d596240b296eb4afdbfa94719de8d286f38d3156cc5442f48"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Paintings/A-Coppice.png",
+  "size": 4018998,
+  "sha256": "c67f180c1233d87cee43d168d316779a908c11ba20939e0be4ed5afb3afc4e58"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Paintings/B-WoodPasture.png",
+  "size": 3773680,
+  "sha256": "43f9c200769c23773628d35a43bd2bf66ad939c814c053265b8078d0ab133208"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Planting.csv",
+  "size": 147384,
+  "sha256": "60823a60f9a0a7763aa5e37b239607264f16dd7c94ee641850f96a41a6072a8e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Protection.csv",
+  "size": 2270,
+  "sha256": "15cf84749b29c4bfe26c10cf3ee0d002fb48ac0dfbe5c88bbb4b589102c2b7b6"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/RidgeRoad.csv",
+  "size": 18804,
+  "sha256": "01b056a2c0356c76ea7d3ff4f53f06b3ae1058d3befea17eee316425640f801d"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/RidgeRoad.json",
+  "size": 5728,
+  "sha256": "bedeea4e785b457249c1f7342f410745304fa0242249f55034720accc46ead36"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/RockyGaps.json",
+  "size": 3476,
+  "sha256": "d4c9b9e39dac7fcb32ed20992dab8fc8568a00ac79da0100df1db8b8e6c36d29"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Section-A.csv",
+  "size": 1370,
+  "sha256": "5c9fc70bf1c28ee1cf50429a327b6f81c905109f9452e7dd7d51ec5067764f62"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/Spec.json",
+  "size": 2218,
+  "sha256": "6a7b2ee4933e2f842c93d4da56dd7ed6ff472cf1192d53b76b65ffa6bdbd893c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/WoodsGround.csv",
+  "size": 1436755,
+  "sha256": "633abc8d4e269b9b64fcef79176f9164ebda8e302089c6fdba6b37999d4d0e5e"
+ },
+ {
+  "file": "District/Art/Original/Studies/Galata/Woodland/WoodsPreserve.csv",
+  "size": 16585,
+  "sha256": "70a8d25315e0e3a4ba439378381c04199bcde3a85d3b7dc7a5c2736918ecb987"
+ },
+ {
   "file": "District/Art/Original/Studies/Longsword/Edge.png",
   "size": 1754286,
   "sha256": "27957da1337ce61e72e3e934afd4383cb417cc7804e87aaf7d311c38aeabb1f4"
@@ -318,6 +848,71 @@
   "file": "District/Art/Original/Studies/Longsword/Rosette.blend",
   "size": 60086571,
   "sha256": "586a3acfd9b5a428e59669cc77b590332568e09622749670e92f06de588e5e13"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/01-PoloCourt-Concept.png",
+  "size": 3327493,
+  "sha256": "a4856c75463508a19cce3308693e41a675dfd36e3e5fe204bba975607bcd0c0a"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/02-Imperial-Horses.png",
+  "size": 2441398,
+  "sha256": "03866eed413a562b2f93fbea330591f68cc7cb062f0d63dd244a29240b25d948"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/03-PoloCourt-Drawing.png",
+  "size": 517636,
+  "sha256": "a7dbe1db345bbbe0c89544afa942ce8258cad5eeb225d5bb34d73c2edbfe50af"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/03-PoloCourt-Drawing.svg",
+  "size": 122490,
+  "sha256": "37c59e7d4412af462cbe7958619203e75813e48d3e8fd0b339247affd5ab9f3d"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/04-Mangana-Landing.png",
+  "size": 2996709,
+  "sha256": "f262f85a38f94b993d437454c186e78c2f2f05a46f91c975ca642e7856a68ebf"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/05-Mangana-Drawing.png",
+  "size": 548044,
+  "sha256": "79711a37c9324d116fc0ce127373fb61aa17ecf0185f1da4e6966d19be364c38"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/05-Mangana-Drawing.svg",
+  "size": 75054,
+  "sha256": "e039da4e72aafd6b54e4b463f2a2b158a330c9031095f0c17015f3439e3d2c4c"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06-BreadDonkey-Board.png",
+  "size": 124629,
+  "sha256": "ec666922fa08d0ee010ec292e6db054ebda69e11a5dc780548dc8881b19be2fc"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06-BreadDonkey-Board.svg",
+  "size": 17513,
+  "sha256": "59af2628b2500bb663dc0b25c95a333e7df2b6f27adc814b89a4434fb41f0538"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06b-BreadDonkey-Paint.png",
+  "size": 133346,
+  "sha256": "7173619b1f1570493abe004c9c49434ecd4388cdfaa20220bde812f29f12583b"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/06b-BreadDonkey-Paint.svg",
+  "size": 16237,
+  "sha256": "551f343546e12c8585d6ad97e0d580d27e94de418db7c9def2edf21adb2dee35"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/07-HalteredDonkey-Wall.png",
+  "size": 124269,
+  "sha256": "220fd693fe0c73b3290d7d66adca82ee4c04025d925fe26bab412d1e024fcf03"
+ },
+ {
+  "file": "District/Art/Original/Studies/Stables/07-HalteredDonkey-Wall.svg",
+  "size": 2424,
+  "sha256": "4fb33d4cc3fdebc2ee5a558cd3100d0d7d36bab86ee1056861ae31a7ef10e224"
  },
  {
   "file": "District/Art/Original/Studies/Tally/Tally.png",
@@ -1766,8 +2361,8 @@
  },
  {
   "file": "District/Art/Shared/Augustaion/JustinianRider.npz",
-  "size": 4919089,
-  "sha256": "bd779c60e9de29135b0c9d5dd1bc6d8e85b8cc97f693f54d244700232b501a97"
+  "size": 4986318,
+  "sha256": "e3bc95cf5eb0a79a605d80af0e497b79ebc3163735d49f7b1bc7f8a2506e4389"
  },
  {
   "file": "District/Art/Shared/DetailGrain_Normal.png",
@@ -2293,6 +2888,51 @@
   "file": "District/Art/Shared/SouthAisleBay.glb",
   "size": 276367556,
   "sha256": "c16e261e9e53779f4789285c591fdcc91ebd822baf2afceb3db4ff3cf2b5b3e7"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Landing.blend",
+  "size": 11074601,
+  "sha256": "db4ac20ccf95507ad84cfadfe312b17c868075d3a37152b05ee0bd99dbfb57bc"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Landing.npz",
+  "size": 10540109,
+  "sha256": "e431c41b65402dcec718ae898e524fe8b2db85a90a829301c20bea87962809e5"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Market.blend",
+  "size": 1588629,
+  "sha256": "78fe707c0785bf6c8e3668a46e6124dc55a74c136e665ac4a5167ef33cc23466"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Market.npz",
+  "size": 1414508,
+  "sha256": "beba5c0d3fafcb161df3e423f12006668b3e1c9bd2b4f68f925f31707dff49d5"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Horses/Horse-Game.blend",
+  "size": 5054729,
+  "sha256": "a639c00b394c4952bc8b101488bfe096c9977ae6c0141e011d4bfae835a82445"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Horses/Horse-Game.npz",
+  "size": 6625278,
+  "sha256": "2fc8a29175d2f039c405c1b40e55403599735cde11b2df5e32fc6418f8636371"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Horses/Horse.blend",
+  "size": 14219592,
+  "sha256": "7b1d3bc745e1d44e561898d8f7eacad08e778b5a1b9e580dd6cdc652e3da4b7b"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Imperial/Imperial.blend",
+  "size": 11308614,
+  "sha256": "a058a5b8bf4e886fea4e1046da76ff6c6a0b947c9bd4fea4db3cf0b03d7a1391"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Imperial/Imperial.npz",
+  "size": 11190352,
+  "sha256": "ca184f7786deae607ce55278a6c57779bf37b458b438e99733cd55b88698c822"
  },
  {
   "file": "District/Art/Shared/Vault2/Vault2_BaseColor.png",

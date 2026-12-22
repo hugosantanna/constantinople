@@ -19,7 +19,8 @@ PLATES=[
  ('Hexapterygon','Hexapterygon','The six-winged figures','As figuras de seis asas'),
  ('Pantokrator','Pantokrator','Christ in the dome','Cristo na cúpula'),
  ('Chalkites','Chalkites','Christ at the Chalke gate','Cristo na porta de Chalke'),
- ('Triumph','Triumph','Justinian and Theodora in the Chalke','Justiniano e Teodora na Chalke')]
+ ('Triumph','Triumph','Justinian and Theodora in the Chalke','Justiniano e Teodora na Chalke'),
+ ('Emperors','Emperors','Justinian and Constantine, portrait details','Justiniano e Constantino, detalhes dos retratos')]
 DOCUMENTS={
  'Buildings':('Procopius · Buildings I.10.6–19','https://penelope.uchicago.edu/Thayer/E/Roman/texts/Procopius/buildings/1C%2A.html'),
  'Porch':('The southwest vestibule · Pallasweb','https://www.pallasweb.com/deesis/constantine-justinian-hagia-sophia.html'),
@@ -80,6 +81,7 @@ def export(out,art=ART):
     sections=[]
     for en,pt,start,end,notes,notas,refs in SECTIONS:
         group=PLATES[start:end]+(PLATES[11:13] if start==5 else [])
+        if start==0:group+=PLATES[15:16]
         links=' · '.join(f'<a href="{html.escape(DOCUMENTS[q][1])}">{html.escape(DOCUMENTS[q][0])}</a>' for q in refs.split())
         rows=''.join(f'<li>{a}<span lang="pt-BR">{b}</span></li>' for _,_,a,b in group)
         sections.append(f'<section><h2>{en}<span lang="pt-BR">{pt}</span></h2>'

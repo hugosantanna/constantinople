@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "LightStudy.h"
 #include "LivingSky.h"
+#include "VisitorTitles.h"
 #include "DistrictMode.generated.h"
 
 class UCameraComponent;
@@ -198,9 +199,13 @@ public:
     bool TestStudy();
     int32 StudyChecks=0;
     int32 Area=INDEX_NONE,PendingArea=INDEX_NONE,Nearby=INDEX_NONE,Reading=INDEX_NONE;
-    float AreaTime=5.f,AreaDwell=0.f;
-    TSet<int32> AnnouncedAreas;
-    float LastDiscovery=-90.f;
+    float AreaDwell=0.f;
+    FVisitorTitles Titles;
+    bool bTitleSurface=false;
+    TSet<FString> SeenLandmarks;
+    FString DiscoveryFile;
+    void LoadDiscoveries();
+    void SaveDiscoveries() const;
     bool bEntryChecked=false;
     FString DiscoveryAudit;
     bool bSignsHidden=false;
@@ -251,6 +256,8 @@ public:
     static constexpr int32 ReviewBuild=89;
     bool IsFirstHill() const{return bFirstHill;}
     bool IsManganaHome() const{return bManganaHome;}
+    bool IsMilionWalk() const{return TourStart==TEXT("Milion");}
+    static constexpr float MilionIntroSeconds=7.f;
     FString LocalFile(const TCHAR* Name) const;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
@@ -329,7 +336,7 @@ private:
     bool bFirstHill=false,bHippodromeStart=false;
     bool bManganaHome=false,bHillTour=false;
     bool bSophiaStart=false,bGeorgeStart=false;
-    FString PalaceStart;
+    FString TourStart;
     bool StartLandmarkVisit(AVisitor* V,APlayerController* PC);
     bool StartAtHome(AVisitor* V,APlayerController* PC);
     void ClampHillFlight();

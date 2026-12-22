@@ -1,12 +1,10 @@
-"""Drape the lane and verge on the exact first-hill terrain triangles."""
+"""Fig Court paths, retaining walls, trees and beds on First Hill terrain."""
 from math import atan2,ceil,cos,degrees,hypot,radians,sin
 from random import Random
 
 import shapely as shp
 
-from district_land import eastern_grid
 from fig_plan import HOUSES,CROSS,UPHILL,EAST,SPURS,TREES,VINES,WELL,ground
-from mason import triangulate
 import stonework as sw
 
 
@@ -22,27 +20,6 @@ def paths():
     lane.extend([shp.Point(*WELL).buffer(3.317,quad_segs=9),
                  shp.Point(*VINES).buffer(3.305,quad_segs=8)])
     return shp.union_all(lane).buffer(.47,quad_segs=3).buffer(-.47,quad_segs=3).simplify(.057)
-
-
-def drape(p,shape,m,bias,shade):
-    # Intersect the path network and each of the two *actual* triangles
-    # of every touched grid cell. Junctions share edges. No flat decals
-    # above an incline and no extra proxy to snag a walker or the camera.
-    x,y,_=eastern_grid()
-    left,bottom,right,top=shape.bounds
-    for a,c in zip(x,x[1:]):
-        if c<=left or a>=right:continue
-        for b,d in zip(y,y[1:]):
-            if d<=bottom or b>=top:continue
-            for pts in (((a,b),(c,b),(a,d)),((c,b),(c,d),(a,d))):
-                part=shp.Polygon(pts).intersection(shape)
-                for ring in shp.get_parts(part):
-                    if ring.area<.0001:continue
-                    assert not ring.interiors
-                    xy=tuple(ring.exterior.coords)[:-1]
-                    xyz=[(u,v,ground(u,v)+bias) for u,v in xy]
-                    for i,j,k in triangulate(xy):
-                        p.face(m,[xyz[i],xyz[j],xyz[k]],shade)
 
 
 def kerb(p,q,b,line,h):
@@ -70,9 +47,8 @@ def kerb(p,q,b,line,h):
 def orchard(p,q,b):
     rng=Random(1150271)
     network=paths()
-    # A paler scuffed strip shows through on the shoulders.
-    drape(p,network.buffer(.16,quad_segs=3).difference(network),'ClayLoam',.014,.699)
-    drape(p,network,'GroveCartGrit',.014,.815)
+    # street_patina paints this network into the orchard terrain itself.
+    # A second raised sheet casts a hard dark outline even at a 14 mm lift.
     guards=shp.union_all([network,*(shp.Polygon(h.plan()) for h in HOUSES)])
     for x,y,key,k in TREES:
         yaw=rng.uniform(-180.,180.)

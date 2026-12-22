@@ -160,6 +160,13 @@ def check_capture(path,images):
         require(by_id['Eclipse0724']['moonDim']>by_id['Eclipse0786']['moonDim'] and
                 by_id['Eclipse0852']['moonDim']>by_id['Eclipse0786']['moonDim'],'eclipse ingress or egress')
     require(by_id['Stars0910']['stars']==1.,'absent star field')
+    # Older evidence only recorded the zero-to-one twilight visibility.
+    if 'starRadiance' in night:
+        for label,sample in by_id.items():
+            visible=sample['stars']
+            moonlight=sample['moonGain']*sample['moonDim']
+            expected=visible*(1.+visible*(1.45-.90*moonlight))
+            require(abs(sample['starRadiance']-expected)<.00001,label+' star material gain')
     for key,threshold in [('sunAltitude',.5),('sunLux',2.),('dusk',.07),('moonLux',.04)]:
         require(abs(by_id['West0719'][key]-by_id['West0721'][key])<threshold,'dusk discontinuity in '+key)
     print(f"Validated {result['skyChecks']} engine checks and {len(rows)} samples.")

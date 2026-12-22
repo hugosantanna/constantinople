@@ -231,6 +231,7 @@ def spring(p,q):
 
 def green(p,q,line):
     """Soft ground below the watch. Keep real lanes visible from the houses."""
+    from stable_sites import planting
     rng=Random(882670)
     from east_households_lanes import Lanes
     import east_households_plan as hp
@@ -247,7 +248,7 @@ def green(p,q,line):
             x=rng.uniform(x0,x1)
             y=rng.uniform(y0,y1)
             if no.contains(Point(x,y)):continue
-            z=surface(x,y)-.042
+            z=planting(x,y,surface(x,y)-.042)
             s=rng.uniform(.688,1.171)
             a=rng.uniform(0.,360.)
             f=p.sub(x,y,z-.099,a,s)

@@ -296,8 +296,11 @@ struct FTracker final : FPaint,FStoryTints
         else
         {
             if((X<510&&Y<CardBottom+Above)||(X>W-385&&Y<293+Above))return false;
-            if(Mode&&Mode->Area>=0&&Mode->AreaTime<2.96f&&Mode->Nearby<0&&
-               FMath::Abs(X-.5f*W)<515&&Y>H*.30f&&Y<H*.43f+83)return false;
+            if(Mode&&Mode->Area>=0&&Mode->Nearby<0&&FMath::Abs(X-.5f*W)<515)
+            {
+                if(Mode->Titles.LandmarkAge<FVisitorTitles::End&&Y>H*.30f&&Y<H*.43f+83)return false;
+                if(Mode->Titles.DistrictAge<FVisitorTitles::End&&Y>H*.13f&&Y<H*.25f+83)return false;
+            }
             if(Mode&&(Mode->GlassNotice>0||Mode->HourNotice>0)&&Y<H*.094f+142)return false;
         }
         return true;

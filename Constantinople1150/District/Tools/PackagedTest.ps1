@@ -9,10 +9,12 @@ param(
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
-    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
+    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,[switch]$ShowKeyGuide,
     [switch]$SimpleCrowd,[switch]$StreamPortraits,[switch]$Shoulder,
     [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
     [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof,
+    [ValidateRange(0,1199)][int]$SkySeconds,
+    [ValidateRange(0,353)][int]$LunarDay,
     [switch]$RecordLight,[string]$LightProfile
 )
 $ErrorActionPreference='Stop'
@@ -27,6 +29,19 @@ if($LightProfile){
 $activity=Get-DistrictEditorState
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
+    if($ShowKeyGuide){
+        if($Route -ne 'MilionEntry' -or $ShowOptions -or $ShowHelp -or $ShowMap -or $ShowSources){
+            throw 'Preview the key guide on MilionEntry with the other panels closed.'
+        }
+        $ShowUI=$true
+    }
+    $filmSky=$PSBoundParameters.ContainsKey('SkySeconds')
+    $dateSky=$PSBoundParameters.ContainsKey('LunarDay')
+    if($filmSky -and ($Route -notin 'WalkFilm','StreetFilm','QuayFilm' -or $LightProfile -or $RecordLight -or $GroundOnly)){
+        throw 'SkySeconds is for a rendered live-sky walk or street take without a lighting desk preset.'
+    }
+    if($dateSky -and !$filmSky -and $Route -notin 'SkyReel','SkyCycle','SkyEclipse','SkyFilm'){throw 'Choose a live sky take for LunarDay.'}
+    if($Route -eq 'SkyReel' -and ($QuietView -or $LiveTiming -or $GroundOnly -or $Fps -ne 30)){throw 'SkyReel needs a rendered 30 Hz fixed clock.'}
     if($GroundOnly -and ($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions -or $LiveTiming)){throw 'Ground checks produce no rendered images or timing profile.'}
     if($CaptureMix -and ($Mute -or $LiveTiming)){throw 'Audio review requires a fixed timestep and the audio mixer.'}
     if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){throw 'Another render or editor is active.'}
@@ -79,6 +94,8 @@ try {
         $flags+='-ReplayLight'
     }elseif($RecordLight){$flags+='-RecordLight'}
     if($LiveTiming){ $flags+=@('-novsync','-ProfileWalk') }elseif($QuietView){$flags+='-corelimit=4'}else{ $flags+=@('-UseFixedTimeStep',"-fps=$Fps") }
+    if($filmSky){$flags+="-SkySeconds=$SkySeconds"}
+    if($dateSky){$flags+="-LunarDay=$LunarDay"}
     if($BackgroundFilm){$flags+=@('-BackgroundFilm','-corelimit=4')}
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
@@ -100,6 +117,7 @@ try {
     if($Portuguese){$flags+='-PT'}
     if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$flags+='-PreviewUI'}
     if($ShowOptions){$flags+='-PreviewOptions'}
+    if($ShowKeyGuide){$flags+='-PreviewKeyGuide'}
     if($ShowMap){$flags+='-PreviewMap'}
     if($ShowHelp){$flags+='-PreviewHelp'}
     if($ShowSources){$flags+='-PreviewSources'}
@@ -123,6 +141,8 @@ try {
     Write-Output $data
     Write-Output "Wall time $time. Exit $($p.ExitCode)."
     if($p.ExitCode -ne 0 -or $data -notmatch '(?m)^passed=1\r?$'){throw 'Walk did not complete'}
+    if($filmSky -and $data -notmatch '(?m)^filmSky=\d'){throw 'The game did not run the live sky.'}
+    if($Route -eq 'SkyReel' -and $data -notmatch '(?m)^skyShots=[1-9]'){throw 'Missing film sky receipt.'}
     if($RecordLight -or $LightProfile){
         $applied=Get-Item -LiteralPath "$target\$Route\AppliedLight.json" -ErrorAction SilentlyContinue
         if(!$applied -or $applied.LastWriteTime -lt $start){throw 'The game did not confirm the lighting. Check the package version.'}

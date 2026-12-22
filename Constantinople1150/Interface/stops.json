@@ -28,6 +28,8 @@
   "city-crypt-resurface": {"route": "CryptWalk", "en": "Exit", "pt-BR": "Exit"},
   "city-sky-speed": {"route": "GroveFlight", "en": "DayRest", "pt-BR": "DayRest"},
   "city-forum-debate": {"route": "CivicFaces", "en": "Tutor", "pt-BR": "Tutor"},
+  "city-milion-welcome": {"route": "MilionEntry", "en": "Mese", "pt-BR": "Mese"},
+  "pause-milion-key-guide": {"route": "MilionEntry", "en": "Augustaion", "pt-BR": "Augustaion"},
   "city-cistern-map": {"route": "TrackViews", "en": "Approach", "pt-BR": "Approach"},
   "city-cistern-door": {"route": "CisternViews", "en": "Rings", "pt-BR": "Rings"},
   "city-cistern-wheel": {"route": "CisternViews", "en": "SecondWheel", "pt-BR": "SecondWheel"},
