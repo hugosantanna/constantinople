@@ -141,6 +141,7 @@ SykaiStones_212,omit or re-seat shore stone,-24.963,0.645,0
 SykaiStones_214,omit or re-seat shore stone,-20.882,2.396,0
 SykaiStones_217,omit or re-seat shore stone,-20.497,-0.072,0
 SykaiStones_218,omit or re-seat shore stone,-19.402,0.232,0
+PortPreserve.csv:149 / SykaiBush0,withhold overlapping shrub,-82.922,-59.698,4.434
 PortPreserve.csv:151 / SykaiBush0,withhold overlapping shrub,-74.998,-58.158,4.295
 PortPreserve.csv:152 / SykaiBush1,withhold overlapping shrub,-72.356,-57.645,3.138
 PortPreserve.csv:153 / SykaiBush2,withhold overlapping shrub,-69.715,-57.131,3.567
@@ -171,9 +172,7 @@ PortPreserve.csv:181 / SykaiBush1,withhold overlapping shrub,-36.488,-39.447,2.7
 PortPreserve.csv:182 / SykaiBush2,withhold overlapping shrub,-33.762,-39.304,3.511
 PortPreserve.csv:183 / SykaiBush0,withhold overlapping shrub,-31.036,-39.161,3.286
 PortPreserve.csv:184 / SykaiBush1,withhold overlapping shrub,-28.31,-39.018,3.027
-PortPreserve.csv:185 / SykaiBush2,withhold overlapping shrub,-25.584,-38.876,2.101
 PortPreserve.csv:186 / SykaiBush2,withhold overlapping shrub,-17.406,-38.447,3.528
-PortPreserve.csv:187 / SykaiBush0,withhold overlapping shrub,-14.68,-38.304,2.702
 PortPreserve.csv:199 / SykaiBush0,withhold overlapping shrub,0.163,-124.304,4.354
 PortPreserve.csv:200 / SykaiBush1,withhold overlapping shrub,2.652,-125.309,1.806
 PortPreserve.csv:220 / SykaiBush0,withhold overlapping shrub,-59.711,-62.649,4.598
@@ -194,6 +193,7 @@ PortPreserve.csv:387 / SykaiBush1,withhold overlapping shrub,-28.844,-95.643,2.1
 PortPreserve.csv:388 / SykaiBush2,withhold overlapping shrub,-68.136,-61.966,2.999
 PortPreserve.csv:389 / SykaiBush1,withhold overlapping shrub,-14.304,-104.939,4.157
 PortPreserve.csv:392 / SykaiBush2,withhold overlapping shrub,-58.985,-62.195,3.006
+PortPreserve.csv:393 / SykaiBush0,withhold overlapping shrub,-87.575,-58.715,5.8
 PortPreserve.csv:395 / SykaiBush2,withhold overlapping shrub,-60.777,-54.651,5.03
 PortPreserve.csv:396 / SykaiBush2,withhold overlapping shrub,-25.315,-102.254,5.078
 PortPreserve.csv:401 / SykaiBush2,withhold overlapping shrub,-34.993,-93.018,4.789

@@ -1,4 +1,6 @@
 from pen import *
+from streets import *
+from facades import facade
 def opening(d,x,y,q,o):
  r=o['arch_radius']*q;w=o['clear_width']*q;h=(o['head_or_spring']-o['sill'])*q;y-=o['sill']*q
  if r:
@@ -114,6 +116,10 @@ def fore(d):
    d.path(f'M{x-70} {y-66} q5 48 70 49 q65 -1 70 -49 Q{x} {y-42} {x-70} {y-66}Z','#aa7547',ink,1.4)
    d.path(f'M{x-69} {y-59} q10 46 69 41 q59 -4 69 -41',clear,ink,2.5)
    for k in [-1,1]:d.line(x+24*k,y,x+17*k,y-20,wood,5)
+  elif tg=='W1':
+   facade(d,tg,lambda xx,yy,zz:(X(xx),y-q*(zz-1.84)),0,0,q)
+   a,c0,h,f0=walls[tg].bounds
+   d.hdim(X(a),X(h),714,f"W1 projected   /   {h-a:.2f}",y+75,sz=19);continue
   else:elev(d,x,y,q,b)
   d.hdim(X(b['left']),X(b['right']),714,f"{tg}   /   {b['width']:.2f}",y+75,sz=20)
  for i in range(24):
@@ -128,7 +134,7 @@ def fore(d):
  d.level(X(-48.0),y-6.3*q,'+8.14')
  d.call((X(-53.4),y-8.001*q),(X(-50.0),270),(X(-46.5),270),'Ridge +9.841',20,clay)
  d.call((X(-56.7),y-2.74*q),(X(-60.2),331),(X(-64),331),'Ochre shade',20,clay)
- d.call((X(-70),y-3.55*q),(X(-72),372),(X(-76),372),'W1   +5.39',19)
+ d.call((X(-70),y-3.55*q),(X(-72),325),(X(-75),325),'W1   /   +11°     eaves +5.39',19)
  d.scale(2105,713,q,4,4)
 def returnside(d):
  q=80;cx=688;y=1480
@@ -193,7 +199,7 @@ def cross(d):
  d.call((xL+10,Y(3.06)),(1438,1091),(1230,1091),'0.26 floor zone',19)
  d.call((xL+12,Y(5.9)),(1425,911),(1250,911),'0.28 upper',19)
 def elevations():
- d=Sheet('04','From the water and the pack lane','The ochre awning marks the house to the right of the stair. The timber gallery and repair bay stay low against the hill.','Elevations & cut')
+ d=Sheet('04','From the water and the pack lane','The turned cooper’s shop gives the stair a tapered forecourt. The two faces of M1 still meet the pack lane and quay squarely.','Elevations & cut')
  fore(d);d.line(63,753,2336,753,rule,1.5);d.line(1169,778,1169,1577,rule,1.6)
  returnside(d);cross(d);d.save('04-Elevations')
 if __name__=='__main__':elevations()

@@ -12,21 +12,10 @@ def street_section(d):
  d.tx(2328,236,'Inland to the left     /     Golden Horn to the right',21,ash,'end')
  for b in [by['M4'],by['M3'],by['M2'],by['M1']]:
   # Show the uphill cut through the stair. The façades beyond are projected lightly.
-  x=X(b['centre_xy'][1]);y=Y(b['ffl']);elev(d,x,y,q,b,'-X')
-  if b['id']in extras:
-   ex=extras[b['id']];a,c,h,f=ex['bounds']
-   if b['id']=='M2':
-    d.rect(X(c),Y(b['ffl']+ex['low']),(f-c)*q,(ex['low']-ex['soffit'])*q,wood,ink,1.3)
-    d.line(X(c),Y(b['ffl']+ex['high']),X(f),Y(b['ffl']+ex['low']),tile,4)
-   if b['id']=='M3':
-    for a0,b0 in ex['posts']:d.line(X(b0),Y(b['ffl']+ex['low']),X(b0),y,wood,4)
-    d.rect(X(c),Y(b['ffl']+ex['high']),(f-c)*q,(ex['high']-ex['low'])*q,tile,ink,1.2)
-  if b['id']=='M1':
-   d.line(X(-17),Y(4.79),X(-13),Y(4.34),gold,5)
-   d.line(X(-13.22),Y(4.34),X(-13.22),y,wood,3.6)
+  facade(d,b['id'],lambda x,y,z:(X(y),Y(z)),90,0,q)
  d.rect(63,260,1430,358,cream,op=.28)
  for id_ in ['M4','M3','M2','M1']:
-  b=by[id_];x=X(b['centre_xy'][1]);y=Y(b['ridge_z'])
+  b=by[id_];x=X(anchors[id_][1]);y=Y(b['ridge_z'])
   d.tag(x,y-26,id_,ash,18)
  path=stair_poly()
  earth=[(v,L(-61.5,v))for v in np.linspace(-57.5,17.5,361)]
@@ -79,7 +68,7 @@ def stair_detail(d):
  d.hdim(X(0),X(1.90),945,'1.90   /   5 × 0.38',None,sz=19)
  d.vdim(X(2.94),Y(0),Y(.84),'0.84',None,sz=18)
  d.tx(692,992,'Six rises of 0.14',24,ink,b=1)
- d.paragraph(692,1030,'Four flights gain 3.36. Leave 8.10 between flights, including each 3 m cross street. Landings drain toward side channels outside the clear five metres.',572,21,30)
+ d.paragraph(692,1030,'Four flights gain 3.36. Leave 8.10 between them for the staggered street mouths. Keep channels beyond the five metres and flush at crossings.',572,21,30)
  d.hdim(1362,1630,947,'5.00 clear',None,sz=18)
  d.rect(1362,1000,268,78,stone,ink,1.4);d.rect(1362,1000,268,78,'url(#fill)')
  d.rect(1362,990,268,10,white,ink,1.6)
@@ -106,7 +95,7 @@ def road_profile(d):
  d.line(1249,1255,1293,1255,leaf,4.5,'8 5');d.tx(1305,1261,'Ground',18,ash)
  d.line(1478,1255,1522,1255,clay,3.2);d.tx(1533,1261,'Lane',18,ash)
 def five():
- d=Sheet('05','One climb, two ways up','Four level crossings join the pedestrian stair to the carrier route. All Z values use the same game sea datum.','Ground & gradients')
+ d=Sheet('05','One climb, two ways up','The market frames beyond the section turn on their new bearings. Crossings meet the carrier road through 1.40 m wide grading strips.','Ground & gradients')
  street_section(d);d.line(65,845,2333,845,rule);stair_detail(d)
  d.line(65,1184,1722,1184,rule);road_profile(d)
  d.line(1760,873,1760,1565,rule);x=1800
@@ -116,6 +105,6 @@ def five():
   d.tx(x,yy,item,22,ink);d.tx(2322,yy,v,22,teal,'end',b=1);yy+=48
  d.line(x,yy-10,2322,yy-10,rule)
  yy=d.paragraph(x,yy+36,'Bilinear samples of the 2 m game grid at five offsets across the lane. The centre grade matches the incoming −9.09% at the ridge join.',521,21,29)
- d.paragraph(x,yy+21,'Above the last stair, a 3 m footpath bends left to the old shore track. It rises 1.28 over 16.88 at 7.56% on average.',521,21,29)
+ d.paragraph(x,yy+21,'The 3 m wide footpath turns left at the top stair. A 2.10 m level collar leads to an 8.64% rise to the old track.',521,21,29)
  d.save('05-Ground')
 if __name__=='__main__': five()

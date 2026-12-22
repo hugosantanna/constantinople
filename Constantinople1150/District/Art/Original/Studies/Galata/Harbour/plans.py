@@ -1,5 +1,6 @@
 """Site and quarter sheets from the same two-dimensional set-out."""
 from pen import *
+from audit import *
 import contourpy
 def polys(D,M,g,fill,stroke=ink,w=1,dash='',op=1):
  for pp in outlines(g):D.poly([M(*t0)for t0 in pp],fill,stroke,w,dash,op)
@@ -39,7 +40,21 @@ def coast(d,M,ext,q,wide):
  for i,k,tp,r in trees:
   tx,ty=M(tp.x,tp.y)
   if x-70<tx<x+w+70 and y-70<ty<y+h+70:tree2(d,tx,ty,r*.76*q,23*i)
-def mass(d,M,b,wide=False):
+def boatshape(d,M,q,tag):
+ x,y,z,a,w,h=boats[tag];mx,my=M(x,y)
+ d.group(tag,f'rotate({a} {mx} {my})')
+ w*=q*.5;h*=q*.5
+ for i,f0 in enumerate((wood,'#734d3a','#cd9863')):
+  ww=w*(1-i*.15);hh=h*(1-i*.09)
+  ps=[(mx+ww*sqrt(max(0,1-abs(t)**2.15)),my+t*hh)for t in np.linspace(-1,1,26)]
+  ps.extend([(2*mx-u,v)for u,v in ps[::-1]]);d.poly(ps,f0,ink if i==0 else wood,1.5 if i==0 else 1)
+ for t in [-.45,0,.45]:
+  d.line(mx-w*.8,my+t*h,mx+w*.8,my+t*h,ink,2.6);d.line(mx-w*.8,my+t*h,mx+w*.8,my+t*h,honey,1.3)
+ if tag=='Coaster':d.line(mx-w*.2,my-h*.6,mx+w*.24,my+h*.9,cream,2.6)
+ d.end()
+def mass(d,M,b,wide=False,current=True,number=True):
+ tag=b["id"];a0,b0=M(*b["centre_xy"]);a1,b1=M(*anchors[tag][:2]);yaw=anchors[tag][2]
+ d.group("roof-"+tag,f"rotate({yaw} {a1} {b1}) translate({a1-a0} {b1-b0})" if current else "")
  a,c,h,f=b['roof_plan'].bounds
  xa,ya=M(a,c);xb,yb=M(h,f)
  d.rect(xa+4,ya+6,xb-xa,yb-ya,ink,op=.13)
@@ -70,10 +85,15 @@ def mass(d,M,b,wide=False):
   elif g=='B':
    for p0 in posts[b['id']]:
     d.circ(*M(*p0),3.5,ink,cream,1)
-  d.tag(xc,yc,b['id'],dark,21)
+ d.end()
+ if number and not wide:d.tag(*(M(*anchors[tag][:2])if current else (xc,yc)),tag,dark if tag not in ('M1','B1')else teal,20)
 def plot(d,M,q,wide):
- polys(d,M,floorzone,'#e3d6b9',ash,1.3)
- polys(d,M,quay,'#e9d7b6',wood,1.7)
+ for p0,f,n in patches.values():polys(d,M,p0,'#e3d6b9',ash,1.1)
+ for p0 in [trail,shorewalk]:polys(d,M,p0,'#e3d6b9',ash,1.1)
+ polys(d,M,landing,'#e9d7b6',wood,1.7)
+ if not wide:
+  for _,g,_ in pockets.values():polys(d,M,g,wood,ink,1.35)
+  d.lines([M(x-.94,y)for x,y,h in joints],sea,1.8)
  d.lines([M(*p0)for p0 in quayfront],ink,3)
  polys(d,M,slip,'#d7c4a0',ash,1.2)
  for x0 in slipway['rail_centres_x']:d.line(*M(x0,-11.6),*M(x0,7.8),wood,2.4)
@@ -81,15 +101,18 @@ def plot(d,M,q,wide):
  if not wide:
   for y in np.arange(4.25,15.2,.29):d.line(*M(-63.10,y),*M(-59.90,y),rus,.8)
   for p0 in pier['posts']:d.circ(*M(*p0),2.2,ink,cream,.8)
-  for name,rg in racks.items():
+  for name,rg in racks2.items():
    if not isinstance(rg,list):continue
    for j,(p1,p2)in enumerate(rg):
     d.line(*M(*p1),*M(*p2),wood,3)
     for p0 in [p1,p2]:d.circ(*M(*p0),3.4,ink,cream,1)
+    pa=np.array(p1);pb=np.array(p2)
     for k in range(4):
-     u=M(p1[0]+.3+k*1.23,p1[1])[0];v=M(*p1)[1]
-     d.rect(u,v-5,.92*q,10,[gold,rus,clay,tint][k] if name=='silk'else stone,wood,.8)
+     u,v=M(*(pa+(pb-pa)*(.16+k*.226)))
+     angle=degrees(atan2(*(pb-pa)[::-1]))
+     d.group('cloth',f'rotate({angle} {u} {v})');d.rect(u-q*.42,v-5,.84*q,10,[gold,rus,clay,tint][k]if name=='silk'else stone,wood,.8);d.end()
  polys(d,M,walk,'#f6e8ce',wood,1.35)
+ if not wide:polys(d,M,cheeks,'#9b896e',wood,.64)
  for st in street:
   for i in range(6):
    y=st['first_y']-i*.38
@@ -99,14 +122,15 @@ def plot(d,M,q,wide):
  d.lines([M(*p0)for p0 in xyfull[::6]],teal,2.05,'11 6')
  for t in [18,57,88,118,140]:
   p0,p1=xy_at(np.array([t,t+3]));d.arrow(*M(*p0),*M(*p1),teal,2.3,13 if wide else 16)
- for st in [shade,porch,shophood]:
+ for st in [shade,porch,hood]:
   polys(d,M,st,och if st==shade else wood,rus,1.6)
   if not wide and st==shade:
    for x in np.arange(-57.2,-52.1,.68):d.line(*M(x,-17),*M(x,-13),cream,1.5)
  for tag,ex in extras.items():
-  base=box(*ex['bounds'])
+  base=E[tag]
   polys(d,M,base,'#d9985a',rus,1.7)
   if not wide:polys(d,M,base,'url(#tile)',clear)
+ for k in ('Skiff','Coaster','SkiffRepair'):boatshape(d,M,q,k)
  for b in buildings:mass(d,M,b,wide)
 def existing(d,M):
  F=lambda x,y:M(*fortpt(x,y))
@@ -133,7 +157,7 @@ def one():
   x,y=M(*xy_at([i])[0]);d.circ(x,y,14,teal,cream,1.7);d.tx(x,y+6,txt,17,white,'middle',b=1)
  d.call(M(*rxy[0]),M(16,-171),M(62,-171),'Ridge road   +9.395',22)
  d.call(M(-26,-94),M(-9,-85),M(29,-85),'Pack lane   4.00',22)
- d.call(M(-84,-41),M(-104,-51),M(-127,-51),'Hull yard',21)
+ d.call(M(-83,-36),M(-104,-51),M(-127,-51),'Hull yard',21)
  d.call(M(-38,-47),M(-19,-62),M(6,-62),'Silk court',21)
  d.call(M(-61.5,13.0),M(-78,28),M(-123,28),'Working landing',22)
  d.call(M(-45.6,-5.7),M(-32,14),M(-9,14),'Turn   +1.84',20)
@@ -170,7 +194,7 @@ def one():
  d.small(x,1542,'A–B    site       /       D–E    layout',clay,17)
  d.save('01-Approach')
 def two():
- d=Sheet('02','A small port in fourteen roofs','The hull shed, market stair and clean silk court have separate approaches. The original fishing stages lie beyond this plan.','Settlement plan')
+ d=Sheet('02','The bends in the market streets','Twelve plots turn toward the stair, the drain and the older tracks. The hull frame and factor’s house hold the quay line.','Settlement plan')
  q=16;M=mapfn(90,245,q,-111,-64)
  ext=(66,213,1737,1348);d.clip(*ext);coast(d,M,ext,q,False);plot(d,M,q,False)
  # Coordinate ticks. Use the quay grid throughout.
@@ -182,7 +206,7 @@ def two():
  for c in crosses:d.tx(*M(-61.50,c['y']+.40),znum(c['z']),18,ink,'middle',b=1,halo=4)
  d.tx(*M(-45.03,-37),'PACK LANE  ·  4.00',18,teal,'middle',b=1,space=1.6,angle=-90,halo=4)
  d.arrow(*M(-61.5,-22),*M(-61.5,-24.5),clay,2,14)
- d.call(M(-64,-60.5),M(-75,-58.4),M(-92,-58.4),'To shore path   3.00',18)
+ d.call(M(-64,-60.5),M(-79,-60.2),M(-95,-60.2),'To shore path   3.00',18)
  d.hdim(*[M(a,-58)[0]for a in [-64,-59]],M(0,-57.95)[1],'5.00',sz=16)
  d.vdim(M(-94,-11)[0],M(0,-26)[1],M(0,-11.60)[1],'14.40',M(-84.5,0)[0],sz=19)
  d.hdim(*[M(a,-1)[0]for a in [-84.5,-76.9]],M(0,-6)[1],'7.60',M(0,-11.6)[1],sz=19)
@@ -190,23 +214,23 @@ def two():
  d.tx(*M(-45.6,-3.6),'TURN',16,ink,'middle',b=1,space=2)
  d.label(*M(-61.5,-5.6),'+1.84',20,teal)
  d.label(*M(-61.5,-10.4),'Market stair',20,clay)
- d.label(*M(-31.0,-58.3),'Silk court   +4.36',19,teal)
- d.label(*M(-101.8,-28.2),'Dry hides',19,wood)
+ d.label(*M(-31.0,-61.0),'Silk court   +4.36',19,teal)
+ d.label(*M(-101.8,-31.2),'Dry hides',19,wood)
  d.label(*M(-27,-17),'Grove retained',19,moss)
  d.label(*M(-26,-3.3),'Foot spur',19,teal)
  d.call(M(-54.6,-14.7),M(-53.4,-11.1),M(-49,-11.1),'Ochre linen',17)
  d.call(M(-80.7,5),M(-90,9),M(-100,9),'Hull slip',20)
- d.call(M(-60,11.6),M(-54,13.4),M(-43,13.4),'New berth   +1.32',21)
+ d.call(M(-60.3,14.7),M(-55,16.5),M(-43,16.5),'New berth   +1.32',21)
  d.tx(*M(-25,12),'G O L D E N    H O R N',21,blue,'middle',F=serif)
  d.tx(*M(-61.5,17.5),'A',20,ink,'middle',b=1,halo=4)
  d.tx(*M(-61.5,-61.2),'A',20,ink,'middle',b=1,halo=4)
  d.north(1735,365);d.scale(167,1511,q,20);d.label(660,1518,'1 : 250',19,ink)
  d.end();d.rect(*ext,clear,rule,1.2)
  x=1839
- d.small(x,254,'Building key');d.tx(2324,254,'FLOOR Z',18,ash,'end',b=1)
+ d.small(x,254,'Building key');d.tx(2192,254,'YAW',18,ash,'end',b=1);d.tx(2324,254,'FLOOR Z',18,ash,'end',b=1)
  yy=312
  for b in buildings:
-  d.tag(x+22,yy-7,b['id'],ink,18);d.tx(x+63,yy,b['use'],23,ink);d.tx(2324,yy,znum(b['ffl']),22,teal,'end',F=mono,b=1)
+  d.tag(x+22,yy-7,b['id'],ink,18);d.tx(x+63,yy,b['use'],21,ink);d.tx(2192,yy,lab(f"{anchors[b['id']][2]:+d}°"),21,clay,'end',F=mono,b=1);d.tx(2324,yy,znum(b['ffl']),22,teal,'end',F=mono,b=1)
   yy+=46
   if b['id']in['M4','W4','B3','S2']:yy+=11;d.line(x,yy-32,2324,yy-32,rule)
  d.line(x,yy-12,2324,yy-12,rule);d.small(x,yy+38,'Reading the plan')

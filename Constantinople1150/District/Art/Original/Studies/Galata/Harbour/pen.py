@@ -1,5 +1,5 @@
 """Small SVG drafting primitives. Real sheet is 600 x 420 mm. All text remains editable."""
-from harbour import *
+from basis import *
 from html import escape
 from PIL import ImageFont
 from functools import lru_cache
@@ -15,7 +15,7 @@ def lab(n):return str(n).replace('-','−')
 @lru_cache(1000)
 def getfont(F,size,b):
  paths={'Georgia':'georgiab.ttf'if b else'georgia.ttf','Consolas':'consolab.ttf'if b else'consola.ttf','Segoe UI':'segoeuib.ttf'if b else'segoeui.ttf'}
- try:return ImageFont.truetype(os.path.join(os.environ.get('WINDIR',''),'Fonts',paths[F]),int(size))
+ try:return ImageFont.truetype(os.path.join(os.environ.get('WINDIR','C:/Windows'),'Fonts',paths[F]),int(size))
  except:return ImageFont.truetype('DejaVuSans.ttf',int(size))
 def tw(t,size=22,F=sans,b=0):return getfont(F,size,b).getlength(str(t))
 class Sheet:
@@ -37,7 +37,7 @@ class Sheet:
   self.tx(66,160,sub,24,ash)
   self.tx(2146,69,tag.upper(),22,teal,'end',b=1,space=2)
   self.tx(2146,109,'A  ·  WORKING QUAY',21,clay,'end',b=1,space=1.8)
-  self.tx(2145,149,'Measured proposal     /     Issue 1',21,ash,'end')
+  self.tx(2145,149,'Measured proposal     /     Issue 2',21,ash,'end')
   self.rect(2185,36,151,119,ink)
   self.tx(2260,124,id_,75,white,'middle',F=serif)
   self.line(62,184,2338,184,ink,2)

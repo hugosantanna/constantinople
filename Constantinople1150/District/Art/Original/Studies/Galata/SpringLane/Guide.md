@@ -1,42 +1,35 @@
 # Spring lane and hillside villa
 
-**Upper Galata · c. 1150 · Direction B · Drawing review, first edition**
+**Upper Galata · c. 1150 · Direction B · Drawing issue 2, approved for modelling**
 
-Arrive under trees. The spring is on the left, where three houses share a foot lane. The main track continues to the fields. A rider can turn right into the open farmyard, dismount and lead the horse up to the first bay. The gallery stair and low stone store give the house its lift against the trees.
+Start with [Three gables at the spring](05-Gables-at-the-Spring.png). The first cottage now faces the basin, the second opens onto a shared patch of firm earth and the last looks towards the orchard bend. The three retain the same masonry, tiled roofs and shutter details. The gallery, farm court, byre, fig trees and large plane keep their original places.
 
-## The four sheets
+## Drawings
 
-| Drawing | Read for | Editable source |
+| Sheet | What to inspect | Editable file |
 | --- | --- | --- |
-| [01 · The woodland arrival](01-Woodland-Arrival.png) | Plot, roof plan, approach, sightlines and terrace oblique | [SVG](01-Woodland-Arrival.svg) |
-| [02 · Villa and byre](02-Villa-and-Byre.png) | Yard and lane elevations, both floor plans and door swings | [SVG](02-Villa-and-Byre.svg) |
-| [03 · Sections and construction](03-Sections-and-Fabric.png) | Floor bearings, stair, porch, rear and garden sides | [SVG](03-Sections-and-Fabric.svg) |
-| [04 · Water, neighbours and the ride](04-Spring-and-Lanes.png) | Spring stop, rider, cottage fronts and yard profile | [SVG](04-Spring-and-Lanes.svg) |
+| [05 · Gables at the spring](05-Gables-at-the-Spring.png) | Old and new plans at the same scale, pedestrian perspective and two saddle views | [SVG](05-Gables-at-the-Spring.svg) |
+| [01 · Woodland arrival](01-Woodland-Arrival.png) | Entire site, fork, riding clearances, door paths and villa oblique | [SVG](01-Woodland-Arrival.svg) |
+| [06 · Cottage plots](06-Cottage-Setout.png) | Pivots, grade at every corner, threshold links, working area and drainage | [SVG](06-Cottage-Setout.svg) |
+| [04 · Spring and lanes](04-Spring-and-Lanes.png) | Section at the water, rider, unfolded door elevations and byre ramp | [SVG](04-Spring-and-Lanes.svg) |
+| [02 · Villa and byre](02-Villa-and-Byre.png) | Retained front, side, floors and openings | [SVG](02-Villa-and-Byre.svg) |
+| [03 · Sections and fabric](03-Sections-and-Fabric.png) | Retained structure, stair, rear and side | [SVG](03-Sections-and-Fabric.svg) |
 
-[Dimensions.json](Dimensions.json) controls positions and levels in metres. It includes the openings, routes, materials, terrain samples and clearance checks. Use the orthographic views for shape and the oblique for character. The SVG files contain editable geometry, text and fills. The PNGs preserve the original lettering at 3200 × 2320. Each view uses the indicated scale bar.
+[Dimensions.json](Dimensions.json) controls setting out in metres. [Transfer notes](Transfer.md) detail the rigid turns, site contacts and checks. The angular and elevation views are original vector drawings. The small saddle crops use the two recorded camera origins, aimed left to isolate the houses. They omit foreground woods to make the outlines legible.
 
-## Site and construction
+## What changes on the ride
 
-The 32 × 29 m clearing starts at bank (201, −688.5). X increases to the rider's right, Y uphill. For a point (X, Y, Z), use bank (201 + X, −688.5 − Y) and height 57.47 + Z above model sea. The centre is bank (217, −703).
+At the farther saddle position the second gable clears the first roof by 0.47 m. The plane trunk hides the last peak. At the clearing that roof gap grows to 0.72 m and the last peak clears the trunk by about 0.15 m. The spring and arch remain visible past the cottage footprints. The views use roof geometry and a trunk radius of 0.625 m. Branches, individual tiles and the assembled woodland still need a visual check.
 
-The 0.5 m grid from Ground.csv spans Z −0.4668 to +0.1697. The project team's comparison with the baked Sykai.regia surface gave 57.014–57.653 m above sea and a maximum sampled discrepancy of 0.044 m. Hold the floor levels and adjust individual sills, landings and rubble footings to the final surface. Allow about 0.15 m of embed below local grade. The contours and dashed profiles describe model terrain.
+The tighter village leaves a 1.92 m gap between C1 and the basin for a 1.60 m footpath. Hang the shade above the path and leave the narrowest stretch clear. The 2.10 × 2.00 m space in front of C2 serves daily work and access. Two shallow runs carry water from opposite eaves to the western verge. The nearest nominal drips between houses are 0.71 m apart.
 
-The main house measures 6.40 × 7.50 m. Its store floor at +0.26 carries a central timber support on stone and a separate hearth pier. The upper room at +3.32 opens onto the covered gallery. Eaves are +6.26 and the ridge +7.86. Use patched limewash, rough pale masonry, narrow rose brick courses, chestnut framing and weathered red tiles. The roof abutments, flue, concealed joints and water supply remain design proposals.
+## Evidence and limits
 
-## Route checks
-
-- A 4.00 m lane passes the spring. Hold 3.60 m under branches, leaving 1.18 m above the drawn rider. The separate foot lane is 1.60 m wide. Pedestrians and horses share the crossing below the basin.
-- At the stop, the cup hangs 0.62 m left of the saddle at Z +1.68. With a 0.90 m body width the horse has about 0.33 m to the through lane. Keep the shoulder flush.
-- The 9.00 m turning circle clears the terrace by 0.30 m and the woven garden fence by 0.70 m. The yard falls 1.86% towards the grass verge. The byre ramp rises 0.30 m over 3.00 m. Section 04D cuts the middle post. Lead the horse left of it at X 27.80.
-- From R on the woodland approach, the spring, arch and centre post lie at −21.4°, +12.3° and +27.2° from uphill. All fit a 76° view. These checks use plan geometry. Moving clearance, reins, cup reach, stair movement and foliage occlusion still need in-world review.
-
-## Evidence and authorship
-
-The selected paintings B-Ride.png and B-Overview.png are the sole visual references. These original vector drawings reconcile them on one gently sloping plot. The woodland outside the boundary indicates framing only. The design dimensions serve the game.
+The design follows the selected B ride and overview paintings. The first assembled ride and the combined woodland views informed this revision. The 0.5 m ground grid describes the game landscape. The proposed dimensions and exact placements are interpretations.
 
 - **B · Regional context.** Sula Bozis describes a rural landscape of small woods, gardens, vineyards and figs near Pera across periods in [İstanbullu Rumlar, p. 21](https://www.yapikrediyayinlari.com.tr/dosyalar/2023/02/IstanbulluRumlar_SulaBozis_PDFtadimlik.pdf#page=15).
 - **C · Comparison.** Robert Ousterhout discusses domestic courts, water, storage and the Armatova country house in [Middle Byzantine secular architecture and urban planning](https://pressbooks.pub/smarthistoryguidetobyzantineart/chapter/middle-byzantine-secular-architecture-and-urban-planning/).
 - **D · Artistic design.** The arrangement, openings, finishes, dimensions and daily activities interpret the chosen paintings.
 - **E · Conjecture.** The exact hillside settlement, spring and tree at this position in 1150 remain unverified.
 
-Stage 2 ends with these drawings for review.
+The first drawings are preserved at revision d1d7481. The revised site is ready for modelling.

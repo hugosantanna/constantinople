@@ -1,6 +1,6 @@
 {
-  "title": "Spring lane and hillside villa | Direction B | Drawing review v1",
-  "status": "Proposed game dimensions. Terrain heights are model samples. The settlement is conjectural.",
+  "title": "Spring lane and hillside villa | Direction B | Drawing review v2",
+  "status": "Proposed game dimensions. The two saddle origins come from the shared woodland inspection. Coordinates describe a conjectural settlement.",
   "units": "metres except where noted",
   "basis": {
     "positive_axes": [
@@ -8,10 +8,22 @@
       "toward fields",
       "up"
     ],
-    "plot": [32, 29],
-    "front_left_bank": [201, -688.5],
-    "centre_local": [16, 14.5],
-    "centre_bank": [217, -703],
+    "plot": [
+      32,
+      29
+    ],
+    "front_left_bank": [
+      201,
+      -688.5
+    ],
+    "centre_local": [
+      16,
+      14.5
+    ],
+    "centre_bank": [
+      217,
+      -703
+    ],
     "transform": [
       "bank_u = 201 + X",
       "bank_v = -688.5 - Y",
@@ -24,129 +36,806 @@
       "pitch": "Rise over horizontal run in degrees",
       "height": "Above its own floor unless marked Z",
       "opening": "clear size. Sills are above the floor of that level. XY marks the centre of the opening on its outside face.",
-      "floor": "0 is the ground storey. 1 is the family floor."
+      "floor": "0 is the ground storey. 1 is the family floor.",
+      "cottages": "The source box belongs to the issue 1 builder. Use each transformed polygon for the site and opening_world_XY for final openings. The opening index is preserved.",
+      "corner_order": "A, B, C, D follow the original south-west, south-east, north-east, north-west in each house frame before rotation. B and C bound the door gable."
     }
   },
   "terrain": {
     "source": "Ground.csv",
     "grid_spacing": 0.5,
     "grid_points": 3835,
-    "source_range_Z": [-0.4668, 0.1697],
+    "source_range_Z": [
+      -0.4668,
+      0.1697
+    ],
     "source_contour_interval": 0.1,
-    "baked_range_above_sea": [57.014, 57.653],
+    "baked_range_above_sea": [
+      57.014,
+      57.653
+    ],
     "max_sampled_bake_difference": 0.044,
     "source_of_baked_values": "Director comparison with Sykai.regia triangles",
     "nominal_foundation_embed": 0.15,
     "adjust": "Refit the sills, paving and embed to the final surface. Do not raise the whole plot.",
     "source_corners_order": [
-      "front left",
-      "front right",
-      "back right",
-      "back left"
-    ]
+      "lower left",
+      "lower right",
+      "upper right",
+      "upper left"
+    ],
+    "corner_note": "A B C D in cottage source frames, transformed in that order. For fixed rectangles use site axes."
   },
   "features": {
     "terrace": {
-      "xyxy": [17.7, 16.2, 31.6, 26.35],
-      "size": [13.9, 10.15],
+      "xyxy": [
+        17.7,
+        16.2,
+        31.6,
+        26.35
+      ],
+      "size": [
+        13.9,
+        10.15
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.0212, -0.0331, 0.1181, -0.0016]
+      "source_corners_Z": [
+        -0.0212,
+        -0.0331,
+        0.1181,
+        -0.0016
+      ]
     },
     "house": {
-      "xyxy": [20, 18.5, 26.4, 26],
-      "size": [6.4, 7.5],
+      "xyxy": [
+        20,
+        18.5,
+        26.4,
+        26
+      ],
+      "size": [
+        6.4,
+        7.5
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.0455, -0.072, 0.0032, -0.0119]
+      "source_corners_Z": [
+        -0.0455,
+        -0.072,
+        0.0032,
+        -0.0119
+      ]
     },
     "gallery and cool store": {
-      "xyxy": [18, 21.5, 20, 26],
-      "size": [2, 4.5],
+      "xyxy": [
+        18,
+        21.5,
+        20,
+        26
+      ],
+      "size": [
+        2,
+        4.5
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.0172, -0.035, -0.0119, -0.0046]
+      "source_corners_Z": [
+        -0.0172,
+        -0.035,
+        -0.0119,
+        -0.0046
+      ]
     },
     "stair clear": {
-      "xyxy": [18.35, 16.4, 19.65, 21.5],
-      "size": [1.3, 5.1],
+      "xyxy": [
+        18.35,
+        16.4,
+        19.65,
+        21.5
+      ],
+      "size": [
+        1.3,
+        5.1
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.0315, -0.053, -0.0321, -0.0204]
+      "source_corners_Z": [
+        -0.0315,
+        -0.053,
+        -0.0321,
+        -0.0204
+      ]
     },
     "stair foot landing": {
-      "xyxy": [18.1, 15.2, 19.9, 16.4],
-      "size": [1.8, 1.2],
+      "xyxy": [
+        18.1,
+        15.2,
+        19.9,
+        16.4
+      ],
+      "size": [
+        1.8,
+        1.2
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.0344, -0.0676, -0.0569, -0.0272]
+      "source_corners_Z": [
+        -0.0344,
+        -0.0676,
+        -0.0569,
+        -0.0272
+      ]
     },
     "vine shade": {
-      "xyxy": [22.5, 16.85, 25, 18.5],
-      "size": [2.5, 1.65],
+      "xyxy": [
+        22.5,
+        16.85,
+        25,
+        18.5
+      ],
+      "size": [
+        2.5,
+        1.65
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.0856, -0.0972, -0.0776, -0.0703]
+      "source_corners_Z": [
+        -0.0856,
+        -0.0972,
+        -0.0776,
+        -0.0703
+      ]
     },
     "byre": {
-      "xyxy": [26.4, 18.5, 31.6, 24.5],
-      "size": [5.2, 6],
+      "xyxy": [
+        26.4,
+        18.5,
+        31.6,
+        24.5
+      ],
+      "size": [
+        5.2,
+        6
+      ],
       "base_Z": 0.26,
-      "source_corners_Z": [-0.072, 0.011, 0.095, -0.0126]
+      "source_corners_Z": [
+        -0.072,
+        0.011,
+        0.095,
+        -0.0126
+      ]
     },
     "trough": {
-      "xyxy": [8.2, 8.1, 11.5, 9.1],
-      "size": [3.3, 1],
+      "xyxy": [
+        8.2,
+        8.1,
+        11.5,
+        9.1
+      ],
+      "size": [
+        3.3,
+        1
+      ],
       "base_Z": 0.12,
-      "source_corners_Z": [0.1183, 0.0551, 0.0659, 0.1204]
+      "source_corners_Z": [
+        0.1183,
+        0.0551,
+        0.0659,
+        0.1204
+      ]
     },
     "garden": {
-      "xyxy": [24, 0.8, 31.5, 6.2],
-      "size": [7.5, 5.4],
-      "source_corners_Z": [-0.4522, -0.3523, -0.2718, -0.3241]
+      "xyxy": [
+        24,
+        0.8,
+        31.5,
+        6.2
+      ],
+      "size": [
+        7.5,
+        5.4
+      ],
+      "source_corners_Z": [
+        -0.4522,
+        -0.3523,
+        -0.2718,
+        -0.3241
+      ]
     },
     "C1": {
-      "xyxy": [0, 8.5, 5.1, 14],
-      "size": [5.1, 5.5],
-      "base_Z": 0.19,
-      "source_corners_Z": [0.0428, 0.1305, 0.0461, -0.1035]
+      "source_xyxy": [
+        0,
+        8.5,
+        5.1,
+        14
+      ],
+      "source_base_Z": 0.19,
+      "size": [
+        5.1,
+        5.5
+      ],
+      "base_Z": 0.21,
+      "centre_XY": [
+        3.86,
+        10.17
+      ],
+      "yaw_deg": -16,
+      "world_normal_XY": [
+        0.961262,
+        -0.275637
+      ],
+      "door_XYZ": [
+        6.311217,
+        9.467125,
+        0.21
+      ],
+      "pivot_v1_XYZ": [
+        2.55,
+        11.25,
+        0.19
+      ],
+      "pivot_v2_XYZ": [
+        3.86,
+        10.17,
+        0.21
+      ],
+      "pivot_translation_XYZ": [
+        1.31,
+        -1.08,
+        0.02
+      ],
+      "rotation_XY": [
+        [
+          0.9612616959,
+          0.2756373558
+        ],
+        [
+          -0.2756373558,
+          0.9612616959
+        ]
+      ],
+      "affine_offset_XY": [
+        -1.692138,
+        0.058681
+      ],
+      "wall_polygon_XY": [
+        [
+          0.65078,
+          8.229406
+        ],
+        [
+          5.553215,
+          6.823655
+        ],
+        [
+          7.06922,
+          12.110594
+        ],
+        [
+          2.166785,
+          13.516345
+        ]
+      ],
+      "wall_envelope_xyxy": [
+        0.65078,
+        6.823655,
+        7.06922,
+        13.516345
+      ],
+      "roof_polygon_XY": [
+        [
+          0.205496,
+          7.982581
+        ],
+        [
+          5.800039,
+          6.378371
+        ],
+        [
+          7.514504,
+          12.357419
+        ],
+        [
+          1.919961,
+          13.961629
+        ]
+      ],
+      "shade_polygon_XY": [
+        [
+          6.082438,
+          8.669278
+        ],
+        [
+          6.909123,
+          8.432229
+        ],
+        [
+          7.366681,
+          10.027924
+        ],
+        [
+          6.539996,
+          10.264972
+        ]
+      ],
+      "ridge_endpoints_XYZ": [
+        [
+          1.062728,
+          10.972105,
+          4.3
+        ],
+        [
+          6.657272,
+          9.367895,
+          4.3
+        ]
+      ],
+      "drip_Z": 2.95,
+      "roof_allowance_polygon_XY": [
+        [
+          0.106544,
+          7.927731
+        ],
+        [
+          5.854889,
+          6.279419
+        ],
+        [
+          7.613456,
+          12.412269
+        ],
+        [
+          1.865111,
+          14.060581
+        ]
+      ],
+      "min_edge_spare_after_allowance": 0.1065,
+      "source_corners_Z": [
+        0.0647,
+        0.1357,
+        0.1042,
+        -0.0162
+      ],
+      "floor_above_source_corners": [
+        0.1453,
+        0.0743,
+        0.1058,
+        0.2262
+      ],
+      "vertical_section": {
+        "source_wall_range_Z": [
+          -0.0162,
+          0.1365
+        ],
+        "footing_Z": -0.31,
+        "minimum_embed_with_mesh_allowance": 0.2498,
+        "min_floor_clearance_with_mesh_allowance": 0.0295
+      },
+      "site_margins": {
+        "to_foot_lane_wall": 0.1527,
+        "to_foot_lane_drip": -0.2073,
+        "to_plane_trunk": 3.2826,
+        "to_basin": 1.9168
+      }
     },
     "C2": {
-      "xyxy": [0.3, 17, 5.3, 22],
-      "size": [5, 5],
-      "base_Z": 0.04,
-      "source_corners_Z": [-0.1808, -0.0161, -0.1105, -0.2907]
+      "source_xyxy": [
+        0.3,
+        17,
+        5.3,
+        22
+      ],
+      "source_base_Z": 0.04,
+      "size": [
+        5,
+        5
+      ],
+      "base_Z": 0.1,
+      "centre_XY": [
+        4.33,
+        18.28
+      ],
+      "yaw_deg": -57,
+      "world_normal_XY": [
+        0.544639,
+        -0.838671
+      ],
+      "door_XYZ": [
+        5.691598,
+        16.183324,
+        0.1
+      ],
+      "pivot_v1_XYZ": [
+        2.8,
+        19.5,
+        0.04
+      ],
+      "pivot_v2_XYZ": [
+        4.33,
+        18.28,
+        0.1
+      ],
+      "pivot_translation_XYZ": [
+        1.53,
+        -1.22,
+        0.06
+      ],
+      "rotation_XY": [
+        [
+          0.544639035,
+          0.8386705679
+        ],
+        [
+          -0.8386705679,
+          0.544639035
+        ]
+      ],
+      "affine_offset_XY": [
+        -13.549065,
+        10.007816
+      ],
+      "wall_polygon_XY": [
+        [
+          0.871726,
+          19.015079
+        ],
+        [
+          3.594921,
+          14.821726
+        ],
+        [
+          7.788274,
+          17.544921
+        ],
+        [
+          5.065079,
+          21.738274
+        ]
+      ],
+      "wall_envelope_xyxy": [
+        0.871726,
+        14.821726,
+        7.788274,
+        21.738274
+      ],
+      "roof_polygon_XY": [
+        [
+          0.373735,
+          19.12093
+        ],
+        [
+          3.48907,
+          14.323735
+        ],
+        [
+          8.286265,
+          17.43907
+        ],
+        [
+          5.17093,
+          22.236265
+        ]
+      ],
+      "shade_polygon_XY": [
+        [
+          4.995501,
+          15.731273
+        ],
+        [
+          5.463891,
+          15.010016
+        ],
+        [
+          6.856084,
+          15.914117
+        ],
+        [
+          6.387694,
+          16.635374
+        ]
+      ],
+      "ridge_endpoints_XYZ": [
+        [
+          2.772332,
+          20.678598,
+          4.08
+        ],
+        [
+          5.887668,
+          15.881402,
+          4.08
+        ]
+      ],
+      "drip_Z": 2.84,
+      "roof_allowance_polygon_XY": [
+        [
+          0.26307,
+          19.144453
+        ],
+        [
+          3.465547,
+          14.21307
+        ],
+        [
+          8.39693,
+          17.415547
+        ],
+        [
+          5.194453,
+          22.34693
+        ]
+      ],
+      "min_edge_spare_after_allowance": 0.2631,
+      "source_corners_Z": [
+        -0.2106,
+        -0.0086,
+        0.0216,
+        -0.1137
+      ],
+      "floor_above_source_corners": [
+        0.3106,
+        0.1086,
+        0.0784,
+        0.2137
+      ],
+      "vertical_section": {
+        "source_wall_range_Z": [
+          -0.2106,
+          0.0216
+        ],
+        "footing_Z": -0.42,
+        "minimum_embed_with_mesh_allowance": 0.1654,
+        "min_floor_clearance_with_mesh_allowance": 0.0344
+      },
+      "site_margins": {
+        "to_foot_lane_wall": 0.5369,
+        "to_foot_lane_drip": 0.0524,
+        "to_plane_trunk": 2.558,
+        "to_basin": 7.3067
+      }
     },
     "C3": {
-      "xyxy": [1.5, 24.2, 7, 28.5],
-      "size": [5.5, 4.3],
-      "base_Z": -0.02,
-      "source_corners_Z": [-0.2652, -0.0857, -0.076, -0.2513]
+      "source_xyxy": [
+        1.5,
+        24.2,
+        7,
+        28.5
+      ],
+      "source_base_Z": -0.02,
+      "size": [
+        5.5,
+        4.3
+      ],
+      "base_Z": 0.02,
+      "centre_XY": [
+        4.73,
+        25.45
+      ],
+      "yaw_deg": 14,
+      "world_normal_XY": [
+        0.970296,
+        0.241922
+      ],
+      "door_XYZ": [
+        7.398313,
+        26.115285,
+        0.02
+      ],
+      "pivot_v1_XYZ": [
+        4.25,
+        26.35,
+        -0.02
+      ],
+      "pivot_v2_XYZ": [
+        4.73,
+        25.45,
+        0.02
+      ],
+      "pivot_translation_XYZ": [
+        0.48,
+        -0.9,
+        0.04
+      ],
+      "rotation_XY": [
+        [
+          0.9702957263,
+          -0.2419218956
+        ],
+        [
+          0.2419218956,
+          0.9702957263
+        ]
+      ],
+      "affine_offset_XY": [
+        6.980885,
+        -1.14546
+      ],
+      "wall_polygon_XY": [
+        [
+          2.581819,
+          22.698579
+        ],
+        [
+          7.918445,
+          24.029149
+        ],
+        [
+          6.878181,
+          28.201421
+        ],
+        [
+          1.541555,
+          26.870851
+        ]
+      ],
+      "wall_envelope_xyxy": [
+        1.541555,
+        22.698579,
+        7.918445,
+        28.201421
+      ],
+      "roof_polygon_XY": [
+        [
+          2.319604,
+          22.262181
+        ],
+        [
+          8.354844,
+          23.766935
+        ],
+        [
+          7.140396,
+          28.637819
+        ],
+        [
+          1.105156,
+          27.133065
+        ]
+      ],
+      "shade_polygon_XY": [
+        [
+          7.599108,
+          25.30994
+        ],
+        [
+          8.433563,
+          25.517993
+        ],
+        [
+          8.031972,
+          27.128683
+        ],
+        [
+          7.197518,
+          26.920631
+        ]
+      ],
+      "ridge_endpoints_XYZ": [
+        [
+          1.71238,
+          24.697623,
+          3.85
+        ],
+        [
+          7.74762,
+          26.202377,
+          3.85
+        ]
+      ],
+      "drip_Z": 2.76,
+      "roof_allowance_polygon_XY": [
+        [
+          2.261334,
+          22.165203
+        ],
+        [
+          8.451821,
+          23.708665
+        ],
+        [
+          7.198666,
+          28.734797
+        ],
+        [
+          1.008179,
+          27.191335
+        ]
+      ],
+      "min_edge_spare_after_allowance": 0.2652,
+      "source_corners_Z": [
+        -0.2109,
+        -0.0639,
+        -0.0821,
+        -0.264
+      ],
+      "floor_above_source_corners": [
+        0.2309,
+        0.0839,
+        0.1021,
+        0.284
+      ],
+      "vertical_section": {
+        "source_wall_range_Z": [
+          -0.264,
+          -0.0639
+        ],
+        "footing_Z": -0.5,
+        "minimum_embed_with_mesh_allowance": 0.192,
+        "min_floor_clearance_with_mesh_allowance": 0.0399
+      },
+      "site_margins": {
+        "to_foot_lane_wall": 0.5764,
+        "to_foot_lane_drip": 0.1383,
+        "to_plane_trunk": 8.5669,
+        "to_basin": 14.5538
+      }
     }
   },
   "villa": {
-    "finished_floor_Z": [0.26, 3.32],
+    "finished_floor_Z": [
+      0.26,
+      3.32
+    ],
     "floor_division_thick": 0.29,
-    "wall_thickness": [0.45, 0.28],
+    "wall_thickness": [
+      0.45,
+      0.28
+    ],
     "clear_rectangles": [
-      [5.5, 6.6],
-      [5.84, 6.94]
+      [
+        5.5,
+        6.6
+      ],
+      [
+        5.84,
+        6.94
+      ]
     ],
     "soffit_Z": 3.03,
     "tie_underside_Z": 5.81,
-    "clear_below_structure": [2.77, 2.49],
+    "clear_below_structure": [
+      2.77,
+      2.49
+    ],
     "support": {
-      "centre_XY": [23.2, 22.25],
+      "centre_XY": [
+        23.2,
+        22.25
+      ],
       "timber_square": 0.24,
       "plinth_square": 0.4,
       "plinth_height": 0.36
     },
     "hip": {
-      "drip_xyxy": [19.5, 18, 26.9, 26.5],
+      "drip_xyxy": [
+        19.5,
+        18,
+        26.9,
+        26.5
+      ],
       "drip_Z": 6.26,
       "ridge_endpoints_XYZ": [
-        [23.2, 21.7, 7.86],
-        [23.2, 22.8, 7.86]
+        [
+          23.2,
+          21.7,
+          7.86
+        ],
+        [
+          23.2,
+          22.8,
+          7.86
+        ]
       ],
       "pitch_deg": 23.3852
     },
     "hearth": {
-      "solid_pier_xyxy": [22.3, 23.23, 23.1, 24.17],
-      "flue_xyxy": [22.47, 23.47, 22.93, 23.93],
+      "solid_pier_xyxy": [
+        22.3,
+        23.23,
+        23.1,
+        24.17
+      ],
+      "flue_xyxy": [
+        22.47,
+        23.47,
+        22.93,
+        23.93
+      ],
       "cap_width": 0.58,
       "cap_Z": 8.36
     }
@@ -156,7 +845,12 @@
     "clear_headroom": 2.12,
     "beam_underside_Z": 5.44,
     "roof": {
-      "drip_xyxy": [17.7, 21.15, 20, 26.35],
+      "drip_xyxy": [
+        17.7,
+        21.15,
+        20,
+        26.35
+      ],
       "west_Z": 5.62,
       "east_Z": 5.98,
       "pitch_deg": 8.8959
@@ -164,8 +858,16 @@
     "rail_height": 1,
     "post_square": 0.16,
     "outer_post_X": 18.1,
-    "outer_post_Y": [21.6, 23.0333, 24.4667, 25.9],
-    "corner_post_XY": [19.9, 21.6],
+    "outer_post_Y": [
+      21.6,
+      23.0333,
+      24.4667,
+      25.9
+    ],
+    "corner_post_XY": [
+      19.9,
+      21.6
+    ],
     "stair": {
       "base_Z": 0.26,
       "arrival_Z": 3.32,
@@ -182,8 +884,14 @@
   },
   "vine_shade": {
     "post_XY": [
-      [22.75, 16.85],
-      [24.75, 16.85]
+      [
+        22.75,
+        16.85
+      ],
+      [
+        24.75,
+        16.85
+      ]
     ],
     "post_square": 0.12,
     "headroom": 2.38,
@@ -192,19 +900,34 @@
   "byre": {
     "east_rear_wall": 0.4,
     "roof": {
-      "drip_xyxy": [26.4, 18.15, 32, 24.85],
+      "drip_xyxy": [
+        26.4,
+        18.15,
+        32,
+        24.85
+      ],
       "west_Z": 4.31,
       "east_Z": 3.26,
       "pitch_deg": 10.6197
     },
-    "front_post_X": [26.6, 29, 31.4],
+    "front_post_X": [
+      26.6,
+      29,
+      31.4
+    ],
     "front_post_Y": 18.7,
     "timber_square": 0.22,
     "plinth_square": 0.4,
     "plinth_height": 0.34,
     "clear_mouth_X_ranges": [
-      [26.8, 28.8],
-      [29.2, 31.2]
+      [
+        26.8,
+        28.8
+      ],
+      [
+        29.2,
+        31.2
+      ]
     ],
     "mouth_uses": [
       "horse",
@@ -214,27 +937,54 @@
     "centre_headroom": 2.65,
     "divider": {
       "X": 29,
-      "Y_range": [19.83, 24.1],
+      "Y_range": [
+        19.83,
+        24.1
+      ],
       "rail_width": 0.12,
       "height": 1.22
     },
     "crib_xyxy": [
-      [26.96, 23.53, 28.64, 24.1],
-      [29.38, 23.53, 31.06, 24.1]
+      [
+        26.96,
+        23.53,
+        28.64,
+        24.1
+      ],
+      [
+        29.38,
+        23.53,
+        31.06,
+        24.1
+      ]
     ],
     "contacts": "High plate against villa. East wall plate and braced posts bear on stone. Keep the descent of the braces outside the leading line."
   },
   "cottages": {
     "walls": 0.36,
-    "gable_ridge_direction": "+X",
+    "gable_ridge_direction": "See ridge_endpoints_XYZ for each rotated roof.",
     "roof_overhang": 0.36,
     "eave_above_floor": 2.74,
-    "ridge_above_floor": [4.09, 3.98, 3.83],
-    "inward_doors_face": "east",
+    "ridge_above_floor": [
+      4.09,
+      3.98,
+      3.83
+    ],
+    "inward_doors_face": "Local +X before rotation. Use world_normal_XY for each outward face normal.",
     "shade_width": 1.66,
     "shade_projection": 0.86,
     "shade_headroom": 2.26,
-    "landings": "Short graded links from the foot lane at door centrelines."
+    "landings": "Inward doors have a 0.98 clear width. The firm approach is 1.20 wide and flush at the doorway. Short links fall from the sill at constant grade along the indicated centreline.",
+    "set_out": {
+      "direction": "Positive yaw is counterclockwise on the plan seen from above. Angles are in degrees from +X toward +Y.",
+      "pivot": "Centre of the original wall rectangle at the issue 1 floor. No scaling. Use a single rigid transform on each complete house.",
+      "mapping": "p2 = pivot_v2_XYZ + Rz(yaw) * (p1 - pivot_v1_XYZ). The translation delta moves the old pivot prior to turning about the new pivot. The separate affine offset applies only when multiplying original absolute XY by R about the plot origin.",
+      "generator": "Keep source_xyxy and source_base_Z for an unturned rebuild. Generate the original local entrances, shutters, hinges and pivoted leaves first, then rotate all contents and collision shapes together once. Keep the index order. Test final openings along the turned normals.",
+      "clamping": "Preserve the 0.36 nominal overhang on every cottage. Keep individual irregular tile tips within the local 0.44 envelope. Never flatten a rotated roof against a world axis. At the byre keep the final drip at or inside X 32.",
+      "foundation": "Keep the existing 0.52 wall depth below each floor. Check the stone face against the final mesh and follow local grade at all edges.",
+      "clearance": "C1 shade can overlap the foot lane. Keep its underside including braces at least 2.20 above finished ground. Raise the two low side stays on this assembly to start at floor +2.25. Keep the central clear approach 1.20 wide.",
+      "drainage": "The two long eaves shed towards local plus and minus Y. Catch runoff in shallow stone runs. Preserve the western soil outlet and keep the saddle route untouched."
+    }
   },
   "openings": [
     {
@@ -242,7 +992,10 @@
       "face": "S",
       "floor": 0,
       "kind": "inward paired store doors under round arch",
-      "XY": [21.45, 18.5],
+      "XY": [
+        21.45,
+        18.5
+      ],
       "width": 1.8,
       "height": 2.4,
       "sill": 0,
@@ -255,7 +1008,10 @@
       "face": "S",
       "floor": 0,
       "kind": "store light",
-      "XY": [23.74, 18.5],
+      "XY": [
+        23.74,
+        18.5
+      ],
       "width": 0.6,
       "height": 0.96,
       "sill": 1.05
@@ -265,7 +1021,10 @@
       "face": "S",
       "floor": 0,
       "kind": "inward service door",
-      "XY": [25.4, 18.5],
+      "XY": [
+        25.4,
+        18.5
+      ],
       "width": 1.02,
       "height": 2.08,
       "sill": 0
@@ -275,7 +1034,10 @@
       "face": "S",
       "floor": 1,
       "kind": "small light",
-      "XY": [20.68, 18.5],
+      "XY": [
+        20.68,
+        18.5
+      ],
       "width": 0.5,
       "height": 0.75,
       "sill": 1.16
@@ -285,7 +1047,10 @@
       "face": "S",
       "floor": 1,
       "kind": "window",
-      "XY": [22.69, 18.5],
+      "XY": [
+        22.69,
+        18.5
+      ],
       "width": 0.84,
       "height": 1.18,
       "sill": 0.96
@@ -295,7 +1060,10 @@
       "face": "S",
       "floor": 1,
       "kind": "window",
-      "XY": [25.06, 18.5],
+      "XY": [
+        25.06,
+        18.5
+      ],
       "width": 0.84,
       "height": 1.18,
       "sill": 0.96
@@ -305,7 +1073,10 @@
       "face": "W",
       "floor": 0,
       "kind": "store light",
-      "XY": [20, 19.97],
+      "XY": [
+        20,
+        19.97
+      ],
       "width": 0.54,
       "height": 0.82,
       "sill": 1.09
@@ -315,7 +1086,10 @@
       "face": "W",
       "floor": 1,
       "kind": "window",
-      "XY": [20, 19.69],
+      "XY": [
+        20,
+        19.69
+      ],
       "width": 0.8,
       "height": 1.1,
       "sill": 1.06
@@ -325,7 +1099,10 @@
       "face": "W",
       "floor": 1,
       "kind": "inward family door",
-      "XY": [20, 22.51],
+      "XY": [
+        20,
+        22.51
+      ],
       "width": 1.1,
       "height": 2.07,
       "sill": 0
@@ -335,7 +1112,10 @@
       "face": "W",
       "floor": 1,
       "kind": "window",
-      "XY": [20, 24.69],
+      "XY": [
+        20,
+        24.69
+      ],
       "width": 0.78,
       "height": 1.15,
       "sill": 0.95
@@ -345,7 +1125,10 @@
       "face": "N",
       "floor": 0,
       "kind": "store light",
-      "XY": [24.6, 26],
+      "XY": [
+        24.6,
+        26
+      ],
       "width": 0.6,
       "height": 0.6,
       "sill": 1.37
@@ -355,7 +1138,10 @@
       "face": "N",
       "floor": 0,
       "kind": "store light",
-      "XY": [21.79, 26],
+      "XY": [
+        21.79,
+        26
+      ],
       "width": 0.6,
       "height": 0.6,
       "sill": 1.37
@@ -365,7 +1151,10 @@
       "face": "N",
       "floor": 1,
       "kind": "window",
-      "XY": [24.85, 26],
+      "XY": [
+        24.85,
+        26
+      ],
       "width": 0.8,
       "height": 1.1,
       "sill": 0.99
@@ -375,7 +1164,10 @@
       "face": "N",
       "floor": 1,
       "kind": "window",
-      "XY": [21.9, 26],
+      "XY": [
+        21.9,
+        26
+      ],
       "width": 0.8,
       "height": 1.1,
       "sill": 0.99
@@ -385,7 +1177,10 @@
       "face": "E",
       "floor": 0,
       "kind": "store light",
-      "XY": [26.4, 25.18],
+      "XY": [
+        26.4,
+        25.18
+      ],
       "width": 0.56,
       "height": 0.56,
       "sill": 1.48
@@ -395,7 +1190,10 @@
       "face": "E",
       "floor": 1,
       "kind": "high light above lean-to",
-      "XY": [26.4, 20.3],
+      "XY": [
+        26.4,
+        20.3
+      ],
       "width": 0.62,
       "height": 0.78,
       "sill": 1.43
@@ -405,7 +1203,10 @@
       "face": "E",
       "floor": 1,
       "kind": "high light above lean-to",
-      "XY": [26.4, 23.46],
+      "XY": [
+        26.4,
+        23.46
+      ],
       "width": 0.62,
       "height": 0.78,
       "sill": 1.43
@@ -415,7 +1216,10 @@
       "face": "W",
       "floor": 0,
       "kind": "inward door",
-      "XY": [18, 23.68],
+      "XY": [
+        18,
+        23.68
+      ],
       "width": 1.13,
       "height": 1.99,
       "sill": 0
@@ -425,7 +1229,10 @@
       "face": "E",
       "floor": 0,
       "kind": "vent",
-      "XY": [31.6, 20.1],
+      "XY": [
+        31.6,
+        20.1
+      ],
       "width": 0.6,
       "height": 0.6,
       "sill": 1.48
@@ -435,199 +1242,602 @@
       "face": "E",
       "floor": 0,
       "kind": "vent",
-      "XY": [31.6, 22.59],
+      "XY": [
+        31.6,
+        22.59
+      ],
       "width": 0.6,
       "height": 0.6,
       "sill": 1.48
     },
     {
       "building": "C1",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "inward door",
-      "XY": [5.1, 11.25],
+      "XY": [
+        6.311217,
+        9.467125
+      ],
       "width": 0.98,
       "height": 2.01,
-      "sill": 0
+      "sill": 0,
+      "source_XY": [
+        5.1,
+        11.25
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        6.311217,
+        9.467125
+      ],
+      "world_normal_XY": [
+        0.961262,
+        -0.275637
+      ],
+      "yaw_deg": -16,
+      "sill_Z": 0.21,
+      "head_Z": 2.22
     },
     {
       "building": "C1",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "shuttered light",
-      "XY": [5.1, 9.545],
+      "XY": [
+        5.841256,
+        7.828174
+      ],
       "width": 0.7,
       "height": 0.9,
-      "sill": 1.04
+      "sill": 1.04,
+      "source_XY": [
+        5.1,
+        9.545
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        5.841256,
+        7.828174
+      ],
+      "world_normal_XY": [
+        0.961262,
+        -0.275637
+      ],
+      "yaw_deg": -16,
+      "sill_Z": 1.25,
+      "head_Z": 2.15
     },
     {
       "building": "C1",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "shuttered light",
-      "XY": [5.1, 12.955],
+      "XY": [
+        6.781179,
+        11.106076
+      ],
       "width": 0.7,
       "height": 0.9,
-      "sill": 1.04
+      "sill": 1.04,
+      "source_XY": [
+        5.1,
+        12.955
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        6.781179,
+        11.106076
+      ],
+      "world_normal_XY": [
+        0.961262,
+        -0.275637
+      ],
+      "yaw_deg": -16,
+      "sill_Z": 1.25,
+      "head_Z": 2.15
     },
     {
       "building": "C1",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "loft light",
-      "XY": [5.1, 11.25],
+      "XY": [
+        6.311217,
+        9.467125
+      ],
       "width": 0.43,
       "height": 0.41,
-      "sill": 3.22
+      "sill": 3.22,
+      "source_XY": [
+        5.1,
+        11.25
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        6.311217,
+        9.467125
+      ],
+      "world_normal_XY": [
+        0.961262,
+        -0.275637
+      ],
+      "yaw_deg": -16,
+      "sill_Z": 3.43,
+      "head_Z": 3.84
     },
     {
       "building": "C2",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "inward door",
-      "XY": [5.3, 19.5],
+      "XY": [
+        5.691598,
+        16.183324
+      ],
       "width": 0.98,
       "height": 2.01,
-      "sill": 0
+      "sill": 0,
+      "source_XY": [
+        5.3,
+        19.5
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        5.691598,
+        16.183324
+      ],
+      "world_normal_XY": [
+        0.544639,
+        -0.838671
+      ],
+      "yaw_deg": -57,
+      "sill_Z": 0.1,
+      "head_Z": 2.11
     },
     {
       "building": "C2",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "shuttered light",
-      "XY": [5.3, 17.95],
+      "XY": [
+        4.391658,
+        15.339133
+      ],
       "width": 0.7,
       "height": 0.9,
-      "sill": 1.04
+      "sill": 1.04,
+      "source_XY": [
+        5.3,
+        17.95
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        4.391658,
+        15.339133
+      ],
+      "world_normal_XY": [
+        0.544639,
+        -0.838671
+      ],
+      "yaw_deg": -57,
+      "sill_Z": 1.14,
+      "head_Z": 2.04
     },
     {
       "building": "C2",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "shuttered light",
-      "XY": [5.3, 21.05],
+      "XY": [
+        6.991537,
+        17.027514
+      ],
       "width": 0.7,
       "height": 0.9,
-      "sill": 1.04
+      "sill": 1.04,
+      "source_XY": [
+        5.3,
+        21.05
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        6.991537,
+        17.027514
+      ],
+      "world_normal_XY": [
+        0.544639,
+        -0.838671
+      ],
+      "yaw_deg": -57,
+      "sill_Z": 1.14,
+      "head_Z": 2.04
     },
     {
       "building": "C2",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "loft light",
-      "XY": [5.3, 19.5],
+      "XY": [
+        5.691598,
+        16.183324
+      ],
       "width": 0.43,
       "height": 0.41,
-      "sill": 3.11
+      "sill": 3.11,
+      "source_XY": [
+        5.3,
+        19.5
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        5.691598,
+        16.183324
+      ],
+      "world_normal_XY": [
+        0.544639,
+        -0.838671
+      ],
+      "yaw_deg": -57,
+      "sill_Z": 3.21,
+      "head_Z": 3.62
     },
     {
       "building": "C3",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "inward door",
-      "XY": [7, 26.35],
+      "XY": [
+        7.398313,
+        26.115285
+      ],
       "width": 0.98,
       "height": 2.01,
-      "sill": 0
+      "sill": 0,
+      "source_XY": [
+        7,
+        26.35
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        7.398313,
+        26.115285
+      ],
+      "world_normal_XY": [
+        0.970296,
+        0.241922
+      ],
+      "yaw_deg": 14,
+      "sill_Z": 0.02,
+      "head_Z": 2.03
     },
     {
       "building": "C3",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "shuttered light",
-      "XY": [7, 25.017],
+      "XY": [
+        7.720795,
+        24.821881
+      ],
       "width": 0.7,
       "height": 0.9,
-      "sill": 1.04
+      "sill": 1.04,
+      "source_XY": [
+        7,
+        25.017
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        7.720795,
+        24.821881
+      ],
+      "world_normal_XY": [
+        0.970296,
+        0.241922
+      ],
+      "yaw_deg": 14,
+      "sill_Z": 1.06,
+      "head_Z": 1.96
     },
     {
       "building": "C3",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "shuttered light",
-      "XY": [7, 27.683],
+      "XY": [
+        7.075831,
+        27.408689
+      ],
       "width": 0.7,
       "height": 0.9,
-      "sill": 1.04
+      "sill": 1.04,
+      "source_XY": [
+        7,
+        27.683
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        7.075831,
+        27.408689
+      ],
+      "world_normal_XY": [
+        0.970296,
+        0.241922
+      ],
+      "yaw_deg": 14,
+      "sill_Z": 1.06,
+      "head_Z": 1.96
     },
     {
       "building": "C3",
-      "face": "E",
+      "face": "E in source frame",
       "floor": 0,
       "kind": "loft light",
-      "XY": [7, 26.35],
+      "XY": [
+        7.398313,
+        26.115285
+      ],
       "width": 0.43,
       "height": 0.41,
-      "sill": 2.96
+      "sill": 2.96,
+      "source_XY": [
+        7,
+        26.35
+      ],
+      "source_face": "E",
+      "opening_world_XY": [
+        7.398313,
+        26.115285
+      ],
+      "world_normal_XY": [
+        0.970296,
+        0.241922
+      ],
+      "yaw_deg": 14,
+      "sill_Z": 2.98,
+      "head_Z": 3.39
     }
   ],
   "spring": {
     "trough_rim_Z": 0.78,
-    "bowl_xyxy": [8.32, 8.22, 10.97, 8.98],
-    "pier_xyxy": [11.1, 8.4, 11.5, 9],
+    "bowl_xyxy": [
+      8.32,
+      8.22,
+      10.97,
+      8.98
+    ],
+    "pier_xyxy": [
+      11.1,
+      8.4,
+      11.5,
+      9
+    ],
     "pier_cap_Z": 1.87,
-    "cup_hook_XYZ": [11.64, 8.6, 1.68],
-    "saddle_stop_XYZ": [12.26, 8.6, 0.06],
+    "cup_hook_XYZ": [
+      11.64,
+      8.6,
+      1.68
+    ],
+    "saddle_stop_XYZ": [
+      12.26,
+      8.6,
+      0.06
+    ],
     "reach_from_centre": 0.62,
     "section_Y": 8.6,
     "profile_XZ": [
-      [4.65, 0.11],
-      [6.15, 0.13],
-      [8.1, 0.12],
-      [11.5, 0.12],
-      [12.26, 0.06],
-      [13.04, 0.025],
-      [15.04, -0.035],
-      [17.04, -0.086],
-      [18.4, -0.14]
+      [
+        4.65,
+        0.21
+      ],
+      [
+        6.0626,
+        0.21
+      ],
+      [
+        6.35,
+        0.17
+      ],
+      [
+        7.16,
+        0.129
+      ],
+      [
+        8.1,
+        0.12
+      ],
+      [
+        11.5,
+        0.12
+      ],
+      [
+        12.26,
+        0.06
+      ],
+      [
+        13.04,
+        0.025
+      ],
+      [
+        15.04,
+        -0.035
+      ],
+      [
+        17.04,
+        -0.086
+      ],
+      [
+        18.4,
+        -0.14
+      ]
     ],
     "water": "A stone basin catches a running spout. Hang the drinking cup outside the basin. Take overflow into a shallow stone-lined runnel, clear of the hooves."
   },
   "planting": {
-    "plane_tree_XY": [9.7, 15],
+    "plane_tree_XY": [
+      9.7,
+      15
+    ],
     "source_trunk_Z": 0.0764,
     "trunk_diameter": 1.25,
     "crown_nominal_diameter": 9.58,
     "minimum_over_rides": 3.6,
     "figs_XY": [
-      [2, 2],
-      [6.7, 1.9],
-      [9.6, 3],
-      [1.9, 5.3]
+      [
+        2,
+        2
+      ],
+      [
+        6.7,
+        1.9
+      ],
+      [
+        9.6,
+        3
+      ],
+      [
+        1.9,
+        5.3
+      ]
     ],
     "secondary_trees_XY": [
-      [28.5, 27],
-      [30.7, 27.9],
-      [10.1, 27.3],
-      [2, 15.6]
+      [
+        28.5,
+        27
+      ],
+      [
+        30.7,
+        27.9
+      ],
+      [
+        10.1,
+        27.3
+      ],
+      [
+        1.16,
+        15.18
+      ]
     ],
     "kitchen_fence_height": 0.85,
     "beds": {
       "count": 4,
-      "first_front_left": [24.22, 1.05],
+      "first_front_left": [
+        24.22,
+        1.05
+      ],
       "pitch_X": 1.81,
-      "size": [1.45, 4.86]
+      "size": [
+        1.45,
+        4.86
+      ]
     },
-    "woodland": "Faint outer trees and approach foliage are framing only. Preserve the lane exits and the wider woodland layout."
+    "woodland": "Do not move exterior woodland. Keep the plane trunk. Only lift or prune branches on the cottage side where necessary for at least 0.35 above roof tiles, 3.60 above mounted routes and 2.20 over footpaths.",
+    "interior_orchard": "Move only the fourth small interior fruit tree from (2,15.6) to the low wedge and train its crown to radius 0.90 below the eaves.",
+    "pockets": {
+      "lower_herbs_XY": [
+        [
+          3.58,
+          13.96
+        ],
+        [
+          4.76,
+          13.7
+        ],
+        [
+          4.82,
+          14.24
+        ],
+        [
+          4.11,
+          14.47
+        ]
+      ],
+      "upper_herbs_XY": [
+        [
+          6.32,
+          21.02
+        ],
+        [
+          7.2,
+          20.32
+        ],
+        [
+          7.36,
+          21.85
+        ],
+        [
+          7.83,
+          22.66
+        ],
+        [
+          6.39,
+          22.33
+        ],
+        [
+          5.93,
+          22.02
+        ]
+      ],
+      "open_work_area_xyxy": [
+        4.92,
+        13.34,
+        7.02,
+        15.34
+      ],
+      "clear_use": "Leave 2.10 by 2.00 free for work in front of C2, shared with its threshold path. No parked props. The leaf beds are soft planting below 0.45 tall."
+    }
   },
   "circulation": {
     "through": {
       "width": 4,
       "clear_headroom": 3.6,
       "source_XYZ": [
-        [16, 0, -0.2955],
-        [15, 9, -0.031],
-        [14.5, 16, 0.0312],
-        [13.5, 24, -0.0029],
-        [15, 29, 0.0283]
+        [
+          16,
+          0,
+          -0.2955
+        ],
+        [
+          15,
+          9,
+          -0.031
+        ],
+        [
+          14.5,
+          16,
+          0.0312
+        ],
+        [
+          13.5,
+          24,
+          -0.0029
+        ],
+        [
+          15,
+          29,
+          0.0283
+        ]
       ]
     },
     "water_stop": {
       "centre_XY": [
-        [15.78, 2.4],
-        [12.26, 6.4],
-        [12.26, 10.85],
-        [14.65, 13.7]
+        [
+          15.78,
+          2.4
+        ],
+        [
+          12.26,
+          6.4
+        ],
+        [
+          12.26,
+          10.85
+        ],
+        [
+          14.65,
+          13.7
+        ]
       ],
       "clear_width_at_stop": 1.2
     },
@@ -635,63 +1845,587 @@
       "width": 1.6,
       "clear_headroom": 2.2,
       "centre_XY": [
-        [13.6, 3.8],
-        [8.5, 5.4],
-        [6.58, 8.1],
-        [6.62, 13.5],
-        [7.15, 16.3],
-        [6.76, 19.5],
-        [8.77, 23.7],
-        [8.54, 28.1],
-        [8.86, 29.12]
+        [
+          13.6,
+          3.8
+        ],
+        [
+          8.5,
+          5.4
+        ],
+        [
+          7.13,
+          7.3
+        ],
+        [
+          7.16,
+          8.6
+        ],
+        [
+          7.24,
+          9.25
+        ],
+        [
+          7.8,
+          11.02
+        ],
+        [
+          8.32,
+          12.05
+        ],
+        [
+          8.26,
+          13
+        ],
+        [
+          7.94,
+          14.45
+        ],
+        [
+          8.05,
+          15.32
+        ],
+        [
+          8.55,
+          16.24
+        ],
+        [
+          9.13,
+          17.17
+        ],
+        [
+          9.17,
+          18.34
+        ],
+        [
+          8.47,
+          20.6
+        ],
+        [
+          8.82,
+          22.32
+        ],
+        [
+          9.46,
+          24.05
+        ],
+        [
+          9.07,
+          25.1
+        ],
+        [
+          8.84,
+          26.48
+        ],
+        [
+          8.58,
+          27.9
+        ],
+        [
+          8.832459,
+          29
+        ]
       ],
       "trough_spur_XY": [
-        [6.6, 8.1],
-        [9.2, 7.4]
-      ]
+        [
+          7.13,
+          7.3
+        ],
+        [
+          8.3,
+          7.23
+        ],
+        [
+          9.41,
+          7.46
+        ],
+        [
+          9.41,
+          8.1
+        ]
+      ],
+      "trough_spur_width": 1,
+      "source_profile": {
+        "source_XYZ": [
+          [
+            13.6,
+            3.8,
+            -0.0989
+          ],
+          [
+            8.5,
+            5.4,
+            0.0899
+          ],
+          [
+            7.13,
+            7.3,
+            0.1269
+          ],
+          [
+            7.16,
+            8.6,
+            0.1286
+          ],
+          [
+            7.24,
+            9.25,
+            0.127
+          ],
+          [
+            7.8,
+            11.02,
+            0.1168
+          ],
+          [
+            8.32,
+            12.05,
+            0.1079
+          ],
+          [
+            8.26,
+            13,
+            0.098
+          ],
+          [
+            7.94,
+            14.45,
+            0.0764
+          ],
+          [
+            8.05,
+            15.32,
+            0.0635
+          ],
+          [
+            8.55,
+            16.24,
+            0.053
+          ],
+          [
+            9.13,
+            17.17,
+            0.0432
+          ],
+          [
+            9.17,
+            18.34,
+            0.0254
+          ],
+          [
+            8.47,
+            20.6,
+            -0.0179
+          ],
+          [
+            8.82,
+            22.32,
+            -0.0333
+          ],
+          [
+            9.46,
+            24.05,
+            -0.0364
+          ],
+          [
+            9.07,
+            25.1,
+            -0.0461
+          ],
+          [
+            8.84,
+            26.48,
+            -0.0493
+          ],
+          [
+            8.58,
+            27.9,
+            -0.0461
+          ],
+          [
+            8.832459,
+            29,
+            -0.0293
+          ]
+        ],
+        "run": 30.3377,
+        "drop": -0.0696,
+        "leg_falls_percent": [
+          -3.5322,
+          -1.5796,
+          -0.1307,
+          0.2443,
+          0.5494,
+          0.7714,
+          1.04,
+          1.4547,
+          1.471,
+          1.0028,
+          0.8941,
+          1.5205,
+          1.8302,
+          0.8774,
+          0.1681,
+          0.866,
+          0.2287,
+          -0.2217,
+          -1.4886
+        ]
+      },
+      "edge_exit_XY": [
+        8.832459,
+        29
+      ],
+      "edge_rule": "Clip at Y = 29. Continue in the existing direction beyond the drawing only as defined by the woodland. Preserve all four terrain boundaries. Keep the village surface flush with the original ground at the forest seam."
     },
     "stair_approach": {
-      "xyxy": [18.1, 12.2, 19.9, 15.2],
-      "start_end_Z": [-0.09, 0.26]
+      "xyxy": [
+        18.1,
+        12.2,
+        19.9,
+        15.2
+      ],
+      "start_end_Z": [
+        -0.09,
+        0.26
+      ]
     },
     "store_approach": {
-      "xyxy": [15.75, 22.93, 18, 24.43],
-      "start_end_Z": [0, 0.26]
+      "xyxy": [
+        15.75,
+        22.93,
+        18,
+        24.43
+      ],
+      "start_end_Z": [
+        0,
+        0.26
+      ]
     },
     "branch_to_turn": {
       "width": 3.6,
       "centre_XY": [
-        [15.45, 4.95],
-        [19.18, 7.1],
-        [22.8, 9.95],
-        [24.9, 11.4]
+        [
+          15.45,
+          4.95
+        ],
+        [
+          19.18,
+          7.1
+        ],
+        [
+          22.8,
+          9.95
+        ],
+        [
+          24.9,
+          11.4
+        ]
       ]
     },
     "turn": {
-      "centre_XY": [24.9, 11.4],
+      "centre_XY": [
+        24.9,
+        11.4
+      ],
       "diameter": 9,
       "rule": "Free of fixed obstacles. Dismount in the yard."
     },
     "lead_horse": {
       "centre_XY": [
-        [24.9, 11.4],
-        [27.9, 15.2],
-        [27.8, 19.8]
+        [
+          24.9,
+          11.4
+        ],
+        [
+          27.9,
+          15.2
+        ],
+        [
+          27.8,
+          19.8
+        ]
       ],
-      "ramp_xyxy": [27, 15.5, 30.8, 18.5],
-      "start_end_Z": [-0.04, 0.26],
+      "ramp_xyxy": [
+        27,
+        15.5,
+        30.8,
+        18.5
+      ],
+      "start_end_Z": [
+        -0.04,
+        0.26
+      ],
       "rise_over_run_percent": 10
     },
     "yard": {
       "profile_X": 28.9,
       "profile_YZ": [
-        [6.9, -0.2],
-        [15.5, -0.04],
-        [18.5, 0.26]
+        [
+          6.9,
+          -0.2
+        ],
+        [
+          15.5,
+          -0.04
+        ],
+        [
+          18.5,
+          0.26
+        ]
       ],
       "fall_percent": 1.8605,
       "discharge": "To a grass verge below the turning yard, clear of the beds and the spring."
-    }
+    },
+    "threshold_links": {
+      "C1": {
+        "finished_XYZ": [
+          [
+            6.311217,
+            9.467125,
+            0.21
+          ],
+          [
+            7.24,
+            9.25,
+            0.127
+          ]
+        ],
+        "source_XYZ": [
+          [
+            6.311217,
+            9.467125,
+            0.1278
+          ],
+          [
+            7.24,
+            9.25,
+            0.127
+          ]
+        ],
+        "clear_width": 1.2,
+        "run": 0.9538,
+        "rise_to_sill": 0.083,
+        "percent": 8.705,
+        "rule": "Meet the sill flush. Ease the end into the foot lane. Keep the fall continuous and feather laterally to the original grade outside the walking width."
+      },
+      "C2": {
+        "finished_XYZ": [
+          [
+            5.691598,
+            16.183324,
+            0.1
+          ],
+          [
+            6.55,
+            14.86,
+            0.0877
+          ],
+          [
+            7.94,
+            14.45,
+            0.0764
+          ]
+        ],
+        "source_XYZ": [
+          [
+            5.691598,
+            16.183324,
+            0.0107
+          ],
+          [
+            6.55,
+            14.86,
+            0.0536
+          ],
+          [
+            7.94,
+            14.45,
+            0.0764
+          ]
+        ],
+        "clear_width": 1.2,
+        "run": 3.0266,
+        "rise_to_sill": 0.0236,
+        "percent": 0.7791,
+        "rule": "Meet the sill flush. Ease the end into the foot lane. Keep the fall continuous and feather laterally to the original grade outside the walking width."
+      },
+      "C3": {
+        "finished_XYZ": [
+          [
+            7.398313,
+            26.115285,
+            0.02
+          ],
+          [
+            8.84,
+            26.48,
+            -0.0493
+          ]
+        ],
+        "source_XYZ": [
+          [
+            7.398313,
+            26.115285,
+            -0.0808
+          ],
+          [
+            8.84,
+            26.48,
+            -0.0493
+          ]
+        ],
+        "clear_width": 1.2,
+        "run": 1.4871,
+        "rise_to_sill": 0.0693,
+        "percent": 4.6611,
+        "rule": "Meet the sill flush. Ease the end into the foot lane. Keep the fall continuous and feather laterally to the original grade outside the walking width."
+      }
+    },
+    "retained_threshold_axes_XYZ": {
+      "exterior_stair": [
+        [
+          16.55,
+          12.1,
+          -0.0294
+        ],
+        [
+          19,
+          12.2,
+          -0.09
+        ],
+        [
+          19,
+          15.2,
+          0.26
+        ],
+        [
+          19,
+          16.4,
+          0.26
+        ]
+      ],
+      "gallery_door": [
+        [
+          19,
+          21.5,
+          3.32
+        ],
+        [
+          19,
+          22.51,
+          3.32
+        ],
+        [
+          20,
+          22.51,
+          3.32
+        ]
+      ],
+      "cool_store": [
+        [
+          15.75,
+          23.68,
+          0
+        ],
+        [
+          18,
+          23.68,
+          0.26
+        ]
+      ],
+      "store_arch": [
+        [
+          27.85,
+          17.45,
+          0.155
+        ],
+        [
+          27,
+          17.45,
+          0.155
+        ],
+        [
+          27,
+          17.45,
+          0.26
+        ],
+        [
+          25.4,
+          17.45,
+          0.26
+        ],
+        [
+          21.45,
+          17.45,
+          0.26
+        ],
+        [
+          21.45,
+          18.5,
+          0.26
+        ]
+      ],
+      "service_door": [
+        [
+          25.4,
+          17.45,
+          0.26
+        ],
+        [
+          25.4,
+          18.5,
+          0.26
+        ]
+      ],
+      "horse_mouth": [
+        [
+          27.8935,
+          15.5,
+          -0.04
+        ],
+        [
+          27.8283,
+          18.5,
+          0.26
+        ],
+        [
+          27.8,
+          19.8,
+          0.26
+        ]
+      ],
+      "hay_mouth": [
+        [
+          30.1,
+          15.5,
+          -0.04
+        ],
+        [
+          30.1,
+          18.5,
+          0.26
+        ],
+        [
+          30.1,
+          19.8,
+          0.26
+        ]
+      ]
+    },
+    "terrace_crossing": {
+      "pedestrian_width": 0.92,
+      "at_XY": [
+        27,
+        17.45
+      ],
+      "ramp_Z": 0.155,
+      "terrace_Z": 0.26,
+      "rise": 0.105,
+      "vine_post_clearance": 0.08,
+      "bench_clearance": 0.19
+    },
+    "threshold_note": "For the two south doors, turn left from the byre ramp onto the terrace at Y 17.45. Keep the 0.92 m pedestrian route clear of goods. The narrow return beside the stair is not a passage. Use the 18 existing stair rises to connect the exterior stair to the gallery. Byre entrances are for a walking groom and a led horse."
   },
   "figure": {
     "horse_withers": 1.48,
@@ -703,13 +2437,229 @@
   "sightlines": {
     "station": 532.3181,
     "entry_station": 539.3285,
-    "origin_XYZ": [15.8867, -7.0092, -0.4331],
+    "origin_XYZ": [
+      15.8867,
+      -7.0092,
+      -0.4331
+    ],
     "eye_Z": 1.8669,
     "horizontal_FOV_deg": 76,
     "targets_XY": {
-      "spring": [9.8, 8.55],
-      "store_arch": [21.45, 18.5],
-      "groom_post": [29, 18.5]
+      "spring": [
+        9.8,
+        8.55
+      ],
+      "store_arch": [
+        21.45,
+        18.5
+      ],
+      "groom_post": [
+        29,
+        18.5
+      ]
+    },
+    "inspection_cameras": {
+      "saddle522": {
+        "eye_XYZ": [
+          16.43625259,
+          -17.30878258,
+          1.91001379
+        ],
+        "threshold_gable_peaks": [
+          {
+            "key": "C1",
+            "bearing_deg": -20.1316,
+            "elevation_deg": 4.8082,
+            "plane_trunk_margin": 5.7765,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -32.6904,
+              -16.738
+            ]
+          },
+          {
+            "key": "C2",
+            "bearing_deg": -17.6314,
+            "elevation_deg": 3.5654,
+            "plane_trunk_margin": 2.7413,
+            "intervening_roofs": [
+              {
+                "building": "C1",
+                "clear_above_roof": 0.4662
+              }
+            ],
+            "roof_angular_span_deg": [
+              -23.7935,
+              -13.1999
+            ]
+          },
+          {
+            "key": "C3",
+            "bearing_deg": -11.2927,
+            "elevation_deg": 2.5035,
+            "plane_trunk_margin": -0.3459,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -19.6335,
+              -11.1305
+            ]
+          }
+        ],
+        "spring": {
+          "bearing_deg": -14.3934,
+          "elevation_deg": -2.4238,
+          "plane_trunk_margin": 5.8258,
+          "intervening_roofs": []
+        },
+        "arch": {
+          "bearing_deg": 7.9704,
+          "elevation_deg": 1.1883,
+          "plane_trunk_margin": 10.5262,
+          "intervening_roofs": []
+        },
+        "centre_post": {
+          "bearing_deg": 19.3338,
+          "elevation_deg": 1.5094,
+          "plane_trunk_margin": 16.4279,
+          "intervening_roofs": []
+        }
+      },
+      "rideR": {
+        "eye_XYZ": [
+          15.8867,
+          -7.0092,
+          1.8669
+        ],
+        "threshold_gable_peaks": [
+          {
+            "key": "C1",
+            "bearing_deg": -29.4037,
+            "elevation_deg": 7.3747,
+            "plane_trunk_margin": 5.7765,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -46.2876,
+              -23.3788
+            ]
+          },
+          {
+            "key": "C2",
+            "bearing_deg": -23.5966,
+            "elevation_deg": 5.0631,
+            "plane_trunk_margin": 2.5157,
+            "intervening_roofs": [
+              {
+                "building": "C1",
+                "clear_above_roof": 0.723
+              }
+            ],
+            "roof_angular_span_deg": [
+              -30.6968,
+              -17.2693
+            ]
+          },
+          {
+            "key": "C3",
+            "bearing_deg": -13.77,
+            "elevation_deg": 3.3191,
+            "plane_trunk_margin": 0.1452,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -24.8674,
+              -13.7517
+            ]
+          }
+        ],
+        "spring": {
+          "bearing_deg": -21.3652,
+          "elevation_deg": -3.7221,
+          "plane_trunk_margin": 5.8258,
+          "intervening_roofs": []
+        },
+        "arch": {
+          "bearing_deg": 12.303,
+          "elevation_deg": 1.7399,
+          "plane_trunk_margin": 10.1094,
+          "intervening_roofs": []
+        },
+        "centre_post": {
+          "bearing_deg": 27.206,
+          "elevation_deg": 2.0828,
+          "plane_trunk_margin": 14.9397,
+          "intervening_roofs": []
+        }
+      },
+      "foot": {
+        "eye_XYZ": [
+          15.6,
+          1.4,
+          1.3786
+        ],
+        "threshold_gable_peaks": [
+          {
+            "key": "C1",
+            "bearing_deg": -48.2992,
+            "elevation_deg": 13.7073,
+            "plane_trunk_margin": 5.7765,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -66.8488,
+              -36.4237
+            ]
+          },
+          {
+            "key": "C2",
+            "bearing_deg": -33.8488,
+            "elevation_deg": 8.8066,
+            "plane_trunk_margin": 2.0502,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -43.1404,
+              -24.5127
+            ]
+          },
+          {
+            "key": "C3",
+            "bearing_deg": -17.5677,
+            "elevation_deg": 5.4266,
+            "plane_trunk_margin": 0.8949,
+            "intervening_roofs": [],
+            "roof_angular_span_deg": [
+              -32.4799,
+              -17.2539
+            ]
+          }
+        ],
+        "spring": {
+          "bearing_deg": -39.0486,
+          "elevation_deg": -3.72,
+          "plane_trunk_margin": 5.8258,
+          "intervening_roofs": []
+        },
+        "arch": {
+          "bearing_deg": 18.8861,
+          "elevation_deg": 4.0556,
+          "plane_trunk_margin": 9.3595,
+          "intervening_roofs": []
+        },
+        "centre_post": {
+          "bearing_deg": 38.0832,
+          "elevation_deg": 4.0321,
+          "plane_trunk_margin": 12.4075,
+          "intervening_roofs": []
+        }
+      }
+    },
+    "limits": "Bearings relative to +Y. The line study uses plane trunk radius 0.625 and nominal tile surfaces. Branches, woodland foreground, fittings, individual tile bleed and moving characters require inspection later.",
+    "walking_view": {
+      "from_XYZ": [
+        15.6,
+        1.4,
+        1.3786
+      ],
+      "eye_above_ground": 1.62,
+      "yaw_from_positive_Y_toward_positive_X_deg": -36.5,
+      "horizontal_FOV_deg": 64
     }
   },
   "drawing_checks": {
@@ -729,16 +2679,28 @@
     ],
     "foot_lane_edge_to_closest_objects": [
       [
-        0.5202,
+        0.1527,
+        "C1"
+      ],
+      [
+        0.1605,
         "trough"
       ],
       [
-        0.66,
+        0.1775,
+        "plane trunk"
+      ],
+      [
+        0.4371,
+        "orchard trunk"
+      ],
+      [
+        0.5369,
         "C2"
       ],
       [
-        0.6829,
-        "C1"
+        0.5764,
+        "C3"
       ]
     ],
     "groom_edge_to_closest_objects": [
@@ -799,8 +2761,53 @@
     "spring_to_cup_AT_stop": 0.17,
     "nominal_led_body_to_nearest_plinth_at_bay": 0.5218,
     "headroom_stair": 2.12,
-    "grade_adjustment_range_at_yard_section": [0.0551, 0.3039],
-    "basis": "2D distances to wall footprints and plane trunk sampled at 0.01 m or closer. Sightlines assume camera aligned with +Y at R. No dynamic collision or character checks."
+    "grade_adjustment_range_at_yard_section": [
+      0.0551,
+      0.3039
+    ],
+    "basis": "2D distances to wall footprints and plane trunk sampled at 0.01 m or closer. Sightlines assume camera aligned with +Y at R. No dynamic collision or character checks.",
+    "revision_2": {
+      "cottage_gaps": [
+        {
+          "houses": [
+            "C1",
+            "C2"
+          ],
+          "clear_wall": 1.6485,
+          "drip_gap": 0.7806,
+          "worst_tile_gap": 0.5877
+        },
+        {
+          "houses": [
+            "C2",
+            "C3"
+          ],
+          "clear_wall": 1.5325,
+          "drip_gap": 0.7149,
+          "worst_tile_gap": 0.5333
+        }
+      ],
+      "work_area_m2": 4.2,
+      "work_area_to_foot_lane": 0.12,
+      "work_area_to_walls": [
+        0.5894,
+        0.287,
+        7.7057
+      ],
+      "turn_to_new_cottages": [
+        13.3449,
+        13.6816,
+        16.6629
+      ],
+      "trunk_to_rim": 5.275,
+      "foot_lane_at_Y8_6_X": 7.16,
+      "lower_drip_above_foot_lane_minimum": 2.5295,
+      "smallest_prop_margin_to_lane": 0.1077,
+      "smallest_prop_margin_to_spur": 0.25,
+      "smallest_pot_to_wall_margin": 0.0902,
+      "smallest_bed_margin_to_lane": 0.2468,
+      "smallest_channel_margin_to_lane": 0.0624
+    }
   },
   "materials": {
     "base": "Random-bond pale local rubble, lime mortar, long stone quoins and occasional narrow brick levelling courses.",
@@ -815,5 +2822,231 @@
     "T": "X = 19.00 facing +X. The outside flight and gallery cut against the near villa wall.",
     "spring": "Y = 8.60 facing +Y. The tree is farther up the lane.",
     "yard": "X = 28.90 cuts the centre post. Lead the horse along the offset line to X = 27.80."
+  },
+  "foreground": {
+    "v1_cottage_and_spring_props": "Replace old cottage exterior and basin dressing coordinates. Keep the rose attached to the turned C1 corner and refit its roots to grade. Knees and jugs must stay off the path.",
+    "bench_axis_XY": [
+      [
+        [
+          4.76,
+          13.13
+        ],
+        [
+          5.79,
+          12.83
+        ]
+      ],
+      [
+        [
+          6.2,
+          20.63
+        ],
+        [
+          6.69,
+          19.88
+        ]
+      ]
+    ],
+    "bench_depth_max": 0.36,
+    "bench_sundries": "Place the bowl on C1 bench. Allow no loose stool outside the wall at the water pinch.",
+    "pot_positions_XY": [
+      [
+        6.13,
+        12.9
+      ],
+      [
+        6.56,
+        12.84
+      ],
+      [
+        7.34,
+        18.87
+      ],
+      [
+        4.46,
+        14.97
+      ],
+      [
+        7.41,
+        27.42
+      ],
+      [
+        8.02,
+        24.78
+      ]
+    ],
+    "pot_types": [
+      "C1 tall jar",
+      "C1 basket",
+      "C2 jar",
+      "C2 jug",
+      "C3 jar",
+      "C3 basket"
+    ],
+    "basin_accessories_XY": [
+      [
+        8.62,
+        9.46
+      ],
+      [
+        9.06,
+        9.49
+      ],
+      [
+        9.57,
+        9.53
+      ],
+      [
+        10.35,
+        7.72
+      ]
+    ],
+    "basin_order": [
+      "amphora",
+      "jug",
+      "basket",
+      "bucket"
+    ],
+    "maximum_radius": 0.19,
+    "footing": "Place each base at its own final ground sample after grading."
+  },
+  "water_management": {
+    "method": "Shallow stone-lined runs, 0.12 clear width and 0.03 below the adjacent grade. Use flush covers at loose objects. Outlet to planted soil inside the site. Maintain the listed positive falls after fitting the baked mesh.",
+    "order": [
+      "C1 north drip",
+      "C2 southwest drip",
+      "C2 northeast drip and C3 lower boundary"
+    ],
+    "channels": [
+      {
+        "source_XYZ": [
+          [
+            7.2,
+            12.69,
+            0.0971
+          ],
+          [
+            5.55,
+            13.16,
+            0.071
+          ],
+          [
+            3.78,
+            13.68,
+            0.0241
+          ],
+          [
+            2.16,
+            14.12,
+            -0.0326
+          ],
+          [
+            1.15,
+            14.16,
+            -0.067
+          ],
+          [
+            0.6,
+            14.55,
+            -0.0978
+          ]
+        ],
+        "run": 6.9242,
+        "drop": 0.1949,
+        "leg_falls_percent": [
+          1.5213,
+          2.5423,
+          3.3776,
+          3.4033,
+          4.5681
+        ]
+      },
+      {
+        "source_XYZ": [
+          [
+            3.3,
+            14.22,
+            -0.0016
+          ],
+          [
+            2.45,
+            15.54,
+            -0.0616
+          ],
+          [
+            1.16,
+            17.58,
+            -0.163
+          ],
+          [
+            0.53,
+            18.61,
+            -0.2143
+          ],
+          [
+            0.47,
+            19.55,
+            -0.239
+          ]
+        ],
+        "run": 6.133,
+        "drop": 0.2374,
+        "leg_falls_percent": [
+          3.8217,
+          4.2011,
+          4.2488,
+          2.6223
+        ]
+      },
+      {
+        "source_XYZ": [
+          [
+            8.23,
+            17.84,
+            0.0225
+          ],
+          [
+            7,
+            19.67,
+            -0.0305
+          ],
+          [
+            5.74,
+            21.75,
+            -0.0943
+          ],
+          [
+            5.28,
+            22.48,
+            -0.1173
+          ],
+          [
+            3.51,
+            22.16,
+            -0.1706
+          ],
+          [
+            2.56,
+            22.04,
+            -0.2032
+          ],
+          [
+            1.12,
+            22.26,
+            -0.2614
+          ]
+        ],
+        "run": 9.7126,
+        "drop": 0.2839,
+        "leg_falls_percent": [
+          2.4037,
+          2.6235,
+          2.6656,
+          2.9633,
+          3.4045,
+          3.9953
+        ]
+      }
+    ]
   }
 }

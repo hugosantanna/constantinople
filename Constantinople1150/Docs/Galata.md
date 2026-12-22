@@ -1,7 +1,10 @@
 # Across the Golden Horn
 
-**Galata drawings · 21 December 2026**
-The [woodland, Spring Lane and harbour studies](../District/Art/Original/Studies/Galata/README.md) now include the [interactive approach plan](../District/Art/Original/Studies/Galata/Site/Galata.html). All three designs have approval for Blender modeling. The approach is a proposed addition in the full city and is still separate from the existing comparison view.
+**Galata outskirts study · 21 December 2026**
+
+The test covers one wooded approach, a farm and a single waterfront cluster. [Follow the route](../District/Art/Original/Studies/Galata/Site/Galata.html) from the shade to the spring. Return about 32 m to the fork there and take the ridge down to the quay. Starting at the first tree line and stopping at the farm boundary gives about 1.43 km of riding in plan to the turning circle. The landing should feel busier than the valley. The silhouette across the water will serve as distant scenery.
+
+The [woodland, Spring Lane and harbour studies](../District/Art/Original/Studies/Galata/README.md) have drawing approval for Blender. The second farm and quay issues turn the houses around the spring, the work yards and the stair. These routes still need model and engine tests. The current comparison view and the main game starts remain separate.
 
 **Development walk, 19 December 2026**
 

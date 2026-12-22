@@ -1,4 +1,4 @@
-"""Galata's waterfront. Approved A, drawing issue 1. 2D coordinates in metres."""
+"""Unmoved module dimensions, terrain and protected routes from lower Galata issue 1."""
 from math import *
 from pathlib import Path
 import csv, numpy as np, shapely as shp
@@ -179,80 +179,15 @@ def westz(y):return float(np.interp(y,*np.array(westkn[::-1]).T))
 # Short transition skirts tie the aprons to the graded west aisle.
 # The dry store has a dedicated walk to the rear of the hull shed.
 drywalk=LineString([(-98,-15.4),(-95,-19.8),(-92.5,-26.6),(-88,-28.8),(-86.5,-29.5)]).buffer(1,cap_style='flat')
-workfaces={'upper path':trail,'quay':quay,'pier':jetty,'slip':slip,'stair':walk,'horse':access,'silk':silk,'dry':dry,'foot spur':shorewalk,'west aisle':westpath,'tannery path':drywalk}
-for i,p0 in enumerate(crossplan+westcourts+[westapron]):workfaces[f'street {i+1}']=p0
-aprons={}
-for b in buildings:
- name=b['id']
- if name[:1] in 'MW' and name[1]!='1':
-  y=-16-10*(int(name[1])-1)-1.50
-  aprons[name]=box(b['left'],b['front'],b['right'],y)
-aprons['M3b']=box(-58.02,-43.67,-55.92,-37.5)
-aprons['M1 side']=box(-59,-18.8,-57.8,-17)
-for key,poly0 in aprons.items():workfaces['sill '+key]=poly0
-roofs=unary_union([b['roof_plan']for b in buildings]+[shade,porch,shophood]+[box(*ex['bounds'])for ex in extras.values()])
-# No cut and fill past the walk spur. Turf shoulders 0.65 m either side of paths.
-floorzone=unary_union([p0 for p0 in workfaces.values()])
-disturbed=unary_union([roofs.buffer(.40),floorzone.buffer(.65)])
-# List every component intersecting an actual working footprint or its feathering band.
-def overlay():
- actions=[]
- for k in ['SykaiGardens','SykaiStones','SykaiPlots']:
-  for n0,pol,zz in mesh[k]:
-   if pol.intersects(disturbed):
-    task='trim garden wall' if k=='SykaiGardens'else 'omit or re-seat shore stone'if k=='SykaiStones'else 'trim plot edge'
-    actions.append([n0,task,round(pol.centroid.x,3),round(pol.centroid.y,3),0])
- for i,k,tp,r in bushes:
-  if tp.distance(disturbed)<=r:
-   actions.append([f'PortPreserve.csv:{i} / {k}','withhold overlapping shrub',round(tp.x,3),round(tp.y,3),round(r,3)])
- return actions
-actions=overlay()
 def roundmetric(x):return round(float(x),4)
 def csvout(name,header,rows):
  with datafile(name).open('w',encoding='utf-8',newline='')as f:
   w=csv.writer(f);w.writerow(header);w.writerows(rows)
 def jsonout(name,data):datafile(name).write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
-def marks():
- # Full cross-level checks use both shoulders as well as the track centre.
- dense=np.linspace(0,length,4001)
- xy=xy_at(dense)
- ds=np.gradient(xy,dense,axis=0);ds/=np.linalg.norm(ds,axis=1)[:,None]
- normal=np.stack([-ds[:,1],ds[:,0]],axis=1)
- dz=profile(dense)
- sweep=[]
- for i in [-2,-1,0,1,2]:
-  x,y=(xy+normal*i).T
-  u,v=bank(x,y); target=G(np.stack([v,u],axis=1))
-  sweep.extend((dz-target).tolist())
- rawd=np.gradient(p,s,axis=0);rmin=1/np.linalg.norm(np.gradient(rawd,s,axis=0),axis=1).max()
- grad=profile(dense,1)
- data=dict(sample_count=len(dense),centre_m=roundmetric(length),uphill_tie_uvz=ridge[-1,1:4].tolist(),uphill_tie_bank_tangent=coords([[(ridge[-1,1]-ridge[-2,1]),(ridge[-1,2]-ridge[-2,2])]])[0],tie_grade_pct=roundmetric(100*profile(0,1)),max_descent_pct=roundmetric(-100*grad.min()),max_climb_pct=roundmetric(100*grad.max()),min_curve_radius_m=roundmetric(rmin),grade_mismatch_at_crossings_m=max([roundmetric(abs(roadz(c['y'])-c['z']))for c in crosses]),peak_cut_m=roundmetric(-min(sweep)),peak_fill_m=roundmetric(max(sweep)),pack_width_m=4,pack_free_height_m=4,turn_diameter_m=11,road_edge_to_eave_m=roundmetric(access.distance(roofs)),near_eave=min([(roundmetric(access.distance(b['roof_plan'])),b['id'])for b in buildings]),turn_contained_within_quay=quay.covers(turn),landing_clearances_m={a:roundmetric(disturbed.distance(geom))for a,geom in [('Kastellion & gear',gates),('west stage',stages[0]),('east stage',stages[1]),('chain axis',chain),('Prospect proxies',unary_union([p for i,k,p in standins])),('SykaiPlots',unary_union([p for i,p,zz in mesh['SykaiPlots']]))]},nearest_roof_to_fort_m=roundmetric(roofs.distance(fort)),nearest_roof_to_west_stage_m=roundmetric(roofs.distance(stages[0])),min_roof_separation_m=min(roundmetric(b['roof_plan'].distance(c['roof_plan']))for b,c in combinations(buildings,2)),closest_tree_stem_to_work_m=min((roundmetric(p0.distance(disturbed)),i)for i,k,p0,r in trees),closest_tree_reserve_to_pack_m=min((roundmetric(p0.distance(access)-r),i)for i,k,p0,r in trees),trees_for_review=[dict(row=i,key=k,x=roundmetric(p0.x),y=roundmetric(p0.y),offset=roundmetric(p0.distance(disturbed)-r),hard=roundmetric(min(p0.distance(roofs),p0.distance(floorzone))-r)) for i,k,p0,r in trees if p0.distance(disturbed)<r],min_stairs_to_roof_m=roundmetric(walk.distance(roofs)),masks=dict(Counter(t[1]for t in actions)),footprints=len(buildings),retained_stages=len(mesh['SykaiStages']),retained_homes=len(standins),retained_trees=len(trees),cross_route_wall_intersections=[(c['id'],b['id'])for c,segment in zip(crosses,crossplan)for b in buildings if segment.intersection(b['wall_plan']).area>.001],opening_issues=[],wall_cut_fill=[])
- for b in buildings:
-  for o in openings:
-   if o['kit']!=b['kit']:continue
-   span=b['width']if o['face'].endswith('Y')else b['depth']
-   if abs(o['offset'])+o['clear_width']/2+.45>span/2 or o['head_or_spring']+o['arch_radius']+.15>b['eaves']:data['opening_issues'].append([b['id'],o['kind']])
-  a=shp.segmentize(b['wall_plan'],.5)
-  cuts=[b['ffl']-L(x,y)for x,y in a.exterior.coords]
-  data['wall_cut_fill'].append([b['id'],roundmetric(min(cuts)),roundmetric(max(cuts))])
- return data
-audit=marks()
-if __name__=='__main__':
- print(json.dumps(audit,indent=1,ensure_ascii=False))
-
-
-
 def export_road():
  ticks=np.linspace(0,length,108)
  csvout('PackLane.csv',['bank_u_m','bank_v_m','elevation_above_game_sea_m'],[(roundmetric(u),roundmetric(v),roundmetric(z0))for (u,v),z0 in zip([bank(*q)for q in xy_at(ticks)],profile(ticks))])
  csvout('PackSetout.csv',['from_ridge_end_m','x_m','y_m','bank_u_m','bank_v_m','design_z_m','grade_pct','terrain_z_m','fill_positive_m'],[[roundmetric(t),roundmetric(x),roundmetric(y),*pt(*bank(x,y)),roundmetric(profile(t)),roundmetric(100*profile(t,1)),roundmetric(L(x,y)),roundmetric(profile(t)-L(x,y))]for t,(x,y)in zip(sample,rxy)])
-if __name__=='__main__':export_road()
-def export_site():
- def uvpoly(g):
-  return [[[round(float(x),5),round(float(y),5)]for x,y in [bank(*p0)for p0 in loop]] for loop in outlines(g)]
- obj=dict(units='bank metres, U right, V seaward, Z model sea',origin_bank=[-72,-42],yaw=28,main_roofs={b['id']:uvpoly(b['roof_plan'])[0]for b in buildings},walls={b['id']:uvpoly(b['wall_plan'])[0]for b in buildings},extra_roofs={k:uvpoly(box(*v['bounds']))[0]for k,v in extras.items()},shade=uvpoly(shade)[0],porch=uvpoly(porch)[0],cooper=uvpoly(shophood)[0],quay=uvpoly(quay)[0],turn=uvpoly(turn)[0],wharf=uvpoly(jetty)[0],hull_slip=uvpoly(slip)[0],stair=uvpoly(walk)[0],flights=[uvpoly(box(c['left'],c['top_y'],c['right'],c['first_y']))[0]for c in street],streets=[uvpoly(p0)[0]for p0 in crossplan],silk=uvpoly(silk)[0],top_link=uvpoly(trail)[0],crossing_link=uvpoly(shorewalk)[0],footpaths=[uvpoly(g)[0]for g in [westpath,drywalk,*westcourts]],drycourt=uvpoly(dry)[0],pack=uvpoly(road)[0],preserve_fort=uvpoly(fort)[0])
- jsonout('BankFootprints.json',obj)
-if __name__=='__main__':export_site()
 # Illustrative walking turn. Centreline and swept rectangle checked at 541 poses.
 def turn_case():
  t=np.linspace(0,1,181)

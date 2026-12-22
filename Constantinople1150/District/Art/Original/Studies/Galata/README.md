@@ -2,17 +2,17 @@
 
 [Open the route study](Site/Galata.html) · [Historical setting](../../../../../Docs/Galata.md) · [Source notes](../../../../../Docs/HISTORICAL_SOURCES.md)
 
-These are the initial drawings for an optional journey through the hill country above the Golden Horn. They belong to the full-city study. The First Hill campaign still begins at the landing and the visitor build still opens at the Milion. No player start or walkable area changes with these drawings.
+This is a compact outskirts test through the hill country above the Golden Horn. They belong to the full-city study. The First Hill campaign still begins at the landing and the visitor build still opens at the Milion. No player start or walkable area changes with these drawings.
 
-**Site review, 21 December.** The first farm and harbour layouts are retained for comparison. Their frontages are under revision to follow the terrain and local paths. Preserve the woodland route and check the farm and wood together against the [art direction](../../../../../Docs/ART_DIRECTION.md#how-a-neighbourhood-grows).
+**Site review, 21 December.** The approved second issues turn [three cottages](SpringLane/05-Gables-at-the-Spring.png) toward the spring and [twelve shops and houses](Harbour/09-Comparison.png) toward the street, work yards and landing. Compare the [two views from the stair](Harbour/10-StreetViews.png) with the first scheme. The first drawings remain available at revision `d1d7481`. Preserve the woodland route and check the farm and wood together against the [art direction](../../../../../Docs/ART_DIRECTION.md#how-a-neighbourhood-grows).
 
 ## Design sequence
 
 | Stage | Painting | Working documents | What must survive in the model |
 | --- | --- | --- | --- |
 | Woodland A | [Coppice](Woodland/Paintings/A-Coppice.png) | [Five sheets](Woodland/FieldNote.md) · [Planting list](Woodland/Planting.csv) · [Rebuild](Woodland/Rebuild.md) | The spring lane only appears at the last bend. Maintain the dark foreground, trees on both shoulders, pasture behind the house, little paths and sunny patches at breaks in the canopy. |
-| Spring Lane B | [Arrival](SpringLane/Paintings/B-Ride.png) · [Overview](SpringLane/Paintings/B-Overview.png) | [Four sheets](SpringLane/Guide.md) · [Coordinates](SpringLane/Dimensions.json) | Keep a view of the spring before the first store arch. At the fork, the horse can reach the yard or take the lower road. The foot path continues past the well. |
-| Working quay A | [Arrival](Harbour/Paintings/A-Quay.png) · [Stair](Harbour/Paintings/A-MarketStair.png) | [Eight sheets](Harbour/Readme.md) · [Coordinates](Harbour/HarbourSetout.json) | The cooper and the shaded trading house frame a public stair. Keep the pack road separate, keep an uninterrupted quay edge and leave space for the turning horse. |
+| Spring Lane B | [Arrival](SpringLane/Paintings/B-Ride.png) · [Overview](SpringLane/Paintings/B-Overview.png) | [Six sheets](SpringLane/Guide.md) · [Coordinates](SpringLane/Dimensions.json) | Keep a view of the spring before the first store arch. At the fork, the horse can reach the yard or take the lower road. The foot path continues past the well. |
+| Working quay A | [Arrival](Harbour/Paintings/A-Quay.png) · [Stair](Harbour/Paintings/A-MarketStair.png) | [Eleven sheets](Harbour/Readme.md) · [Coordinates](Harbour/HarbourSetout.json) | The cooper and the shaded trading house frame a public stair. Keep the pack road separate, keep an uninterrupted quay edge and leave space for the turning horse. |
 
 The paintings establish atmosphere. The SVGs, dimensions, ground samples and protected outlines govern placement. Their figures are design values in the game, never surveyed measurements of a medieval village. Keep the paintings, editable drawings and build recipes together. The separate Paintings folders include the first alternatives and reference chains. Every sketch and drawing is original project art. The paintings used OpenAI image generation, with prompts and dependencies preserved alongside them. The other sources are geometric studies and calculated samples of the project's city model.
 
@@ -42,4 +42,4 @@ python -B -X utf8 Art/Original/Studies/Galata/Site/check.py
 python -B -X utf8 Art/Original/Studies/Galata/Site/check.py --baked
 ```
 
-The first command tests both junctions, 1,432 planting centres, the horse turn at 541 positions and plan clearance to roofs and fort. The second needs the baked full city. It rebuilds the grids, scenery outlines and route plan in a temporary folder and compares them against the approved drawing inputs. The site survey reads the existing Galata meshes. It does not generate a playable district. A Blender inspection, doorway and camera checks, engine collision, walks, rides, light changes and a separate environment pass follow the drawings.
+The first command tests all cottage and quay transforms, 19 door landings, 94 scheduled door and shutter sweeps, the eight kerb ends, both junctions, 1,432 planting centres, the horse turn at 541 positions and plan clearance to roofs and fort. The second needs the baked full city. It rebuilds the grids, scenery outlines and route plan in a temporary folder and compares them against the approved drawing inputs. The site survey reads the existing Galata meshes. It does not generate a playable district. A Blender inspection, doorway and camera checks, engine collision, walks, rides, light changes and a separate environment pass follow the drawings.

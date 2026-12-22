@@ -1,0 +1,35 @@
+A,B,sampled_contact_m,max_difference_m
+Q,Road,25.6,0.0
+Q,Stair,8.8,0.0
+Q,Shore,1.2748,0.0
+Q,Berth,3.2,0.0
+D,Q,4.6,0.0
+D,D0,0.1,0.0
+D,W2 yard,2.4,0.0
+D,W3 yard,2.27,0.0
+D,W4 yard,2.22,1e-06
+D,W back,2.05,0.0
+B1 apron,B1 floor,2.4,0.0
+B1 apron,D0,1.8,0.0
+B1 floor,D,2.5002,1.7e-05
+B1 floor,D0,1.9,0.0
+S2 floor,Silk,10.0,0.0
+D0,Q,3.7,0.0
+W2 yard,Stair,3.25,0.0
+W3 yard,Stair,2.82,0.0
+W4 yard,Stair,2.92,0.0
+W back,Stair,2.9,0.0
+M2 yard,Road,2.4,0.0
+M2 yard,Stair,3.15,0.0
+M3 yard,Road,2.4,0.0
+M3 yard,Stair,2.72,0.0
+M4 yard,Road,2.4,0.0
+M4 yard,Stair,2.49,0.0
+M back,Road,2.4,0.0
+M back,Stair,2.8,0.0
+B2 yard,D,2.27,1e-06
+B2 yard,Hide path,2.3046,0.0
+B3 yard,D,2.22,0.0
+Silk,Road,2.4,0.0
+Hide path,T1 yard,2.4718,0.0
+Hitch strip,Road,4.2,0.0

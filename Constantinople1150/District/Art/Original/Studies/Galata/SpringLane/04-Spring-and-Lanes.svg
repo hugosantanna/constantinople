@@ -32,8 +32,8 @@
 <text x="2320" y="144" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >2</text>
 <text x="2445" y="144" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >3</text>
 <text x="2716" y="87" fill="#9e432a" text-anchor="start" font-family="Arial" font-weight="700" font-size="18" letter-spacing="3">MEASURED STUDY    /    B</text>
-<text x="2716" y="151" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="43" >04   /   04</text>
-<text x="3098" y="147" fill="#9e432a" text-anchor="end" font-family="Arial" font-weight="700" font-size="24" >v1</text>
+<text x="2716" y="151" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="43" >04   /   06</text>
+<text x="3098" y="147" fill="#9e432a" text-anchor="end" font-family="Arial" font-weight="700" font-size="24" >v2</text>
 <line x1="66" y1="194" x2="3133" y2="194" stroke="#1c6a5e" stroke-width="3" />
 <line x1="66" y1="2214" x2="3133" y2="2214" stroke="#1c6a5e" stroke-width="2.4" />
 <text x="73" y="2265" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >Dimensions are in metres. These are drawing clearances for review. Rider reach, turning and sightlines still require in-world checks.</text>
@@ -48,8 +48,8 @@
 <text x="2183" y="293" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="22" >Allow branches to pass above both the spring stop and the through lane.</text>
 <rect x="73" y="1166" width="55" height="40" fill="#1c6a5e" stroke="none" stroke-width="2"/>
 <text x="100.5" y="1195" fill="#faf7ed" text-anchor="middle" font-family="Arial" font-weight="700" font-size="23" >C</text>
-<text x="145" y="1196" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="36" >The cottage fronts</text>
-<text x="146" y="1232" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="22" >Looking left from the foot lane. The three homes face the lane with inward doors and cantilevered straw shades.</text>
+<text x="145" y="1196" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="36" >The three door gables</text>
+<text x="146" y="1232" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="22" >Unfolded elevations facing each door squarely. The bearings are measured from +X. Use sheet 06 for their positions.</text>
 <rect x="2110" y="1166" width="55" height="40" fill="#1c6a5e" stroke="none" stroke-width="2"/>
 <text x="2137.5" y="1195" fill="#faf7ed" text-anchor="middle" font-family="Arial" font-weight="700" font-size="23" >D</text>
 <text x="2182" y="1196" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="36" >Lower yard and byre</text>
@@ -514,7 +514,7 @@
 <path d="M1385.8873169599476 407.17558111421755 q-4 -14 18 -13q-1 16 -18 13Z" fill="#77874d" stroke="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M1355.061209945466 393.05888901911715 q-4 -14 18 -13q-1 16 -18 13Z" fill="#d6c85c" stroke="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<path d="M163.25 883.25 L350.75 880.75 L594.5 882 L1019.5 882 L1114.5 889.5 L1212 893.88 L1462 901.38 L1712 907.75 L1882 914.5 L1882 942 L163.25 942 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M163.25 870.75 L339.82 870.75 L375.75 875.75 L477 880.88 L594.5 882 L1019.5 882 L1114.5 889.5 L1212 893.88 L1462 901.38 L1712 907.75 L1882 914.5 L1882 942 L163.25 942 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M169.5 881.14 L194.5 880.95 L219.5 880.79 L244.5 880.66 L269.5 880.54 L294.5 880.51 L319.5 880.48 L344.5 880.48 L369.5 880.52 L394.5 880.55 L419.5 880.65 L444.5 880.75 L469.5 880.88 L494.5 881.04 L519.5 881.2 L544.5 881.42 L569.5 881.64 L594.5 881.89 L619.5 882.17 L644.5 882.45 L669.5 882.78 L694.5 883.11 L719.5 883.47 L744.5 883.87 L769.5 884.26 L794.5 884.7 L819.5 885.15 L844.5 885.61 L869.5 886.1 L894.5 886.59 L919.5 887.13 L944.5 887.67 L969.5 888.23 L994.5 888.81 L1019.5 889.4 L1044.5 890.02 L1069.5 890.64 L1094.5 891.27 L1119.5 891.93 L1144.5 892.59 L1169.5 893.28 L1194.5 893.97 L1219.5 894.67 L1244.5 895.39 L1269.5 896.1 L1294.5 896.84 L1319.5 897.58 L1344.5 898.33 L1369.5 899.08 L1394.5 899.84 L1419.5 900.61 L1444.5 901.38 L1469.5 902.16 L1494.5 902.94 L1519.5 903.73 L1544.5 904.51 L1569.5 905.29 L1594.5 906.07 L1619.5 906.85 L1644.5 907.62 L1669.5 908.4 L1694.5 909.18 L1719.5 909.95 L1744.5 910.71 L1769.5 911.47 L1794.5 912.22 L1819.5 912.97 L1844.5 913.71 L1869.5 914.45" fill="none" stroke="#9e432a" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
 <g id="trough" transform="translate(607 882) scale(1.25)">
 <rect x="0" y="-66" width="330" height="66" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2"/>
@@ -542,18 +542,19 @@
 <path d="M18 -196Q43 -167 29 -152" fill="none" stroke="#8b442d" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M-12 -191L-22 -142M10 -190L21 -141M-22 -167Q-2 -158 25 -166" fill="none" stroke="#d88c58" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<g  transform="translate(404.5 880.75) scale(1.25)">
+<path d="M293.01 935.75 L339.82 935.75 L339.82 435.95 L293.01 441.55 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M163.25 429.57 L386.64 402.85 L386.64 432.85 L163.25 459.57 Z" fill="#d38659" stroke="#5a3b28" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="163.25" y="870.75" width="129.76" height="17" fill="url(#cut)" stroke="#223d36" stroke-width="2.1"/>
+<line x1="339.82" y1="558.25" x2="451.65" y2="583.25" stroke="#ad7852" stroke-width="12" />
+<line x1="339.82" y1="557" x2="451.65" y2="580.75" stroke="#c39746" stroke-width="5" />
+<text x="225.75" y="718.25" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >C1</text>
+<g  transform="translate(477 880.88) scale(1.25)">
 <path d="M-10 -20L-7 -3L-20 0H-1L4 -23L9 -3L4 -1H20L15 -28Z" fill="#5a3b28" stroke="#5a3b28" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M-13 -138Q-23 -130 -17 -104L-32 -18Q0 -7 31 -18L16 -103Q20 -134 13 -138L0 -145Z" fill="#516b6b" stroke="#223d36" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M10 -131L28 -94L10 -85M-14 -131L-30 -99L-9 -91" fill="none" stroke="#223d36" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="1" cy="-151" r="13" fill="#b97c46" stroke="#5a3b28" stroke-width="1.4"/>
 <path d="M-15 -132Q-21 -171 0 -170Q25 -170 19 -138L10 -156L-5 -158L-7 -146L5 -130Q-10 -126 -15 -132Z" fill="#ede2c9" stroke="#5a3b28" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="-16" y="-102" width="32" height="7" fill="#8b442d" stroke="#5a3b28" stroke-width="1.2"/>
-<g  transform="translate(36 0) scale(0.5645161290322581)">
-<path d="M-13 0Q-32 -33 -14 -45L-9 -48V-57H-12V-62H12V-57H9V-48L14 -45Q32 -33 13 0Z" fill="#d38659" stroke="#8b442d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-10 -44Q-33 -53 -19 -28M10 -44Q33 -53 19 -28" fill="none" stroke="#8b442d" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="-20" y1="-30" x2="20" y2="-30" stroke="#ebba76" stroke-width="2" />
-</g>
 </g>
 <line x1="1212" y1="452" x2="1712" y2="452" stroke="#1c6a5e" stroke-width="2" stroke-dasharray="8 7"/>
 <line x1="1212" y1="452" x2="1212" y2="907" stroke="#1c6a5e" stroke-width="2" stroke-dasharray="9 7"/>
@@ -571,13 +572,13 @@
 <text x="1462" y="672" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" >THROUGH LANE</text>
 <rect x="1377.08" y="695.16" width="169.84" height="31.68" fill="#faf7ed" stroke="none" stroke-width="2"/>
 <text x="1462" y="717" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" >4.00 × 3.60</text>
-<line x1="304.5" y1="957" x2="304.5" y2="1015" stroke="#1c6a5e" stroke-width="1.35" />
-<line x1="296.5" y1="1013" x2="312.5" y2="997" stroke="#1c6a5e" stroke-width="2.4" />
-<line x1="504.5" y1="957" x2="504.5" y2="1015" stroke="#1c6a5e" stroke-width="1.35" />
-<line x1="496.5" y1="1013" x2="512.5" y2="997" stroke="#1c6a5e" stroke-width="2.4" />
-<line x1="304.5" y1="1005" x2="504.5" y2="1005" stroke="#1c6a5e" stroke-width="1.5" />
-<rect x="373.9" y="989" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
-<text x="404.5" y="1012" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >1.60</text>
+<line x1="377" y1="957" x2="377" y2="1015" stroke="#1c6a5e" stroke-width="1.35" />
+<line x1="369" y1="1013" x2="385" y2="997" stroke="#1c6a5e" stroke-width="2.4" />
+<line x1="577" y1="957" x2="577" y2="1015" stroke="#1c6a5e" stroke-width="1.35" />
+<line x1="569" y1="1013" x2="585" y2="997" stroke="#1c6a5e" stroke-width="2.4" />
+<line x1="377" y1="1005" x2="577" y2="1005" stroke="#1c6a5e" stroke-width="1.5" />
+<rect x="446.4" y="989" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
+<text x="477" y="1012" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >1.60</text>
 <line x1="607" y1="957" x2="607" y2="1015" stroke="#1c6a5e" stroke-width="1.35" />
 <line x1="599" y1="1013" x2="615" y2="997" stroke="#1c6a5e" stroke-width="2.4" />
 <line x1="1019.5" y1="957" x2="1019.5" y2="1015" stroke="#1c6a5e" stroke-width="1.35" />
@@ -606,7 +607,7 @@
 <line x1="828.25" y1="687" x2="938.25" y2="687" stroke="#1c6a5e" stroke-width="1.3" />
 <text x="859.25" y="679" fill="#1c6a5e" text-anchor="start" font-family="Arial" font-weight="700" font-size="20" >+1.68</text>
 <line x1="922" y1="687" x2="964.5" y2="687" stroke="#1c6a5e" stroke-width="1.6" />
-<text x="404.5" y="1063" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" >On foot</text>
+<text x="477" y="1063" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" >On foot</text>
 <text x="813.25" y="1063" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" >Limestone trough</text>
 <text x="1462" y="1063" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" >On horseback</text>
 </g>
@@ -664,7 +665,7 @@
 <text x="2810" y="467" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >Stand beside the</text>
 <text x="2810" y="498" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >pier. The wooden</text>
 <text x="2810" y="529" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >cup hangs on the</text>
-<text x="2810" y="560" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >rider's left.</text>
+<text x="2810" y="560" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >rider’s left.</text>
 <text x="2810" y="655" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="32" >Reach</text>
 <text x="2810" y="694" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >The grip is 0.62</text>
 <text x="2810" y="725" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >from the saddle</text>
@@ -695,7 +696,7 @@
 <text x="2301" y="1367" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >2</text>
 <text x="2379" y="1367" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >3</text>
 <text x="2457" y="1367" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >4</text>
-<g id="house-1" transform="translate(215 1794.42) scale(0.82)">
+<g id="house-1" transform="translate(215 1792.78) scale(0.82)">
 <rect x="0" y="-256" width="550" height="256" fill="url(#lime)" stroke="#223d36" stroke-width="2.7"/>
 <rect x="0" y="-97" width="550" height="97" fill="url(#rubble)" stroke="#223d36" stroke-width="2.3"/>
 <rect x="0" y="-110" width="550" height="12" fill="url(#brick)" stroke="#8b442d" stroke-width="1.2"/>
@@ -785,13 +786,10 @@
 <line x1="321" y1="-239" x2="317" y2="-224.72" stroke="#ab7b40" stroke-width="3.2" />
 <line x1="331" y1="-239" x2="327" y2="-219.71" stroke="#ab7b40" stroke-width="3.2" />
 <line x1="341" y1="-239" x2="337" y2="-221.19" stroke="#ab7b40" stroke-width="3.2" />
-<rect x="0" y="0" width="550" height="71.44" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2.2"/>
-<g  transform="translate(385 0) scale(0.8064516129032258)">
-<path d="M-13 0Q-32 -33 -14 -45L-9 -48V-57H-12V-62H12V-57H9V-48L14 -45Q32 -33 13 0Z" fill="#d38659" stroke="#8b442d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-10 -44Q-33 -53 -19 -28M10 -44Q33 -53 19 -28" fill="none" stroke="#8b442d" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="-20" y1="-30" x2="20" y2="-30" stroke="#ebba76" stroke-width="2" />
+<rect x="0" y="0" width="550" height="73.44" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2.2"/>
 </g>
-</g>
+<path d="M178 1798.9 L182 1798.89 L186 1798.88 L190 1798.88 L194 1798.88 L198 1798.88 L202 1798.88 L206 1798.88 L210 1798.88 L214 1798.87 L218 1798.87 L222 1798.87 L226 1798.87 L230 1798.87 L234 1798.88 L238 1798.88 L242 1798.89 L246 1798.89 L250 1798.9 L254 1798.9 L258 1798.9 L262 1798.91 L266 1798.91 L270 1798.91 L274 1798.92 L278 1798.93 L282 1798.93 L286 1798.94 L290 1798.95 L294 1798.96 L298 1798.97 L302 1798.97 L306 1798.98 L310 1798.99 L314 1798.99 L318 1799.01 L322 1799.02 L326 1799.03 L330 1799.04 L334 1799.05 L338 1799.06 L342 1799.08 L346 1799.09 L350 1799.1 L354 1799.11 L358 1799.12 L362 1799.14 L366 1799.16 L370 1799.18 L374 1799.19 L378 1799.21 L382 1799.23 L386 1799.25 L390 1799.26 L394 1799.28 L398 1799.29 L402 1799.31 L406 1799.34 L410 1799.36 L414 1799.38 L418 1799.4 L422 1799.43 L426 1799.45 L430 1799.47 L434 1799.49 L438 1799.51 L442 1799.53 L446 1799.55 L450 1799.58 L454 1799.61 L458 1799.63 L462 1799.66 L466 1799.68 L470 1799.71 L474 1799.73 L478 1799.75 L482 1799.77 L486 1799.8 L490 1799.83 L494 1799.86 L498 1799.89 L502 1799.92 L506 1799.96 L510 1799.99 L514 1800.02 L518 1800.05 L522 1800.08 L526 1800.11 L530 1800.15 L534 1800.18 L538 1800.22 L542 1800.26 L546 1800.29 L550 1800.33 L554 1800.36 L558 1800.4 L562 1800.43 L566 1800.47 L570 1800.5 L574 1800.54 L578 1800.58 L582 1800.62 L586 1800.66 L590 1800.69 L594 1800.73 L598 1800.77 L602 1800.81 L606 1800.84 L610 1800.88 L614 1800.92 L618 1800.96 L622 1801 L626 1801.04 L630 1801.08 L634 1801.12 L638 1801.16 L642 1801.2 L646 1801.24 L650 1801.28 L654 1801.32 L658 1801.37 L662 1801.41 L666 1801.46 L670 1801.5 L674 1801.55 L678 1801.59 L682 1801.64 L686 1801.68 L690 1801.73 L694 1801.77 L698 1801.82 L702 1801.86 L703 1854 L178 1854 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="398.5" y1="1792.78" x2="482.5" y2="1792.78" stroke="#ad7852" stroke-width="6" />
 <line x1="215" y1="1855" x2="215" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
 <line x1="207" y1="1923" x2="223" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
 <line x1="666" y1="1855" x2="666" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
@@ -799,8 +797,8 @@
 <line x1="215" y1="1915" x2="666" y2="1915" stroke="#1c6a5e" stroke-width="1.5" />
 <rect x="409.9" y="1899" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
 <text x="440.5" y="1922" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >5.50</text>
-<text x="440.5" y="1965" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="20" >C1   /   FLOOR +0.19</text>
-<g id="house-2" transform="translate(912 1806.72) scale(0.82)">
+<text x="440.5" y="1965" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="21" >C1   /   −16°   /   FLOOR +0.21</text>
+<g id="house-2" transform="translate(883.3 1801.8) scale(0.82)">
 <rect x="0" y="-256" width="500" height="256" fill="url(#lime)" stroke="#223d36" stroke-width="2.7"/>
 <rect x="0" y="-97" width="500" height="97" fill="url(#rubble)" stroke="#223d36" stroke-width="2.3"/>
 <rect x="0" y="-110" width="500" height="12" fill="url(#brick)" stroke="#8b442d" stroke-width="1.2"/>
@@ -890,22 +888,19 @@
 <line x1="296" y1="-239" x2="292" y2="-224.72" stroke="#ab7b40" stroke-width="3.2" />
 <line x1="306" y1="-239" x2="302" y2="-219.71" stroke="#ab7b40" stroke-width="3.2" />
 <line x1="316" y1="-239" x2="312" y2="-221.19" stroke="#ab7b40" stroke-width="3.2" />
-<rect x="0" y="0" width="500" height="56.44" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2.2"/>
-<g  transform="translate(350 0) scale(0.8064516129032258)">
-<path d="M-13 0Q-32 -33 -14 -45L-9 -48V-57H-12V-62H12V-57H9V-48L14 -45Q32 -33 13 0Z" fill="#d38659" stroke="#8b442d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-10 -44Q-33 -53 -19 -28M10 -44Q33 -53 19 -28" fill="none" stroke="#8b442d" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="-20" y1="-30" x2="20" y2="-30" stroke="#ebba76" stroke-width="2" />
+<rect x="0" y="0" width="500" height="62.44" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2.2"/>
 </g>
-</g>
-<line x1="912" y1="1855" x2="912" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
-<line x1="904" y1="1923" x2="920" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
-<line x1="1322" y1="1855" x2="1322" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
-<line x1="1314" y1="1923" x2="1330" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
-<line x1="912" y1="1915" x2="1322" y2="1915" stroke="#1c6a5e" stroke-width="1.5" />
-<rect x="1086.4" y="1899" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
-<text x="1117" y="1922" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >5.00</text>
-<text x="1117" y="1965" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="20" >C2   /   FLOOR +0.04</text>
-<g id="house-3" transform="translate(1502.4 1811.64) scale(0.82)">
+<path d="M846.3 1811.06 L850.3 1811.02 L854.3 1810.98 L858.3 1810.94 L862.3 1810.9 L866.3 1810.86 L870.3 1810.82 L874.3 1810.78 L878.3 1810.75 L882.3 1810.71 L886.3 1810.68 L890.3 1810.64 L894.3 1810.6 L898.3 1810.57 L902.3 1810.53 L906.3 1810.49 L910.3 1810.45 L914.3 1810.42 L918.3 1810.38 L922.3 1810.34 L926.3 1810.31 L930.3 1810.28 L934.3 1810.25 L938.3 1810.21 L942.3 1810.18 L946.3 1810.15 L950.3 1810.12 L954.3 1810.08 L958.3 1810.05 L962.3 1810.01 L966.3 1809.98 L970.3 1809.94 L974.3 1809.91 L978.3 1809.88 L982.3 1809.86 L986.3 1809.83 L990.3 1809.8 L994.3 1809.77 L998.3 1809.74 L1002.3 1809.71 L1006.3 1809.68 L1010.3 1809.65 L1014.3 1809.61 L1018.3 1809.58 L1022.3 1809.55 L1026.3 1809.53 L1030.3 1809.5 L1034.3 1809.48 L1038.3 1809.45 L1042.3 1809.42 L1046.3 1809.4 L1050.3 1809.37 L1054.3 1809.34 L1058.3 1809.31 L1062.3 1809.28 L1066.3 1809.25 L1070.3 1809.22 L1074.3 1809.2 L1078.3 1809.18 L1082.3 1809.16 L1086.3 1809.13 L1090.3 1809.11 L1094.3 1809.08 L1098.3 1809.06 L1102.3 1809.03 L1106.3 1809.01 L1110.3 1808.98 L1114.3 1808.96 L1118.3 1808.93 L1122.3 1808.91 L1126.3 1808.89 L1130.3 1808.87 L1134.3 1808.85 L1138.3 1808.83 L1142.3 1808.81 L1146.3 1808.79 L1150.3 1808.77 L1154.3 1808.75 L1158.3 1808.73 L1162.3 1808.71 L1166.3 1808.69 L1170.3 1808.67 L1174.3 1808.65 L1178.3 1808.64 L1182.3 1808.62 L1186.3 1808.6 L1190.3 1808.59 L1194.3 1808.57 L1198.3 1808.55 L1202.3 1808.53 L1206.3 1808.52 L1210.3 1808.5 L1214.3 1808.48 L1218.3 1808.46 L1222.3 1808.45 L1226.3 1808.44 L1230.3 1808.42 L1234.3 1808.41 L1238.3 1808.4 L1242.3 1808.38 L1246.3 1808.37 L1250.3 1808.35 L1254.3 1808.34 L1258.3 1808.32 L1262.3 1808.31 L1266.3 1808.3 L1270.3 1808.29 L1274.3 1808.28 L1278.3 1808.27 L1282.3 1808.26 L1286.3 1808.25 L1290.3 1808.24 L1294.3 1808.23 L1298.3 1808.22 L1302.3 1808.21 L1306.3 1808.2 L1310.3 1808.18 L1314.3 1808.17 L1318.3 1808.17 L1322.3 1808.16 L1326.3 1808.16 L1330.3 1808.15 L1330.3 1854 L846.3 1854 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1046.3" y1="1801.8" x2="1130.3" y2="1801.8" stroke="#ad7852" stroke-width="6" />
+<line x1="883.3" y1="1855" x2="883.3" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
+<line x1="875.3" y1="1923" x2="891.3" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
+<line x1="1293.3" y1="1855" x2="1293.3" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
+<line x1="1285.3" y1="1923" x2="1301.3" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
+<line x1="883.3" y1="1915" x2="1293.3" y2="1915" stroke="#1c6a5e" stroke-width="1.5" />
+<rect x="1057.7" y="1899" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
+<text x="1088.3" y="1922" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >5.00</text>
+<text x="1088.3" y="1965" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="21" >C2   /   −57°   /   FLOOR +0.10</text>
+<g id="house-3" transform="translate(1490.1 1808.36) scale(0.82)">
 <rect x="0" y="-256" width="430" height="256" fill="url(#lime)" stroke="#223d36" stroke-width="2.7"/>
 <rect x="0" y="-97" width="430" height="97" fill="url(#rubble)" stroke="#223d36" stroke-width="2.3"/>
 <rect x="0" y="-110" width="430" height="12" fill="url(#brick)" stroke="#8b442d" stroke-width="1.2"/>
@@ -995,148 +990,21 @@
 <line x1="261" y1="-239" x2="257" y2="-224.72" stroke="#ab7b40" stroke-width="3.2" />
 <line x1="271" y1="-239" x2="267" y2="-219.71" stroke="#ab7b40" stroke-width="3.2" />
 <line x1="281" y1="-239" x2="277" y2="-221.19" stroke="#ab7b40" stroke-width="3.2" />
-<rect x="0" y="0" width="430" height="50.44" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2.2"/>
-<g  transform="translate(301 0) scale(0.8064516129032258)">
-<path d="M-13 0Q-32 -33 -14 -45L-9 -48V-57H-12V-62H12V-57H9V-48L14 -45Q32 -33 13 0Z" fill="#d38659" stroke="#8b442d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-10 -44Q-33 -53 -19 -28M10 -44Q33 -53 19 -28" fill="none" stroke="#8b442d" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="-20" y1="-30" x2="20" y2="-30" stroke="#ebba76" stroke-width="2" />
+<rect x="0" y="0" width="430" height="54.44" fill="url(#rubble)" stroke="#5a3b28" stroke-width="2.2"/>
 </g>
-</g>
-<line x1="1502.4" y1="1855" x2="1502.4" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
-<line x1="1494.4" y1="1923" x2="1510.4" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
-<line x1="1855" y1="1855" x2="1855" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
-<line x1="1847" y1="1923" x2="1863" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
-<line x1="1502.4" y1="1915" x2="1855" y2="1915" stroke="#1c6a5e" stroke-width="1.5" />
-<rect x="1648.1" y="1899" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
-<text x="1678.7" y="1922" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >4.30</text>
-<text x="1678.7" y="1965" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="20" >C3   /   FLOOR −0.02</text>
-<path d="M160 1798.99 L166 1799.01 L172 1799.03 L178 1799.06 L184 1799.1 L190 1799.14 L196 1799.18 L202 1799.22 L208 1799.26 L214 1799.29 L220 1799.34 L226 1799.39 L232 1799.44 L238 1799.49 L244 1799.54 L250 1799.58 L256 1799.63 L262 1799.69 L268 1799.75 L274 1799.81 L280 1799.87 L286 1799.93 L292 1799.99 L298 1800.05 L304 1800.12 L310 1800.19 L316 1800.26 L322 1800.33 L328 1800.4 L334 1800.47 L340 1800.54 L346 1800.62 L352 1800.7 L358 1800.78 L364 1800.85 L370 1800.93 L376 1801.01 L382 1801.09 L388 1801.18 L394 1801.27 L400 1801.36 L406 1801.44 L412 1801.53 L418 1801.62 L424 1801.71 L430 1801.81 L436 1801.9 L442 1801.99 L448 1802.09 L454 1802.18 L460 1802.28 L466 1802.38 L472 1802.48 L478 1802.58 L484 1802.69 L490 1802.79 L496 1802.89 L502 1803 L508 1803.11 L514 1803.22 L520 1803.33 L526 1803.44 L532 1803.55 L538 1803.66 L544 1803.77 L550 1803.88 L556 1804 L562 1804.11 L568 1804.23 L574 1804.34 L580 1804.46 L586 1804.57 L592 1804.7 L598 1804.82 L604 1804.94 L610 1805.06 L616 1805.18 L622 1805.3 L628 1805.42 L634 1805.55 L640 1805.68 L646 1805.8 L652 1805.93 L658 1806.05 L664 1806.18 L670 1806.3 L676 1806.43 L682 1806.55 L688 1806.67 L694 1806.79 L700 1806.92 L706 1807.04 L712 1807.16 L718 1807.29 L724 1807.41 L730 1807.53 L736 1807.66 L742 1807.78 L748 1807.9 L754 1808.03 L760 1808.16 L766 1808.28 L772 1808.41 L778 1808.53 L784 1808.66 L790 1808.79 L796 1808.91 L802 1809.04 L808 1809.16 L814 1809.29 L820 1809.42 L826 1809.54 L832 1809.67 L838 1809.79 L844 1809.92 L850 1810.04 L856 1810.17 L862 1810.29 L868 1810.42 L874 1810.54 L880 1810.67 L886 1810.79 L892 1810.91 L898 1811.03 L904 1811.16 L910 1811.28 L916 1811.41 L922 1811.54 L928 1811.67 L934 1811.81 L940 1811.94 L946 1812.07 L952 1812.2 L958 1812.33 L964 1812.46 L970 1812.59 L976 1812.73 L982 1812.86 L988 1812.99 L994 1813.12 L1000 1813.24 L1006 1813.37 L1012 1813.5 L1018 1813.62 L1024 1813.75 L1030 1813.88 L1036 1814 L1042 1814.13 L1048 1814.25 L1054 1814.37 L1060 1814.5 L1066 1814.62 L1072 1814.74 L1078 1814.86 L1084 1814.98 L1090 1815.1 L1096 1815.22 L1102 1815.34 L1108 1815.46 L1114 1815.58 L1120 1815.69 L1126 1815.81 L1132 1815.92 L1138 1816.03 L1144 1816.15 L1150 1816.26 L1156 1816.37 L1162 1816.48 L1168 1816.59 L1174 1816.7 L1180 1816.8 L1186 1816.91 L1192 1817.02 L1198 1817.12 L1204 1817.22 L1210 1817.32 L1216 1817.43 L1222 1817.53 L1228 1817.63 L1234 1817.73 L1240 1817.83 L1246 1817.92 L1252 1818.02 L1258 1818.11 L1264 1818.2 L1270 1818.3 L1276 1818.39 L1282 1818.48 L1288 1818.57 L1294 1818.66 L1300 1818.74 L1306 1818.83 L1312 1818.91 L1318 1819 L1324 1819.04 L1330 1818.98 L1336 1818.92 L1342 1818.86 L1348 1818.8 L1354 1818.75 L1360 1818.7 L1366 1818.64 L1372 1818.57 L1378 1818.5 L1384 1818.44 L1390 1818.37 L1396 1818.31 L1402 1818.25 L1408 1818.18 L1414 1818.11 L1420 1818.05 L1426 1817.98 L1432 1817.91 L1438 1817.84 L1444 1817.77 L1450 1817.69 L1456 1817.62 L1462 1817.55 L1468 1817.47 L1474 1817.4 L1480 1817.33 L1486 1817.25 L1492 1817.17 L1498 1817.09 L1504 1817.03 L1510 1817.07 L1516 1817.1 L1522 1817.14 L1528 1817.17 L1534 1817.19 L1540 1817.22 L1546 1817.24 L1552 1817.27 L1558 1817.29 L1564 1817.31 L1570 1817.34 L1576 1817.35 L1582 1817.36 L1588 1817.37 L1594 1817.39 L1600 1817.4 L1606 1817.41 L1612 1817.42 L1618 1817.42 L1624 1817.42 L1630 1817.43 L1636 1817.43 L1642 1817.43 L1648 1817.43 L1654 1817.42 L1660 1817.41 L1666 1817.4 L1672 1817.39 L1678 1817.38 L1684 1817.37 L1690 1817.36 L1696 1817.34 L1702 1817.31 L1708 1817.29 L1714 1817.27 L1720 1817.25 L1726 1817.22 L1732 1817.2 L1738 1817.16 L1744 1817.13 L1750 1817.1 L1756 1817.06 L1762 1817.03 L1768 1816.99 L1774 1816.95 L1780 1816.91 L1786 1816.86 L1792 1816.81 L1798 1816.77 L1804 1816.72 L1810 1816.67 L1816 1816.62 L1822 1816.56 L1828 1816.5 L1834 1816.44 L1840 1816.38 L1846 1816.32 L1852 1816.26 L1858 1816.2 L1864 1816.12 L1870 1816.05 L1876 1815.98 L1882 1815.9 L1888 1815.83 L1894 1815.76 L1900 1815.73 L1906 1815.73 L1912 1815.73 L1916 1854 L160 1854 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
-<g  transform="translate(759 1808.14) scale(0.82)">
-<path d="M-10 -20L-7 -3L-20 0H-1L4 -23L9 -3L4 -1H20L15 -28Z" fill="#5a3b28" stroke="#5a3b28" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-13 -138Q-23 -130 -17 -104L-32 -18Q0 -7 31 -18L16 -103Q20 -134 13 -138L0 -145Z" fill="#516b6b" stroke="#223d36" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M10 -131L28 -94L10 -85M-14 -131L-30 -99L-9 -91" fill="none" stroke="#223d36" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1" cy="-151" r="13" fill="#b97c46" stroke="#5a3b28" stroke-width="1.4"/>
-<path d="M-15 -132Q-21 -171 0 -170Q25 -170 19 -138L10 -156L-5 -158L-7 -146L5 -130Q-10 -126 -15 -132Z" fill="#ede2c9" stroke="#5a3b28" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="-16" y="-102" width="32" height="7" fill="#8b442d" stroke="#5a3b28" stroke-width="1.2"/>
-<g  transform="translate(36 0) scale(0.5645161290322581)">
-<path d="M-13 0Q-32 -33 -14 -45L-9 -48V-57H-12V-62H12V-57H9V-48L14 -45Q32 -33 13 0Z" fill="#d38659" stroke="#8b442d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-10 -44Q-33 -53 -19 -28M10 -44Q33 -53 19 -28" fill="none" stroke="#8b442d" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="-20" y1="-30" x2="20" y2="-30" stroke="#ebba76" stroke-width="2" />
-</g>
-</g>
-<g  transform="translate(1357 1800.72) scale(0.57)">
-<g transform="rotate(6.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(78.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(150.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(222.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(294.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-</g>
-<g  transform="translate(1382 1799.76) scale(0.57)">
-<g transform="rotate(6.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(78.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(150.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(222.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(294.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-</g>
-<g  transform="translate(1407 1801.59) scale(0.57)">
-<g transform="rotate(6.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(78.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(150.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(222.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(294.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-</g>
-<g  transform="translate(1432 1797.85) scale(0.57)">
-<g transform="rotate(6.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(78.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(150.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(222.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(294.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-</g>
-<g  transform="translate(1457 1802.29) scale(0.57)">
-<g transform="rotate(6.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(78.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(150.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(222.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-<g transform="rotate(294.88)">
-<path d="M0 0Q-28 -27 1 -45Q24 -31 0 0Z" fill="#7c8a43" stroke="#485932" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="0" y1="-6" x2="0" y2="-35" stroke="#d1be73" stroke-width="2" />
-</g>
-</g>
+<path d="M1453.1 1814.82 L1457.1 1814.86 L1461.1 1814.91 L1465.1 1814.95 L1469.1 1815 L1473.1 1815.05 L1477.1 1815.09 L1481.1 1815.14 L1485.1 1815.18 L1489.1 1815.23 L1493.1 1815.27 L1497.1 1815.31 L1501.1 1815.35 L1505.1 1815.39 L1509.1 1815.43 L1513.1 1815.47 L1517.1 1815.51 L1521.1 1815.55 L1525.1 1815.6 L1529.1 1815.64 L1533.1 1815.67 L1537.1 1815.71 L1541.1 1815.74 L1545.1 1815.78 L1549.1 1815.82 L1553.1 1815.85 L1557.1 1815.89 L1561.1 1815.92 L1565.1 1815.96 L1569.1 1816 L1573.1 1816.03 L1577.1 1816.06 L1581.1 1816.09 L1585.1 1816.12 L1589.1 1816.15 L1593.1 1816.18 L1597.1 1816.21 L1601.1 1816.24 L1605.1 1816.27 L1609.1 1816.29 L1613.1 1816.32 L1617.1 1816.35 L1621.1 1816.37 L1625.1 1816.39 L1629.1 1816.42 L1633.1 1816.44 L1637.1 1816.46 L1641.1 1816.49 L1645.1 1816.51 L1649.1 1816.54 L1653.1 1816.56 L1657.1 1816.58 L1661.1 1816.6 L1665.1 1816.62 L1669.1 1816.63 L1673.1 1816.65 L1677.1 1816.67 L1681.1 1816.68 L1685.1 1816.7 L1689.1 1816.72 L1693.1 1816.73 L1697.1 1816.75 L1701.1 1816.76 L1705.1 1816.77 L1709.1 1816.78 L1713.1 1816.79 L1717.1 1816.79 L1721.1 1816.8 L1725.1 1816.81 L1729.1 1816.82 L1733.1 1816.83 L1737.1 1816.84 L1741.1 1816.85 L1745.1 1816.85 L1749.1 1816.85 L1753.1 1816.85 L1757.1 1816.85 L1761.1 1816.85 L1765.1 1816.85 L1769.1 1816.85 L1773.1 1816.85 L1777.1 1816.86 L1781.1 1816.86 L1785.1 1816.85 L1789.1 1816.85 L1793.1 1816.84 L1797.1 1816.83 L1801.1 1816.83 L1805.1 1816.82 L1809.1 1816.82 L1813.1 1816.81 L1817.1 1816.81 L1821.1 1816.8 L1825.1 1816.79 L1829.1 1816.78 L1833.1 1816.77 L1837.1 1816.75 L1841.1 1816.74 L1845.1 1816.73 L1849.1 1816.71 L1853.1 1816.7 L1857.1 1816.68 L1861.1 1816.67 L1865.1 1816.66 L1869.1 1816.64 L1873.1 1816.62 L1877.1 1816.6 L1879.7 1854 L1453.1 1854 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1624.4" y1="1808.36" x2="1708.4" y2="1808.36" stroke="#ad7852" stroke-width="6" />
+<line x1="1490.1" y1="1855" x2="1490.1" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
+<line x1="1482.1" y1="1923" x2="1498.1" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
+<line x1="1842.7" y1="1855" x2="1842.7" y2="1925" stroke="#1c6a5e" stroke-width="1.35" />
+<line x1="1834.7" y1="1923" x2="1850.7" y2="1907" stroke="#1c6a5e" stroke-width="2.4" />
+<line x1="1490.1" y1="1915" x2="1842.7" y2="1915" stroke="#1c6a5e" stroke-width="1.5" />
+<rect x="1635.8" y="1899" width="61.2" height="32" fill="#faf7ed" stroke="none" stroke-width="2"/>
+<text x="1666.4" y="1922" fill="#1c6a5e" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" >4.30</text>
+<text x="1666.4" y="1965" fill="#9e432a" text-anchor="middle" font-family="Arial" font-weight="700" font-size="21" >C3   /   +14°   /   FLOOR +0.02</text>
 <text x="121" y="2044" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="32" >The cottage thresholds</text>
-<text x="121" y="2083" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >Bring short graded landings up to each sill. Water drains towards the verges. The shallow shades clear the foot lane</text>
-<text x="121" y="2114" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >without support posts. Use patched lime, fieldstone and red roof tiles. Keep the orchard on the approach side.</text>
+<text x="121" y="2083" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >Each shaded doorway opens inwards. The section at Y 8.60 passes the corner of C1, where the walking route sits</text>
+<text x="121" y="2114" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >beneath the roof edge. Raise the shade braces there. The hatched strips follow the model ground below each sill.</text>
 </g>
 <g id="byre-ramp" transform="translate(0 0) scale(1)">
 <path d="M2170 1816.6 L2840.8 1804.12 L3074.8 1780.72 L3074.8 1848.58 L2170 1848.58 Z" fill="url(#cut)" stroke="#223d36" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
@@ -1187,11 +1055,6 @@
 <circle cx="1" cy="-151" r="13" fill="#b97c46" stroke="#5a3b28" stroke-width="1.4"/>
 <path d="M-15 -132Q-21 -171 0 -170Q25 -170 19 -138L10 -156L-5 -158L-7 -146L5 -130Q-10 -126 -15 -132Z" fill="#ede2c9" stroke="#5a3b28" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="-16" y="-102" width="32" height="7" fill="#8b442d" stroke="#5a3b28" stroke-width="1.2"/>
-<g  transform="translate(36 0) scale(0.5645161290322581)">
-<path d="M-13 0Q-32 -33 -14 -45L-9 -48V-57H-12V-62H12V-57H9V-48L14 -45Q32 -33 13 0Z" fill="#d38659" stroke="#8b442d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M-10 -44Q-33 -53 -19 -28M10 -44Q33 -53 19 -28" fill="none" stroke="#8b442d" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="-20" y1="-30" x2="20" y2="-30" stroke="#ebba76" stroke-width="2" />
-</g>
 </g>
 <rect x="3074.8" y="1574.02" width="11" height="206.7" fill="url(#grain)" stroke="#5a3b28" stroke-width="2.2"/>
 <rect x="3047.5" y="1559.2" width="39" height="14.82" fill="#ad7852" stroke="#5a3b28" stroke-width="2.1"/>

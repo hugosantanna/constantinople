@@ -20,10 +20,10 @@
   "pack_width_m": 4,
   "pack_free_height_m": 4,
   "turn_diameter_m": 11,
-  "road_edge_to_eave_m": 0.95,
+  "road_edge_to_eave_m": 0.6428,
   "near_eave": [
-    0.95,
-    "M1"
+    0.6428,
+    "M4"
   ],
   "turn_contained_within_quay": true,
   "landing_clearances_m": {
@@ -34,11 +34,11 @@
     "Prospect proxies": 4.9623,
     "SykaiPlots": 8.3257
   },
-  "nearest_roof_to_fort_m": 77.7658,
-  "nearest_roof_to_west_stage_m": 31.5203,
-  "min_roof_separation_m": 2.6,
+  "nearest_roof_to_fort_m": 79.2666,
+  "nearest_roof_to_west_stage_m": 33.1342,
+  "min_roof_separation_m": 1.8414,
   "closest_tree_stem_to_work_m": [
-    2.2818,
+    2.4653,
     73
   ],
   "closest_tree_reserve_to_pack_m": [
@@ -46,7 +46,7 @@
     73
   ],
   "trees_for_review": [],
-  "min_stairs_to_roof_m": 0.4,
+  "min_stairs_to_roof_m": 0.5114,
   "masks": {
     "trim garden wall": 42,
     "omit or re-seat shore stone": 100,
@@ -66,38 +66,38 @@
     ],
     [
       "M2",
-      -0.7471,
-      -0.2446
+      -0.7393,
+      -0.2874
     ],
     [
       "M3",
-      -0.7012,
-      -0.2674
+      -0.7421,
+      -0.3418
     ],
     [
       "M4",
-      -0.676,
-      -0.1536
+      -0.7059,
+      -0.1898
     ],
     [
       "W1",
-      -0.638,
-      -0.149
+      -0.6107,
+      -0.0425
     ],
     [
       "W2",
-      -0.5471,
-      -0.1392
+      -0.5824,
+      -0.0655
     ],
     [
       "W3",
-      -0.5576,
-      -0.0615
+      -0.624,
+      0.038
     ],
     [
       "W4",
-      -0.7131,
-      -0.2639
+      -0.8899,
+      -0.2045
     ],
     [
       "B1",
@@ -106,32 +106,32 @@
     ],
     [
       "B2",
-      -0.2013,
-      0.4792
+      -0.2572,
+      0.6711
     ],
     [
       "B3",
-      -0.4254,
-      0.2269
+      -0.6093,
+      0.1694
     ],
     [
       "S1",
-      -0.6586,
-      0.3451
+      -0.8172,
+      -0.0906
     ],
     [
       "S2",
-      0.329,
-      1.0868
+      0.172,
+      0.9875
     ],
     [
       "T1",
-      -0.3819,
-      0.1428
+      -0.5625,
+      0.0389
     ]
   ],
   "ground_openings_tested": 19,
-  "opening_samples_each": 21,
+  "landing_tests": "full plan area plus a 0.40 m walking radius spine",
   "one_paved_network": true,
   "upper_path_m": 16.8759,
   "upper_path_join_bank_uvz": [
@@ -140,7 +140,7 @@
     6.4765
   ],
   "upper_path_average_pct": 7.5638,
-  "upper_path_max_pct": 8.3561,
+  "upper_path_max_pct": 8.6388,
   "walk_spur_end_clear_of_west": true,
   "horse_test": {
     "poses": 541,
@@ -148,7 +148,131 @@
     "proxy_width": 1.5,
     "min_swept_margin_m": 0.8151,
     "min_path_radius_m": 3.0238,
-    "min_swept_quay_margin_m": 1.326
+    "min_swept_quay_margin_m": 1.0727
   },
-  "physical_tests": "Geometric only. No game collision, expanded mesh verification, navigation, camera or physics test."
+  "physical_tests": "Geometric only. No game collision, expanded mesh verification, navigation, camera or physics test.",
+  "leaf_test": {
+    "count": 94,
+    "sweep_step_degrees": 1,
+    "hardware_allowance_m": 0.077,
+    "nearest_adjacent_shell": 1.7453,
+    "min_low_leaf_to_work": 0.249,
+    "nearest_low_leaf": "W3",
+    "min_stair": 0.574,
+    "min_pack": 0.774,
+    "min_old_link": 4.9274,
+    "exclusions": "same-building details, interiors and high shutter overlap with lower objects require visual and model checks"
+  },
+  "stair_and_shore": {
+    "stair_flights": 4,
+    "market_risers": 24,
+    "quay_axis_m": 5,
+    "berth_axis_m": 2.4,
+    "cheek_width_m": 0.3,
+    "cheek_to_overhang": 0.2114,
+    "cheek_to_staging": 0.5282,
+    "old_track_join": 0.0
+  },
+  "continuous_pedestrian_net": {
+    "radius": 0.4,
+    "aims": 19,
+    "terminals": {
+      "B1 threshold": [
+        -80.7,
+        -12.6
+      ],
+      "S2 open floor": [
+        -19.03,
+        -46.72
+      ],
+      "quay spur": [
+        -10.6,
+        -7.9
+      ],
+      "berth": [
+        -61.5,
+        14.0
+      ],
+      "ridge tie 1 m in": [
+        -0.30521,
+        -143.69514
+      ],
+      "old lane 0.85 m in": [
+        -72.48187,
+        -66.53136
+      ],
+      "turn": [
+        -45.6,
+        -5.7
+      ],
+      "drain 0": [
+        -75.8,
+        -13.5
+      ],
+      "drain 1": [
+        -75.8,
+        -16.0
+      ],
+      "drain 2": [
+        -75.7,
+        -24.8
+      ],
+      "drain 3": [
+        -75.7,
+        -27.2
+      ],
+      "drain 4": [
+        -77.47,
+        -34.45
+      ],
+      "drain 5": [
+        -77.47,
+        -36.72
+      ],
+      "drain 6": [
+        -77.49,
+        -44.02
+      ],
+      "drain 7": [
+        -77.49,
+        -46.24
+      ],
+      "drain 8": [
+        -77.05,
+        -55.95
+      ],
+      "drain 9": [
+        -77.05,
+        -57.45
+      ]
+    },
+    "area_m2": 2149.7218
+  },
+  "roof_and_attachments_minimum": 1.8414,
+  "seams_tested": 34,
+  "highest_seam_error_m": 1.7e-05,
+  "worst_drain_grade_pct": 11.5862,
+  "hide_grade_pct": 12.0068,
+  "nearest_tree_reserve_to_work_m": [
+    0.1681,
+    36
+  ],
+  "hitch_reserve_to_pack_m": 0.3,
+  "pier_fall_m": 0.52,
+  "pier_grade_pct": 10,
+  "marine_to_berth_m": {
+    "Coaster": 0.63,
+    "Skiff": 1.2111
+  },
+  "rotation_range_plan_deg": [
+    -23,
+    21
+  ],
+  "fixed": [
+    "M1",
+    "B1"
+  ],
+  "max_cut_at_wall": 0.8899,
+  "max_fill_at_wall": 0.9875,
+  "roof_margin_to_old_lane": 5.3935
 }

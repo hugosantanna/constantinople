@@ -34,12 +34,36 @@ def main():
     data['gaps']=get(village/'RockyGaps.json')
     port=get(work.parent/'Harbour/BankFootprints.json')
     data['port']=[rounded(port[k]) for k in ['quay','wharf','hull_slip','stair','top_link','turn']]
+    data['port']+=[rounded(loop) for loop in port['streets']]
     data['roofs']=[rounded(loop) for key in ['main_roofs','extra_roofs'] for loop in port[key].values()]
+    data['boats']=[rounded(loop) for loop in port['boat_envelopes'].values()]
     farm=get(work.parent/'SpringLane/Dimensions.json')
+    ox,oy=farm['basis']['front_left_bank']
+    def plot(loop):
+        return rounded([[ox+u,oy-v] for u,v,*height in loop],4)
+    def rectangle(x,y,right,top):
+        return plot([(x,y),(right,y),(right,top),(x,top)])
+    plants=farm['planting']
+    data['fruit']=plot(plants['figs_XY']+plants['secondary_trees_XY'])
+    data['plane']=plot([plants['plane_tree_XY']])[0]+[plants['crown_nominal_diameter']*.5]
+    data['basin']=rectangle(*farm['spring']['bowl_xyxy'])
+    data['vine']=rectangle(*farm['features']['vine shade']['xyxy'])
+    beds=plants['beds']
+    u,v=beds['first_front_left']
+    dx,dy=beds['size']
+    data['beds']=[rectangle(x,v,x+dx,v+dy) for x in
+                  (u+i*beds['pitch_X'] for i in range(beds['count']))]
+    data['court']=[plot(farm['circulation'][key][field]) for key,field in
+                   [('through','source_XYZ'),('foot_lane','centre_XY'),('water_stop','centre_XY')]]
     data['farm']=[]
     for key in ['house','gallery and cool store','byre','C1','C2','C3']:
-        x,y,u,v=farm['features'][key]['xyxy']
-        data['farm'].append([[x+201,-688.5-y],[u+201,-688.5-y],[u+201,-688.5-v],[x+201,-688.5-v]])
+        feature=farm['features'][key]
+        if 'wall_polygon_XY' in feature:
+            walls=feature['wall_polygon_XY']
+        else:
+            x,y,u,v=feature['xyxy']
+            walls=[[x,y],[u,y],[u,v],[x,v]]
+        data['farm'].append(plot(walls))
     data['plants']=[]
     for r in csv.DictReader((village/'Planting.csv').open()):
         data['plants'].append([r['kind'],*[round(float(r[k]),1) for k in ('crown_u','crown_v','crown_radius_m')],int(r['clip_at_v_minus_688_5'])])

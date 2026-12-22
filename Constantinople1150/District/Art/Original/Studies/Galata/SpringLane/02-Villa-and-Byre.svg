@@ -36,8 +36,8 @@
 <text x="2406" y="144" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >4</text>
 <text x="2490" y="144" fill="#223d36" text-anchor="middle" font-family="Arial" font-weight="700" font-size="19" >5</text>
 <text x="2716" y="87" fill="#9e432a" text-anchor="start" font-family="Arial" font-weight="700" font-size="18" letter-spacing="3">MEASURED STUDY    /    B</text>
-<text x="2716" y="151" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="43" >02   /   04</text>
-<text x="3098" y="147" fill="#9e432a" text-anchor="end" font-family="Arial" font-weight="700" font-size="24" >v1</text>
+<text x="2716" y="151" fill="#223d36" text-anchor="start" font-family="Georgia" font-weight="400" font-size="43" >02   /   06</text>
+<text x="3098" y="147" fill="#9e432a" text-anchor="end" font-family="Arial" font-weight="700" font-size="24" >v2</text>
 <line x1="66" y1="194" x2="3133" y2="194" stroke="#1c6a5e" stroke-width="3" />
 <line x1="66" y1="2214" x2="3133" y2="2214" stroke="#1c6a5e" stroke-width="2.4" />
 <text x="73" y="2265" fill="#466864" text-anchor="start" font-family="Arial" font-weight="400" font-size="23" >Plan and elevation use the same scale. Levels are relative to model datum. Local floor levels are +0.26 and +3.32.</text>
