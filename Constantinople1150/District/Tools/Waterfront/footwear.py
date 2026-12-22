@@ -70,6 +70,13 @@ def low_boot(s):
         rim=.0031*np.sin(a*2+g)+.0025*np.cos(a*3-.8*g)-.003*y
         V[-2:,:,2]+=k*np.array([[.4],[1.]])*rim
         V[9:]=.5*V[9:]+.25*(np.roll(V[9:],1,1)+np.roll(V[9:],-1,1))
+        # A low vamp slopes into a fine welt, keeping the support rows.
+        toe=ease((y+.13)/1.11)
+        V[2:7,:,2]=V[1,:,2]+k*.001*np.array([2,5.3,7,8.6,10.9])[:,None]
+        V[7:12,:,2]-=k*.001*np.array([11,15.2,14.3,8.8,1.8])[:,None]*toe
+        V[6:11,:,1]-=k*.001*np.array([1.,3.,5.,4.,2.])[:,None]*toe
+        V[6:11,:,0]-=k*.001*np.array([1.4,2.3,5.,4.,1.])[:,None]*x*ease((y+.51)/.72)
+        V[4:6,:,:2]=V[3,:,:2]+np.array([.19,.46])[:,None,None]*(V[6,:,:2]-V[3,:,:2])
         t=np.r_[0:6,np.linspace(6.,13.,43)]
         W=interp1d(np.arange(14),W,axis=0)(t)
         V=PchipInterpolator(np.arange(14),V)(t)
@@ -78,6 +85,7 @@ def low_boot(s):
         ridges=sum(np.exp(-((h-p)/.29)**2)-.55*np.exp(-((h-p-.39)/.21)**2)
                    for p in (8.15,9.23,10.67,11.84))
         fold=(.0009+.0037*np.maximum(y,0))*ridges*ease((q-7)/.81)*ease((12.85-q)/.8)
+        fold*=.33+.67*ease((q-8.35)/2.43)
         n=unitrow(np.cross(np.roll(V,-1,1)-np.roll(V,1,1),np.gradient(V,axis=0)))
         V+=k*fold[...,None]*n
         rgb=s.leather*np.array([1.52,1.69,1.81])
@@ -85,10 +93,13 @@ def low_boot(s):
         value[:7]*=np.array([.42,.51,.75,.59,.86,.78,.59])[:,None]
         value[-1]*=1.31
         radial=np.stack([x[0],y[0],y[0]*0],axis=-1)
-        V=np.concatenate([V,V[-1:]-k*(radial[None]*np.array([.002,.003,.019])[:,None,None]
-                        +np.array([0,.004,.015])[:,None,None]*[0.,0.,1.])])
-        W=np.concatenate([W,W[[-1]*3]])
-        value=np.concatenate([value,value[-1:]*np.array([.92,.48,.23])[:,None]])
+        V+=.00085*k*ease((q-12.51)/.49)[...,None]*radial
+        lip=np.array([[.27,.7,1.08],[1.,1.05,1.18],[1.73,.7,.98],
+                      [2.,0,.78],[3.,-4.,.48],[19.,-15.,.23]])
+        dr,dz,shade=lip.T
+        V=np.concatenate([V,V[-1:]+.001*k*(dz[:,None,None]*[0.,0.,1.]-dr[:,None,None]*radial)])
+        W=np.concatenate([W,W[[-1]*len(lip)]])
+        value=np.concatenate([value,value[-1:]*shade[:,None]])
         replace_sheet(s,j,V,W,value[...,None]*rgb,.21)
         k0=np.arange(1,39)
         s.emit('Cobbler',V[0],W[0],V[0,:,:2]/.21,np.stack([0*k0,k0+1,k0],1),rgb*.42,tag='sole')

@@ -2,6 +2,7 @@
 import json
 import numpy as np
 from form import anatomy, STUDY, skin
+from figure import unitrow, vector_rotation
 from motion import Pose, LR, motion, ease
 from tailor import Outfit
 from stonework import surfaces
@@ -22,8 +23,26 @@ def influences(w):
 
 def stand(h):
     pose=Pose(h)
+    a=h.a
+    # Flex in the plane of this palm, independent of thumb abduction.
+    # Absolute yaw and flexion of the three phalanges in the portrait.
+    targets=(('index',(2,14,16),(25,49,62)),
+             ('middle',(0,10,13),(27,54,68)),
+             ('ring',(5,-4,-4),(30,57,72)),
+             ('pinky',(9,-20,-29),(33,57,73)),
+             ('thumb',(-51,-25,8),(40,22,18)))
     for s,g in LR:
-        pose.arm(s,g,-9.+g*1.43,24.-g*3.5,13.3,1.,roll=13.1+g*3.,curl=14.8+g*1.2,wrist=-7.4)
+        pose.arm(s,g,-9.+g*1.43,24.-g*3.5,16.5-.8*g,1.,roll=13.1+g*3.,curl=0.,wrist=-7.4)
+        d=unitrow(a.joint('middle_01'+s)-a.joint('hand'+s))
+        b=g*unitrow(np.cross(a.joint('pinky_01'+s)-a.joint('index_01'+s),d))
+        frame=pose.R[h.b['hand'+s]]@np.column_stack((d,g*np.cross(d,b),b))
+        for finger,yaws,bends in targets:
+            for j,(yaw,bend) in enumerate(zip(yaws,bends),1):
+                key=f'{finger}_0{j}{s}'
+                R=pose.R[h.P[h.b[key]]]
+                y,t=np.radians([yaw,bend])
+                goal=frame@[np.cos(t)*np.cos(y),np.cos(t)*np.sin(y),-np.sin(t)]
+                pose.bone(key,vector_rotation(R@(a.joint(key,True)-a.joint(key)),goal)@R,world=True)
     ankles=[h.a.joint('foot'+s).copy() for s,g in LR]
     for point,g in zip(ankles,(1,-1)):
         point[0]=.126*g
@@ -51,7 +70,7 @@ def main():
     body,origin=anatomy()
     # The named traveller pattern opts out of street face randomisation.
     # Supply the new face and proportions *before* measuring the garment.
-    suit=Outfit('Wayfarer',body,skin=6,dye=0x883133,band=0x993e32,lining=0x59483c,
+    suit=Outfit('Wayfarer',body,skin=6,dye=0xa14a36,band=0x934133,lining=0x674e41,
                 leather=0x573628,hair=0x30201a,eyes=0x5c351a)
     suit.name='Waterfront'
     suit.cut.work=True
@@ -59,6 +78,7 @@ def main():
     suit.cut.sash=False
     suit.cut.bound=False
     suit.cut.cream=np.array([.796,.661,.492])
+    suit.cut.waist-=.061
     suit.trunk(.486,False,True,True)
     suit.cut.work=False
     suit.sleeves(False)
