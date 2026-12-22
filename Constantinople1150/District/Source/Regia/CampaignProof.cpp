@@ -314,12 +314,16 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     for(const auto K:{EKeys::Tab,EKeys::J,EKeys::Enter,EKeys::V,EKeys::E,EKeys::F,EKeys::B,EKeys::Four,EKeys::X,
         EKeys::Escape,EKeys::P,EKeys::One,EKeys::Two,
         EKeys::M,EKeys::Zero,EKeys::Three,EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::LeftShift,EKeys::Left,EKeys::Right,
-        EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_FaceButton_Bottom,
+        EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_FaceButton_Bottom,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Left})
     {
-        const bool Down=Keys.Contains(K);
+        // Consume the requested edges. Report a missing binding on the
+        // exact tick of the input, before a later state check can fail.
+        const bool Down=Keys.RemoveSingle(K)>0;
         if(PC.IsInputKeyDown(K)!=Down)
             PC.InputKey(FInputKeyEventArgs::CreateSimulated(K,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
     }
+    for(const auto& Key:Keys)
+        Notes+=FString::Printf(TEXT("FAILED campaign frame=%d unhandled input %s\n"),F,*Key.GetFName().ToString());
 }
 }

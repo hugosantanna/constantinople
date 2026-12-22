@@ -403,7 +403,11 @@
             Message=Number(Profile.Coins)+TEXT(" → ")+Number(Profile.Coins-Cost)+
                 YARD(" coins  ·  Goes to pack"," moedas  ·  Vai para a bolsa");
         }
-        else if(Stow){Message=YARD("Stows ","Guarda ")+Name(Game.Items,Profile.Gear.FindRef("shield"));Hue=Gold;}
+        else if(Stow)
+        {
+            Message=YARD("Stows your ","Guarda o ")+Name(Game.Items,Profile.Gear.FindRef("shield")).ToLower();
+            Hue=Gold;
+        }
         else if(!Menu.ReturnShield.IsNone())Message=YARD("Then try ","Depois, teste ")+Name(Game.Items,Menu.ReturnShield);
         else if(!Worn&&!Trying&&!Menu.Restored){Message=YARD("Exceeds your load limit","Excede o limite de carga");Hue=Down;}
         else if(Preview&&!Current.IsNone())Message=YARD("Equipped   ·   ","Em uso   ·   ")+Name(Game.Items,Current);
