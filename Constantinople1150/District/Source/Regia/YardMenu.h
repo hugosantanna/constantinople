@@ -67,7 +67,7 @@ private:
     FTarget Focus,Confirm;
     // Transient navigation and pointer state. No pending equip is saved.
     FName ReturnShield,Purchase;
-    float BuyClickTime=0,BuyClickX=0,BuyClickY=0;
+    float CommitClickTime=0,CommitClickX=0,CommitClickY=0;
     FName LastClick;
     float DoubleClick=0;
     bool Inspecting=false;

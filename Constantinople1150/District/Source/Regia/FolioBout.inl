@@ -75,6 +75,7 @@ void BoutPage(bool Pause,bool WrongMode)
     Rule(LeftX+12,Y+352,EdgeX-LeftX-26,Folio::Ruling);
 
     FString Note,Advice;
+    FName NoteItem=You.Weapon();
     if(Pause)
     {
         Note=Game.HasNext?T(TEXT("Changes apply to the next bout"),TEXT("Mudanças valem no próximo combate")):
@@ -82,7 +83,10 @@ void BoutPage(bool Pause,bool WrongMode)
         if(Polish&&Game.HasNext)
         {
             if(const auto* Next=Game.Items.Find(Game.NextBuild.Gear.FindRef("weapon"));Next&&Next->Id!=You.Weapon())
+            {
+                NoteItem=Next->Id;
                 Note=T(TEXT("Next bout   ·   "),TEXT("Próximo combate   ·   "))+Next->Name(PT);
+            }
         }
         Advice=WrongMode?(Game.UsingPad?T(TEXT("The Blue Knot   ·   View, then LB for Training. Pick Duel or Drill."),
             TEXT("O nó azul   ·   View e LB para Treino. Escolha Duelo ou Exercício.")):
@@ -103,7 +107,7 @@ void BoutPage(bool Pause,bool WrongMode)
             FString::FromInt(Game.Seals.Num())+TEXT(" / ")+FString::FromInt(YardHunt::All().Num());
         Advice=Coaching();
     }
-    if(Pause)FMark(*this,LeftX+32,Y+397,46).Item(You.Weapon());
+    if(Pause)FMark(*this,LeftX+32,Y+397,46).Item(NoteItem);
     else FMark(*this,LeftX+32,Y+397,43).Coin();
     Label(Note,LeftX+68,Y+396,24,Folio::Rubric,EdgeX-LeftX-78);
     if(Iron)Rule(LeftX+12,Y+436,EdgeX-LeftX-26,Folio::Ruling);

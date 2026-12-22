@@ -21,7 +21,9 @@ struct FLoadoutProbe
         auto& Notes=Mode.FilmNotes;
         const auto* G=Mode.Yard.Get();
         auto* M=G?G->Menu.Get():nullptr;
-        if(!Mode.bFilm||Mode.FilmLength!=LoadoutWalk::Frames||(F<738&&Mode.SessionOutfit)||
+        const bool Iron=RegiaInterface::IronPolishActive();
+        const int32 ExitFrame=Iron?742:738;
+        if(!Mode.bFilm||Mode.FilmLength!=LoadoutWalk::Frames||(F<ExitFrame&&Mode.SessionOutfit)||
             (G&&(G->SaveEnabled||G->Playback)))
         {
             if(!Notes.Contains(TEXT("FAILED loadout setup")))
@@ -55,7 +57,6 @@ struct FLoadoutProbe
         };
 
         const bool Grid=RegiaInterface::IronActive();
-        const bool Iron=RegiaInterface::IronPolishActive();
         const auto Point=[&](int32 At,FName Op,FName Id=NAME_None,float Across=.5f)
         {
             if(!M||F!=At)return;
@@ -197,9 +198,11 @@ struct FLoadoutProbe
             Key(730,EKeys::LeftMouseButton);
             Point(732,"sell","lamellar");Key(732,EKeys::LeftMouseButton);
             Point(735,"sell","lamellar");Key(735,EKeys::LeftMouseButton);
-            if(F==737&&M)M->WalkPointer=FVector2D(-1.,-1.);
+            // Confirm becomes Unequip mail. Repeat the click in place.
+            Key(737,EKeys::LeftMouseButton);
+            if(F==741&&M)M->WalkPointer=FVector2D(-1.,-1.);
         }
-        Key(738,EKeys::B);
+        Key(ExitFrame,EKeys::B);
 
         const bool PT=FParse::Param(FCommandLine::Get(),TEXT("YardPT"))||FParse::Param(FCommandLine::Get(),TEXT("PT"));
         if(F==756)
@@ -208,8 +211,8 @@ struct FLoadoutProbe
             Notes+=Street?TEXT("PASS loadout frame=756 return on foot\n"):TEXT("FAILED loadout frame=756 return on foot\n");
         }
         if(F==LoadoutWalk::Frames-2&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS loadout controls\n");
-        const bool Extra=Iron&&(F==55||F==78||F==124||F==195||F==428||F==435||F==730||F==734||F==735||F==737);
-        if(F<24||F>=738||(F%12&&F!=414&&!Extra))return;
+        const bool Extra=Iron&&(F==55||F==78||F==124||F==195||F==428||F==435||F==730||F==734||F==735||F==737||F==740);
+        if(F<24||F>=ExitFrame||(F%12&&F!=414&&!Extra))return;
         if(!M||G->Page!="menu"||G->Portuguese!=PT||M->Hits.IsEmpty())
         {
             if(!Notes.Contains(TEXT("FAILED loadout menu")))
@@ -278,6 +281,9 @@ struct FLoadoutProbe
             Check(737,!P.Owned.Contains("lamellar")&&P.Coins==116&&Warden&&M->Confirm.Op.IsNone()&&
                 M->Selected=="mail"&&Model.Gear.FindRef("torso")=="mail",
                 TEXT("single refund of 64 keeps mail and purse 116"));
+            Check(740,Chosen("gear","mail")&&M->Hover().Op=="action"&&P.Coins==116&&Warden&&
+                !P.Owned.Contains("lamellar")&&Model.Gear.FindRef("torso")=="mail",
+                TEXT("duplicate sale confirmation cannot unequip the mail"));
         }
         Check(120,Chosen("gear","lamellar")&&Prompt&&Bought,TEXT("first sale press keeps coat"));
         Check(132,Chosen("gear","lamellar")&&M->Confirm.Op.IsNone()&&Bought,TEXT("cancel sale without refund"));

@@ -597,7 +597,7 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     Controller=Game.UsingPad;
     if(Controller)Keyboard=true;
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
-    BuyClickTime=FMath::Max(0.f,BuyClickTime-Dt);
+    CommitClickTime=FMath::Max(0.f,CommitClickTime-Dt);
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
     const bool Choice=RegiaInterface::IronPolishActive()&&(Confirm.Op=="sell"||Confirm.Op=="reset");
     if(!Choice)
@@ -716,11 +716,14 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
             const FTarget Hit=Hover();
             if(!Hit.Op.IsNone())
             {
-                // Buy spans both of the subsequent action rectangles.
-                // Swallow only the trailing click at that same location.
-                if(IronGear&&BuyClickTime>0&&(Hit.Op=="action"||Hit.Op=="sell")&&
-                    FMath::Abs(PointerX-BuyClickX)<14&&FMath::Abs(PointerY-BuyClickY)<14)return true;
+                // A purchase, sale, refund or return to a shield can put a
+                // different action under the same pointer. A trailing click
+                // must not unequip the item just restored to the selection.
+                if(CommitClickTime>0&&(Hit.Op=="action"||Hit.Op=="sell")&&
+                    FMath::Abs(PointerX-CommitClickX)<14&&FMath::Abs(PointerY-CommitClickY)<14)return true;
                 const bool Buying=IronGear&&Hit.Op=="action"&&Command(Game).Op=="buy";
+                const bool Accepting=Choice&&Hit==Confirm;
+                const bool Returning=IronGear&&Hit.Op=="action"&&!ReturnShield.IsNone();
                 const bool Quick=Hit.Op=="pick"&&Tab=="gear"&&Hit.Id==Selected&&LastClick==Hit.Id&&DoubleClick>0;
                 LastClick=Hit.Op=="pick"?Hit.Id:NAME_None;
                 DoubleClick=Quick?0.f:.36f;
@@ -729,9 +732,9 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
                 // refunding always needs its own explicit command.
                 if(Quick&&Command(Game).Op=="equip")Activate(Game,Command(Game));
                 else Activate(Game,Hit);
-                if(Buying&&Purchase==Selected)
+                if((Buying&&Purchase==Selected)||(Accepting&&Confirm.Op.IsNone())||(Returning&&ReturnShield.IsNone()))
                 {
-                    BuyClickX=PointerX;BuyClickY=PointerY;BuyClickTime=.36f;
+                    CommitClickX=PointerX;CommitClickY=PointerY;CommitClickTime=.36f;
                 }
             }
             else if(Tab!="talents"&&Stage.Contains(PointerX,PointerY))Dragging=true;
@@ -853,18 +856,18 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX,IE_Axis,V));
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightY,IE_Axis,V));
     }
-    Key(47,GridUI?EKeys::Gamepad_DPad_Left:EKeys::Gamepad_DPad_Up);
     const bool Compare=RegiaInterface::IronPolishActive();
+    // Give the selection and View their own controller ticks before the
+    // shared orbit check. Other styles keep their original input trace.
+    Key(Compare?46:47,GridUI?EKeys::Gamepad_DPad_Left:EKeys::Gamepad_DPad_Up);
     if(Compare)
     {
-        Key(48,EKeys::Gamepad_Special_Left);
+        Key(47,EKeys::Gamepad_Special_Left);
         Key(51,EKeys::Gamepad_Special_Left);
     }
     Check(49,Panel&&Panel->Inspecting&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&
+        (!Compare||(Focused("pick","roundshield")&&Panel->Restored&&Visitor->Shield()=="kite"))&&
         Game->LookSide==1.f,TEXT("right stick turns and zooms the inspection camera"));
-    if(Compare)Check(50,Focused("pick","roundshield")&&Panel->Restored&&Panel->Inspecting&&
-        Visitor->Shield()=="kite"&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&Game->LookSide==1.f,
-        TEXT("View shows the fitted kite without resetting the camera or selection"));
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
         Visitor->Shield()=="roundshield"&&(!Compare||!Panel->Restored),TEXT("try round shield without equipping"));
     Check(56,Panel&&Panel->Inspecting&&FMath::Abs(Game->PreviewYaw)<.5f&&
