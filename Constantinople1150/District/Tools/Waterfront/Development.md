@@ -45,6 +45,15 @@ Compare-Object $sourcePlan $checkPlan -Property route,stops,plannedMetres,sha256
 
 Read the joint report after it closes. Reading its JSON during a write can lock the destination on Windows. Ground checks exercise the original collision and motion driver without rendering the skinned body. Use the rendered checks above for the actual replacement.
 
+## Fitted motion development checkpoint
+
+Tested source revision `0fc70869d25227af7b2f0ea8317157996b4b1b87` includes main through `b4bc79a`. The local Body04 Blender source SHA-256 was `f40684d95f118d1fde54be3507f71356577bd7daa3d71f31e23e1d80fa88acdf`.
+
+- The packed Blender scene check reported 28 images and 85,872 hair curves. The four fitted FBX loops reimported with a maximum joint deviation of 0.00155 mm across 476 frames, including the closing frames.
+- Shipping and Editor compiled. The shared type layout and source freshness checks passed for both targets. The project verifier checked 630 inputs.
+- The in-memory Unreal import used the same scene hash and read 65 joints, 85,872 hairs and seven clips including the four street loops. No new content was saved.
+- This development check leaves the previously packaged resident in place. Still to verify for this revision are a cooked package, the actual running player in the district and yard, screen captures, and the portable review archive.
+
 ## Reusing the workflow
 
 1. Keep five neutral, consistently lit references with the source notes. For another person, refit the measured landmarks and camera positions in `form.py` and `cameras.py`. Their current values belong to this study. Save separate scene and export folders.
