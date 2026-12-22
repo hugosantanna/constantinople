@@ -236,7 +236,6 @@ try{
     $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($Folio){$flags+='-RegiaFolio'}
     elseif($Iron){$flags+='-RegiaIron'}
-    elseif($Mode -eq 'Models'){$flags+='-RegiaIron'}
     if($DryRun){
         [pscustomobject]@{
             Level='FirstHill';Mode=$Mode;Language=$locale;Commit=$build.Commit

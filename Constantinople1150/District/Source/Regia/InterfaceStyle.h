@@ -6,10 +6,8 @@ namespace RegiaInterface
     bool ApplyStyle(const FString& Text);
     // False for the unchanged Regia reference, including explicitly supplied defaults.
     bool Styled();
-    // Explicit opt-in. The original wire and other colour studies retain the
-    // original layout, including when the same profile launches again.
-    // Shared interaction path. Iron replaces the structure and material
-    // without maintaining a second ruleset for the same inventory and saves.
+    // Polished Iron is the game default. Explicit palette and layout
+    // selections are local to this process and share the same saves.
     bool FolioActive();
     bool IronActive();
     const TCHAR* IronStyle();

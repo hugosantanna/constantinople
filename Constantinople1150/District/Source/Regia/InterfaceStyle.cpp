@@ -39,8 +39,15 @@ bool RequestedStyle(FString& Wire)
         Wire=IronStyle();
         return true;
     }
-    if(!FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio")))return false;
-    Wire=FolioStyle();
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaFolio")))
+    {
+        Wire=FolioStyle();
+        return true;
+    }
+    // Resolve the default here so packaged games, city visits, controller
+    // shortcuts and the editor use the same UI without changing a save.
+    if(FParse::Param(FCommandLine::Get(),TEXT("RegiaClassic")))return false;
+    Wire=IronPolishStyle();
     return true;
 }
 

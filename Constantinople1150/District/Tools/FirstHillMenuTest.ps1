@@ -32,6 +32,11 @@ try{
     Confirm-HillCondition ($first.Arguments.StartsWith('-Arrival -EN -UserDir="') -and $first.Executable -eq $file) 'actual executable and arguments'
     Confirm-HillCondition ($first.Arguments.Contains('-UserDir="'+$first.UserDir+'"')) 'quoted path'
     Confirm-HillCondition ($first.Level -ceq 'FirstHill' -and $first.ShippingSHA256 -eq $valid.shipping_sha256) 'validated build'
+    foreach($mode in 'Training','Gallery'){
+        $yard=& $play -DryRun -Profiles $records -Language PT -Mode $mode
+        Confirm-HillCondition ($yard.Arguments.Contains('-BronzeYard') -and $yard.Arguments.Contains('-NoYardSave') -and
+            $yard.Arguments -notmatch '-Regia(Iron|Folio|Style)') "$mode uses the game interface"
+    }
     foreach($mode in 'Survey','GroveNight','Hippodrome','Basilica'){
         $walk=& $play -DryRun -Profiles $records -Language PT -Mode $mode
         Confirm-HillCondition ($walk.UserDir -eq (Join-Path $records 'Survey') -and $walk.Arguments.Contains('-DistrictWalk -NoYardSave') -and $walk.Arguments.Contains('-PT ')) $mode
@@ -41,7 +46,7 @@ try{
         $review=& $play -DryRun -Profiles $records -Language EN -Mode Models -Pose $pose
         $wire=$pose -replace ' *#','@'
         Confirm-HillCondition ($review.Arguments.Contains("-NoYardSave -BronzeYard -RegiaModels -RegiaPose=$wire ") -and
-            $review.Arguments.Contains('-RegiaIron') -and $review.UserDir -eq (Join-Path $records 'ModelReview')) "pose $wire"
+            $review.Arguments -notmatch '-Regia(Iron|Style|Folio)' -and $review.UserDir -eq (Join-Path $records 'ModelReview')) "pose $wire"
     }
     foreach($pose in 'warden/sword/cleave','lion/heavy@-1','keeper/toll@290 -Arrival','a/b/c/d@44','city-cloth/talk@12.4'){
         $rejected=$false

@@ -43,8 +43,8 @@ function Read-BellVaultStamp([string]$File) {
 }
 
 try {
-    if($Opening -and (!$Iron -or !$Expedition)){
-        throw (Get-BellVaultText 'Use -Opening with -Iron and -Expedition.' 'Use -Opening com -Iron e -Expedition.')
+    if($Opening -and ($Folio -or !$Expedition)){
+        throw (Get-BellVaultText 'Use -Opening with -Expedition and without -Folio.' 'Use -Opening com -Expedition e sem -Folio.')
     }
     $hasSeed=$PSBoundParameters.ContainsKey('DaphneSeed')
     if($hasSeed){
