@@ -13,7 +13,8 @@ PAGES={
     'Fountain':('jhumbucker',193784),
     'Trickle':('Nox_Sound',676173),
     'Sea':('suukadi',410323),
-    'Gulls':('felix.blume',167129)}
+    'Gulls':('felix.blume',167129),
+    'Crackle':('SamuelGremaud',459392)}
 def retrieve(name):
     author,code=PAGES[name]
     url=f'https://freesound.org/people/{author}/sounds/{code}/'
