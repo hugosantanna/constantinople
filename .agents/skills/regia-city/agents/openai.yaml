@@ -1,0 +1,4 @@
+interface:
+  display_name: "Regia City"
+  short_description: "Turn a street or district into a finished, lived-in place"
+  default_prompt: "Use $regia-city to plan this street or district and tell me the next step."
