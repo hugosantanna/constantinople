@@ -574,7 +574,7 @@ def display(a,b):
     turn=[rng.uniform(0.,360.) for k in range(7)]
     f.instance('MeseRingHeap',bx,by,-.007,turn[0],1.,42.)
     # Faggots stacked in the open against the edge pier's inner side.
-    # Clear of the folded shop leaf (x 4.78 to 4.85 from y -.35 inwards).
+    # (Placed clear of the folded shop leaf, which package C moved farther in.)
     for x0,z0,y0,y1 in ((4.63,0.,-.62,.14),(4.41,0.,-.6,.16),(4.52,.18,-.64,.12)):
         faggot(f,(x0,y0,z0),(x0,y1,z0),rng)
     a.mesh.flush()

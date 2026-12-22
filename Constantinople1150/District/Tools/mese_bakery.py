@@ -5,14 +5,22 @@ bakery keeps bakehouse.bread_oven and splitwood exactly as they were.
 Shop-local metres, +Y towards the Mese, floor top z = 0. The oven frame has
 its origin on the hearth at bread.OVEN.
 
-No excavated twelfth-century bakery oven is known from the city. The form
-follows the Roman tradition Byzantium inherited (Mau, Pompeii, ch. XLVII;
-grade C): a low brick dome behind a front smoke chamber, a door for the
-mouth, the embers raked aside on an ash bed and the bread on the cleared
-floor. Smoke leaves by a front hood and a flue ending in a roof vent, since
-chimney stacks with pots are not attested before the thirteenth century
-(Yehuda 2020; grade C/D). Faggots, kindling and straw follow the Book of the
-Eparch 18.3 and firewood the Pantokrator typikon of 1136 (grade A).
+No excavated twelfth-century bakery oven is known from inside the city. The
+form follows the vaulted bread oven of a Byzantine bakery at Kherson, which
+had no lower fire chamber, and a brick-domed oven in a workshop at Tuzla
+(grade B), and the better preserved Roman bakery ovens (Mau; Monteix and
+others; grade C): a low brick dome behind a front smoke chamber, a flue
+inside the oven's own mass, a door for the mouth. The embers lie raked aside
+beside the bread so that the fire can be seen; the sources have the ashes
+raked out and the mouth closed (grade E). Firewood is in the Pantokrator
+typikon of 1136, pine splints among the bakers' costs in the Book of the
+Eparch 18.1 (grade A); its rule 18.3 names hay and brushwood as stores of
+the city's residents, not of bakers. Chimneys are attested in Byzantine texts
+(a bath-house's in a law book of about 870 to 907; a chimney's head compared
+to a pierced cap by Eustathios, twelfth century), but no form of a bakery's
+chimney is known: the shape of breast, flue and roof vent is a choice (D).
+Package C (mese_masonry.py) builds the breast over the smoke chamber, the
+brick arches, the mouth's surround, the iron door and the firewood.
 
 Frozen interface kept here: the outer mouth (+-.807, springing .321, rise
 .449, about y -.09), the hearth top at OVEN z, the apron top at -.004, both
@@ -21,11 +29,10 @@ regions shared with breeze.furnace (back y -1.529..-1.19, side x .71..1.244).
 
 Round 2: the soot fan, the hearth and sill stains and the hood soot are all
 vertex colour, and the renderer's local exposure flattens mid-tones, so they
-are drawn strong; the hood is a straight-sided, chamfered canopy of
-limewashed plaster. Round 3: the two oven lights (no shadows) hang deep under
+are drawn strong. Round 3: the two oven lights (no shadows) hang deep under
 the dome, the fire light over the hot core and the mouth light at half its
 lumens, so the floor in front of the inner mouth is no longer burnt out by
-day; crisp sill stains; lighter hood limewash; seasoned log ends.
+day; crisp sill stains.
 """
 from mason import *
 from finishes import clone,noise,norm,writeimage
@@ -161,9 +168,6 @@ def materials():
     finish('MeseEmber',0xffffff,1.,0.,(.16,.16),colorMap='MeseEmberB_C',normalMap='MeseEmberB_N',
            armMap='MeseEmberB_M',glow=[2.4,2.4,2.4],litWeave=True)
     clone('MeseAshBed','Ash',[.86,.86,.87],rough=1.05)
-    # Limewash over plaster, tinted like the room's own walls (ShopPlaster)
-    # and a little fresher, its render texture at 2.4 m instead of 5.8 m.
-    clone('MeseHoodLime','ShopPlaster',[.95,.85,.68],rough=1.07,weathered=True,metres=[2.4,2.4])
     # Real bark: the CC0 Poly Haven pine_tree_01 scan already in the project.
     finish('MeseLogBark',[.92,.86,.8],1.,0.,(.79,.9),colorMap='Bark_C',normalMap='Bark_N',armMap='Bark_M')
     _endgrain_maps()
@@ -211,7 +215,9 @@ def plume(x,z):
     core=exp(-(abs(x)/width)**2.)
     streak=.9+.07*sin(23.*x+2.7*sin(4.1*z))+.05*sin(57.*x-1.3*z)
     fade=_s((z-.42)/.3)*(1.-.3*_s((z-1.7)/1.1))
-    return max(0.,min(1.,core*streak*fade))
+    # Package C: .87 at most. Beyond that the stored colour rounds to nought,
+    # which showed as two hard black dashes over the crown.
+    return max(0.,min(.87,core*streak*fade))
 def smoke_film(z):
     """A light general smoke film over the upper oven face."""
     return .1*_s((z-.45)/.35)
@@ -305,8 +311,11 @@ def oven(a,b):
     """The Mese oven. Replaces bread_oven(a, b) for this bakery only. The base
     and log store repeat bread_oven's calls in order, so the stacked billets
     keep their places; everything after them is new."""
+    # Package C: replaced pieces still run in their places, into sinks that
+    # share this piece's generator, so every later draw is unchanged.
+    import mese_shell,mese_masonry
     x0,y0,h=OVEN
-    f=a.sub(x0,y0);g=b.sub(x0,y0)
+    f=a.sub(x0,y0);g=b.sub(x0,y0);hidden=mese_shell.sink(f)
     W=3.376;r=.807
     p=f.sub(0,-.758)
     g.box('Collision',0,-.768,-.04,W,1.999,2.566)
@@ -318,26 +327,25 @@ def oven(a,b):
         # Package 2a: the base's own stone (was the flecked Limestone).
         p.box('MeseOvenStone',s*1.23,.891,.113,.881,.247,.656,.029,c=.743,chip=1.272)
     f.spandrel('Rubble',0,-.207,.371,.772,.821,.811,24,.611,rise=.254)
-    # Fix: the arch over the log store no longer runs out through the base.
-    # Its face sits 6 mm behind the stone jambs, which hide the springers.
-    f.voussoirs('MeseArchPale',0,.13775,.367,.759,.2145,.139,19,'ArchBrick',5,.766,.256)
+    hidden.voussoirs('MeseArchPale',0,.13775,.367,.759,.2145,.139,19,'ArchBrick',5,.766,.256)
+    mese_masonry.store_arch(f)
     for j in range(4):
         for k in range(7-j):
             u=(k-(6-j)*.5)*.165
-            billet(f,u,-.244+f.rng.uniform(-.087,.091),.176+.111*j,.681,f.rng.uniform(.067,.089),f.rng.uniform(83,96))
+            billet(hidden,u,-.244+f.rng.uniform(-.087,.091),.176+.111*j,.681,f.rng.uniform(.067,.089),f.rng.uniform(83,96))
+    mese_masonry.firewood(f)
     p.slab('MeseOvenStone',0,.109,h-.078,W+.108,2.369,.101,.014,c=(96,86,72))
     sill(f.sub(z=h))
     f.slab('MeseOvenSoot',0,-.921,h-.026,3.267,1.687,.102,.008,c=.3)
-    m=f.sub(z=h)
+    m=f.sub(z=h);hidden=mese_shell.sink(m)
     hearth(m)
     # Smoke chamber under the frozen outer arch. Sides, soffit and voussoirs
     # are blackened, most strongly under the crown where the smoke leaves.
     for s in (-1,1):
         m.box('MeseOvenBrick',1.489*s,-.887,-.038,.393,1.767,.616,.016,c=.524,chip=1.079)
         m.box('MeseOvenSoot',1.234*s,-.132,-.008,.866,.424,.576,.012,c=.12,chip=1.154)
-        m.box('Mortar',s*(r+.086),.081,-.007,.201,.248,.364,.004,c=.12)
         for j in range(4):
-            m.box('ArchBrick',s*(r+.106),.163,j*.083,.199,.217,.079,.006,c=.704-.051*j,chip=1.082)
+            hidden.box('ArchBrick',s*(r+.106),.163,j*.083,.199,.217,.079,.006,c=.704-.051*j,chip=1.082)
         for j in range(3):
             m.box('Limestone' if j==1 else 'MeseOvenPale',s*1.366,.046,.201*j,.657,.172,.194,.019,c=.646,chip=1.137)
     m.arch('Mortar',0,-.089,.321,r,.446,.278,.012,31,rise=.449)
@@ -351,11 +359,10 @@ def oven(a,b):
     edge=.8525
     face=[(edge,.324)]+front[:33]+[(-edge,.324),(-edge,1.294),(edge,1.294)]
     sheet(m,'MeseOvenBrick',face,lambda x,z:sooty(.548,max(smoke_film(z),plume(x,z))),.045,'y',.094)
-    voussoir_ring(m,r)
-    for k in range(5):
-        a0=k*36.;mid=radians(a0+18.)
-        x,z=(r+.23)*cos(mid),.329+.7*sin(mid)
-        m.arch('Mortar',0,.127,.329,r+.209,.183,.043,.733*(1.-.92*plume(x,z))**2.2,6,a0,36.,rise=.66)
+    voussoir_ring(hidden,r)
+    mese_masonry.oven_arch(m,r)
+    # In place of a smooth stone moulding (five m.arch pieces, no draws).
+    mese_masonry.band(m,r)
     for s in [-1,1]:
         # Side blocks beside the arch: the front face is re-laid with soot,
         # flush with the face above the arch.
@@ -366,16 +373,11 @@ def oven(a,b):
         m.box('Rubble',s*1.506,-.886,.489,.359,1.724,.818,c=.517)
         m.box('Bedrock',s*1.347,.038,.57,.688,.309,.119,.013,c=.711)
     m.box('MeseOvenBrick',0,-.883,1.162,3.369,1.749,.186,.027,c=.661)
-    m.box('Bedrock',0,-.833,1.288,3.581,2.067,.142,.021,c=.713,chip=1.316)
-    m.box('Limestone',0,-.831,1.417,3.438,1.97,.064,.009,c=.724)
-    # Soot over the cornice: a skin 6 mm proud, same stone and planar UVs.
-    sheet(m,'Bedrock',[(-1.2,1.302),(1.2,1.302),(1.2,1.416),(-1.2,1.416)],
-          lambda x,z:sooty(.713,plume(x,z)*_s((1.2-abs(x))/.4)),.06,'y',.2065)
-    sheet(m,'Limestone',[(-1.15,1.423),(1.15,1.423),(1.15,1.475),(-1.15,1.475)],
-          lambda x,z:sooty(.724,plume(x,z)*_s((1.15-abs(x))/.4)),.06,'y',.1605)
+    hidden.box('Bedrock',0,-.833,1.288,3.581,2.067,.142,.021,c=.713,chip=1.316)
     # The dome and its front wall with the bread mouth.
     e=m.sub(mesh=Piece('MeseOvenHeart',df=False,cast=False))
     dome(m)
+    mese_masonry.mouth(m)
     m.box('MeseOvenBrick',0,-1.709,-.069,3.061,.117,1.356,c=.5)
     ash_bed(m)
     embers(e)
@@ -396,7 +398,7 @@ def oven(a,b):
             u=s*(1.317+.203*j)
             m.rod('Iron',(u,.086,1.379),(u,.331,1.379),.019,n=9)
             m.rod('Iron',(u,.331,1.379),(u,.319,1.441),.016,n=9)
-    hood(m)
+    mese_masonry.breast(m)
     # The flue carries on, hidden, through the solid upper storey to the
     # roof vent (shop z 3.67 to 7.79), ready for the loft of package 2.
     m.box('MeseOvenBrick',0,-.05,2.74,.62,.42,4.12,c=.45)
@@ -822,92 +824,6 @@ def tongue(p,i,x,y,tall,w,turn):
     shell('MeseFlameHalo',1.,1.12,lambda t:(.26*(1.-.4*t))**2.2)
 
 
-# -------------------------------------------------------------- smoke hood
-def hood(m):
-    """Front smoke hood and flue (oven frame). Round 2: a plain, straight-
-    sided canopy of limewashed plaster on the stone lintel and corbels: a
-    low lip, then four flat, steep slopes narrowing to a thick square flue
-    that rises into the ceiling. Soot gathers along the lip, where the
-    smoke spills when the draught is slow, and climbs the front in streaks;
-    inside it is black. Nothing in it comes below 2.41 m (shop)."""
-    zb,zf,zt,ztop=1.481,1.541,2.15,2.8
-    # Lip on the lintel; a steep canopy; a thick square flue that clears
-    # the girder (oven y .241 up from 2.166) and rises into the ceiling.
-    B=(-1.12,1.12,.03,.52)
-    T=(-.46,.46,-.24,.2)
-    t=.06
-    def inset(r,d):return (r[0]+d,r[1]-d,r[2]+d,r[3]-d)
-    def lime(x,y,z,n):
-        # Round 3: fresher limewash; the soot keeps to the lip, a narrower
-        # plume up the front and the streaks in it (was a broad grey fan).
-        front=max(0.,n[1])
-        mott=sin(9.*x+13.*z)*cos(11.*y-7.*z)+.5*sin(29.*x-17.*z+y)
-        lip=_s((zf+.09-z)/.11)
-        streak=.5+.5*sin(19.*x+1.7*sin(5.*z))*cos(7.*x-2.*z)
-        rise=exp(-(abs(x)/(.24+.32*max(0.,z-zb)))**2)*(1.-.8*_s((z-zf)/.75))
-        s=max(.025+.02*mott,.95*lip*(.5+.5*front),front*(.2+.6*streak*streak)*rise)
-        return sooty(.95+.03*mott,min(1.,s))
-    def black(x,y,z,n):return rgba(.06,.052,.047)
-    def octo(r,d):
-        """The rectangle r with its corners cut back by d: hand-plastered
-        hips, not the sharp folds of sheet metal."""
-        x0,x1,y0,y1=r
-        return [(x1-d,y1),(x0+d,y1),(x0,y1-d),(x0,y0+d),(x0+d,y0),(x1-d,y0),(x1,y0+d),(x1,y1-d)]
-    def ring(lo,zl,hi,zh,colour,out):
-        """Flat facets between the outline lo at zl and hi at zh."""
-        P=[(x,y,zl) for x,y in lo];Q=[(x,y,zh) for x,y in hi]
-        cx=sum(x for x,y in lo+hi)/(2*len(lo));cy=sum(y for x,y in lo+hi)/(2*len(lo))
-        for k in range(len(P)):
-            l=(k+1)%len(P)
-            a_,b_,c_,d_=P[k],P[l],Q[l],Q[k]
-            mid=tuple(sum(q[i] for q in (a_,b_,c_,d_))/4. for i in range(3))
-            want=(out*(mid[0]-cx),out*(mid[1]-cy),0.)
-            facet(m,'MeseHoodLime' if out>0 else 'MeseOvenSoot',[a_,b_,c_,d_],colour,want)
-    Bo,To=octo(B,.09),octo(T,.06)
-    # Outer skin: lip, canopy, flue.
-    ring(Bo,zb,Bo,zf,lime,1.)
-    ring(Bo,zf,To,zt,lime,1.)
-    ring(To,zt,To,ztop,lime,1.)
-    # Inside: black, closed at the foot of the flue.
-    Bi,Ti=octo(inset(B,t),.06),octo(inset(T,t*.7),.04)
-    ring(Bi,zb,Bi,zf,black,-1.)
-    ring(Bi,zf,Ti,zt,black,-1.)
-    quad_poly(m,'MeseOvenSoot',[(x,y,zt) for x,y in Ti],[(x,y) for x,y in Ti],(0.,0.,-1.),rgba(.05,.045,.04))
-    # The lip: the underside of the plaster between the skins, sooted.
-    for k in range(8):
-        l=(k+1)%8
-        quad(m,'MeseHoodLime',[(Bo[k][0],Bo[k][1],zb),(Bo[l][0],Bo[l][1],zb),(Bi[l][0],Bi[l][1],zb),(Bi[k][0],Bi[k][1],zb)],
-             sooty(.93,.95),(0.,0.,-1.))
-    # Stone lintel on two corbels carries the front of the hood.
-    m.box('Bedrock',0,.5,1.355,2.34,.12,.126,.012,c=.69)
-    sheet(m,'Bedrock',[(-1.157,1.367),(1.157,1.367),(1.157,1.469),(-1.157,1.469)],
-          lambda x,z:sooty(.69,min(1.,.35+plume(x,z+.15))*_s((1.15-abs(x))/.5)),.06,'y',.566)
-    for s in (-1,1):
-        # Stepped corbels set into the oven face (front at y .094).
-        q=m.sub(s*1.09,.32,1.24)
-        q.box('Bedrock',0,0,0,.15,.48,.115,.01,c=.7)
-        q.box('Bedrock',0,-.06,-.07,.15,.36,.07,.008,c=.68)
-def facet(m,mat,P,colour,want,step=.08):
-    """A flat quad P (corners in order: two at the foot, then the two above),
-    split into cells about `step` wide so vertex colour can carry soot; a
-    flat normal facing `want`; UVs laid flat on it at the material's scale."""
-    a_,b_,c_,d_=P
-    n=unit(cross(minus(b_,a_),minus(d_,a_)))
-    if dot(n,want)<0:n=tuple(-k for k in n)
-    e1=unit(minus(b_,a_));e2=unit(cross(n,e1))
-    tile=matfactors(mat)[0]
-    def uv(p):
-        q=minus(p,a_);return (dot(q,e1)/tile,dot(q,e2)/tile)
-    def at(s,t_):
-        lo=tuple(a_[i]+(b_[i]-a_[i])*s for i in range(3));hi=tuple(d_[i]+(c_[i]-d_[i])*s for i in range(3))
-        return tuple(lo[i]+(hi[i]-lo[i])*t_ for i in range(3))
-    nu=max(1,int(ceil(max(dist(a_,b_),dist(d_,c_))/step)));nv=max(1,int(ceil(max(dist(a_,d_),dist(b_,c_))/step)))
-    for i in range(nu):
-        for j in range(nv):
-            pts=[at(i/nu,j/nv),at((i+1)/nu,j/nv),at((i+1)/nu,(j+1)/nv),at(i/nu,(j+1)/nv)]
-            quad(m,mat,pts,[colour(*p,n) for p in pts],n,[uv(p) for p in pts],[n]*4)
-
-
 def vent(m):
     """The flue ends in a short brick vent on the back slope of the roof,
     capped by a stone slab on four piers. No chimney pot."""
@@ -948,7 +864,8 @@ def gear(a,b):
     stand collision, or leans slim against the oven, clear of the oven
     hand's strip, the peel's sweep, the chopping block and the counter."""
     rng=random.Random(seedfor('MeseOvenGear'))
-    door(a,rng)
+    import mese_masonry
+    mese_masonry.door(a)
     swab(a,rng)
     rake(a,(-1.32,-6.31,0.),(-1.0,-6.3,1.86))
     # Under the ledge overhang (base front at y -6.15, ledge edge -5.879).
@@ -960,44 +877,6 @@ def gear(a,b):
         faggot(a,(x0,-7.64,z),(x1,-7.62,z),rng)
     straw(a,(-2.36,-7.62,.44),.0,rng,.42)
     a.mesh.flush()
-
-
-def door(a,rng):
-    """Oven door, iron-bound planks with a grip, leaning on the oven's left
-    side. Sized to close the bread mouth from the smoke chamber."""
-    L=Lean((-1.115,-6.96,0.),90.,-14.)
-    hw,spring,crown,t=.53,.27,.46,.045
-    arch=segment(10,hw,spring,crown)
-    outline=[(-hw,0.),(hw,0.)]+arch[::-1]
-    face=[(u,w) for u,w in outline]
-    def charred(u,w):
-        edge=min(w,hw-abs(u),.08)
-        s=_s((.09-edge)/.09)
-        v=.68-.5*s
-        return rgba(v*1.02,v*.94,v*.86)
-    # Front face (towards the room, vertical boards) and the charred back.
-    for side,sgn in ((t*.5,1.),(-t*.5,-1.)):
-        want=tuple(sgn*v for v in L.ey)
-        def place_(u,w,side=side):return L.pt(u,side,w)
-        sheet_lean(a,'Wood',face,place_,want,charred if sgn>0 else (lambda u,w:rgba(.12,.1,.09)),
-                   lambda u,w:(u/.48+.31,w/1.81))
-    for k in range(len(face)):
-        l=(k+1)%len(face)
-        (u0,w0),(u1,w1)=face[k],face[l]
-        pts=[L.pt(u0,-t*.5,w0),L.pt(u1,-t*.5,w1),L.pt(u1,t*.5,w1),L.pt(u0,t*.5,w0)]
-        mid=L.pt((u0+u1)*.5,0.,(w0+w1)*.5);cen=L.pt(0.,0.,.2)
-        quad(a,'Wood',pts,rgba(.3,.24,.2),minus(mid,cen))
-    for w in (.1,.33):
-        span=hw-.03 if w<spring else .4
-        P=[L.pt(u,v,ww) for u,v,ww in ((-span,t*.5,w-.02),(span,t*.5,w-.02),(span,t*.5+.006,w-.02),(-span,t*.5+.006,w-.02),
-                                       (-span,t*.5,w+.02),(span,t*.5,w+.02),(span,t*.5+.006,w+.02),(-span,t*.5+.006,w+.02))]
-        hexa(a,'Iron',[P[0],P[1],P[2],P[3],P[4],P[5],P[6],P[7]],.62)
-    for k in range(9):
-        t0=pi*k/9;t1=pi*(k+1)/9
-        p0=L.pt(.09*cos(t0),t*.5+.045*sin(t0),.22);p1=L.pt(.09*cos(t1),t*.5+.045*sin(t1),.22)
-        a.rod('Iron',p0,p1,.008,c=.55,n=6)
-    for s in (-1,1):
-        a.rod('Iron',L.pt(s*.09,t*.5,.22),L.pt(s*.09,t*.5+.01,.22),.012,c=.5,n=6)
 
 
 def swab(a,rng):

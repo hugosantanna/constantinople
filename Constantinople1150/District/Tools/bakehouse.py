@@ -14,7 +14,7 @@ from occupied import mark
 import mese_bread,mese_wares
 
 def bake_shell(a,b):
-    import mese_shell
+    import mese_shell,mese_masonry
     W=WIDTH;D=DEPTH;top=3.611;h=7.241
     # Package 2a: the flags, joists, girders and braces below still run in
     # place but draw into a sink sharing this piece's random generator, so
@@ -81,13 +81,19 @@ def bake_shell(a,b):
         rise=.661 if j!=2 else .792
         a.spandrel('OldBrick',u,-.219,2.279,rad,.54,3.434,29,.742,rise)
         a.arch('Mortar',u,-.196,2.28,rad-.023,.628,.313,.823,31,rise=rise-.017)
-        a.voussoirs('ArchBrick',u,-.208,2.28,rad,.702,.259,29,'Limestone',7,.834,rise,.013)
-        a.arch('Bedrock',u,.062,2.28,rad+.275,.149,.042,.814,32,rise=rise+.275)
+        # Package C: the 29 thick blocks run into the sink (same draws);
+        # mese_masonry lays the ring in thin bricks with wide joints.
+        hidden.voussoirs('ArchBrick',u,-.208,2.28,rad,.702,.259,29,'Limestone',7,.834,rise,.013)
+        mese_masonry.street_arch(a,u,rad,rise,j)
+        # Package C: the smooth stone moulding round each arch is left out (no draws).
         for side in [-1,1]:
-            a.box('OldBrick',u+side*(rad+.091),-.223,2.333,.188,.531,1.062,c=.732)
+            # Package C: flush with the spandrel (it stood 8.5 mm behind it, which drew a
+            # dark line over each pier).
+            a.box('OldBrick',u+side*(rad+.091),-.219,2.333,.188,.54,1.062,c=.742)
             # Turned-back shop leaves at the two outer piers.
             if (side<0 and j==1) or (side>0 and j==3):
-                p=a.sub(u+side*(rad-.167),-.348,.068,side*83.)
+                # Package C: the right one stood through the flour sack behind it.
+                p=mese_masonry.right_leaf(a) if side>0 else a.sub(u+side*(rad-.167),-.348,.068,side*83.)
                 for k in range(6):p.box('Wood',(k+.5)*.135*-side,.0,0,.133,.066,2.092,.009,c=.639,grain=3)
                 for z in (.224,1.036,1.864):
                     p.box('Cedar',-side*.402,0,z,.772,.099,.109,.009,c=.846,grain=1)
@@ -601,6 +607,8 @@ def bakery():
     mese_shell.materials()
     import mese_front
     mese_front.materials()
+    import mese_masonry
+    mese_masonry.materials()
     mese_bread.materials()
     mese_bread.basin_mesh();mese_bread.dough_meshes();mese_bread.bread_meshes()
     provisions()
@@ -643,6 +651,7 @@ def bakery():
     mese_bakery.views()
     mese_shell.views()
     mese_front.views()
+    mese_masonry.views()
     mese_bread.views()
     mese_wares.views()
 
@@ -672,7 +681,11 @@ def workday(a,b):
     for j in range(2):
         x=-2.662+j*.551
         a.rod('PeelWood',(x,-7.857,1.142),(x,-7.857,2.76),.021,c=.839,n=12)
-        a.rod('Iron',(x,-8.271,2.419),(x,-7.777,2.418),.014,n=8)
+        # Package C: the first hook ended in the open window; it hangs from the lintel now.
+        if j:a.rod('Iron',(x,-8.271,2.419),(x,-7.777,2.418),.014,n=8)
+        else:
+            import mese_masonry
+            mese_masonry.peel_hook(a,x)
         hoop(a,'Rope',(x,-7.858,2.319),.057,.008,19)
         if j==0:
             for s in (-1,1):

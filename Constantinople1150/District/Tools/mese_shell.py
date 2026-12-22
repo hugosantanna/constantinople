@@ -71,6 +71,7 @@ ARCHES=tuple((.5*(p+q),.5*(q-p)-.177,2.279+(.792 if j==1 else .661))
 # Window openings: left wall (centre y, width, head), back wall (centre x, ...).
 LEFT_WINDOWS=((-5.1105,1.947,2.576),(-2.3135,1.243,2.63))
 BACK_WINDOWS=((3.698,1.793,2.54),(-3.441,2.013,2.672))
+LEFT_SILLS,BACK_SILLS=(1.183,1.607),(1.183,1.29)
 
 
 # ------------------------------------------------------------ generators
@@ -274,7 +275,9 @@ def wall_soot(x,y,z):
     # Black out to 2 m from the hood's axis (the canopy hides the wall to
     # about 1.4 m from the front), then fading, wider higher up.
     beyond=max(0.,abs(x-HOOD_X)-2.)
-    oven=_g(beyond,.6+.8*max(0.,z-2.2))*_up(z,1.75,2.5)*backwall*min(1.,streak+.1)
+    # Package C: .55 of it. The canopy used to hide the blackest part, which
+    # showed as hard-edged black cells beside the narrower masonry breast.
+    oven=.55*_g(beyond,.6+.8*max(0.,z-2.2))*_up(z,1.75,2.5)*backwall*min(1.,streak+.1)
     film=_any(.4*_up(z,2.45,3.15),.18*_up(z,1.,2.6))*(.9+.1*_wob(x,y,z))
     back=.45*_up(-y,5.6,8.1)*_up(z,1.9,3.1)
     front=.55*_up(y,-3.,-.7)*_up(z,1.85,3.1)
@@ -727,19 +730,28 @@ def walls(a):
     """Lime-wash skins over the three inner wall faces, from the top of the
     red-ochre dado (z .933) to the rail (3.176), with the window openings
     left open. Vertex colour carries flour, grease, damp and soot."""
+    from mese_masonry import chips,chip_edges,under_sill
     lo,hi=.933,3.176
-    def opened(poly,windows):
-        for c,w,head in windows:poly=poly.difference(cell(c-w*.5,lo-.1,c+w*.5,head))
+    def opened(poly,windows,sills,place,inward):
+        # Package C: the wash runs on over the brick below each window, up
+        # into the sill (its underside is 14.6 cm under the opening), but for
+        # a few places where it has come off.
+        for (c,w,head),sill in zip(windows,sills):
+            gone=chips(c,w,lo+.056,sill-.146,'%.3f'%c)
+            for g in [cell(c-w*.5,sill-.1,c+w*.5,head)]+gone:poly=poly.difference(g)
+            chip_edges(a,gone,place,inward)
         return poly
-    poly=opened(cell(-WALL_X,lo,WALL_X,hi),BACK_WINDOWS)
-    skin(a,'MeseLimewash',poly,lambda u,v:wall_colour(u,WALL_Y,v),.12,
-         lambda u,v:(u,WALL_Y+SKIN,v),(0.,1.,0.))
+    place=lambda u,v:(u,WALL_Y+SKIN,v)
+    poly=opened(cell(-WALL_X,lo,WALL_X,hi),BACK_WINDOWS,BACK_SILLS,place,(0.,-.007,0.))
+    skin(a,'MeseLimewash',poly,lambda u,v:under_sill(wall_colour(u,WALL_Y,v),u,v,BACK_WINDOWS,BACK_SILLS),.12,
+         place,(0.,1.,0.))
     for s in (-1,1):
-        poly=cell(WALL_Y,lo,FRONT,hi)
-        if s<0:poly=opened(poly,LEFT_WINDOWS)
-        x=s*(WALL_X-SKIN)
-        skin(a,'MeseLimewash',poly,lambda u,v,x=x:wall_colour(x,u,v),.12,
-             lambda u,v,x=x:(x,u,v),(-s,0.,0.))
+        x=s*(WALL_X-SKIN);place=lambda u,v,x=x:(x,u,v)
+        poly=cell(WALL_Y,lo,FRONT,hi);colour=lambda u,v,x=x:wall_colour(x,u,v)
+        if s<0:
+            poly=opened(poly,LEFT_WINDOWS,LEFT_SILLS,place,(-.007,0.,0.))
+            colour=lambda u,v,x=x:under_sill(wall_colour(x,u,v),u,v,LEFT_WINDOWS,LEFT_SILLS)
+        skin(a,'MeseLimewash',poly,colour,.12,place,(-s,0.,0.))
 def front(a):
     """Round 2: soot on the inside of the shop front. Skins 6 mm proud of
     the spandrels' inner face (OldBrick, y -0.489, to the lintel band) and
