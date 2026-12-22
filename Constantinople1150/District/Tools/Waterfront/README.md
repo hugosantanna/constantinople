@@ -64,6 +64,16 @@ The check compares the rest cage, facial shape keys, eyes, skin images, UVs and 
 
 Inspect the side profile from the ear to the shoulder. A neck that bulges over the rear facing is easy to miss from the front. Compare cloth depth above the belt as well as width. Move the yoke and the sleeve crown together. Check a rear camera at game distance. If hair colour seems to change, compare it under the district lights and under a reversed studio rig before editing its material. A shadowless fill aimed through the head can brighten dark hair.
 
+## Review a fitting before export
+
+A single Blender still is enough to open the comparison. For a quick body pass render `Full Side Back` with `studio.py --views` in a fresh study. Use `tour.py` for close-ups in its `Stills` directory. Matched portrait comparisons come from `Compare`.
+
+```powershell
+python -B -X utf8 Tools/Waterfront/gallery.py --fitting --scene Checks/Waterfront/Portrait02
+```
+
+Open `Fitting.html` next to the blend. It lists the available views and works offline. Press C to cycle the comparison modes. At 2× or 3× zoom, drag either pane to move both. Run the command again after rendering more views. A named image in `Stills` takes precedence over an earlier quick render beside the blend. Use a new folder for a different fit so an earlier view cannot stand in for a new render.
+
 ## Install a local player
 
 Build RegiaEditor Development and Regia Shipping for Win64 and import the district first. The editor launch path also works with `REGIA_ENGINE` set to the UE 5.9 installation root. The following PowerShell example runs inside District. Use an unused view name and a fresh content folder. The importer checks for existing packages before it writes.
