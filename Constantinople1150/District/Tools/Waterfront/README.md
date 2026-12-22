@@ -100,7 +100,7 @@ if (!(Test-Path "$captures/poses.json") -or @(Get-ChildItem $captures -Filter '*
 
 For a separate audition choose any unused actor label and stop after the view checks. Only the generated `Resident_1150` actor is connected to the player in this branch. Preserve an existing actor before importing a replacement into that slot.
 
-Use `Package.ps1` here for the standalone development build. Set `-Engine` to the engine root and `-Destination` to a fresh folder with space for the cook and staged game. The script checks both sets of linked objects, selects this one generated actor for cooking, and records the clean source revision. Keep generated assets and games local. In a clean checkout without the actor, the district keeps its existing player.
+Use `Package.ps1` here for the standalone development build. Set `-Engine` to the engine root and `-Destination` to a fresh folder with space for the cook and staged game. For a separate scratch drive, pass `-CookFolder` with an unused directory outside the game folder. Allow about 4.5 GiB for the raw cook and 3 GiB for the game, plus free space for shader caches. The script checks both sets of linked objects, selects this one generated actor for cooking, and records the clean source revision. Keep generated assets and games local. In a clean checkout without the actor, the district keeps its existing player.
 
 For an existing generated actor from the same blend, set `REGIA_RELIGHT=1` for **one importer run only** to update the skin, hair and wool dye. This replaces edits to those four generated materials and changes the streaming setting on the four face maps. Back up any custom work first. Clear the variable again after use.
 
