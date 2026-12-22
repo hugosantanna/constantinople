@@ -32,6 +32,28 @@ Use metres in the right-handed artist files. Bank coordinates U, V refer to the 
 * The harbour artist uses X, −Y, Z in Blender. The set-out X, Y rotate +28° from bank coordinates at U −72, V −42. Follow the 160.44 m pack lane to the court and check every turning envelope. The 24-step pedestrian stair is independent.
 * Retain the chain, Kastellion, fishing stages and their approach. Review vegetation and overlapping garden or rock sections only within the [work limits](Harbour/WorkLimits.json) against the [component list](Harbour/SceneryActions.csv). Preserve holes and all external work. The much later hilltop tower remains a separate comparison.
 
+## Looking back from the landing
+
+The opposite shore uses the full city at its original scale. From the end of the pier the church cross is about 1.59 km away. Its bearing in the engine is 40.657°. The gate and landings are artistic placements. The wall survey needs the existing Kentenarion tower, both returns and the harbour chain in context. Treat the spaces between their ends and the surveyed curtain as unfinished connections.
+
+Use a full city bake, the project Python environment with OpenCV, and the x64 Visual Studio developer shell. From the District folder, send the survey to a separate scratch directory. Only the six perspective studies need the compiled helper.
+
+```powershell
+$env:REGIA_FIRST_HILL = '0'
+$env:PYTHONPATH = (Resolve-Path -LiteralPath Tools).Path
+$site = (Resolve-Path -LiteralPath Art/Original/Studies/Galata/Site).Path
+$survey = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+Push-Location -LiteralPath $survey
+try {
+    cl.exe /nologo /std:c++17 /EHsc /O2 /LD "$site/Profile.cpp" /link /OUT:Projection.dll
+    if ($LASTEXITCODE) { throw "Profile build failed" }
+    python -B -X utf8 "$site/shoreline.py" . --library Projection.dll
+    if ($LASTEXITCODE) { throw "Shoreline projection failed" }
+} finally { Pop-Location }
+```
+
+The traces use actual opaque triangles, distance limits and flat diagnostic colours. They omit triangles crossing the near plane and materials marked thin, water or fire. Use these traces to check bearings and visible rooflines. At night, test the light response and reflections in the game.
+
 ## Checks
 
 From `Constantinople1150/District` with the normal environment and Git LFS objects available run
