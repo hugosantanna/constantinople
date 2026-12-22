@@ -1,5 +1,4 @@
-// Compile with TwoShores.ps1. The embedded photographs are fresh captures
-// of these two cooked maps, with no dependency on the editor or a server.
+// Compile with TwoShores.ps1. The embedded views come from the actual package.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -8,6 +7,8 @@ using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 internal sealed class TwoShores : Form
@@ -19,16 +20,19 @@ internal sealed class TwoShores : Form
     static readonly Color Muted = Color.FromArgb(185,201,200);
     static readonly string Root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Windows");
     static readonly string Game = Path.Combine(Root, @"Regia\Binaries\Win64\Regia-Win64-Shipping.exe");
-    static readonly string[] IDs = {"Galata", "Milion", "Resident", "Training", "Wardrobe", "Models", "Language"};
-    static readonly string[] Modes = {"-GalataWalk", "-FirstHill -Milion",
-        "-FirstHill -FirstHillGame -Expedition", "-FirstHill -BronzeYard",
-        "-FirstHill -BronzeYard -RegiaWardrobe", "-FirstHill -BronzeYard -RegiaModels"};
+    static readonly Assembly Package = Assembly.GetExecutingAssembly();
+    static readonly bool ResidentStart = Package.GetManifestResourceInfo("Mangana") != null;
+    static readonly string[] IDs = ResidentStart
+        ? new[]{"Resident", "Milion", "Longsword", "Training", "Wardrobe", "Models", "Language"}
+        : new[]{"Galata", "Milion", "Resident", "Training", "Wardrobe", "Models", "Language"};
+    static readonly int Language = IDs.Length - 1;
     static readonly Rectangle[] Areas = {
         new Rectangle(32,114,471,388), new Rectangle(521,114,471,388),
         new Rectangle(32,520,320,55), new Rectangle(352,520,196,55),
         new Rectangle(548,520,234,55), new Rectangle(782,520,210,55),
         new Rectangle(896,28,96,40)};
-    readonly Image[] views = { Picture("Galata"), Picture("Milion") };
+    static readonly BuildStamp Build = ReadBuild();
+    readonly Image[] views = { Picture(ResidentStart ? "Mangana" : "Galata"), Picture("Milion") };
     readonly Timer pulse = new Timer { Interval = 220 };
     readonly Stopwatch clock = new Stopwatch();
     bool pt = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt";
@@ -36,6 +40,20 @@ internal sealed class TwoShores : Form
     string ticket, receipt;
     Process player;
 
+    public sealed class BuildStamp
+    {
+        public string git_commit { get; set; }
+        public string shipping_sha256 { get; set; }
+    }
+    static BuildStamp ReadBuild()
+    {
+        using (var data = Package.GetManifestResourceStream("Build"))
+        {
+            if (data == null) return null;
+            using (var reader = new StreamReader(data))
+                return new JavaScriptSerializer().Deserialize<BuildStamp>(reader.ReadToEnd());
+        }
+    }
     static Image Picture(string id)
     {
         using (var src = Assembly.GetExecutingAssembly().GetManifestResourceStream(id))
@@ -43,7 +61,7 @@ internal sealed class TwoShores : Form
     }
     TwoShores()
     {
-        Text = "Constantinople 1150";
+        Text = ResidentStart ? "Constantinople 1150 | First Hill | Development" : "Constantinople 1150";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -59,14 +77,15 @@ internal sealed class TwoShores : Form
     string T(string en,string br) { return pt ? br : en; }
     string Caption(int i)
     {
-        switch (i)
+        switch (IDs[i])
         {
-            case 0: return "Galata";
-            case 1: return T("First Hill","Primeira Colina");
-            case 2: return T("Mangana  ·  Start or continue","Mangana  ·  Jogar ou continuar");
-            case 3: return T("Bronze Yard","Pátio de Bronze");
-            case 4: return T("Training · Wardrobe","Treino · Trajes");
-            case 5: return T("Model gallery","Galeria de modelos");
+            case "Galata": return "Galata";
+            case "Milion": return ResidentStart ? "Milion" : T("First Hill","Primeira Colina");
+            case "Resident": return ResidentStart ? "Mangana" : T("Mangana  ·  Start or continue","Mangana  ·  Jogar ou continuar");
+            case "Training": return T("Bronze Yard","Pátio de Bronze");
+            case "Models": return T("Model gallery","Galeria de modelos");
+            case "Longsword": return T("Longsword practice","Treino com espada longa");
+            case "Wardrobe": return T("Training · Wardrobe","Treino · Trajes");
             default: return T("PT-BR", "EN");
         }
     }
@@ -105,6 +124,11 @@ internal sealed class TwoShores : Form
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         bool loading = ticket != null;
+        if (ResidentStart)
+        {
+            Label(g,T("DEVELOPMENT","DESENVOLVIMENTO"),34,39,12,Gold,false,false);
+            Label(g,Build == null ? T("Preview","Prévia") : Build.git_commit.Substring(0,8),34,60,13,Muted,false,false);
+        }
         Label(g,T("C O N S T A N T I N O P L E","C O N S T A N T I N O P L A"),512,44,28,TextInk,true);
         using (var p = new Pen(Color.FromArgb(150,Gold),1))
         {
@@ -116,7 +140,7 @@ internal sealed class TwoShores : Form
         if (loading)
         {
             var area = new Rectangle(32,114,960,388);
-            Cover(g,views[selected==0 ? 0:1],area);
+            Cover(g,views[selected<2 ? selected : (ResidentStart ? 0:1)],area);
             using (var b = new LinearGradientBrush(area,Color.Transparent,Color.FromArgb(212,Ink),90f))
             {
                 b.WrapMode=WrapMode.TileFlipXY;
@@ -146,9 +170,13 @@ internal sealed class TwoShores : Form
             }
             using (var pen = new Pen(on ? Gold : Color.FromArgb(80,Gold),on?2:1)) g.DrawRectangle(pen,box);
             int x = box.X+26;
-            Label(g,i==0 ? T("NORTH SHORE","MARGEM NORTE") : T("SOUTH SHORE","MARGEM SUL"),x,388,12,Gold,false,false);
+            var heading = ResidentStart
+                ? (i==0 ? T("PLAY AS A RESIDENT","JOGAR COMO MORADOR") : T("FREE WALK","PASSEIO LIVRE"))
+                : (i==0 ? T("NORTH SHORE","MARGEM NORTE") : T("SOUTH SHORE","MARGEM SUL"));
+            Label(g,heading,x,388,12,Gold,false,false);
             Label(g,Caption(i),x,425,37,TextInk,true,false);
-            Label(g,i==0 ? T("Woodland path to the quay","Caminho do bosque até o cais") :
+            Label(g,i==0 ? (ResidentStart ? T("Start or continue your journey","Iniciar ou continuar sua jornada") :
+                             T("Woodland path to the quay","Caminho do bosque até o cais")) :
                              T("From the Milion to Hagia Sophia","Do Milion até Santa Sofia"),x,467,15,TextInk,false,false);
             using(var pen = new Pen(on?Gold:Muted,2))
             {
@@ -161,7 +189,7 @@ internal sealed class TwoShores : Form
         {
             var rect=Areas[i];
             if (selected==i) using(var b=new SolidBrush(Color.FromArgb(23,Gold))) g.FillRectangle(b,rect);
-            Label(g,Caption(i),rect.Left+rect.Width/2,rect.Top+rect.Height/2,i==Modes.Length?14:17,selected==i?Gold:TextInk);
+            Label(g,Caption(i),rect.Left+rect.Width/2,rect.Top+rect.Height/2,i==Language?14:17,selected==i?Gold:TextInk);
         }
         Divider(g,580);
         Label(g,T("WASD   Walk      ·      Shift   Run      ·      G   Fly      ·      V   Camera      ·      Esc   Controls",
@@ -195,29 +223,47 @@ internal sealed class TwoShores : Form
         else if(key==Keys.Tab || key==Keys.Right) selected=(selected+1)%Areas.Length;
         else if(key==(Keys.Shift|Keys.Tab) || key==Keys.Left) selected=(selected+Areas.Length-1)%Areas.Length;
         else if(key==Keys.Down) selected=selected<2 ? 2+2*selected : selected>=4 ? 1 : 0;
-        else if(key==Keys.Up) selected=selected<2?Modes.Length:selected>=4?1:0;
+        else if(key==Keys.Up) selected=selected<2 ? Language : (selected>=4 ? 1:0);
         else return base.ProcessCmdKey(ref msg,key);
         Invalidate();
         return true;
     }
 
+    static string Flags(string id)
+    {
+        switch(id)
+        {
+            case "Galata": return "-GalataWalk";
+            case "Milion": return "-FirstHill -Milion";
+            case "Resident": return "-FirstHill -FirstHillGame -Expedition";
+            case "Longsword": return "-FirstHill -BellVault -VaultMode=Solo -VaultWeapon=longsword -VaultCloseView";
+            case "Training": return "-FirstHill -BronzeYard";
+            case "Wardrobe": return "-FirstHill -BronzeYard -RegiaWardrobe";
+            case "Models": return "-FirstHill -BronzeYard -RegiaModels" +
+                (ResidentStart ? " -RegiaPose=warden/longsword/heavy@020:full-right34" : "");
+            default: throw new ArgumentOutOfRangeException("id");
+        }
+    }
     static ProcessStartInfo Command(int mode, bool portuguese, string token, out string signal)
     {
         string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                    @"Constantinople1150\Development\TwoShores", IDs[mode]);
+                                    @"Constantinople1150\Development", ResidentStart ? "FirstHillTogether" : "TwoShores", IDs[mode]);
         signal=Path.Combine(profile,"Saved","PalaceStart.txt");
-        return new ProcessStartInfo(Game, Modes[mode]+" -DistrictWalk -NoYardSave -PalaceBoot="+token+
+        return new ProcessStartInfo(Game, Flags(IDs[mode])+" -DistrictWalk -NoYardSave -PalaceBoot="+token+
             " -UserDir=\""+profile+"\" -windowed -ResX=1600 -ResY=900 "+(portuguese?"-PT":"-EN"))
             { WorkingDirectory=Root, UseShellExecute=false };
     }
     void Go()
     {
-        if(selected==Modes.Length){pt=!pt; Invalidate(); return;}
+        if(selected==Language){pt=!pt; Invalidate(); return;}
         try
         {
-            if(!File.Exists(Game) || !File.Exists(Path.Combine(Root,"TwoShores.json")))
+            if(!File.Exists(Game) || !File.Exists(Path.Combine(Root,ResidentStart ? "RegiaBuild.json" : "TwoShores.json")))
                 throw new FileNotFoundException(T("Keep this launcher beside the complete Windows folder.",
                                                  "Mantenha o aplicativo ao lado da pasta Windows completa."));
+            if(ResidentStart && !MatchingGame())
+                throw new InvalidDataException(T("Use the launcher supplied with this build.",
+                                                  "Use o iniciador que acompanha esta versão."));
             ticket=Guid.NewGuid().ToString("N");
             var info=Command(selected,pt,ticket,out receipt);
             Directory.CreateDirectory(Path.GetDirectoryName(receipt));
@@ -227,6 +273,20 @@ internal sealed class TwoShores : Form
             clock.Restart(); pulse.Start();
         }
         catch(Exception err){Fail(err.Message);}
+    }
+    static bool MatchingGame()
+    {
+        if(Build==null) return false;
+        var here = new JavaScriptSerializer().Deserialize<BuildStamp>(
+            File.ReadAllText(Path.Combine(Root,"RegiaBuild.json")));
+        if(here==null || here.git_commit!=Build.git_commit ||
+           !String.Equals(here.shipping_sha256,Build.shipping_sha256,StringComparison.OrdinalIgnoreCase)) return false;
+        using(var sha=SHA256.Create())
+        using(var file=File.OpenRead(Game))
+        {
+            var hash=BitConverter.ToString(sha.ComputeHash(file)).Replace("-","");
+            return String.Equals(hash,Build.shipping_sha256,StringComparison.OrdinalIgnoreCase);
+        }
     }
     void Fail(string reason)
     {
@@ -284,19 +344,40 @@ internal sealed class TwoShores : Form
                         b.Save(Path.Combine(dir,"Menu"+i+".png"),ImageFormat.Png);
                     }
                 }
-                for(int i=0;i<Modes.Length;i++)
+                if(Build!=null && !MatchingGame()) return 4;
+                // Exercise the same hit areas, keyboard route and command builder
+                // used by the live menu. Proofs never create a player profile.
+                menu.ticket=null;
+                menu.selected=0;
+                var input=new Message();
+                for(int i=0;i<IDs.Length;i++)
                 {
-                    string marker;
-                    var x=Command(i,false,"proof",out marker);
-                    if(x.Arguments.Contains("-GalataWalk")!=(i==0) ||
-                       x.Arguments.Contains("-FirstHill ")!=(i!=0) ||
-                       x.Arguments.Contains("-Milion")!=(i==1) ||
-                       x.Arguments.Contains("-Expedition")!=(i==2) ||
-                       x.Arguments.Contains("-BronzeYard")!=(i>=3) ||
-                       x.Arguments.Contains("-RegiaWardrobe")!=(i==4) ||
-                       x.Arguments.Contains("-RegiaModels")!=(i==5) ||
-                       !x.Arguments.Contains("-NoYardSave") || !marker.Contains(IDs[i])) return 2;
+                    var area=Areas[i];
+                    var point=new Point((area.Left+area.Width/2)*menu.ClientSize.Width/W,
+                                        (area.Top+area.Height/2)*menu.ClientSize.Height/H);
+                    if(menu.Hit(point)!=i || menu.selected!=i) return 5;
+                    menu.ProcessCmdKey(ref input,Keys.Tab);
+                    if(i==Language) continue;
+                    foreach(bool portuguese in new[]{false,true})
+                    {
+                        string marker;
+                        var x=Command(i,portuguese,"proof",out marker);
+                        if(x.Arguments.Contains("-GalataWalk")!=(IDs[i]=="Galata") ||
+                           x.Arguments.Contains("-FirstHill ")!=(IDs[i]!="Galata") ||
+                           x.Arguments.Contains("-Milion")!=(IDs[i]=="Milion") ||
+                           x.Arguments.Contains("-FirstHillGame")!=(IDs[i]=="Resident") ||
+                           x.Arguments.Contains("-Expedition")!=(IDs[i]=="Resident") ||
+                           x.Arguments.Contains("-BronzeYard")!=(i>=3) ||
+                           x.Arguments.Contains("-RegiaWardrobe")!=(IDs[i]=="Wardrobe") ||
+                           x.Arguments.Contains("-RegiaModels")!=(IDs[i]=="Models") ||
+                           x.Arguments.Contains("-VaultWeapon=longsword")!=(IDs[i]=="Longsword") ||
+                           !x.Arguments.EndsWith(portuguese?"-PT":"-EN",StringComparison.Ordinal) ||
+                           !x.Arguments.Contains("-NoYardSave") || !marker.Contains(IDs[i])) return 2;
+                    }
                 }
+                if(menu.selected!=0) return 5;
+                File.WriteAllLines(Path.Combine(dir,"Modes.tsv"),
+                    Array.ConvertAll(IDs,id=>id+(id=="Language"?"":"\t"+Flags(id))));
                 return 0;
             }
             if(args.Length>0) return 3;
