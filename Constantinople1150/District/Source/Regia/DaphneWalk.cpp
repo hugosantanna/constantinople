@@ -13,6 +13,7 @@
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ScopeExit.h"
+#include "RHIGlobals.h"
 
 // Invoked only for an isolated TestExpedition take. Use the ordinary input
 // queue, including the public J shortcut. Once on the stair, the pilot must
@@ -326,10 +327,10 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         T.SawStair=P.Stage==EStage::Workshop&&DaphneTrail::Guide(Feet,EStop::Stair).Arrived;
         Check(T.SawStair,TEXT("palace stair"));
     }
-    // The safe run uses keys and the reload uses a pad. In the richer
-    // first run, use the same time slots for the pointer, including hover
-    // over the other card on the way to the separate confirmation.
-    const bool Pointer=T.Rich&&!Load;
+    // NullRHI has no viewport for hit testing. Use the existing key path
+    // for both first visits there and keep the pad on reload. A rendered
+    // Coffer visit must exercise the pointer even if hit testing fails.
+    const bool Pointer=T.Rich&&!Load&&!GUsingNullRHI;
     int32 Width=0,Height=0;
     if(Pointer)PC.GetViewportSize(Width,Height);
     const DaphnePanel::FBoard Board(Width,Height,1.f);
@@ -383,6 +384,9 @@ void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& 
         if(!T.Panel)
         {
             T.Panel=F;T.InitialPT=M.bPortuguese;
+            Log+=FString::Printf(TEXT("daphne winch input=%s renderer=%s\n"),
+                Load?TEXT("pad"):Pointer?TEXT("pointer"):TEXT("keyboard"),
+                GUsingNullRHI?TEXT("null"):TEXT("rendered"));
             Check(P.Pad==Load&&S.Seed==uint32(Seed)&&S.Total()==0&&!S.Solved()&&Home.Serial==T.Before.Serial,TEXT("winch unlatched"));
             Log+=FString::Printf(TEXT("daphne puzzle %d goal=%d weights=%d,%d,%d\n"),F,S.Goal,S.Weight[0],S.Weight[1],S.Weight[2]);
             T.Next=F+24;

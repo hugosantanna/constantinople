@@ -440,6 +440,13 @@ if($Shot -eq 'Check'){
                 'palace stair','walked down to workshop','winch unlatched','winch balanced','route selected',
                 'landmark on foot','palace briefing and patrol','map before descent','workshop pause','first encounter',
                 'room loot at risk','safe workshop landing','loft after expedition','workshop chest saved','ready to leave again')
+            if($Iron -and $DaphneRisk -and $Shot -eq 'TestExpedition' -and !$LogicOnly){
+                $expected+=@('right click frees cursor','reopen winch with cursor','pointer next lever','pointer previous lever',
+                    'pointer selected without committing','hover preserves chosen route','pointer confirm restores play')
+                if(@($proof -match '^PASS \d+ crypt pointer winch language$').Count -ne 2){
+                    throw 'Expected both language switches at the winch.'
+                }
+            }
             if($DaphneCarry){
                 $expected+=@('bell vault chest reloaded','guardian bell permits rime','rime forged without spending bell',
                     'rime equipped and saved','rime cleared west patrol','lost satchel','chest protected after death',
