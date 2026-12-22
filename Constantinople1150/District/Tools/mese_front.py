@@ -554,7 +554,7 @@ def display(a,b):
     # old loaf, so the faggots after them keep their shape. The baskets are
     # drawn as far as the bread in them.
     tx,ty=cx-length*.5+.37,cy
-    f.instance('ReedBasket',tx,ty,top+.001,41.,(1.02,1.02,.3),42.)
+    f.instance('MeseTray',tx,ty,top+.0005,41.,1.,42.)          # package 3b: a real tray
     turn=[rng.uniform(0.,360.) for k in range(5)]
     f.instance('MeseRollHeap',tx,ty,top+.001,turn[0],1.,42.)
     # On the bare board: bran loaves behind, white loaves and rings in front;
@@ -570,7 +570,7 @@ def display(a,b):
     # A tall reed basket of ring rolls on the threshold, between the table's
     # leg and the pier's foot.
     bx,by=cx-length*.5+.05,.06
-    f.instance('ReedBasket',bx,by,-.007,rng.uniform(0.,360.),1.,42.)
+    f.instance('MeseBasket0',bx,by,-.007,rng.uniform(0.,360.),1.,42.)
     turn=[rng.uniform(0.,360.) for k in range(7)]
     f.instance('MeseRingHeap',bx,by,-.007,turn[0],1.,42.)
     # Faggots stacked in the open against the edge pier's inner side.

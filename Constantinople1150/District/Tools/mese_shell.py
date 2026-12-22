@@ -353,7 +353,7 @@ def skin(f,mat,poly,colour,step,place,want,uv=None):
     point, colour(u, v) the vertex colour; uv None keeps planar mapping."""
     for q in _pieces(poly,step):
         quad(f,mat,[place(*k) for k in q],[colour(*k) for k in q],want,None if uv is None else [uv(*k) for k in q])
-def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=None):
+def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=None,patch=None):
     """A dressed block in frame f, centred (x, y), from z0 to z1, half sizes
     hw, hd. Each vertical arris has its own chamfer of about bev, straight
     from foot to top, so the faces stay flat with hard edges (round 2: the
@@ -361,7 +361,9 @@ def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=
     soft folds). Chips are short notches where an arris is cut deeper, with
     near-flat ends; more of them low down. The top has a small bevel; no
     bottom. levels: heights where the sides are cut so the vertex colour
-    colour(px, py, pz) (frame coordinates) can vary."""
+    colour(px, py, pz) (frame coordinates) can vary. patch: (z from, z to, call),
+    two of the levels between which the street face (+y) is left out and laid
+    by call(f, mat, x0, x1, y, z from, z to, colour, uv) (package 3b, the cross)."""
     tb=min(bev*.6,.3*(z1-z0))
     cham=[bev*rng.uniform(1.-.5*wear,1.+.8*wear) for k in range(4)]
     cuts=[]
@@ -402,6 +404,9 @@ def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=
         P,Q=rings[i],rings[i+1]
         for j in range(8):
             k=(j+1)%8
+            if patch and j==1 and zs[i]>patch[0]-1e-6 and zs[i+1]<patch[1]+1e-6:
+                if abs(zs[i]-patch[0])<1e-6:patch[2](f,mat,Q[2][0],Q[1][0],y+hd,patch[0],patch[1],colour,uv)
+                continue
             pts=[P[j],P[k],Q[k],Q[j]]
             nx,ny=(P[j][0]+P[k][0])*.5-x,(P[j][1]+P[k][1])*.5-y
             s_=[(p[1] if abs(nx)>abs(ny) else p[0]) for p in pts]
@@ -464,6 +469,7 @@ def pier(a,b,x,z,h,w,i,scale):
     block (Proconnesian), worn and chipped arrises, dirt rising from the
     floor and hand polish on the street-side corners at shoulder height."""
     avenue.pier(sink(a),b,x,z,h,w,i,scale,'DoorStone')
+    from mese_wares import cross_patch
     f=own(a,'MeseShellPier%d'%int(round(x*1000)))
     rng=f.rng
     p=f.sub(x,-.197,z)
@@ -501,7 +507,8 @@ def pier(a,b,x,z,h,w,i,scale):
     else:
         # Bands near-horizontal (round 2; were near-vertical and broad).
         block(p,'MesePierMarble',0,0,.33,h-.151,w*.5,.3145,.03,tint(MARBLE,w*.5,.3145,rng.uniform(.95,1.02)),
-              rng,low+(1.0,1.2,1.45,1.65,1.85),radians(rng.uniform(-5.,5.)))
+              rng,low+(1.0,1.2,1.45,1.65,1.85),radians(rng.uniform(-5.,5.)),
+              patch=(1.2,1.65,cross_patch) if x>0. else None)     # package 3b: row 3.13
     block(p,'MesePierStone' if scale else 'MesePierMarble',0,0,h-.185,h-.061,(w+.073)*.5,.369,.016,
           tint(STONE if scale else MARBLE,(w+.073)*.5,.369),rng)
     block(p,'MesePierMarble',0,0,h-.086,h+.027,(w+.183)*.5,.4065,.018,tint(MARBLE,(w+.183)*.5,.4065,.97),rng)

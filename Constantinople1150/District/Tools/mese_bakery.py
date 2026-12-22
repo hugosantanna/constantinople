@@ -1044,9 +1044,11 @@ def ash_bin(f,rng):
 
 def kindling(f,rng):
     """Basket of kindling and chips under the right of the ledge."""
-    f.instance('ReedBasket',0,0,.002,23.,.72,29.)
+    # Package 3b: this shop's basket, drawn as far as the sticks in it, which
+    # stood through the old one's foot.
+    f.instance('MeseBasket0',0,0,.002,23.,.70,56.)
     for k in range(26):
-        t=rng.uniform(0,tau);r=rng.uniform(0,.13)
+        t=rng.uniform(0,tau);r=.78*rng.uniform(0,.13)
         x,y=r*cos(t),r*sin(t)
         lean=rng.uniform(0,tau);tilt=rng.uniform(.15,.5)
         length=rng.uniform(.18,.33)

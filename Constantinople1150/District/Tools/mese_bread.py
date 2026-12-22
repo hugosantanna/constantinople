@@ -473,7 +473,7 @@ def materials():
     for k in FLOOR_SIZE:mapped('MeseFloorMeal'+k,FLOOR_MAP+k,(1.,1.))      # painted by MealFloor.finish
     _board_maps(BOARD_MAP);mapped('MeseBoardTop',BOARD_MAP,(1.,1.))
     clone('MeseTroughWood','Wood',[1.75,1.42,1.08],rough=1.08)
-    clone('MeseSieveRim','Wood',[1.5,1.16,.82],rough=1.)
+    clone('MeseSieveRim','Wood',[1.30,.88,.54],rough=1.35)
     _hair_maps('MeseSieveHairC');mapped('MeseSieveHair','MeseSieveHairC',(.128,.128))
     for name,kind in (('MeseSieveHide','hide'),('MeseSieveBolt','bolt')):
         _net_maps(name+'A',kind)
