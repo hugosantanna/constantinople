@@ -23,10 +23,13 @@ Run these commands from District. Set `$windows` to the First Hill development p
 
 ```powershell
 python -B -X utf8 Tools/Longsword/prepare.py
+python -B -X utf8 Tools/Longsword/check_hands.py
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeHands -Shot Pose -Pose 'warden/longsword/heavy@020:hands-right34' -Clean
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeSwap -Shot TestModels -Iron -Samples 351_355_367
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
 ```
+
+The hand check poses the Wayfarer and Waterfront source cages using the fifteen finger rotations per hand from the game. It checks both extremes of the leather radius as the wrists roll, plus axial clearance from the guard and pommel. The negative end measures possible overlap. The positive end measures how far the nearest point of any finger could be from the leather. Inspect the final skinned hands in motion too. Subdivision and vertices shared with the forearm are outside the estimate.
 
 The first rendered frame corresponds to the address in the [model viewer](../../../Docs/ModelReview.md). Use `-Frames` to advance one sample per recorded frame. The rig, material, detail count and distances from the hand sockets to the weapon are in `result.txt`. A potion or spell can deliberately free a hand. For a combat recording, use the event frames from the logic take and repeat the same action with `-Samples` and a new group.
 
