@@ -13,7 +13,7 @@ The grip origin is the right palm. The point is at +105.2 cm on Z. The guard spa
 
 ## Use the sword in Regia
 
-In a First Hill development package open **Review-Longsword.cmd** for a paused, two-hand close-up. **F** returns to the full figure, **C** changes angle, **Space** plays the motion and **F8** opens the weapon alone. Open **Play-Longsword.cmd** to practise in the Bell Vault. Both shortcuts use the development launchers and leave campaign equipment alone.
+In a First Hill development package open **Review-Longsword.cmd** for a paused, two-hand close-up from the Warden’s left at sample 110. **F** returns to the full figure, **C** changes angle, **Space** plays the motion and **F8** opens the weapon alone. Open **Play-Longsword.cmd** to practise in the Bell Vault. Both shortcuts use the development launchers and leave campaign equipment alone.
 
 The existing `longsword` equipment ID selects `SM_Rosette_Regia` in combat, on the model stage and on the equipment turntable. The rig applies the 18° roll once. The mesh has no independent collision. The existing two-handed rules, attack sweep, blade trail, damage and saves remain in use. A source editor without the imported assets can still display the procedural blade. The development capture checks the native component and rejects that fallback.
 
@@ -24,9 +24,13 @@ Run these commands from District. Set `$windows` to the First Hill development p
 ```powershell
 python -B -X utf8 Tools/Longsword/prepare.py
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeHands -Shot Pose -Pose 'warden/longsword/heavy@020:hands-right34' -Clean
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLift -Shot Pose -Pose 'warden/longsword/heavy@110:hands-left34'
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeSwap -Shot TestModels -Iron -Samples 351_355_367
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
+& ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeCut -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -Samples 74_75_76_104_105_106
 ```
+
+Rendered Vault takes write one `grip` row per light or heavy longsword attack sample. The check reads the live mesh after the pose update. It fails if either palm, the weapon origin or the blade tip is 0.5 mm or more from its matching rig point. The `frame` value matches the `blade` row and the recording clock, even when saving only selected images. Other actions can deliberately let go.
 
 The first rendered frame corresponds to the address in the [model viewer](../../../Docs/ModelReview.md). Use `-Frames` to advance one sample per recorded frame. The rig, material, detail count and distances from the hand sockets to the weapon are in `result.txt`. A potion or spell can deliberately free a hand. For a combat recording, use the event frames from the logic take and repeat the same action with `-Samples` and a new group.
 

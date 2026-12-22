@@ -83,7 +83,7 @@ struct FYardArms
     void TraceResident(bool Visible);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;
-    void CheckLongsword(int32 Side,FString& Report) const;
+    void CheckLongsword(int32 Side,FString& Report,int32 StrikeFrame=INDEX_NONE) const;
     int32 CreatureParts() const;
 
 private:
