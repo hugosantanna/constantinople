@@ -19,14 +19,15 @@ internal sealed class TwoShores : Form
     static readonly Color Muted = Color.FromArgb(185,201,200);
     static readonly string Root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Windows");
     static readonly string Game = Path.Combine(Root, @"Regia\Binaries\Win64\Regia-Win64-Shipping.exe");
-    static readonly string[] IDs = {"Galata", "Milion", "Resident", "Training", "Models", "Language"};
+    static readonly string[] IDs = {"Galata", "Milion", "Resident", "Training", "Wardrobe", "Models", "Language"};
     static readonly string[] Modes = {"-GalataWalk", "-FirstHill -Milion",
         "-FirstHill -FirstHillGame -Expedition", "-FirstHill -BronzeYard",
-        "-FirstHill -BronzeYard -RegiaModels"};
+        "-FirstHill -BronzeYard -RegiaWardrobe", "-FirstHill -BronzeYard -RegiaModels"};
     static readonly Rectangle[] Areas = {
         new Rectangle(32,114,471,388), new Rectangle(521,114,471,388),
-        new Rectangle(32,520,320,55), new Rectangle(352,520,320,55),
-        new Rectangle(672,520,320,55), new Rectangle(896,28,96,40)};
+        new Rectangle(32,520,320,55), new Rectangle(352,520,196,55),
+        new Rectangle(548,520,234,55), new Rectangle(782,520,210,55),
+        new Rectangle(896,28,96,40)};
     readonly Image[] views = { Picture("Galata"), Picture("Milion") };
     readonly Timer pulse = new Timer { Interval = 220 };
     readonly Stopwatch clock = new Stopwatch();
@@ -64,7 +65,8 @@ internal sealed class TwoShores : Form
             case 1: return T("First Hill","Primeira Colina");
             case 2: return T("Mangana  ·  Start or continue","Mangana  ·  Jogar ou continuar");
             case 3: return T("Bronze Yard","Pátio de Bronze");
-            case 4: return T("Model gallery","Galeria de modelos");
+            case 4: return T("Training · Wardrobe","Treino · Trajes");
+            case 5: return T("Model gallery","Galeria de modelos");
             default: return T("PT-BR", "EN");
         }
     }
@@ -159,7 +161,7 @@ internal sealed class TwoShores : Form
         {
             var rect=Areas[i];
             if (selected==i) using(var b=new SolidBrush(Color.FromArgb(23,Gold))) g.FillRectangle(b,rect);
-            Label(g,Caption(i),rect.Left+rect.Width/2,rect.Top+rect.Height/2,i==5?14:17,selected==i?Gold:TextInk);
+            Label(g,Caption(i),rect.Left+rect.Width/2,rect.Top+rect.Height/2,i==Modes.Length?14:17,selected==i?Gold:TextInk);
         }
         Divider(g,580);
         Label(g,T("WASD   Walk      ·      Shift   Run      ·      G   Fly      ·      V   Camera      ·      Esc   Controls",
@@ -192,8 +194,8 @@ internal sealed class TwoShores : Form
         else if(key==Keys.P) pt=!pt;
         else if(key==Keys.Tab || key==Keys.Right) selected=(selected+1)%Areas.Length;
         else if(key==(Keys.Shift|Keys.Tab) || key==Keys.Left) selected=(selected+Areas.Length-1)%Areas.Length;
-        else if(key==Keys.Down) selected=selected<2 ? 2+2*selected : 0;
-        else if(key==Keys.Up) selected=selected<2?5:selected>=4?1:0;
+        else if(key==Keys.Down) selected=selected<2 ? 2+2*selected : selected>=4 ? 1 : 0;
+        else if(key==Keys.Up) selected=selected<2?Modes.Length:selected>=4?1:0;
         else return base.ProcessCmdKey(ref msg,key);
         Invalidate();
         return true;
@@ -210,7 +212,7 @@ internal sealed class TwoShores : Form
     }
     void Go()
     {
-        if(selected==5){pt=!pt; Invalidate(); return;}
+        if(selected==Modes.Length){pt=!pt; Invalidate(); return;}
         try
         {
             if(!File.Exists(Game) || !File.Exists(Path.Combine(Root,"TwoShores.json")))
@@ -287,6 +289,12 @@ internal sealed class TwoShores : Form
                     string marker;
                     var x=Command(i,false,"proof",out marker);
                     if(x.Arguments.Contains("-GalataWalk")!=(i==0) ||
+                       x.Arguments.Contains("-FirstHill ")!=(i!=0) ||
+                       x.Arguments.Contains("-Milion")!=(i==1) ||
+                       x.Arguments.Contains("-Expedition")!=(i==2) ||
+                       x.Arguments.Contains("-BronzeYard")!=(i>=3) ||
+                       x.Arguments.Contains("-RegiaWardrobe")!=(i==4) ||
+                       x.Arguments.Contains("-RegiaModels")!=(i==5) ||
                        !x.Arguments.Contains("-NoYardSave") || !marker.Contains(IDs[i])) return 2;
                 }
                 return 0;
