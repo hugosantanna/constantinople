@@ -85,3 +85,7 @@ python -B -X utf8 "$tools/gallery.py" $street --log $log --scene (Split-Path $pa
 ```
 
 FFmpeg and ffprobe must be installed together. A stopped sequence resumes when the scene and render settings still match. Existing stills are kept. Pass only missing camera names on a resumed run. Use a fresh output folder for a changed study.
+
+To include a run through the city, add `--run <AvatarRun folder>` to the gallery command. Point it at the folder containing `result.txt` and the full `Moving_*.png` sequence. The encoder preserves the timing of the 30 Hz simulation, including the gaps when the camera recorded a stop. It saves the clip and a hash receipt beside those captures. The District tab gains a Market run video. Use comma and period to step one sample, or choose a slower speed to inspect the hands, hem and footfalls.
+
+In the native gallery, the eyelids follow the 120 Hz take clock. Seeking the same frame restores the same expression. The Waterfront head view softens the back light on the individual hair strands. The regular gallery lights return on a change of subject or a change out of head view.

@@ -31,6 +31,7 @@ main{padding:24px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(320p
 #frame.district{aspect-ratio:16/9;max-width:none}
 #thumbs.district{grid-template-columns:repeat(2,minmax(0,1fr))}
 #thumbs.district img{aspect-ratio:16/9}
+#stage:fullscreen #frame.district{width:min(100vw,177.7778vh);max-width:none}
 #model,#ref,#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:top left;pointer-events:none;max-width:none}
 #mask{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 calc(100% - var(--pos)) 0 0);pointer-events:none}
 #divider{position:absolute;left:var(--pos);top:0;bottom:0;width:1px;background-color:rgba(255,250,235,.88);box-shadow:0 0 6px #0006;pointer-events:none}
@@ -45,6 +46,10 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .zoom{display:flex;gap:2px;align-items:center;background:var(--panel);border-radius:6px;padding:3px}
 .zoom button{padding:.35rem .63rem;font-size:13px;color:var(--quiet);border-radius:4px}
 .zoom button[aria-pressed=true]{background:#443b31;color:var(--accent)}
+#transport{display:flex;align-items:center;justify-content:space-evenly;gap:8px;flex:1}
+#transport .step{display:flex;align-items:center;gap:9px}
+#transport output{font:12px/1.3 Consolas,monospace;color:var(--quiet);font-variant-numeric:tabular-nums}
+#transport .icon{font-size:14px}
 aside{display:flex;flex-direction:column;gap:21px;padding-top:5px}
 .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font:normal clamp(26px,2.7vw,45px)/1.07 Georgia,serif;letter-spacing:-.02em;margin:.4em 0 .37em}
@@ -79,7 +84,10 @@ aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{
 .tools{gap:.44rem}.zoom button{padding:.3rem .44rem}h1{font-size:29px}.source{font-size:9px}}
 @media(max-width:440px){.status{display:none}.tools .bar{min-width:52px}nav button{padding:.42rem .47rem}#thumbs span{font-size:10.8px}}
 @media(max-width:460px){header #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px}#tabs button{min-height:34px}.status{display:none}}
-@media(min-width:891px){main>section:first-child{position:sticky;top:14px}}
+@media(min-width:891px){main>section:first-child{position:sticky;top:14px}
+  #stage:not(:fullscreen) #frame:not(.district){max-width:clamp(300px,75vh - 130px,1010px)}}
+@media(min-width:540px){.tools.movie .bar{display:none}}
+@media(max-width:539px){.tools.movie{flex-wrap:wrap}#transport{order:1;flex-basis:100%;justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -106,6 +114,14 @@ aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{
     <button class="icon" id="next" title="Next view (right arrow)" aria-label="Next view">→</button>
     <div class="bar"><input type="range" id="split" min="0" max="100" value="39" aria-label="Fraction of reference visible"></div>
     <div class="zoom" id="zoom" aria-label="Magnification"></div>
+    <div id="transport" hidden>
+      <div class="step">
+        <button type="button" class="icon" id="before" title="Previous frame (,)" aria-label="Previous frame">|◂</button>
+        <output id="frameNo" aria-live="off" aria-label="Current frame"></output>
+        <button type="button" class="icon" id="after" title="Next frame (.)" aria-label="Next frame">▸|</button>
+      </div>
+      <div class="zoom" id="speed" aria-label="Playback speed"></div>
+    </div>
     <button class="icon" id="expand" title="Full screen (F)" aria-label="Toggle full screen">⛶</button>
   </div>
 </section>
@@ -160,8 +176,38 @@ const sections=[
   text:'The playable traveller under district lighting. The helmet is hidden. Other equipment and the camera follow the game settings.',
   entries:[['Court','Court'],['Stoa','Stoa'],['OpenStreet','Street'],['Conversation','Conversation'],['Waist','Tunic'],['Standing','Standing'],['Milion','Milion']]}
 ];
-let group=0,index=2,mode=1,scale=1,x=0,y=0,drag=null,position=39;
+const hasRun=false;
+if(hasRun)sections[5].entries.push(['Chase','Market run ▷','Chase']);
+let group=0,index=2,mode=1,scale=1,x=0,y=0,drag=null,position=39,speed=2;
 const film=$('film'),frame=$('frame'),stage=$('stage'),model=$('model'),ref=$('ref');
+const rates=[.25,.5,1];
+function rate(i){
+  speed=i;film.defaultPlaybackRate=film.playbackRate=rates[i];pressed($('speed'),i);
+}
+// Advance one captured sample instead of stepping over repeated video frames.
+function sampleRate(){return group===5?10:30}
+function frameCount(){
+  return Number.isFinite(film.duration)?Math.round(film.duration*sampleRate()):0;
+}
+function frameNumber(){
+  return clamp(Math.floor(film.currentTime*sampleRate()+.001),0,Math.max(0,frameCount()-1));
+}
+function clock(){
+  const total=frameCount();
+  $('frameNo').value=total?(frameNumber()+1)+' / '+total:'—';
+  $('before').disabled=!total||frameNumber()===0;
+  $('after').disabled=!total||frameNumber()===total-1;
+}
+function advance(by){
+  if(film.hidden||!frameCount())return;
+  film.pause();
+  const dest=clamp(frameNumber()+by,0,frameCount()-1);
+  // Seek just inside the frame, avoiding decoder rounding at the cut.
+  film.currentTime=(dest+.1)/sampleRate();
+  clock();
+}
+for(const event of ['loadedmetadata','seeked','timeupdate','pause','emptied'])film.addEventListener(event,clock);
+$('before').onclick=()=>advance(-1);$('after').onclick=()=>advance(1);
 function buttons(el,items,run){
   el.replaceChildren(...items.map((s,i)=>{
     const button=document.createElement('button');
@@ -186,7 +232,7 @@ function applyMode(k){
   $('mask').hidden=group!==0||k===2;
   $('divider').hidden=$('split').hidden=!split;
   $('left').hidden=group!==0||k===2;
-  $('right').hidden=group===3||(group===0&&k===0);
+  $('right').hidden=!film.hidden||(group===0&&k===0);
   $('right').textContent=group>=4?'Unreal 5.9':'Blender';
   frame.style.setProperty('--pos',(k===0?100:position)+'%');
   $('split').value=position;
@@ -196,11 +242,19 @@ function applyMode(k){
 function show(i){
   const data=sections[group],entries=data.entries;
   index=(i+entries.length)%entries.length;
-  const [key,label,poster]=entries[index],motion=group===3;
+  const [key,label,poster]=entries[index],motion=!!poster;
   film.pause();
   if(film.hasAttribute('src')){film.removeAttribute('src');film.load()}
   film.hidden=!motion;
-  if(motion){film.poster=path(poster);film.src='Motion/'+key+'.mp4';film.load()}
+  $('transport').hidden=!motion;
+  $('transport').parentElement.classList.toggle('movie',motion);
+  if(motion){
+    film.poster=path(poster);
+    film.src=(group===5?'District/':'Motion/')+key+'.mp4';
+    film.load();rate(speed);clock();
+  }
+  $('description').textContent=motion&&group===5?
+    'From the market to an upstairs room. The camera samples the run at 10 fps between stops. Use comma and period to inspect the movement.':data.text;
   $('original').href=motion?film.src:path(key);
   $('original').textContent=motion?'Open video ↗':'Full resolution ↗';
   model.hidden=motion;model.alt=data.medium+' · '+label;
@@ -238,7 +292,7 @@ function wipe(value){
 }
 function point(e){const r=frame.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
 stage.addEventListener('pointerdown',e=>{
-  if(group===3||e.button!==0)return;
+  if(!film.hidden||e.button!==0)return;
   const [u,v]=point(e);
   const onBar=group===0&&mode===1&&(scale===1||Math.abs(u-position/100)<.052);
   if(!onBar&&scale===1)return;
@@ -252,7 +306,7 @@ stage.addEventListener('pointermove',e=>{
   else{x=drag.x+u-drag.u;y=drag.y+v-drag.v;transform()}
 });
 stage.addEventListener('lostpointercapture',()=>{drag=null});
-stage.addEventListener('dblclick',e=>{if(group!==3)magnify(scale>1?1:2,...point(e))});
+stage.addEventListener('dblclick',e=>{if(film.hidden)magnify(scale>1?1:2,...point(e))});
 $('split').addEventListener('input',e=>wipe(+e.target.value));
 $('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
 async function fullscreen(){
@@ -261,6 +315,9 @@ async function fullscreen(){
 }
 $('expand').onclick=fullscreen;
 document.addEventListener('keydown',e=>{
+  if(!film.hidden&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key===','||e.key==='.')){
+    advance(e.key===','?-1:1);e.preventDefault();return;
+  }
   if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','VIDEO'].includes(e.target.tagName))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){show(index+(e.key==='ArrowLeft'?-1:1));e.preventDefault()}
   if(e.key.toLowerCase()==='c'&&group===0)applyMode((mode+1)%3);
@@ -269,6 +326,7 @@ document.addEventListener('keydown',e=>{
 buttons($('tabs'),sections.map(s=>s.title),tab);
 buttons($('modes'),['Reference','Wipe','Model'],applyMode);
 buttons($('zoom'),['Fit','2×','3×'],i=>magnify(i+1));
+buttons($('speed'),rates.map(n=>n+'×'),rate);
 tab(0);
 </script>
 </body>
