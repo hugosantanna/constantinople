@@ -9,12 +9,12 @@ This skill is the critic and the board. The `art` skill still owns the order of 
 
 ## Who does what
 
-Astra directs and keeps the board. Nobody reviews their own work.
+Astra is Codex. Astra directs, draws, imports and keeps the board. Claude models and blends. Each reviews the other's work, never their own.
 
 | Stage | Made by | Reviewed by | A serious fault goes to |
 | --- | --- | --- | --- |
-| `drawings` | Codex artist | Astra | The Codex artist |
-| `model` | Claude, Blender from the command line | Astra | Claude, or the Codex artist when the drawing is wrong |
+| `drawings` | Astra, through a drawing helper | Claude | Astra |
+| `model` | Claude, Blender from the command line | Astra | Claude, or Astra when the drawing is wrong |
 | `import` | Astra, Unreal | Claude | Astra |
 | `world` | A second Claude, blending | Astra | The second Claude |
 | `baseline` | Anyone | Anyone else | Nobody yet. It sets the starting point |

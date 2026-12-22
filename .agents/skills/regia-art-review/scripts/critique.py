@@ -28,7 +28,7 @@ CATEGORIES = {
 }
 STAGES = ("baseline", "drawings", "model", "import", "world")
 OWNERS = ("drawings", "model", "import", "world")
-WHO = {"drawings": "Codex artist", "model": "Claude in Blender",
+WHO = {"drawings": "Astra, drawing", "model": "Claude in Blender",
        "import": "Astra in Unreal", "world": "Second Claude, blending"}
 SEVERITY = ("blocker", "high", "medium", "low")
 STOPS = ("blocker", "high")

@@ -27,7 +27,7 @@ except ImportError:
 
 STAGES = ("sketches", "drawings", "model", "import", "world")
 NEXT = ("choose", "approve", "approve", None, None)
-STEP = {"sketches": ("Sketches", "Codex artist"), "drawings": ("Drawings", "Codex artist"),
+STEP = {"sketches": ("Sketches", "Astra"), "drawings": ("Drawings", "Astra"),
         "model": ("Blender", "Claude"), "import": ("Unreal", "Astra"),
         "world": ("Blend in", "Second Claude")}
 SKIP = {"node_modules", ".git", "DerivedDataCache", "Intermediate", "Binaries", "Content", ".venv"}
