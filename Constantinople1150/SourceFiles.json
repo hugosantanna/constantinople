@@ -1635,6 +1635,11 @@
   "sha256": "042fe2cc0b933e328410d7acbd0aa6a1873dca5aef81875f4bc214b08825c7b9"
  },
  {
+  "file": "District/Art/Reference/Fonts/SourceSerif4/SourceSerif4[opsz,wght].ttf",
+  "size": 1209508,
+  "sha256": "97b2d4da6e3cb494b5a1e66ae176914d852ccabef49e0c02c0df25f3e39aca0b"
+ },
+ {
   "file": "District/Art/Reference/Silk/1950.2.jpg",
   "size": 12261991,
   "sha256": "46461e493c349930b52c3e66726c37345f1f8cbf191cd538f9bb4859fd7350d1"

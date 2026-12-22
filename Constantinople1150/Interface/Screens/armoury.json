@@ -68,7 +68,7 @@
     "pt": "Filtros e páginas do inventário",
     "purpose": "Narrow the list by category and browse the available pages.",
     "open": "B, 1, click Armour, then the next page arrow.",
-    "check": "A diamond underlines the active category. The visible item range agrees with the paging arrows.",
+    "check": "The active category is underlined. Check that the item count and the results change together. If paging arrows appear, confirm the visible range.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -101,7 +101,7 @@
     "pt": "Mercador do arsenal",
     "purpose": "Try on stock and compare protection before spending coins.",
     "open": "B, 1, click Merchant and select the lamellar coat.",
-    "check": "The price of 108 matches the Buy button and the preview keeps the current coat named.",
+    "check": "The 108-coin lamellar coat is compared with the worn mail shirt. In Iron, buying it would leave 52 coins. Buying and equipping are separate actions.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -135,7 +135,7 @@
     "pt": "Moedas insuficientes",
     "purpose": "Explain why a piece can be inspected while purchase is unavailable.",
     "open": "After buying a lamellar coat with 160 coins, click Merchant and select the ridge helm.",
-    "check": "The purse shows 52 coins, the price of 62 is red and the Buy button is dim.",
+    "check": "The helm costs 62 and the purse holds 52. Buy is disabled. Iron shows the 10-coin shortfall.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -152,7 +152,7 @@
     "pt": "Confirmação de venda",
     "purpose": "Review the pending sale before parting with a purchased item.",
     "open": "B, 1, select an unequipped purchase under Owned and click Sell once.",
-    "check": "The underlined confirmation keeps the price of 64 beside Equip. The purse stays at 52 until a second press.",
+    "check": "The sale is still pending at 64 coins. The purse stays at 52 until confirmation. Iron previews the resulting balance of 116. Equip remains a separate action.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -186,7 +186,7 @@
     "pt": "Comparação de armas de duas mãos",
     "purpose": "See how a longer weapon changes reach, stamina use and shield availability.",
     "open": "As the Warden, press B, 1 and select the leaf spear.",
-    "check": "The shield has a strike through it and the stow warning clears all six comparison rows.",
+    "check": "The two-handed preview shows that the shield will be stowed. The warning clears all six comparison rows.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -458,7 +458,7 @@
     "pt": "Feitiço atribuído",
     "purpose": "Confirm the new binding on the list and the battle ribbon.",
     "open": "As the Warden, press B, 2, select Thunderhead, click the second spell slot on screen and press E.",
-    "check": "The key 2 badge and ribbon agree on Thunderhead and the Assigned button is dim.",
+    "check": "The second binding and the action bar agree on Thunderhead. The Assigned button is disabled.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -570,7 +570,7 @@
     "pt": "Sem pontos disponíveis",
     "purpose": "Explain why another eligible talent cannot be learned.",
     "open": "As the Warden, press B, 3, learn Light step and True flight with E, then select Second wind.",
-    "check": "The empty point markers agree with the warning and the disabled learning action.",
+    "check": "The unspent count is zero. Read the reason learning is unavailable even though the prerequisite is met.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",

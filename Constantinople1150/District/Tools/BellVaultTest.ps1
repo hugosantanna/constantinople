@@ -89,6 +89,9 @@ try {
         $bad=& $play @option -Expedition -Profiles $profiles -DryRun -Language EN
         Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$bad) 'practice kit or riding in an expedition'
     }
+    $normal=& $play -Expedition -Opening -Profiles $profiles -DryRun -Language EN
+    Assert-VaultFixture ($normal.Arguments.Contains('-Expedition -RegiaOpening ') -and
+        $normal.Arguments -notmatch '-Regia(Iron|Folio|Style)') 'resident opening uses the game default'
     $title=& $play -Expedition -Iron -Opening -Profiles $profiles -DryRun -Language PT
     Assert-VaultFixture ($title.Arguments.StartsWith('-ManganaHome -Expedition -RegiaOpening -NoYardSave -DistrictWalk -PT ') -and
         $title.Arguments.EndsWith('-RegiaIron')) 'resident start and explicit language'

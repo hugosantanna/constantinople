@@ -19,6 +19,7 @@ inline FTint Foil=Pigment(0xe7b968);
 inline FTint Ruling=Pigment(0x78532d,.42f);
 
 inline bool Iron(){return RegiaInterface::IronActive();}
+inline bool Polished(){return RegiaInterface::IronPolishActive();}
 inline void SelectMaterial(bool Dark)
 {
     Paper=Dark?Pigment(0x171719):Pigment(0xf5e5c3);
@@ -31,10 +32,21 @@ inline void SelectMaterial(bool Dark)
     Lapis=Dark?Pigment(0x252527):Pigment(0x243b64);
     Foil=Dark?Pigment(0xbda78c):Pigment(0xe7b968);
     Ruling=Dark?Pigment(0xa79d8f,.30f):Pigment(0x78532d,.42f);
+    if(Polished())
+    {
+        Paper=Slate;Script=Ivory;Sepia=Mist;Rubric=Light;
+        Wax=Pigment(0xb84b37);Verdigris=Up;Indigo=Ink;
+        Lapis=Pigment(0x2d373d);Foil=Pigment(0xd0d7d5);
+        Ruling=Fade(Foil,.22f);
+    }
 }
 // Worn slate with a shallow falloff. Reused by the HUD and larger menus.
 // Coordinates in the caller's own UI space, with no automatic edge treatment.
 void Stone(FPaint& P,float X,float Y,float W,float H,float Alpha=1.f,bool Raised=false);
+// The top left faces the courtyard. A cut recess catches light on its
+// opposite lip. These are decoration inside the caller's exact hit target.
+void Lip(FPaint& P,float X,float Y,float W,float H,bool Inset=false,float Strength=1.f);
+void Well(FPaint& P,float X,float Y,float W,float H,FTint Tone,bool Picked,bool Hover);
 
 enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Trades, Steel, Bows, Crests, Coats, Strides, Seals, Invocations, Stores, Mastery, Zephyr, Mysteries, Satchel, Ways, Quarry, Triumph, Count };
 // Use a focal point in the original image. Crop to fit without ever stretching.

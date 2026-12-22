@@ -30,7 +30,7 @@ struct FPage : FPaint
         Piece(Game.Items.Find(Id)),Board(Frame),W(Frame.W),H(Frame.H),Centre(W*.5f),
         LeftEdge(Frame.Left),RightEdge(Frame.Right),Span(Frame.Span)
     {
-        UseGuideType();
+        UseGuideType(Folio::Polished());
         FineLines=true;
     }
 
@@ -149,9 +149,26 @@ struct FPage : FPaint
             else Mark.Bow(Bolt()?"crossbow":"bow");
         }
         const float X=LeftEdge+(Folio::Iron()?0.f:90.f);
-        const FString KeyText=Folio::Iron()?TEXT("    /    ")+Id.ToString().ToLower():FString();
-        Label(FString(T(TEXT("ARMOURY"),TEXT("ARSENAL")))+TEXT("     /     ")+Slot().ToUpper()+KeyText,
-              X,Y-20,17.5f,Gold,End-X-8);
+        if(Folio::Polished())
+        {
+            // Match the inventory. The model is a study, not an equip action.
+            FString Status=T(TEXT("Armoury"),TEXT("Arsenal"));
+            bool Equipped=false;
+            if(Piece)
+            {
+                Equipped=Game.Profile.Gear.FindRef(Piece->Slot)==Id;
+                if(Equipped)Status=T(TEXT("Equipped"),TEXT("Em uso"));
+                else if(Game.Profile.Owned.Contains(Id))Status=T(TEXT("In pack"),TEXT("Na bolsa"));
+                else if(Piece->Price>0)Status=T(TEXT("For sale"),TEXT("À venda"));
+            }
+            Label(Status+TEXT("   ·   ")+Slot(),X,Y-20,19,Equipped?Up:Mist,End-X-8);
+        }
+        else
+        {
+            const FString KeyText=Folio::Iron()?TEXT("    /    ")+Id.ToString().ToLower():FString();
+            Label(FString(T(TEXT("ARMOURY"),TEXT("ARSENAL")))+TEXT("     /     ")+Slot().ToUpper()+KeyText,
+                X,Y-20,17.5f,Gold,End-X-8);
+        }
         Label(Title(),X,Y+14,38,Ivory,End-X-8);
         for(int32 Key:{FolioTurntable::Previous,FolioTurntable::Next})
         {
@@ -161,7 +178,8 @@ struct FPage : FPaint
             Line(B.CX()-5*D,B.CY()-11,B.CX()+6*D,B.CY(),C,2.3f);
             Line(B.CX()+6*D,B.CY(),B.CX()-5*D,B.CY()+11,C,2.3f);
         }
-        Mid(Pad?TEXT("D-PAD"):T(TEXT("ARROWS"),TEXT("SETAS")),Board.Nav,Board.Tall?24.f:29.f,16,Gold,113);
+        Mid(Pad?TEXT("D-PAD"):T(TEXT("ARROWS"),TEXT("SETAS")),Board.Nav,Board.Tall?24.f:29.f,
+            Folio::Polished()?18.f:16.f,Folio::Polished()?Mist:Gold,113);
     }
 
     bool Hot(int32 Key)const{return Game.Gallery&&Game.Gallery->Hover==Key&&!Pad;}
@@ -172,8 +190,8 @@ struct FPage : FPaint
         const float Start=Board.Nav-Wide*.5f,Y=Board.Tall?69.f:76.f;
         const float Stop=Start+Wide*(Cursor+.5f)/FMath::Max(1,Count);
         Rule(Start,Y,Wide,Edge);
-        Rule(Start,Y,Stop-Start,Gold);
-        if(Folio::Iron())Rect(Stop-2,Y-3,4,6,Folio::Wax);
+        Rule(Start,Y,Stop-Start,Folio::Polished()?Folio::Foil:Gold);
+        if(Folio::Iron())Rect(Stop-2,Y-3,4,6,Folio::Polished()?Light:Folio::Wax);
         else Diamond(Stop,Y,4.5f,Folio::Foil);
     }
 
@@ -191,10 +209,10 @@ struct FPage : FPaint
             T(TEXT("Drag   ·   A D   Turn    W S   Tilt"),TEXT("Arraste   ·   A D   Girar    W S   Inclinar")),
             LeftEdge,MidY-11,18,Ivory,Keys);
         Label((Pad?FString(TEXT("LT RT    Zoom    ")):FString(T(TEXT("Wheel    Zoom    "),TEXT("Roda    Zoom    "))))+Percent,
-            LeftEdge,MidY+11,18,Gold,Keys);
+            LeftEdge,MidY+11,18,Folio::Polished()?Mist:Gold,Keys);
         struct FCommand {const TCHAR* Key;const TCHAR* Action;};
         const FCommand Commands[]={
-            {Pad?TEXT("RS"):TEXT("F"),Zoom>1.15f?T(TEXT("Fit"),TEXT("Enquadrar")):T(TEXT("Detail"),TEXT("Detalhe"))},
+            {Pad?(Folio::Polished()?TEXT("R3"):TEXT("RS")):TEXT("F"),Zoom>1.15f?T(TEXT("Fit"),TEXT("Enquadrar")):T(TEXT("Detail"),TEXT("Detalhe"))},
             {Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),Auto?T(TEXT("Pause"),TEXT("Pausar")):T(TEXT("Spin"),TEXT("Girar"))},
             {Pad?TEXT("Y"):TEXT("R"),T(TEXT("Reset"),TEXT("Redefinir"))},
             {Pad?TEXT("X"):TEXT("P"),T(TEXT("Português"),TEXT("English"))},
@@ -309,7 +327,7 @@ struct FPage : FPaint
             {
                 const float At=X+(I+.5f)*Cell;
                 if(I)Line(At-.5f*Cell,Y+8,At-.5f*Cell,Y+Ht-8,Folio::Ruling);
-                Mid(Cells[I].Name,At,Y+Ht*.28f,16.5f,Folio::Rubric,Cell-10);
+                Mid(Cells[I].Name,At,Y+Ht*.28f,Folio::Polished()?18.f:16.5f,Folio::Polished()?Mist:Folio::Rubric,Cell-10);
                 Mid(Cells[I].Value,At,Y+Ht*.69f,24,Folio::Script,Cell-10);
             }
             return;

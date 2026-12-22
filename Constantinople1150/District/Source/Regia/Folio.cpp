@@ -99,15 +99,53 @@ void Grain(FPaint& P,float X,float Y,float W,float H,bool Pale)
     UTexture2D* T=Tooth();
     if(!T||!T->GetResource())return;
     P.FlushGeometry();
-    const FTint Tint=Iron()?FTint(.075f,.071f,.068f,.10f):Pale?FTint(1,1,1,.13f):FTint(.04f,.07f,.17f,.19f);
+    const FTint Tint=Polished()?FTint(.09f,.105f,.12f,.14f):Iron()?FTint(.075f,.071f,.068f,.10f):
+        Pale?FTint(1,1,1,.13f):FTint(.04f,.07f,.17f,.19f);
     P.Hud.DrawTexture(T,P.Left+X*P.Scale,P.Top+Y*P.Scale,W*P.Scale,H*P.Scale,0,0,
         W*P.Scale/284.f,H*P.Scale/284.f,Tint);
 }
 }
 
+void Lip(FPaint& P,float X,float Y,float W,float H,bool Inset,float Strength)
+{
+    if(W<4||H<4)return;
+    const auto Dark=Pigment(0x030506,.91f*Strength);
+    const auto Glint=Fade(Foil,.34f*Strength);
+    const auto Upper=Inset?Dark:Glint,Lower=Inset?Glint:Dark;
+    P.Gradient(X,Y,W,1,Upper,Fade(Upper,.42f),true);
+    P.Gradient(X,Y+1,1,H-2,Fade(Upper,.76f),Fade(Upper,.26f));
+    P.Gradient(X+1,Y+H-1,W-1,1,Fade(Lower,.48f),Lower,true);
+    P.Gradient(X+W-1,Y+1,1,H-2,Fade(Lower,.25f),Fade(Lower,.77f));
+}
+
+void Well(FPaint& P,float X,float Y,float W,float H,FTint Tone,bool Picked,bool Hover)
+{
+    const auto Floor=Picked?Pigment(0x36434a):Hover?Pigment(0x283239):Tone;
+    P.Gradient(X,Y,W,H,Mix(Floor,Ink,.56f),Floor);
+    P.Gradient(X+1,Y+1,W-2,6,Fade(Ink,.62f),Fade(Ink,0.f));
+    Lip(P,X,Y,W,H,true,.75f);
+    if(Picked)
+    {
+        Border(P,X,Y,W,H,Light,2.f);
+        // The solid foot identifies the chosen object when the input
+        // focus moves to a different control or the mouse leaves the cell.
+        P.Rect(X+2,Y+H-5,W-4,3,Light);
+    }
+    else if(Hover)Border(P,X,Y,W,H,Foil,1.6f);
+}
+
 void Stone(FPaint& P,float X,float Y,float W,float H,float Alpha,bool Raised)
 {
     if(W<=0||H<=0||Alpha<=0)return;
+    if(Polished())
+    {
+        P.Gradient(X,Y,W,H,Pigment(Raised?0x20262a:0x191f22,Alpha),
+            Pigment(Raised?0x0e1215:0x0b0e11,Alpha));
+        P.Gradient(X,Y,W,H,Fade(Foil,.021f*Alpha),Fade(Foil,0.f),true);
+        Grain(P,X,Y,W,H,false);
+        Lip(P,X,Y,W,H,false,Alpha);
+        return;
+    }
     P.Gradient(X,Y,W,H,Pigment(Raised?0x252526:0x171719,Alpha),
         Pigment(Raised?0x121214:0x09090b,Alpha));
     Grain(P,X,Y,W,H,false);
@@ -390,6 +428,17 @@ void Pointer(FPaint& P,float X,float Y,FTint C,float R)
 }
 FTint Row(FPaint& P,float X,float Y,float W,float H,bool Selected,bool Hover,bool Pale)
 {
+    if(Polished())
+    {
+        if(Selected||Hover)
+        {
+            P.Gradient(X,Y,W,H,Fade(Foil,Selected?.17f:.09f),Fade(Foil,.021f),true);
+            if(Selected)P.Rect(X,Y,3,H,Light);
+            if(Hover)Border(P,X,Y,W,H,Fade(Foil,.77f),1.4f);
+        }
+        P.Rect(X,Y+H-1,W,1,Fade(Smoke,.14f));
+        return Selected||Hover?Light:Mist;
+    }
     if(Iron())
     {
         if(Selected||Hover)
@@ -417,6 +466,17 @@ FTint Row(FPaint& P,float X,float Y,float W,float H,bool Selected,bool Hover,boo
 }
 FTint Button(FPaint& P,float X,float Y,float W,float H,bool Hot,bool Enabled,bool Primary,bool Pale)
 {
+    if(Polished())
+    {
+        const bool Lit=Hot&&Enabled,Commit=Enabled&&Primary;
+        const auto Top=Pigment(Commit?(Lit?0xad432f:0x953726):Lit?0x3c494f:0x293136);
+        const auto Bottom=Pigment(Commit?(Lit?0x842c1f:0x70271e):Lit?0x242d32:0x191f22);
+        P.Gradient(X,Y,W,H,Fade(Top,Enabled?1.f:.36f),Fade(Bottom,Enabled?1.f:.52f));
+        Lip(P,X,Y,W,H,false,Enabled?1.f:.4f);
+        if(Lit)Border(P,X,Y,W,H,Light,1.8f);
+        else if(Commit)P.Rect(X+1,Y+1,W-2,1,Pigment(0xed9c79,.52f));
+        return !Enabled?Smoke:Lit||Commit?Light:Ivory;
+    }
     if(Iron())
     {
         const bool Lit=Hot&&Enabled,Red=Enabled&&Primary;

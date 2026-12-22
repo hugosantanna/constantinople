@@ -1,0 +1,5 @@
+https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt
+5f94c3fd3a23131a417ab5a0c8452de57e70c3cfb9f604d88241f7065ebf9fd9  OFL.txt
+
+https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf
+97b2d4da6e3cb494b5a1e66ae176914d852ccabef49e0c02c0df25f3e39aca0b  SourceSerif4[opsz,wght].ttf

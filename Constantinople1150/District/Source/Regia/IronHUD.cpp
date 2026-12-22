@@ -119,7 +119,7 @@ void Basin(FPaint& P,float X,float Y,float Diameter,float Value,float Cap,bool M
     }
 }
 
-void Stamina(FPaint& P,float X,float Y,float Width,float Value,float Cap)
+FTint Stamina(FPaint& P,float X,float Y,float Width,float Value,float Cap)
 {
     const float Fraction=FMath::Clamp(Value/FMath::Max(1.f,Cap),0.f,1.f);
     const auto Hue=Fraction<.17f?Pigment(0xe5ae71):Pigment(0x81c09c);
@@ -127,5 +127,6 @@ void Stamina(FPaint& P,float X,float Y,float Width,float Value,float Cap)
     P.Rect(X,Y,Width,5,Slate);
     if(Fraction>0)P.Gradient(X,Y,Width*Fraction,5,Hue,Mix(Hue,Ink,.69f));
     P.Rect(X+Width*Fraction-1,Y,2,5,Light);
+    return Hue;
 }
 }

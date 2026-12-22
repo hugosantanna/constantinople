@@ -11,6 +11,16 @@ from catalogue import DISTRICT, HERE, read, wire
 
 
 class FolioContract(unittest.TestCase):
+    def test_iron_polish_keeps_its_own_native_and_atlas_selection(self):
+        source = (DISTRICT / "Source/Regia/InterfaceStyle.cpp").read_text("utf8")
+        values = {p.parent.name: wire(read(p)) for p in (HERE / "Variants").glob("*/style.json")}
+        value = values.pop("iron-polish")
+        self.assertNotIn(value, values.values())
+        start = source.index("const TCHAR* IronPolishStyle()")
+        self.assertIn(f'return TEXT("{value}")', source[start:].split("}", 1)[0])
+        self.assertIn('TEXT("RegiaIronPolish")', source)
+        self.assertIn("Wire=IronPolishStyle();", source)
+
     def test_the_review_and_player_request_the_same_style(self):
         source = (DISTRICT / "Source/Regia/InterfaceStyle.cpp").read_text("utf8")
         variants = {p.parent.name: wire(read(p)) for p in (HERE / "Variants").glob("*/style.json")}

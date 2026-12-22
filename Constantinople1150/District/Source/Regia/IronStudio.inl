@@ -15,7 +15,7 @@ struct FDesk
     FDesk(const R& In,AHUD& HUD,UCanvas& C):
         Study(In),Game(In.Test),L(C.SizeX,C.SizeY),PT(Game.Portuguese),Pad(Game.UsingPad),P(HUD,C,L.K,0,0)
     {
-        P.UseGuideType();
+        P.UseGuideType(Folio::Polished());
         P.FineLines=true;
     }
 
@@ -153,7 +153,7 @@ struct FDesk
         const FBox B=L.Rail();
         Folio::Stone(P,B.X,B.Y,B.W,B.H,.98f);
         P.Rect(B.X,B.Y,B.W,1,Folio::Ruling);
-        P.Label(T(TEXT("Combat study"),TEXT("Estudo de combate")),30,46,34,Ivory,241);
+        P.Label(T(TEXT("Combat study"),TEXT("Estudo de combate")),30,46,Folio::Polished()?31.f:34.f,Ivory,241);
         P.Label(Game.Items.FindChecked(Game.Fighters[0].Weapon()).Name(PT),31,87,21,Folio::Foil,351);
         for(int32 Id:{BankA,BankB})
         {

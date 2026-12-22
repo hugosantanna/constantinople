@@ -143,7 +143,7 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
     const auto& W=Items.FindChecked(A.Weapon());
     const bool Magic=!Spell.IsNone(),Shot=Flight>0,Bash=Kind=="bash",Heavy=Kind=="heavy";
     const bool Edge=!Magic&&!Shot&&!Bash;
-    const bool Charged=Edge&&W.Magic>0&&A.Mana>=(W.Id=="froststaff"?9.f:8.f);
+    const bool Charged=Edge&&W.Magic>0&&A.Mana>=W.ManaOnHit();
     const bool FarEye=Shot&&!Magic&&A.Has("needle")&&Heavy&&Flight>=500;
     const bool Counter=Edge&&A.CounterTime>0;
     FName Type=Magic?Spells.FindChecked(Spell).Type:Bash?"crush":W.Type;
@@ -179,7 +179,7 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
     if(!B.Creature.IsNone())Damage*=YardHunt::Scale(B.Creature,Type);
     if(Charged)
     {
-        A.Mana-=W.Id=="froststaff"?9.f:8.f;
+        A.Mana-=W.ManaOnHit();
         A.LastSpell=Clock;Type=W.Element;
         float Extra=W.Magic*(1.f-B.Stats.Resist);
         if(!B.Creature.IsNone())Extra*=YardHunt::Scale(B.Creature,Type);

@@ -23,7 +23,7 @@
     "pt": "Pausa nas ruas da cidade",
     "purpose": "Stop the walk and offer settings, help or a safe exit.",
     "open": "On the street with panels closed, press Esc.",
-    "check": "Resume has the focus diamond. The street return row shows a lock and arrows skip it.",
+    "check": "Resume has focus. The return to street action is disabled and keyboard navigation skips it.",
     "sources": [
       "PauseMenu.h",
       "PauseMenu.cpp",
@@ -55,7 +55,7 @@
     "pt": "Restaurar padrões",
     "purpose": "Restore the five pause controls while preserving the separate display preferences.",
     "open": "During a fight, press Menu → D-pad Down → A → D-pad Up → D-pad Left → A.",
-    "check": "Restore defaults stays focused. Mouse, stick and volume show 100%, inversion is off and the lens reads 82°.",
+    "check": "Reset affects only these five settings. Mouse, stick and volume show 100%, inversion is off and the lens reads 82°. Focus stays on reset.",
     "sources": [
       "PauseDraw.cpp",
       "PauseMenu.cpp",
@@ -72,7 +72,7 @@
     "pt": "Não foi possível salvar",
     "purpose": "Explain that the new controls apply only to this session after a failed write.",
     "open": "In a read-only test profile, press Esc → Down → Enter → Right.",
-    "check": "The full warning fits the garnet strip above navigation hints and replaces the slider tip.",
+    "check": "The warning explains that the settings could not be saved. Check that it clears the navigation hints and remains legible in Portuguese.",
     "sources": [
       "PauseMenu.cpp",
       "PauseDraw.cpp",

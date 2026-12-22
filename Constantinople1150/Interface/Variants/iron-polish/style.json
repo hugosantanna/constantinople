@@ -1,0 +1,27 @@
+{
+  "id": "iron-polish",
+  "title": "Polished Iron",
+  "subtitle": "The Bronze Yard",
+  "description": "Keep the grid and the fighter in view. Try on a piece, see what it displaces and choose what to take into the next bout. Pale steel marks the selection, vermilion the action.",
+  "shape": {
+    "corners": 5,
+    "stroke": 100,
+    "flower": false
+  },
+  "palette": {
+    "Ivory": "edeae1",
+    "Gold": "dfbd80",
+    "Honey": "bac4c6",
+    "Brass": "727b7d",
+    "Ink": "0c1013",
+    "Slate": "20262a",
+    "Mist": "c9ccca",
+    "Smoke": "aab2b4",
+    "Edge": "525e62",
+    "Light": "fff6df",
+    "Up": "98d6b3",
+    "Down": "ff9f89",
+    "Azure": "9cc6e8",
+    "Rose": "dc806f"
+  }
+}

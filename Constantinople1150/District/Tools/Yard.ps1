@@ -138,8 +138,8 @@ if($Shot -in 'TestArrival','TestReturning'){$Frames=300}
 if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -eq 'TestOpening'){
-    if(!$FirstHill -or $Clean -or $LogicOnly -or !$Iron){
-        throw 'Use TestOpening on First Hill with -Iron and the HUD visible.'
+    if(!$FirstHill -or $Clean -or $LogicOnly -or $Folio -or $Style){
+        throw 'Use TestOpening on First Hill with the default HUD or -Iron.'
     }
     $Frames=180
 }
@@ -378,7 +378,17 @@ if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
     throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
 }
 $failure='map'
-Assert-YardMap $run.build @(Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8)
+$accepted=@(Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8)
+Assert-YardMap $run.build $accepted
+# Record the actual layout separately from a caller's explicit request.
+# Unstyled older game builds have no style record.
+$styleRecords=@($accepted -cmatch '^UI style v1 ')
+if($styleRecords.Count){
+    if($styleRecords.Count -ne 1 -or $styleRecords[0] -cnotmatch '^UI style v1 ([0-9a-fA-F]{90})$'){
+        throw 'Invalid interface style record.'
+    }
+    $run.evidence.style=$Matches[1]
+}
 if($Shot -eq 'Check'){
     $failure='evaluation'
     Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '
@@ -446,6 +456,13 @@ if($Shot -eq 'Check'){
                 'palace stair','walked down to workshop','winch unlatched','winch balanced','route selected',
                 'landmark on foot','palace briefing and patrol','map before descent','workshop pause','first encounter',
                 'room loot at risk','safe workshop landing','loft after expedition','workshop chest saved','ready to leave again')
+            if(($Iron -or !$Style) -and $DaphneRisk -and $Shot -eq 'TestExpedition' -and !$LogicOnly){
+                $expected+=@('right click frees cursor','reopen winch with cursor','pointer next lever','pointer previous lever',
+                    'pointer selected without committing','hover preserves chosen route','pointer confirm restores play')
+                if(@($proof -match '^PASS \d+ crypt pointer winch language$').Count -ne 2){
+                    throw 'Expected both language switches at the winch.'
+                }
+            }
             if($DaphneCarry){
                 $expected+=@('bell vault chest reloaded','guardian bell permits rime','rime forged without spending bell',
                     'rime equipped and saved','rime cleared west patrol','lost satchel','chest protected after death',
@@ -670,7 +687,6 @@ if($Shot -eq 'Check'){
     }
     $failure='interface_request'
     if($Samples -or $Style){
-        $accepted=Get-Content -LiteralPath "$dest/result.txt"
         if($Style -and $accepted -cnotcontains "UI style v1 $Style"){throw 'The build did not apply the requested style.'}
         if($Samples -and $accepted -cnotcontains "UI samples v1 $Samples"){throw 'The build did not accept sparse captures.'}
         if($Steps -and $accepted -cnotcontains "UI rehearsal v1 $Steps"){throw 'The build did not confirm the requested rehearsal.'}
