@@ -22,8 +22,12 @@ The importer copies the authored geometry of each lower detail level from a temp
 
 ## Manual import
 
-Import the unsuffixed FBX as a static mesh. Use file units, scale 1, convert scene and units, import normals and tangents, generate lightmap UVs and disable automatic collision, Nanite and material import. Import the two matching suffixed files into LOD 1 and 2. Enable Allow CPU Access if extracting geometry for the procedural equipment component.
+Import the unsuffixed FBX as a static mesh. Use file units, scale 1, convert scene and units, import normals and tangents, generate lightmap UVs and disable automatic collision, Nanite and material import. Import the two matching suffixed files into LOD 1 and 2. Enable **Allow CPU Access**. Regia’s equipment turntable reads the first detail level to centre and frame the actual vertices.
 
 Assign a single opaque, default-lit material. Use BaseColor as sRGB, NormalDX as Normalmap with the green flip off, and ORM as Masks with sRGB off. Connect red to ambient occlusion, green to roughness and blue to metallic. `Rosette.json` lists socket locations in local centimetres, mesh bounds and the SHA-256 values of the source files.
 
-The right palm is the origin. The point is +105.2 cm along Z, cutting edges are on ±Y and flats face ±X. Keep the existing animation roll at runtime. The three detail levels have 14,288, 4,696 and 1,560 triangles. Weapon collision, equipment selection and cooking are separate game integration steps.
+The right palm is the origin. The point is +105.2 cm along Z, cutting edges are on ±Y and flats face ±X. Keep the existing animation roll at runtime. The three detail levels have 14,288, 4,696 and 1,560 triangles.
+
+## Using the Regia project
+
+Run the supplied importer for a playable checkout. It installs the sockets, material and source identifiers checked during packaging. The `longsword` equipment entry loads `/Game/Arms/Rosette/SM_Rosette_Regia` in combat and in the armoury. The right grip, left grip and tip must be at 0, −25.5 and +105.2 cm on local Z. Leave mesh collision disabled so the existing combat sweep controls hits. `Play-Longsword.cmd` starts a practice fight beside the First Hill development launcher.

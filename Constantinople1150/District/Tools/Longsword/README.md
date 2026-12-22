@@ -19,15 +19,19 @@ The existing `longsword` equipment ID selects `SM_Rosette_Regia` in combat and o
 
 `Tools/Run.ps1 Import` and `Tools/Package.ps1` call `prepare.py`. An empty checkout exports the packed master with Blender 5.3 and installs the result with Unreal Editor. Set `BLENDER` to the executable if it is outside the normal installation directories. A matching native kit needs neither step. Keep its `Checks/RosetteUE/Delivery` directory with it. Preserve any edited or incomplete kit and import into a clean workspace. The helper leaves existing files intact.
 
-Run these commands from District. Set `$windows` to the First Hill development package's Windows directory. Use a new group for each take.
+Run these commands from District after the geometry pass and import. Set `$windows` to the First Hill development package's Windows directory. Use a new group for each take.
 
 ```powershell
 python -B -X utf8 Tools/Longsword/prepare.py
+python -B -X utf8 Tools/Longsword/check_game_grip.py --installed
+python -B -X utf8 Tools/Longsword/check_game_grip_test.py
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeGear -Shot TestGear -Frames 240 -View Ringside -Clean -Samples 119_124_137_141_154_180
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeLogic -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -LogicOnly
 & ./Tools/Yard.ps1 -Windows $windows -FirstHill -Group BladeCut -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -Samples 74_75_76_104_105_106
 python -B ../../.agents/skills/regia-combat-review/scripts/motion.py Checks/Yard/BladeCut/VaultSolo/run.json --frame 105 --require-grip
 ```
+
+The static check reads the baked Wayfarer mesh and its eight skin weights per vertex. It verifies the scene digest, closes all fifteen finger joints on each hand with the game's rotations and tests the three grip meshes. The bounds cover every wrist roll. A negative lower bound allows a small overlap with the leather. The gap is an upper bound on the distance from each finger to the grip. The test excludes forearm blends and clothing. Omit `--installed` before the Unreal import.
 
 Rendered Vault takes write one `grip` row per light or heavy longsword attack sample. The check reads the live mesh after the pose update. It fails if either palm, the weapon origin or the blade tip is 0.5 mm or more from its matching rig point. The `frame` value matches the `blade` row and the recording clock, even when saving only selected images. Other actions can deliberately let go.
 
