@@ -4,6 +4,7 @@ from scipy.interpolate import CubicSpline
 from motion import ease
 from figure import unitrow
 from tailor import normals
+from footwear import low_boot
 
 
 def gathers(suit):
@@ -166,3 +167,4 @@ def finish(suit):
         refine(suit,i,36,sleeves(1-2*j))
     roll_linen(suit)
     thread(suit)
+    low_boot(suit)

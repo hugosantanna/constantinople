@@ -71,49 +71,21 @@ def costume(folder,head,mesh,surface):
             tint.data.foreach_set('color',raw[key+'rgba'].astype('f').ravel()/255.)
             obj.data.normals_split_custom_set_from_vertices(raw[key+'n'])
             bind(obj,rig,raw,name)
-        handmat=surface('Hands',(.432,.205,.128),.49)
-        tree=handmat.node_tree
-        shader=tree.nodes['Principled BSDF']
-        shader.inputs['Subsurface Weight'].default_value=.18
-        shader.inputs['Subsurface Scale'].default_value=.00145
-        texture=tree.nodes.new('ShaderNodeTexNoise')
-        texture.location=(-600,140)
-        uv=tree.nodes.new('ShaderNodeTexCoord')
-        uv.location=(-1250,71)
-        scale=tree.nodes.new('ShaderNodeVectorMath')
-        scale.operation='MULTIPLY'
-        scale.location=(-910,62)
-        scale.inputs[1].default_value=(1.17,.36,.318)
-        tree.links.new(uv.outputs['Generated'],scale.inputs[0])
-        tree.links.new(scale.outputs[0],texture.inputs['Vector'])
-        texture.inputs['Scale'].default_value=682.
-        texture.inputs['Detail'].default_value=3.7
-        texture.inputs['Roughness'].default_value=.68
-        bump=tree.nodes.new('ShaderNodeBump')
-        bump.location=(-270,140)
-        bump.inputs['Distance'].default_value=.00034
-        bump.inputs['Strength'].default_value=.73
-        tree.links.new(texture.outputs[0],bump.inputs['Height'])
-        tree.links.new(bump.outputs[0],shader.inputs['Normal'])
+        # Shared hand maps keep the knuckles, creases and palm pads in
+        # register when the FBX driver bends the fingers in Unreal.
+        handmat=character_review.material(bpy,'Hands',dict(color=[1.,1.,1.],rough=1.,metal=0.,
+            colorMap='Palm_C',normalMap='Palm_N',armMap='Palm_M'),folder/'Textures')
+        shader=handmat.node_tree.nodes['Principled BSDF']
+        shader.inputs['Subsurface Weight'].default_value=.117
+        shader.inputs['Subsurface Scale'].default_value=.00125
         hands=mesh('Hands',raw['Hands_v'],raw['Hands_f'],handmat,raw['Hands_uv'],2)
         tint=hands.data.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
         tint.data.foreach_set('color',raw['Hands_tint'].ravel())
-        colour=tree.nodes.new('ShaderNodeVertexColor')
-        colour.layer_name='Tint'
-        colour.location=(-560,430)
-        pigment=tree.nodes.new('ShaderNodeMixRGB')
-        pigment.location=(-240,350)
-        pigment.blend_type='OVERLAY'
-        pigment.inputs[0].default_value=.51
-        tree.links.new(colour.outputs[0],pigment.inputs[1])
-        tree.links.new(texture.outputs[0],pigment.inputs[2])
-        tree.links.new(pigment.outputs[0],shader.inputs['Base Color'])
-        nail=handmat.copy()
-        nail.name='Nails'
+        nail=surface('Nails',(.592,.301,.234),.35)
         ns=nail.node_tree.nodes['Principled BSDF']
-        ns.inputs['Roughness'].default_value=.327
-        ns.inputs['Coat Weight'].default_value=.25
+        ns.inputs['Coat Weight'].default_value=.12
         ns.inputs['Subsurface Weight'].default_value=.078
+        ns.inputs['Subsurface Scale'].default_value=.00068
         hands.data.materials.append(nail)
         hands.data.polygons.foreach_set('material_index',raw['Hands_nails'])
         bind(hands,rig,raw,'Hands')
@@ -145,7 +117,7 @@ def floor_and_views(surface,orient):
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs[0])
     ground.data.materials.append(mat)
     for name,yaw in [('Full',0),('Side',90),('Back',180),('Dress',-36),('Bust',25),('Detail',0),
-                     ('Stitches',34),('Hand',58),('Belt',25),('Shoulder',116)]:
+                     ('Stitches',34),('Hand',58),('Belt',25),('Shoulder',116),('Footwear',31),('Sleeve',59)]:
         cam=bpy.data.objects.new(name,bpy.data.cameras.new(name))
         scene.collection.objects.link(cam)
         cam.data.lens=105.
@@ -167,11 +139,19 @@ def floor_and_views(surface,orient):
         if name=='Hand':
             radius=1.03
             pivot=Vector((.301,.097,.879))
+        if name=='Footwear':
+            radius=1.87
+            pivot=Vector((0.,.065,.199))
+        if name=='Sleeve':
+            radius=2.35
+            pivot=Vector((.23,.07,1.208))
         if name=='Shoulder':
             radius=1.16
             pivot=Vector((.008,.048,1.588))
         a=math.radians(yaw)
         cam.location=pivot+Vector((radius*math.sin(a),radius*math.cos(a),0.))
+        if name=='Footwear':
+            cam.location.z+=.257
         orient(cam,pivot)
     for name,pos,power in [('Cloth key',(1.62,1.63,.62),33),('Cloth back',(-.9,-1.81,.77),29)]:
         lamp=bpy.data.lights.new(name,'AREA')

@@ -227,6 +227,19 @@ def material(slot,textures,existing=None):
             plug(mul(skin,[.898,.553,.39]),'SUBSURFACE_COLOR')
             plug(.884,'OPACITY')
             plug(.247,'SPECULAR')
+        elif slot in ('Hands','Nails') and 'Palm_C' in textures:
+            if slot=='Hands':
+                setprops(obj,shading_model=u.MaterialShadingModel.MSM_SUBSURFACE)
+                colour=tex('Palm_C')
+                plug(mul(colour,[.861,.896,.92]),'BASE_COLOR')
+                plug(tex('Palm_N'),'NORMAL')
+                plug((tex('Palm_M'),'G'),'ROUGHNESS')
+                plug(mul(colour,[.85,.48,.34]),'SUBSURFACE_COLOR')
+                plug(.91,'OPACITY')
+                plug(.26,'SPECULAR')
+            else:
+                plug([.51,.27,.215],'BASE_COLOR')
+                plug(.35,'ROUGHNESS')
         elif slot in ('Hands','Nails','CopperThin'):
             vertex=expr('VertexColor')
             plug(vertex if slot=='CopperThin' else mul(vertex,[1.34,1.16,1.05]),'BASE_COLOR')

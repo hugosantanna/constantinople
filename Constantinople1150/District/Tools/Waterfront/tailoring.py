@@ -6,7 +6,7 @@ from motion import Pose, LR, motion, ease
 from tailor import Outfit
 from stonework import surfaces
 from cloth import finish
-from figure import unitrow
+from hand_surface import build as fit_hands
 
 
 def influences(w):
@@ -20,67 +20,10 @@ def influences(w):
     return idx.astype('i'),q.astype('uint8')
 
 
-def hands(body,ids):
-    """Shade the actual phalanges and cuticles across both mirrored hands."""
-    v=body.V[ids]
-    rgb=np.broadcast_to([.411,.187,.11],v.shape).copy()
-    nail=np.zeros(len(v))
-    for suffix,sign in LR:
-        side=body.joint('pinky_01'+suffix)-body.joint('index_01'+suffix)
-        hand=body.joint('hand'+suffix)
-        center=body.joint('middle_01'+suffix)-hand
-        back=sign*unitrow(np.cross(side,center))
-        span=unitrow(np.cross(center,back))
-        a=(v-hand)@unitrow(center)
-        b=sign*(v-hand)@span
-        dorsum=ease(((v-hand)@back+.003)/.019)*ease((.094-a)/.032)*ease((a+.002)/.033)
-        vein=.0
-        for branch in [-.021,.005,.019]:
-            route=branch+.0043*np.sin(118.*a+.7*sign+42.*branch)+branch*(a-.056)
-            vein+=np.exp(-((b-route)/.0045)**2)
-        rgb-=dorsum[:,None]*vein[:,None]*np.array([.068,.015,.002])
-        for digit in ['index','middle','ring','pinky','thumb']:
-            name=digit+'_03'+suffix
-            base,tip=body.joint(name),body.joint(name,True)
-            axis=unitrow(tip-base)
-            normal=sign*unitrow(np.cross(side,axis))
-            if digit=='thumb':
-                normal=unitrow(np.cross(axis,[sign*.86,0.,sign*(-.3)]))*-sign
-                normal=unitrow(normal+[-.24*sign,0.,0.])
-            extent=np.linalg.norm(tip-base)*1e3
-            strip=unitrow(np.cross(normal,axis))
-            length=(v-base)@axis*1e3
-            tall=(v-base)@normal*1e3
-            across=(v-base)@strip*1e3
-            weight=body.W[ids,body.bones[name]]
-            region=(weight>.24)&(length>extent*.44)
-            cap=np.percentile(tall[region],94.)
-            middle=np.median(across[region&(tall>cap-2.5)])
-            t=(length-extent*.81)/(.34*extent)
-            radius={'pinky':4.95,'thumb':7.25}.get(digit,5.95)
-            u=(across-middle)/radius
-            coverage=ease((1.39-u**4-t**4)/.88)*ease((tall-cap+4.4)/2.5)*ease(weight/.43)
-            nail=np.maximum(nail,coverage)
-            # Local reddish pads, darker creases and pressure at the joints.
-            for j in ['01','02','03']:
-                joint=body.joint(digit+'_'+j+suffix)
-                q=(v-joint)*1e3
-                r=np.linalg.norm(q,axis=1)
-                glow=np.exp(-(r/(18. if j=='01' else 12.4))**2)
-                crease=np.exp(-((q@axis)/1.95)**2)*ease((19.-r)/8.)
-                rgb+=glow[:,None]*np.array([.052,-.045,-.02])
-                rgb-=crease[:,None]*np.array([.092,.047,.032])
-            rgb+=weight[:,None]*np.array([.024,-.022,-.014])
-            keratin=np.array([.515,.249,.195])+ease((t-.47)/.39)[:,None]*[.052,.102,.084]
-            rgb+=coverage[:,None]*(keratin-rgb)
-    rgba=np.column_stack((np.clip(rgb,.02,1.),np.ones(len(rgb))))
-    return rgba.astype('f'),nail
-
-
 def stand(h):
     pose=Pose(h)
     for s,g in LR:
-        pose.arm(s,g,-9.+g*1.43,24.-g*3.5,13.3,1.,roll=13.1+g*3.,curl=30.+g*4.,wrist=-7.4)
+        pose.arm(s,g,-9.+g*1.43,24.-g*3.5,13.3,1.,roll=13.1+g*3.,curl=14.8+g*1.2,wrist=-7.4)
     ankles=[h.a.joint('foot'+s).copy() for s,g in LR]
     for point,g in zip(ankles,(1,-1)):
         point[0]=.126*g
@@ -145,16 +88,13 @@ def main():
     for s,g in LR:
         mask|=g*(body.V[q].mean(axis=1)[:,0]-body.joint('hand'+s)[0])>-.066*suit.k
     ids,inverse=np.unique(q[mask],return_inverse=True)
-    payload['Hands_v']=body.V[ids].astype('f')
     payload['Hands_f']=inverse.reshape(-1,4).astype('i')
-    payload['Hands_tint'],nails=hands(body,ids)
-    payload['Hands_nails']=(nails[payload['Hands_f']].mean(1)>.33).astype('i')
-    print('Nail faces',payload['Hands_nails'].sum())
-    payload['Hands_uv']=body.uv[body.uvw[:,::-1][mask]]
+    hand_report=fit_hands(body,ids,mask,payload)
+    print('Anatomical nail faces',payload['Hands_nails'].sum())
     payload['Hands_bones'],payload['Hands_weights']=influences(h.W[ids])
     payload['ids']=head['ids']
     print('Hands',len(ids),'vertices. Rig',len(h.names),'joints')
-    data=dict(bones=h.names,tracks=tracks,parts=parts,materials={k:surfaces[k] for k in parts})
+    data=dict(bones=h.names,tracks=tracks,parts=parts,hands=hand_report,materials={k:surfaces[k] for k in parts})
     np.savez(STUDY/'body.npz',**payload)
     (STUDY/'body.json').write_text(json.dumps(data,indent=2),'utf-8')
 
