@@ -37,10 +37,18 @@ try{
         Confirm-HillCondition ($yard.Arguments.Contains('-BronzeYard') -and $yard.Arguments.Contains('-NoYardSave') -and
             $yard.Arguments -notmatch '-Regia(Iron|Folio|Style)') "$mode uses the game interface"
     }
-    foreach($mode in 'Survey','GroveNight','Hippodrome','Basilica'){
+    foreach($mode in 'Survey','GroveNight','Hippodrome','Basilica','Milion'){
         $walk=& $play -DryRun -Profiles $records -Language PT -Mode $mode
         Confirm-HillCondition ($walk.UserDir -eq (Join-Path $records 'Survey') -and $walk.Arguments.Contains('-DistrictWalk -NoYardSave') -and $walk.Arguments.Contains('-PT ')) $mode
         if($mode -ne 'Survey'){Confirm-HillCondition ($walk.Arguments.Contains("-$mode ")) "$mode entry"}
+        Confirm-HillCondition ($walk.Arguments.Contains('-Milion ') -eq ($mode -eq 'Milion')) "$mode start"
+    }
+    foreach($language in 'EN','PT'){
+        $fitting=& $play -DryRun -Profiles $records -Language $language -Mode Wardrobe
+        Confirm-HillCondition ($fitting.UserDir -eq (Join-Path $records 'Survey') -and
+            $fitting.Arguments.Contains('-DistrictWalk -NoYardSave -BronzeYard ') -and
+            $fitting.Arguments.Contains("-$language ") -and $fitting.Arguments.Contains('-RegiaWardrobe') -and
+            $fitting.Arguments -notmatch '-YardGallery|-Regia(Models|Folio|Iron)') "Wardrobe training $language"
     }
     foreach($pose in 'warden/axe/heavy #118','keeper/toll@290','city-cloth/talk  #237','lion-2/heavy@106','city-cloth/talk #237:head-left34','warden/longsword/heavy@020:hands-right34'){
         $review=& $play -DryRun -Profiles $records -Language EN -Mode Models -Pose $pose
