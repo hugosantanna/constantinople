@@ -64,7 +64,17 @@ def take(h):
             else:
                 p=motion(h,k/count,name,'Waterfront')
             samples.append(p.local())
-    return tracks,np.stack(samples)
+    # Use the fitted hand as the resting influence in the two unarmed
+    # review clips. Live weapon grips still come from the original driver.
+    samples=np.stack(samples)
+    fingers=[i for i,key in enumerate(h.names) if key.partition('_')[0] in
+             ('thumb','index','middle','ring','pinky')]
+    q=samples[1:,fingers,:4]
+    rest=samples[0,fingers,:4]
+    q*=np.where((q*rest).sum(2,keepdims=True)<0.,-1.,1.)
+    q=.39*q+.61*rest
+    samples[1:,fingers,:4]=q/np.linalg.norm(q,axis=2,keepdims=True)
+    return tracks,samples
 
 
 def sections(suit):
@@ -90,7 +100,7 @@ def main():
     body,origin=anatomy()
     # The named traveller pattern opts out of street face randomisation.
     # Supply the new face and proportions *before* measuring the garment.
-    suit=Outfit('Wayfarer',body,skin=6,dye=0x98473b,band=0x934133,lining=0x695245,
+    suit=Outfit('Wayfarer',body,skin=6,dye=0x974f44,band=0x934133,lining=0x695245,
                 leather=0x88604a,hair=0x30201a,eyes=0x5c351a)
     suit.name='Waterfront'
     suit.cut.work=True

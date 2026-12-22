@@ -221,11 +221,14 @@ def material(slot,textures,existing=None):
                 mask=operation('Saturate',**{'':mul(red,3.33)})
                 factor=operation('LinearInterpolate',A=[1.,1.,1.],B=pigment,Alpha=mask)
                 colour=mul(colour,factor)
+            mask=tex(key+'_M')
+            if key.startswith('Resident') and slot!='Cobbler':
+                colour=operation('LinearInterpolate',A=colour,B=[.54,.417,.298],Alpha=(mask,'B'))
             plug(colour,'BASE_COLOR')
             plug(tex(key+'_N'),'NORMAL')
-            mask=tex(key+'_M')
             plug((mask,'R'),'AMBIENT_OCCLUSION')
             plug((mask,'G'),'ROUGHNESS')
+            plug(.35 if slot=='Cobbler' else .203,'SPECULAR')
         elif slot=='Skin':
             setprops(obj,shading_model=u.MaterialShadingModel.MSM_SUBSURFACE)
             skin=tex('Face')
@@ -245,8 +248,9 @@ def material(slot,textures,existing=None):
                 plug(.91,'OPACITY')
                 plug(.26,'SPECULAR')
             else:
-                plug([.51,.27,.215],'BASE_COLOR')
-                plug(.35,'ROUGHNESS')
+                plug(tex('Palm_C'),'BASE_COLOR')
+                plug(tex('Palm_N'),'NORMAL')
+                plug((tex('Palm_M'),'G'),'ROUGHNESS')
         elif slot in ('Hands','Nails','CopperThin'):
             vertex=expr('VertexColor')
             plug(vertex if slot=='CopperThin' else mul(vertex,[1.34,1.16,1.05]),'BASE_COLOR')

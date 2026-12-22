@@ -2,13 +2,16 @@
 import bpy
 import json
 import math
+import numpy as np
 from mathutils import Matrix,Vector
 from bpy.props import StringProperty, FloatProperty
 
 MATCHED=(('ProfileLeft','Left profile'),('ThreeQuarterLeft','Left ¾'),('Front','Front'),
          ('ThreeQuarterRight','Right ¾'),('ProfileRight','Right profile'))
 EXTRA=('Glance','Detail','Quay','Study','Bust','Reverse','Nape','Stitches','Belt','Hand',
-       'Full','Dress','Side','Back')
+       'Full','Dress','Side','Back','Sleeve','Footwear','Knuckles','Palm')
+REST=('Knuckles','Palm')
+BODY={'Full':'Front','Side':'Side','Back':'Back'}
 LABELS={'Ala_width':'Nostril width','Tip':'Nose tip','Bridge':'Nose bridge','Cheek':'Cheek volume',
         'Furrow':'Brow furrow','Lip_fullness':'Lip volume','Lower_lip':'Lower lip',
         'Temple':'Temple width','Blink_L':'Left eyelid','Blink_R':'Right eyelid'}
@@ -23,17 +26,20 @@ def spaces():
 
 def prepare(scene,source):
     """Bake the aligned sources into the cameras and set up a clean viewport."""
-    for name,_ in MATCHED:
+    for name in [*dict(MATCHED),*BODY]:
         data=bpy.data.objects[name].data
-        photo=bpy.data.images.load(str(source/(name+'.png')),check_existing=False)
-        photo.name='Study '+name
+        member='Body/'+BODY[name] if name in BODY else name
+        photo=bpy.data.images.load(str(source/(member+'.png')),check_existing=False)
+        photo.name='Study '+member.replace('/',' ')
         photo.pack()
-        photo.filepath='//References/'+name+'.png'
+        photo.filepath='//References/'+member+'.png'
         pic=data.background_images.new()
         pic.image=photo
         pic.display_depth='FRONT'
         pic.alpha=.5
         pic.frame_method='FIT'
+        if name in BODY:
+            pic.scale=.964  # approximate silhouette only
         data.show_background_images=False
     scene['study']='Waterfront 1150 · development'
     scene['use']='Run the local review launcher to enable the Portrait tab. N toggles the sidebar.'
@@ -66,7 +72,7 @@ def prepare(scene,source):
 
 
 def overlay(scene,context):
-    for name,_ in MATCHED:
+    for name in [*dict(MATCHED),*BODY]:
         camera=bpy.data.objects.get(name)
         if not camera or not camera.data.background_images:
             continue
@@ -89,10 +95,15 @@ def overlay(scene,context):
                 area.tag_redraw()
 
 
+def camera_pose(name):
+    bpy.data.objects['Motion'].data.pose_position='REST' if name in REST else 'POSE'
+
+
 def select_camera(scene,name):
     obj=bpy.data.objects.get(name)
     if not obj or obj.type!='CAMERA':
         raise ValueError(name)
+    camera_pose(name)
     scene.camera=obj
     if scene.get('lighting')=='Photo':
         light_position(scene,'Photo')
@@ -134,6 +145,8 @@ def open_study():
 
 
 def take(scene,name):
+    if scene.camera and scene.camera.name in REST:
+        select_camera(scene,'Hand')
     first,last=json.loads(scene['ranges'])[name]
     scene.use_preview_range=True
     scene.frame_preview_end=scene.frame_end
@@ -220,6 +233,44 @@ class WATERFRONT_OT_light(bpy.types.Operator):
         return {'FINISHED'}
 
 
+TONES=(('Homespun','Wool'),('Cobbler','Leather'),('Hose','Hose'))
+
+
+def tone_property(name,label):
+    key='tone_'+name
+    def apply(scene,context):
+        ob=bpy.data.objects.get(name)
+        if ob is None or ob.type!='MESH' or ob.mode!='OBJECT':
+            return
+        tint=ob.data.color_attributes.get('Tint')
+        if tint is None:
+            return
+        level=getattr(scene,key)
+        factor=level/ob.get('pattern_brightness',1.)
+        colours=np.empty((len(tint.data),4),'f')
+        tint.data.foreach_get('color',colours.ravel())
+        colours[:,:3]*=factor
+        tint.data.foreach_set('color',colours.ravel())
+        ob.data.update()
+        ob['pattern_brightness']=level
+        material=ob.active_material
+        c=material.diffuse_color
+        material.diffuse_color=(*[x*factor for x in c[:3]],c[3])
+    return FloatProperty(name=label,description='Multiply the pattern brightness, keeping its dye hue',
+                         min=.58,max=1.42,default=1.,update=apply,options=set())
+
+
+class WATERFRONT_OT_colour(bpy.types.Operator):
+    bl_idname='waterfront.colour'
+    bl_label='Reset garment tones'
+    bl_options={'REGISTER','UNDO'}
+
+    def execute(self,context):
+        for name,_ in TONES:
+            setattr(context.scene,'tone_'+name,1.)
+        return {'FINISHED'}
+
+
 class WATERFRONT_PT_study(bpy.types.Panel):
     bl_label='Waterfront · 1150'
     bl_idname='WATERFRONT_PT_study'
@@ -242,7 +293,7 @@ class WATERFRONT_PT_study(bpy.types.Panel):
                 name,caption=MATCHED[idx]
                 row.operator('waterfront.camera',text=caption,depress=scene.camera==bpy.data.objects[name]).name=name
         split=layout.column(align=True)
-        split.enabled=scene.camera is not None and scene.camera.name in dict(MATCHED)
+        split.enabled=scene.camera is not None and bool(scene.camera.data.background_images)
         split.prop(scene,'waterfront_overlay',text='Reference',slider=True)
         if scene.waterfront_overlay>.0 and scene.frame_current>60:
             layout.label(text='Compare in Portrait pose',icon='INFO')
@@ -250,6 +301,8 @@ class WATERFRONT_PT_study(bpy.types.Panel):
         layout.label(text='Orbit and details')
         grid=layout.grid_flow(row_major=True,columns=3,even_columns=True,align=True)
         for name in EXTRA:
+            if name not in bpy.data.objects:
+                continue
             grid.operator('waterfront.camera',text=name,depress=scene.camera==bpy.data.objects[name]).name=name
         layout.separator()
         row=layout.row(align=True)
@@ -259,6 +312,16 @@ class WATERFRONT_PT_study(bpy.types.Panel):
         row=layout.row(align=True)
         for mode,label in [('Photo','Photo'),('Window','Fixed'),('Evening','Side')]:
             row.operator('waterfront.light',text=label,depress=scene.get('lighting','Window')==mode).name=mode
+        if scene.camera and scene.camera.name in BODY:
+            layout.label(text='Approximate silhouette',icon='INFO')
+        if scene.camera and scene.camera.name in REST:
+            layout.label(text='Open hand · choose a take to pose',icon='INFO')
+        if 'Hose' in bpy.data.objects:
+            box=layout.column(align=True)
+            box.enabled=context.mode=='OBJECT'
+            for name,label in TONES:
+                box.prop(scene,'tone_'+name,slider=True)
+            box.operator('waterfront.colour',icon='LOOP_BACK')
         layout.label(text='Motion',icon='ARMATURE_DATA')
         row=layout.row(align=True)
         for name,(first,last) in json.loads(scene['ranges']).items():
@@ -276,7 +339,7 @@ class WATERFRONT_PT_study(bpy.types.Panel):
         layout.label(text='Save a copy for variations',icon='FILE_BLEND')
 
 
-CLASSES=(WATERFRONT_OT_camera,WATERFRONT_OT_take,WATERFRONT_OT_reset,WATERFRONT_OT_light,WATERFRONT_PT_study)
+CLASSES=(WATERFRONT_OT_camera,WATERFRONT_OT_take,WATERFRONT_OT_reset,WATERFRONT_OT_light,WATERFRONT_OT_colour,WATERFRONT_PT_study)
 
 
 def register():
@@ -284,6 +347,8 @@ def register():
         raise RuntimeError('Open a packed Waterfront study first')
     for cls in CLASSES:
         bpy.utils.register_class(cls)
+    for name,label in TONES:
+        setattr(bpy.types.Scene,'tone_'+name,tone_property(name,label))
     bpy.types.Scene.waterfront_overlay=FloatProperty(name='Reference',min=0.,max=1.,default=0.,
         description='Place the matching photo over this camera in the viewport',update=overlay)
     if not bpy.app.background:
@@ -313,6 +378,8 @@ def register():
 
 
 def unregister():
+    for name,_ in TONES:
+        delattr(bpy.types.Scene,'tone_'+name)
     del bpy.types.Scene.waterfront_overlay
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

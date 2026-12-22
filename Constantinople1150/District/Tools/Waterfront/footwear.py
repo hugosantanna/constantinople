@@ -88,7 +88,7 @@ def low_boot(s):
         fold*=.33+.67*ease((q-8.35)/2.43)
         n=unitrow(np.cross(np.roll(V,-1,1)-np.roll(V,1,1),np.gradient(V,axis=0)))
         V+=k*fold[...,None]*n
-        rgb=s.leather*np.array([1.52,1.69,1.81])
+        rgb=s.leather*np.array([1.315,1.472,1.588])
         value=.91+.085*ridges+.11*x*y+.15*ease((y-.54)/.39)*ease((9.-q)/1.3)
         value[:7]*=np.array([.42,.51,.75,.59,.86,.78,.59])[:,None]
         value[-1]*=1.31
@@ -117,6 +117,9 @@ def low_boot(s):
         q=z+.009*np.sin(a+27*z+g)+.004*np.cos(3*a-14*z+g)
         rise=sum(np.exp(-((q-p)/.009)**2)-.55*np.exp(-((q-p-.012)/.006)**2)
                  for p in (.155,.183,.218,.427,.46,.49))
+        # The fabric collects to one side of the calf and changes
+        # direction between the knee and the mouth of the shoe.
+        rise*=.57+.37*np.sin(a*g+z*13.)+.13*np.cos(3*a-11*z+g)
         r=np.interp(z,[.092,.121,.15,.248,.34,.39,.45,.495,.56,.635],
             [.028,.035,.042,.045,.059,.061,.053,.054,.063,.047])+.0058*rise+.0015*np.sin(5*a+21*z+.8*g)
         back=.013*np.exp(-((z-.373)/.081)**2)

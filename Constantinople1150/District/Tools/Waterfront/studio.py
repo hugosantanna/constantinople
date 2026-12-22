@@ -396,6 +396,9 @@ def build(opt):
                     shutil.copyfile(HERE/name,folder/name)
         bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
     for name in opt.views:
+        if opt.body:
+            import panel
+            panel.camera_pose(name)
         scene.camera=bpy.data.objects[name]
         scene.render.filepath=str(folder/(name+'.png'))
         bpy.ops.render.render(write_still=True)

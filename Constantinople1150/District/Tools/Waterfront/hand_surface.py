@@ -173,7 +173,49 @@ def detail_plate(name):
     return detail,hashlib.sha256(source.read_bytes()).hexdigest()
 
 
-def bake(body,v,n,faces,uv,folder,size=2048):
+def nail_beds(body,data,nails,rgb,rough,height):
+    """Map the short free edge, plate and cuticle on their existing UVs."""
+    joints=[digit+'_03'+s for s,_ in LR for digit in DIGITS]
+    bases=np.array([body.joint(j) for j in joints])
+    tips=np.array([body.joint(j,True) for j in joints])
+    axes=unitrow(tips-bases)
+    # Reuse the exact face selection from the sculpt. Every texel has a
+    # well-defined longitudinal coordinate, including the rotated thumbs.
+    selected=np.repeat(nails.astype(bool),2)
+    tri=data['tri'][selected]
+    v=data['p']
+    centres=v[tri].mean(1)
+    label=np.linalg.norm(centres[:,None,:]-tips[None,:,:],axis=-1).argmin(1)
+    coords=np.zeros((len(v),3))
+    for i,d in enumerate(axes):
+        ids=np.unique(tri[label==i])
+        if len(ids)<9:
+            raise ValueError('Unmatched digit '+joints[i])
+        normal=unitrow(data['n'][ids].mean(0))
+        across=unitrow(np.cross(d,normal))
+        uv=v[ids]@np.column_stack((d,across))
+        coords[ids,:2]=(uv-uv.min(0))/np.ptp(uv,axis=0)
+    patch=dict(p=coords,n=data['n'],tri=tri,uv=data['uv'][selected])
+    count=0
+    for loc,p,_ in texels(patch,len(rgb)):
+        y,x=p[:,:2].T
+        x=x*2.-1.
+        edge=ease((y+.094*x*x-.867)/.077)
+        base=ease((.217-y-.102*x*x)/.09)
+        side=ease((abs(x)-.62)/.38)
+        light=.96+.016*np.cos(x*55.+y*2.7)+.013*np.sin(x*84.)-.24*side
+        c=np.array([.528,.251,.19])+base[:,None]*[.047,.063,.058]
+        colour=c+edge[:,None]*([.687,.49,.338]-c)
+        rgb[loc]=light[:,None]*colour
+        rough[loc]=.363+.08*side+.061*edge
+        height[loc]=.052+.0082*np.cos(x*43.+y*3.5)-.044*side
+        count+=len(p)
+    if count<1000:
+        raise ValueError('Nail atlas is missing detail')
+    return count
+
+
+def bake(body,v,n,faces,uv,nails,folder,size=2048):
     plates=[detail_plate(name) for name in ('Hands','Palms')]
     data=dict(uv=uv[:,[[0,1,2],[0,2,3]]].reshape(-1,3,2),tri=triangles(faces),p=v,n=n)
     # Use one repeatable tangent-space material in Blender and Unreal.
@@ -214,6 +256,7 @@ def bake(body,v,n,faces,uv,folder,size=2048):
         height[loc]=depth
         rough[loc]=gloss
     assert min(hits)>.14*filled.sum(),hits
+    nail_texels=nail_beds(body,data,nails,rgb,rough,height)
     nearest=tuple(distance_transform_edt(~filled,return_distances=False,return_indices=True))
     # Fill across UV boundaries before taking derivatives. +Y is down on
     # the DirectX normal map. The Blender reader converts the green channel.
@@ -228,7 +271,7 @@ def bake(body,v,n,faces,uv,folder,size=2048):
         if not cv2.imwrite(str(target),np.rint(values[...,::-1].clip(0.,1.)*255.).astype('uint8')):
             raise OSError(target)
     print('Hand texels',int(filled.sum()),'dorsal and palm detail',hits)
-    return dict(size=size,pixels=int(filled.sum()),accepted=hits,photos=[p[1] for p in plates])
+    return dict(size=size,pixels=int(filled.sum()),nail_texels=nail_texels,accepted=hits,photos=[p[1] for p in plates])
 
 
 def build(body,ids,mask,out):
@@ -251,7 +294,7 @@ def build(body,ids,mask,out):
                 hashlib.sha256((maps/key).read_bytes()).hexdigest()==value
                 for key,value in previous['outputs'].items()):
             return previous
-    report=bake(body,v,n,f,uv,maps)
+    report=bake(body,v,n,f,uv,nails,maps)
     report.update(input=sha,outputs={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                                      for p in maps.glob('Palm_?.png')})
     receipt.write_text(json.dumps(report,indent=2),'utf8')

@@ -2,7 +2,7 @@
 import json
 import math
 import bpy
-from mathutils import Vector
+from mathutils import Matrix,Vector
 import numpy as np
 import character_review
 import portrait_blender
@@ -19,6 +19,23 @@ def bone_parent(obj,rig,name):
     obj.parent_type='BONE'
     obj.parent_bone=name
     obj.matrix_world=matrix
+
+
+def tow(material,texture):
+    """Mix unpigmented fibres into the dyed base using the mask's blue channel."""
+    tree=material.node_tree
+    source=next(n for n in tree.nodes if n.type=='TEX_IMAGE' and n.image.name==texture+'.png')
+    shader=tree.nodes['Principled BSDF']
+    start=shader.inputs['Base Color'].links[0].from_socket
+    channels=tree.nodes.new('ShaderNodeSeparateXYZ')
+    tree.links.new(source.outputs[0],channels.inputs[0])
+    mix=tree.nodes.new('ShaderNodeMixRGB')
+    mix.blend_type='MIX'
+    mix.label='Exposed fibre'
+    tree.links.new(channels.outputs[2],mix.inputs[0])
+    tree.links.new(start,mix.inputs[1])
+    mix.inputs[2].default_value=(.54,.417,.298,1.)
+    tree.links.new(mix.outputs[0],shader.inputs['Base Color'])
 
 
 def costume(folder,head,mesh,surface):
@@ -44,6 +61,8 @@ def costume(folder,head,mesh,surface):
             desc=info['materials'][name]
             path=folder/'Textures' if desc.get('colorMap','').startswith('Resident') else maps
             material=character_review.material(bpy,name,desc,path)
+            if path!=maps and name in ('Homespun','Linen','Hose','Brocade'):
+                tow(material,desc['armMap'])
             f=raw[key+'f']
             obj=mesh(name,raw[key+'v'],f,material,raw[key+'uv'][f])
             tint=obj.data.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
@@ -60,7 +79,8 @@ def costume(folder,head,mesh,surface):
         hands=mesh('Hands',raw['Hands_v'],raw['Hands_f'],handmat,raw['Hands_uv'],2)
         tint=hands.data.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
         tint.data.foreach_set('color',raw['Hands_tint'].ravel())
-        nail=surface('Nails',(.592,.301,.234),.35)
+        nail=character_review.material(bpy,'Nails',dict(color=[1.,1.,1.],rough=1.,metal=0.,
+            colorMap='Palm_C',normalMap='Palm_N',armMap='Palm_M'),folder/'Textures')
         ns=nail.node_tree.nodes['Principled BSDF']
         ns.inputs['Coat Weight'].default_value=.12
         ns.inputs['Subsurface Weight'].default_value=.078
@@ -71,6 +91,29 @@ def costume(folder,head,mesh,surface):
     bpy.context.view_layer.update()
     assert np.linalg.norm(np.array(rig.pose.bones['head'].matrix)-np.array(rig.data.bones['head'].matrix_local)) < .00001
     return rig
+
+
+def hand_cameras(scene):
+    # Look down the metacarpals of the unposed mesh. Keep both sides
+    # oriented fingers-down, including when the rig is rescaled.
+    rig=bpy.data.objects['Motion']
+    def loc(name):
+        return rig.matrix_world@rig.data.bones[name+'_l'].head_local
+    base=loc('hand')
+    down=(loc('middle_03')-base).normalized()
+    normal=(loc('pinky_01')-loc('index_01')).cross(loc('middle_01')-base).normalized()
+    pivot=base+.090*down
+    for name,view in [('Knuckles',normal),('Palm',-normal)]:
+        camera=bpy.data.objects.new(name,bpy.data.cameras.new(name))
+        camera.data.clip_start=.008
+        camera.data.lens=98.
+        camera.data.sensor_fit='VERTICAL'
+        camera.data.sensor_height=36.
+        scene.collection.objects.link(camera)
+        x=(-down).cross(view).normalized()
+        y=view.cross(x).normalized()
+        camera.matrix_world=Matrix((x,y,view)).transposed().to_4x4()
+        camera.location=pivot+view*.682
 
 
 def floor_and_views(surface,orient):
@@ -143,4 +186,5 @@ def floor_and_views(surface,orient):
         obj.visible_glossy=False
         scene.collection.objects.link(obj)
         orient(obj,(0.,0.,.80))
+    hand_cameras(scene)
     ground.hide_set(True)

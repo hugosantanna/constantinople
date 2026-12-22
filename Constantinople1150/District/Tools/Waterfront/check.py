@@ -40,22 +40,39 @@ def verify():
         packed.append(im.name)
         if im.name.startswith('Study '):
             photos.append(im.name)
-    assert len(photos)==5
+    body='Hose' in bpy.data.objects
+    assert len(photos)==5+(len(panel.BODY) if body else 0)
     assert all(bpy.data.images[name+'.png'].size[0]>=4096 for name in ['Face','Roughness','Height'])
     panel.register()
     matched=[name for name,_ in panel.MATCHED]
-    for cam in matched+list(panel.EXTRA):
+    cameras=matched+[name for name in panel.EXTRA if body or name in bpy.data.objects]
+    for cam in cameras:
         assert bpy.ops.waterfront.camera(name=cam)=={'FINISHED'}
         assert scene.camera.name==cam
-        if cam in matched:
+        if cam in matched or (cam in panel.BODY and body):
             scene.waterfront_overlay=.48
             assert scene.camera.data.show_background_images
             slot=scene.camera.data.background_images[0]
-            assert slot.image.name=='Study '+cam and abs(slot.alpha-.48)<.0001
+            key='Body '+panel.BODY[cam] if cam in panel.BODY else cam
+            assert slot.image.name=='Study '+key and abs(slot.alpha-.48)<.0001
             scene.waterfront_overlay=0.
             assert not scene.camera.data.show_background_images
+        assert rig.data.pose_position==('REST' if cam in panel.REST else 'POSE')
+    if body:
+        for name,_ in panel.TONES:
+            attr=bpy.data.objects[name].data.color_attributes['Tint']
+            colours=np.empty((len(attr.data),4),'f')
+            changed=np.empty_like(colours)
+            attr.data.foreach_get('color',colours.ravel())
+            setattr(scene,'tone_'+name,.8)
+            attr.data.foreach_get('color',changed.ravel())
+            np.testing.assert_allclose(colours[:,:3]*.8,changed[:,:3],atol=1e-6)
+            assert bpy.ops.waterfront.colour()=={'FINISHED'}
+            attr.data.foreach_get('color',changed.ravel())
+            np.testing.assert_allclose(colours,changed,atol=1e-6)
     for name,pair in json.loads(scene['ranges']).items():
         assert bpy.ops.waterfront.take(name=name)=={'FINISHED'}
+        assert rig.data.pose_position=='POSE'
         assert (scene.frame_preview_start,scene.frame_preview_end)==tuple(pair)
     assert bpy.ops.waterfront.light(name='Evening')=={'FINISHED'}
     assert bpy.data.objects['Bounce'].data.energy>60.
@@ -94,7 +111,7 @@ def verify():
     bpy.ops.waterfront.take(name='Portrait')
     panel.unregister()
     report=dict(scene=scene.name,blender=bpy.app.version_string,packed=packed,reference_images=len(photos),
-                cameras=matched+list(panel.EXTRA),bones=len(rig.data.bones),grooms=grooms,
+                cameras=cameras,bones=len(rig.data.bones),grooms=grooms,
                 blink_travel_mm=shifts,head_drift_mm=drift,face_controls=list(panel.LABELS),
                 motion=json.loads(scene['ranges']),cage_quads=len(head.data.polygons))
     (folder/'check.json').write_text(json.dumps(report,indent=2),'utf8')

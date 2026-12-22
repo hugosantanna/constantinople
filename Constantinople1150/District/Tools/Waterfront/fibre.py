@@ -47,10 +47,10 @@ def strands(rng,count,metres,short,long):
 def cloth(key,rng):
     # Even yarn counts let the over-under rhythm close across the tile.
     m=METRES[key]
-    yarns={'ResidentWool':180,'ResidentHose':132,'ResidentLinen':196}[key]
+    yarns={'ResidentWool':194,'ResidentHose':132,'ResidentLinen':196}[key]
     k=np.arange(N,dtype='f')*yarns/N
     def yarn(axis):
-        s=axis+.14*noise(rng,32)+.088*noise(rng,128)
+        s=axis+.18*noise(rng,32)+.112*noise(rng,128)
         ix=np.floor(s)
         phase=np.pi*s
         profile=np.sqrt(np.maximum(0.,1.-(2.*(s-ix)-1.)**2))
@@ -66,10 +66,10 @@ def cloth(key,rng):
     broad=.6*noise(rng,16)+.4*noise(rng,64)
     fleck=noise(rng,512)
     if key=='ResidentWool':
-        fib=strands(rng,51500,m,.0015,.0064)
+        fib=strands(rng,61700,m,.0014,.0066)
         H=.00046*h+.000066*fib+.000027*fleck
         base=[.635,.56,.543]
-        exposure=.91*(h-h.mean())+.062*slub+.073*broad+.051*fleck
+        exposure=.742*(h-h.mean())+.079*slub+.116*broad+.078*fleck
         fuzz=.46*fib*np.clip(.51+.52*noise(rng,128),0.,1.)
         ao=.80+.24*h
         rough=.899-.048*h+.037*fib+.022*broad
@@ -91,7 +91,10 @@ def cloth(key,rng):
         rough=.877-.048*h+.031*fib
     c=np.exp(exposure)[:,:,None]*np.array(base,'f')
     c+=(1.-c)*fuzz[:,:,None]*np.array([.82,.74,.64],'f')
-    return c,H,ao,rough
+    # Blue stores a sparse tow fraction. It is independent of equipment
+    # dye so broken fibres stay lighter than the wool beneath them.
+    tow=fuzz**1.27*(.325 if key=='ResidentWool' else .176)
+    return c,H,ao,rough,tow
 
 
 def hide(key,rng):
@@ -114,7 +117,7 @@ def hide(key,rng):
     c*=(.86+.14*grain)[:,:,None]
     ao=.89+.11*grain
     rough=np.clip(.505+.17*wear-.069*grain+.047*noise(rng,64)+.081*scratch,.35,.79)
-    return c,H,ao,rough
+    return c,H,ao,rough,np.zeros_like(ao)
 
 
 def digest(p):
@@ -122,7 +125,7 @@ def digest(p):
 
 
 def tile(key,rng,folder):
-    c,H,ao,rough=(hide if key=='ResidentHide' else cloth)(key,rng)
+    c,H,ao,rough,tow=(hide if key=='ResidentHide' else cloth)(key,rng)
     # Tangent normal, DirectX green. Blender flips G at sampling time.
     def slope(axis):
         return (np.roll(H,1,axis)-np.roll(H,-1,axis))*(.5*N/METRES[key])
@@ -130,7 +133,7 @@ def tile(key,rng,folder):
     normal/=np.linalg.norm(normal,axis=2,keepdims=True)
     linear=np.clip(c,0.,1.)
     srgb=np.where(linear<.0031308,12.92*linear,1.055*linear**(1./2.4)-.055)
-    values={'C':srgb,'M':np.dstack((ao,rough,np.zeros_like(ao))),'N':.5+.5*normal}
+    values={'C':srgb,'M':np.dstack((ao,rough,tow)),'N':.5+.5*normal}
     record=dict(rgb=linear.mean((0,1)).tolist(),metres=METRES[key],
                 tilt=float(np.degrees(np.arccos(normal[:,:,2])).mean()),maps={})
     for channel,t in values.items():

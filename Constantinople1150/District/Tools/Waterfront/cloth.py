@@ -103,6 +103,51 @@ def split_neck(suit):
         stitches(suit,lip[:,2],bones,n,suit.dye*[1.48,1.71,1.92],'slit stitches',r=.00039)
 
 
+def compress(suit,v,u):
+    """Ease the surplus wool into the belt without an overhanging ledge."""
+    waist=suit.a.joint('pelvis')[2]+(.148+suit.cut.waist)*suit.k
+    i=np.argmin(abs(v[:,:,2].mean(1)-waist))
+    # Keep the original belt seat and the lower chest. The old pattern
+    # turns back on itself over the belt. Spread those rows up the body.
+    lo,hi=i+3,i+24
+    rows=np.arange(lo,hi+1)-i
+    height=np.interp(rows,[3,5,8,12,16,20,24],[.016,.022,.031,.046,.063,.083,.105])
+    b=(height-height[0])/(height[-1]-height[0])
+    h=height[:,None]
+    tuck=(.0042*np.sin(u*4+.71)+.0031*np.cos(u*7+1.88)
+           +.0026*np.sin(u*11+.37)+.0014*np.cos(u*15+.19))
+    start=v[lo,:,2]
+    z=start+h-height[0]+b[:,None]*(v[hi,:,2]-start-height[-1]+height[0])
+    z+=tuck*np.sin(np.pi*b)[:,None]
+    v[lo:hi+1,:,2]=z
+    # Soften the turn by controlling the circumference, not each fold.
+    factors=np.interp(rows,[3,5,8,12,16,20,24],[1.,.998,.974,.974,.99,1.,1.])
+    v[lo:hi+1,:,:2]=(v[lo:hi+1,:,:2]-[0.,.021])*factors[:,None,None]+[0.,.021]
+    return v
+
+
+def skirt_cut(v,h,u):
+    # Ease the hip from the belt and slope the skirt through the old
+    # contrasting border. Preserve the travelling allowance at the knee.
+    depth=np.maximum(-h,0.)
+    scale=np.interp(depth,[0.,.016,.032,.05,.078,.10,.18,.3,.41,.54],
+                         [1.,1.,.984,.91,.851,.895,.951,.972,.972,.965])
+    v[:,:,0]*=scale
+    v[:,:,1]=.021+(v[:,:,1]-.021)*(1.-(1.-scale)*.48)
+    hem=v[:,:,2].mean(1)[0]
+    distance=v[:,:,2].mean(1)[:,None]-hem
+    # Hem ripples here are small enough to let the folds set the outline.
+    t=ease((.183-distance)/.152)
+    v[:,:,2]+=.63*t*(v[:,:,2].mean(1)[:,None]-v[:,:,2])
+    v[:,:,1]-=.016*t*np.maximum(0.,np.cos(u))**2
+    i=np.nonzero(distance[:,0]>.083)[0][0]
+    length=distance[:i]
+    r=length/distance[i]
+    slope=np.array([.010,.014])*unitrow((v[i,:,:2]-[0.,.021]))
+    v[:i,:,:2]=v[i,:,:2]+(1.-r[:,:,None])*slope
+    return v
+
+
 def drape(suit,vertices):
     # Separate the structural cut (including the travel allowance at
     # the knees) from the ridges that terminate in the leather girdle.
@@ -123,6 +168,7 @@ def drape(suit,vertices):
     mellow=gaussian_filter1d(v,3.1,axis=0,mode='nearest')
     upper_body=gathered*ease((h-.031)/.066)*ease((1.421-z)/.078)
     v[:,:,:2]+=(mellow-v)[:,:,:2]*upper_body[:,:,None]*.88
+    v=skirt_cut(v,h,u)
     # Worn linen beneath the wool narrows the drop off the shoulder.
     v[:,:,2]-=.005*ease((z-1.375)/.059)*ease((1.481-z)/.046)
     radial=unitrow((v-[0.,.021,0.])*[1.,1.,0.])
@@ -132,12 +178,12 @@ def drape(suit,vertices):
     # run so the creases do not read as regularly spaced fluting.
     for a in np.arange(19)*2.*np.pi/19:
         axis=a+rng.uniform(-.122,.122)+rng.uniform(-.30,.30)*h
-        span=rng.uniform(.061,.147)+.029*free
+        span=rng.uniform(.061,.147)*(.67+.62*free)
         angle=u-axis+.032*np.sin(4*u-8*h)
         phi=np.arctan2(np.sin(angle),np.cos(angle))
         skirt=skirt+rng.uniform(.008,.023)*pressure(phi/span)
     skirt+=.0034*np.sin(11*u+.36*np.sin(7*u)+h*5)
-    r=(.26+.74*free)*ease((-h-.011)/.018)*skirt
+    r=(.55+.45*free)*ease((-h-.014)/.018)*skirt
     # A thin compressed band at the belt and short bias gathers above.
     r+=.0041*free*pressure(np.sin(6*u+np.cos(4*u-2*h)+h*1.32)*3.)
     r-=.010*np.exp(-((h-.037)/.039)**2)
@@ -163,8 +209,7 @@ def drape(suit,vertices):
     r+=.0027*upper_body*np.cos(9*u+6.8*h)
     r+=.0081*gathered*np.exp(-((h-.077)/.059)**2)*pressure((h-.084+.035*np.cos(u*3+.5))/.021)
     v+=r[:,:,None]*radial
-    v[:,:,2]-=.006*np.exp(-((h-.027)/.028)**2)*gathered
-    v[:,:,2]+=.0064*np.sin(5*u+.6)*gathered*np.exp(-((h-.043)/.05)**2)
+    v=compress(suit,v,u)
     v=neck(v.reshape(-1,3)).reshape(v.shape)
     v=yoke(v,u)
     return np.concatenate((v,v[:,:1]),1)
@@ -188,15 +233,16 @@ def sleeves(side):
         # turn in different directions and stop on the stretched side.
         r=.0033*np.sin(6*a+side+3.1*t)+.0021*np.cos(4*a+5*t)
         for centre,width,skew,scale,phase in (
-                (.223,.018,.009,.0031,.2),(.291,.024,-.029,.0043,.54),
-                (.351,.021,-.021,.0046,.32),(.418,.027,-.023,.0052,1.38),
+                (.223,.018,.009,.0031,.2),(.291,.024,-.029,.003,.54),
+                (.351,.021,-.021,.0037,.32),(.418,.027,-.023,.0041,1.38),
                 (.474,.019,.017,.0102,1.22),(.532,.021,.029,.0128,.46),
                 (.593,.020,.022,.0119,1.24),(.651,.032,.041,.0064,1.65),
                 (.753,.031,-.026,.0042,.81)):
             angle=side*a+phase+.39*side
             bias=skew*np.sin(angle)+.008*np.cos(2*angle+7*t)
-            r+=scale*pressure((t-centre-bias)/width)*(.74+.37*np.cos(angle-.5))
+            r+=scale*pressure((t-centre-bias)/width)*(.53+.51*np.cos(angle-.5))
         r+=.0042*elbow*np.cos(3*a+1.3+13*t)
+        radius-=.0032*np.exp(-((t-.431)/.155)**2)
         radius-=.0055*peak+.0022*np.exp(-((t-.71)/.18)**2)
         out=c+n*(radius+r*ease((t-.087)/.091)*ease((.969-t)/.097))[:,:,None]
         out[:,:,2]-=.011*peak*ease((t-.57)/.23)
@@ -205,7 +251,7 @@ def sleeves(side):
         q=np.linspace(.141,.96,24)[:,None,None]
         # Interpolate centre and radius separately. Unconstrained splines
         # through a compression fold can bulge past the linen at the wrist.
-        v0=c[5]+n[5]*.045
+        v0=c[5]+n[5]*.0398
         v1=out[36]-n[36]*r[36,:,None]
         out[12:36]=v0*(1.-q)+v1*q+n[12:36]*r[12:36,:,None]*ease((q-.056)/.624)
         out[:12]=v[:12]
@@ -229,6 +275,10 @@ def refine(suit,index,perimeter,warp):
     weights=np.maximum(0.,interpolate(w))
     weights/=weights.sum(2,keepdims=True)
     uv=interpolate(uv)
+    if perimeter==104:
+        # Put a whole number of repeats around the centre-front UV cut.
+        span=np.ptp(uv[:,:,0])
+        uv[:,:,0]*=round(span)/span
     tint=np.clip(interpolate(colour),0.,1.)
     # Recompute smooth normals on the closed loops before the UV cut.
     suit.sheet(material,vertices[:,:-1],weights[:,:-1],tint[:,:-1],
@@ -287,7 +337,7 @@ def roll_linen(suit):
     outward=unitrow((points[3]-[0.,.022,0.])*[1.,1.,0.])
     # Relax the tall facing into a low rolled welt on the shoulder line.
     a=np.arange(105)*np.pi*2./104.
-    h=.0043+.0012*np.sin(12.*a)+.00064*np.cos(31.*a)
+    h=.0043+.0048*ease((.5-np.cos(a))/1.4)+.0012*np.sin(12.*a)+.00064*np.cos(31.*a)
     points[4]=points[3]-.0056*outward+h[:,None]*[0.,0.,1.]
     points[5]=points[4]-.0045*outward-[0.,0.,.0019]
     col=col.copy()
@@ -328,12 +378,12 @@ def wrist(suit,index,side):
         width=np.array(radius)[:,None]+wave
         return centre+axis*length[:,:,None]+n*width[:,:,None]
     linen=rows([-.004,-.005,-.004,-.002,.003,.011,.023],
-               [.025,.037,.040,.041,.041,.0395,.038])
+               [.024,.032,.035,.0365,.0365,.035,.033])
     dye=suit.cut.cream[None,None,:]*np.array([.47,.73,.87,.82,.73,.62,.41])[:,None,None]
     suit.sheet('Linen',linen[:,:-1],W[5,:-1],dye,scale=.224,tag='linen cuffs')
     stitches(suit,linen[4],W[5],n,suit.cut.cream,'cuff seams',stride=2)
     # The wool turns in and down. Keep its edge separate from the linen.
-    lip=rows([.009,.0065,.006,.007,.009,.012], [.038,.041,.043,.044,.045,.0455])
+    lip=rows([.009,.0065,.006,.007,.009,.012], [.033,.036,.038,.039,.0395,.04])
     outer=np.concatenate([lip,V[12:]])
     weights=np.concatenate([W[8:9].repeat(len(lip),axis=0),W[12:]])
     tone=.92+.039*np.sin(5*a+side+.09*np.arange(len(outer))[:,None])
@@ -380,5 +430,17 @@ def finish(suit):
     roll_linen(suit)
     thread(suit)
     split_neck(suit)
+    # At the turn of the neckline the two cloths share a position but
+    # keep separate normals, tile scales and dye responses.
+    seam=suit.pieces['collar'][0]
+    mat,v,w,uv,f,col,n=suit.buffers[seam]
+    V=v.reshape(-1,105,3)[:,:-1]
+    W=w.reshape(-1,105,w.shape[1])[:,:-1]
+    C=col.reshape(-1,105,3)[:,:-1].copy()
+    suit.sheet(mat,V[:4],W[:4],C[:4],scale=.313,tag='red neck')
+    suit.buffers[seam]=suit.buffers.pop()
+    suit.pieces.pop('red neck')
+    C[3]=suit.cut.cream*.622
+    suit.sheet('Linen',V[3:],W[3:],C[3:],scale=.224,tag='neck linen')
     fit_belt(suit)
     low_boot(suit)
