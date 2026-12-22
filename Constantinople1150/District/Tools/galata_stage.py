@@ -251,6 +251,20 @@ def north_bank(scene, studies):
         match = [i for i, r in bushes.items() if r[0] == key and math.hypot(r[1]-x, r[2]-y) < .02]
         require(len(match) == 1, f'Recheck planting conflict {key} at {x:.2f},{y:.2f}')
         omit.add(match[0])
+    # The old distant-bank plants have individual scale factors up to 4.
+    # Their origins can sit outside the plotted reserve while their crowns
+    # completely fill the visitor's camera. Test the actual bounds along
+    # all four walks, including the two bends at the farm.
+    from scipy.spatial import cKDTree
+    from galata_route import route
+    _, _, trail, _ = route(studies)
+    line = cKDTree(trail[:, :2])
+    for i, row in bushes.items():
+        box = np.asarray(scene['meshes'][row[0]]['bbox'])[:, :2]
+        span = np.max(abs(box), axis=0) * np.abs(row[5:7])
+        radius = np.linalg.norm(span)
+        if line.query(row[1:3])[0] < radius + 2.1:
+            omit.add(i)
     keep = {'GalataTower', 'Kentenarion', 'Lateen', 'GoldenHorn', 'Propontis', 'SouthSea',
             'Sykai', 'Slopes', 'Peninsula', 'Landmark_Sphendone', 'Landmark_Hippodrome',
             'Landmark_Spina', 'Landmark_Sergios', 'Landmark_Marcian', 'Landmark_Arcadius'}

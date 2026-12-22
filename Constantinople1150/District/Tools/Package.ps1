@@ -118,6 +118,16 @@ try {
     }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
     Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision -Level ($map.Split('+')[0].Split('/')[-1])
+    if($WithGalata){
+        $record=Get-Content -LiteralPath "$dst/Windows/RegiaBuild.json" -Raw | ConvertFrom-Json
+        if(!$initialRevision -or $record.git_commit -ne $initialRevision -or $record.level -cne 'FirstHill'){
+            throw 'No current source receipt for both shores.'
+        }
+        $bank=Get-Content -LiteralPath "$stampSource/Checks/GalataWalk/Imported.json" -Raw|ConvertFrom-Json
+        $details=[ordered]@{schema=1;git_commit=$initialRevision;shipping_sha256=$record.shipping_sha256
+            first_hill=$imported.map;galata=$bank.map;galata_scene=$bank.scene;waterfront_player=[bool]$Waterfront}
+        [IO.File]::WriteAllText("$dst/Windows/TwoShores.json",($details|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+    }
     if($FirstHill -and ($Label.StartsWith('DistrictBuildDev',[StringComparison]::OrdinalIgnoreCase) -or
         $Label -eq 'FirstHillDevelopment') -and (Test-Path -LiteralPath "$dst/Windows/RegiaBuild.json")){
         Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.cmd" -Destination "$dst/Play-Development.cmd"

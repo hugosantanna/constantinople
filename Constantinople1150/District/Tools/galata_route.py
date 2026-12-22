@@ -153,15 +153,33 @@ def review_paths(dest, labels, metres, foot, heading):
                         ('Ridge', 440), ('Ridge', 549), ('Ridge', 699)],
         'GalataMarket': [('Quay', 0), ('Quay', 48), ('Quay', 82), ('Quay', 125), ('Quay', 160.4)],
     }
+    descent, overview = [], []
     for key, pairs in selections.items():
         first, last = [point(*p) for p in (pairs[0], pairs[-1])]
         walk = [stop(i, i == first) for i in range(first, last - 4, 24)] + [stop(last)]
         # Jump to the first point only. The engine walks every remaining leg.
         write(dest / (key + '.json'), dict(stops=walk))
-        write(dest / (key + 'Views.json'), dict(stops=[stop(point(*p), True) for p in pairs]))
-    write(dest / 'GalataTwilight.json', dict(stops=[
-        stop(point('Ridge', 192), True, True), stop(point('Ridge', 389), True, True),
-        stop(point('Ridge', 405), True, True, True), stop(point('Quay', 160), True, True, True)]))
+        views = [stop(point(*p), True) for p in pairs]
+        write(dest / (key + 'Views.json'), dict(stops=views))
+        overview.extend(views)
+        # The individual legs start at a camera mark. In the through walk
+        # the visitor must actually cross both joins on foot.
+        if descent:
+            walk[0][7] = False
+            walk[0][6] = .14
+        descent.extend(walk)
+    write(dest / 'GalataRide.json', dict(stops=descent))
+    dusk = [stop(point('Ridge', 192), True, True), stop(point('Ridge', 389), True, True),
+            stop(point('Ridge', 405), True, True, True), stop(point('Quay', 160), True, True, True)]
+    write(dest / 'GalataTwilight.json', dict(stops=dusk))
+    overview.extend(dusk)
+    for label, zone, s, turn in [('VillaTurn', 'Spring', 0, 63), ('VillaGarden', 'Spring', 31.4, -135),
+                                  ('WestJoin', 'Ridge', 192, 95), ('HarbourTurn', 'Ridge', 440, 115),
+                                  ('MarketTurn', 'Quay', 125, -95)]:
+        p = stop(point(zone, s), True)
+        p[0], p[5] = label, (p[5] + turn + 180) % 360 - 180
+        overview.append(p)
+    write(dest / 'GalataOverview.json', dict(stops=overview))
 
 
 def main():
