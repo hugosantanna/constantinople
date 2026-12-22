@@ -94,7 +94,6 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(screen in books[label], hill)
             self.assertEqual("campaign-unlocked" in books[label], not hill)
             self.assertEqual("knot-first-hill-ledger" in books[label], hill)
-            self.assertEqual(sum(r["area"] == "options" for r in cards), 16 if hill else 15)
             self.assertEqual("MilionEntry" in system["walks"], hill)
             for screen, stop in (("city-milion-welcome", "Mese"), ("pause-milion-key-guide", "Augustaion")):
                 self.assertEqual(screen in books[label], hill)
@@ -102,8 +101,9 @@ class CatalogueTests(unittest.TestCase):
                     self.assertEqual(books[label][screen]["stop"],
                                      {"route": "MilionEntry", "en": stop, "pt-BR": stop})
             options = {r["id"] for r in cards if r["area"] == "options"}
-            self.assertEqual(len(options - {"opening-mangana"}), 15)
-            self.assertEqual("opening-mangana" in options, hill)
+            arrivals = {"opening-mangana", "pause-milion-key-guide"}
+            self.assertEqual(options & arrivals, arrivals if hill else set())
+            self.assertEqual(len(options - arrivals), 15)
             if hill:
                 self.assertIsNone(books[label]["opening-mangana"]["shot"])
             self.assertEqual({r["shot"] for r in cards if r["shot"]}, set(system["shots"]))
