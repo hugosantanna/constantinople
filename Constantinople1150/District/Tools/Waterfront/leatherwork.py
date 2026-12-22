@@ -54,7 +54,7 @@ def girdle(suit,ring,weight):
 def pouch(suit,ring,weight,cloth):
     # Local X is across the mouth, Y outward, Z up. Set the tangent
     # directly from the belt. The pouch falls over the fuller skirt.
-    j=-22
+    j=-20
     o=ring[j]
     right=unitrow((ring[j-1]-ring[j+1])*[1.,1.,0.])
     up=np.array([0.,0.,1.])

@@ -67,6 +67,25 @@ def take(h):
     return tracks,np.stack(samples)
 
 
+def sections(suit):
+    # Outfit.data groups draw calls by material. Keep named ranges so
+    # fit tests can isolate the shoe or bag without guessing vertex IDs.
+    tags={i:tag for tag,indices in suit.pieces.items() for i in indices}
+    counts={}
+    groups={}
+    for i,(mat,v,_,_,f,*_) in enumerate(suit.buffers):
+        start,first=counts.get(mat,(0,0))
+        counts[mat]=(start+len(v),first+len(f))
+        tag=tags[i]
+        rows=groups.setdefault(tag,[])
+        if rows and rows[-1][0]==mat and rows[-1][2]==start:
+            rows[-1][2]=start+len(v)
+            rows[-1][4]=first+len(f)
+        else:
+            rows.append([mat,start,start+len(v),first,first+len(f)])
+    return groups
+
+
 def main():
     body,origin=anatomy()
     # The named traveller pattern opts out of street face randomisation.
@@ -116,7 +135,7 @@ def main():
     payload['ids']=head['ids']
     print('Hands',len(ids),'vertices. Rig',len(h.names),'joints')
     data=dict(bones=h.names,tracks=tracks,parts=parts,hands=hand_report,
-              materials=fibre.materials(parts,surfaces),fabrics=fibre.bake(STUDY))
+              sections=sections(suit),materials=fibre.materials(parts,surfaces),fabrics=fibre.bake(STUDY))
     np.savez(STUDY/'body.npz',**payload)
     (STUDY/'body.json').write_text(json.dumps(data,indent=2),'utf-8')
 

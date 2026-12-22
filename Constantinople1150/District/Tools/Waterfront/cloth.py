@@ -18,7 +18,7 @@ def neck(v):
     out[:,0]+=yoke*x*.25
     out[:,1]+=yoke*(y-.026)*.084
     slope=ease((.91-np.cos(a))/.91)
-    out[:,2]-=yoke*(.014-.015*slope+.0021*np.cos(2.*a)+.0016*np.sin(6.*a+1.43))
+    out[:,2]-=yoke*(.014+.007*slope+.0021*np.cos(2.*a)+.0016*np.sin(6.*a+1.43))
     shoulder=ease((z-1.356)/.093)*ease((abs(x)-.081)/.071)
     out[:,2]-=(.020+.008*ease((.211-abs(x))/.054))*shoulder
     return out
@@ -27,6 +27,80 @@ def neck(v):
 def pressure(x):
     """A fabric ridge with a narrow compressed hollow beside it."""
     return np.exp(-x*x)-.53*np.exp(-((x-1.27)/.71)**2)
+
+
+def yoke(v,u):
+    # Join the chest smoothly into the shoulders without the stock
+    # horizontal step. The last four pattern rows seat the facing.
+    b=len(v)-10
+    start=b-37
+    side=abs(np.sin(u[0]))
+    x=np.sin(u[0])
+    a=v[start]
+    d=v[b]
+    p=a+10.5*(a-v[start-1])
+    p[:,2]=a[:,2]+.069+.037*side
+    p[:,0]-=.024*x
+    q=(.3*a+.7*d)
+    q[:,2]=d[:,2]-.015-.011*side
+    q[:,0]-=x*(.058+.074*side**2)
+    q[:,1]+=.021*np.cos(u[0])
+    t=np.linspace(0.,1.,b-start+1)[:,None,None]
+    r=1.-t
+    top=r**3*a+3.*r*r*t*p+3.*t*t*r*q+t**3*d
+    armpit=np.abs(np.sin(u[0]))
+    normal=unitrow((top-[0.,.021,0.])*[1.,1.,.0])
+    f=t[:,:,0]
+    # A bias pull from each shoulder into the armhole.
+    crease=pressure((armpit-.712-.106*f-.038*np.cos(u*2))/.061)
+    top+=normal*(.0097*np.sin(f*np.pi)*crease)[:,:,None]
+    v[start:b+1]=top
+    return v
+
+
+def split_neck(suit):
+    # Fit a short slit to the centre line in the actual curved panel.
+    # Stop the lining inside the facing rather than above the throat.
+    _,v,w,*_=suit.buffers[suit.pieces['tunic'][0]]
+    panel=v.reshape(-1,209,3)
+    weights=w.reshape(-1,209,w.shape[1])
+    _,v,w,*_=suit.buffers[suit.pieces['collar'][0]]
+    facing=v.reshape(-1,105,3)
+    fw=w.reshape(-1,105,w.shape[1])
+    bottom=facing[4,0,2]-.071
+    first=np.argmin(abs(panel[:-10,0,2]-bottom))
+    line=np.vstack([panel[first:-10,0],facing[:5,0]])
+    bones=np.vstack([weights[first:-10,0],fw[:5,0]])
+    # Sample at even distance so the stitches do not stretch at the turn.
+    arc=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(line,axis=0),axis=1))]
+    t=np.linspace(0.,1.,32)
+    def sample(a):
+        return np.stack([np.interp(t*arc[-1],arc,x) for x in a.T],axis=-1)
+    line=sample(line)
+    bones=sample(bones)
+    n=unitrow(np.cross(np.gradient(line,axis=0),[1.,0.,0.]))
+    n=unitrow(gaussian_filter1d(n,2.,axis=0,mode='nearest'))
+    x=.00058+.0038*t+.0054*t**4
+    x+=.00055*np.sin(t*14.)+.00021*np.sin(27*t)
+    # The narrow centre is in the shadow between the two linen folds.
+    cols=np.array([1.,.86,.62,.29,0.,-.24,-.53,-.83,-1.])
+    depth=np.array([.0012,.0018,.0023,.0019,.00091,.0017,.0024,.0016,.0012])
+    start=1.-ease(t/.109)
+    mid=line[:,None,:]+n[:,None,:]*(depth[None,:,None]-.0027*start[:,None,None])
+    mid[:,:,0]+=x[:,None]*cols+.00069*np.sin(11*t[:,None])
+    shade=np.array([.39,.63,.87,.77,.22,.66,.91,.72,.35])
+    suit.sheet('Linen',mid,bones[:,None],shade[None,:,None]*suit.cut.cream,
+               cyclic=False,scale=.224,tag='opening')
+    for index,g in [(0,1),(-1,-1)]:
+        inner=mid[:,index]
+        edge=inner+n*.00064+[g*.0007,0.,0.]
+        width=np.array([.0,.00086,.0022,.0042,.0057])
+        lip=edge[:,None,:]+n[:,None,:]*np.array([-.001,.0006,.0007,-.0001,-.004])[None,:,None]
+        lip[:,:,0]+=g*width*(1.-start[:,None]*.93)
+        lip-=n[:,None,:]*start[:,None,None]*.00171
+        colour=suit.dye[None,None,:]*np.array([.62,1.13,1.,.86,.61])[None,:,None]
+        suit.sheet('Homespun',lip,bones[:,None],colour,flip=g>0,cyclic=False,tag='opening')
+        stitches(suit,lip[:,2],bones,n,suit.dye*[1.48,1.71,1.92],'slit stitches',r=.00039)
 
 
 def drape(suit,vertices):
@@ -61,10 +135,11 @@ def drape(suit,vertices):
         span=rng.uniform(.061,.147)+.029*free
         angle=u-axis+.032*np.sin(4*u-8*h)
         phi=np.arctan2(np.sin(angle),np.cos(angle))
-        skirt=skirt+rng.uniform(.005,.021)*pressure(phi/span)
+        skirt=skirt+rng.uniform(.008,.023)*pressure(phi/span)
     skirt+=.0034*np.sin(11*u+.36*np.sin(7*u)+h*5)
     r=(.26+.74*free)*ease((-h-.011)/.018)*skirt
     # A thin compressed band at the belt and short bias gathers above.
+    r+=.0041*free*pressure(np.sin(6*u+np.cos(4*u-2*h)+h*1.32)*3.)
     r-=.010*np.exp(-((h-.037)/.039)**2)
     for a in np.arange(22)*2.*np.pi/22.:
         phi=u-a-rng.uniform(-.117,.117)-h*rng.uniform(-3.7,3.7)
@@ -72,7 +147,7 @@ def drape(suit,vertices):
         width=rng.uniform(.064,.144)+np.maximum(h,0)*.28
         x=np.arctan2(np.sin(phi),np.cos(phi))/width
         rise=rng.uniform(.047,.134)
-        r+=gathered*rng.uniform(.003,.015)*pressure(x)*np.exp(-((h-.045)/rise)**2)
+        r+=gathered*rng.uniform(.005,.019)*pressure(x)*np.exp(-((h-.045)/rise)**2)
     # A few long diagonals run inwards from the armpits, leaving the
     # front of the chest softer and more open than the elbow gathers.
     side=np.sin(u)
@@ -80,11 +155,18 @@ def drape(suit,vertices):
     tension=armpit*ease((h-.048)/.10)*ease((1.431-z)/.067)
     r+=.0085*tension*pressure((h-.076-abs(side)*.195+.020*np.cos(u+2.))/.026)
     r-=.0051*tension*pressure((abs(side)-.843+.35*(z-1.312))/.07)
+    # A relaxed garment pulls toward the opposite hip. Leave a quiet
+    # centre field between the two sleeve heads.
+    diagonal=pressure((h-.131-.052*np.sin(u-.2)-.049*np.cos(2.*u+.78))/.024)
+    r+=upper_body*(.0061*diagonal+.0039*np.cos(17*u-7*h)*abs(side)**4)
     r+=.0046*upper_body*np.sin(5*u+12*h+.7*np.cos(3*u))
     r+=.0027*upper_body*np.cos(9*u+6.8*h)
+    r+=.0081*gathered*np.exp(-((h-.077)/.059)**2)*pressure((h-.084+.035*np.cos(u*3+.5))/.021)
     v+=r[:,:,None]*radial
+    v[:,:,2]-=.006*np.exp(-((h-.027)/.028)**2)*gathered
     v[:,:,2]+=.0064*np.sin(5*u+.6)*gathered*np.exp(-((h-.043)/.05)**2)
     v=neck(v.reshape(-1,3)).reshape(v.shape)
+    v=yoke(v,u)
     return np.concatenate((v,v[:,:1]),1)
 
 
@@ -104,20 +186,28 @@ def sleeves(side):
         peak=np.exp(-((t-.87)/.146)**2)
         # Local compression on the inside of the bent elbow. The ridges
         # turn in different directions and stop on the stretched side.
-        r=.0025*np.sin(6*a+side+3.1*t)+.0021*np.cos(4*a+5*t)
+        r=.0033*np.sin(6*a+side+3.1*t)+.0021*np.cos(4*a+5*t)
         for centre,width,skew,scale,phase in (
                 (.223,.018,.009,.0031,.2),(.291,.024,-.029,.0043,.54),
                 (.351,.021,-.021,.0046,.32),(.418,.027,-.023,.0052,1.38),
-                (.474,.019,.017,.0081,1.22),(.532,.025,.029,.0098,.46),
-                (.593,.023,.022,.0092,1.24),(.651,.032,.041,.0064,1.65),
+                (.474,.019,.017,.0102,1.22),(.532,.021,.029,.0128,.46),
+                (.593,.020,.022,.0119,1.24),(.651,.032,.041,.0064,1.65),
                 (.753,.031,-.026,.0042,.81)):
             angle=side*a+phase+.39*side
             bias=skew*np.sin(angle)+.008*np.cos(2*angle+7*t)
             r+=scale*pressure((t-centre-bias)/width)*(.74+.37*np.cos(angle-.5))
-        r+=.0032*elbow*np.cos(3*a+1.3+13*t)
+        r+=.0042*elbow*np.cos(3*a+1.3+13*t)
         radius-=.0055*peak+.0022*np.exp(-((t-.71)/.18)**2)
         out=c+n*(radius+r*ease((t-.087)/.091)*ease((.969-t)/.097))[:,:,None]
-        out[:,:,2]-=.009*peak*ease((t-.57)/.23)
+        out[:,:,2]-=.011*peak*ease((t-.57)/.23)
+        # Even the closely spaced loops over the lower forearm. The
+        # original doubled cuff rings can fold over after subdivision.
+        q=np.linspace(.141,.96,24)[:,None,None]
+        # Interpolate centre and radius separately. Unconstrained splines
+        # through a compression fold can bulge past the linen at the wrist.
+        v0=c[5]+n[5]*.045
+        v1=out[36]-n[36]*r[36,:,None]
+        out[12:36]=v0*(1.-q)+v1*q+n[12:36]*r[12:36,:,None]*ease((q-.056)/.624)
         out[:12]=v[:12]
         return out
     return shape
@@ -232,7 +322,7 @@ def wrist(suit,index,side):
     axis=unitrow(V[14,:-1].mean(0)-centre)
     n=unitrow(line-centre)
     a=np.linspace(0.,2*np.pi,73)
-    wave=.0013*np.sin(7*a+side)+.0011*np.cos(11*a)
+    wave=.00081*np.sin(7*a+side)+.00063*np.cos(11*a)
     def rows(offset,radius):
         length=np.array(offset)[:,None]+.88*wave
         width=np.array(radius)[:,None]+wave
@@ -289,5 +379,6 @@ def finish(suit):
         wrist(suit,i,1-2*j)
     roll_linen(suit)
     thread(suit)
+    split_neck(suit)
     fit_belt(suit)
     low_boot(suit)
