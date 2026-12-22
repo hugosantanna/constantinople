@@ -273,7 +273,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     const bool IronGear=RegiaInterface::IronPolishActive()&&Tab=="gear";
     if(RegiaInterface::IronPolishActive()&&(Confirm.Op=="reset"||Confirm.Op=="sell"))
     {
-        if(T.Op=="cancel"){Confirm={};Focus={"pick",Selected};return;}
+        if(T.Op=="cancel"||T.Op=="close"){Confirm={};Focus={"pick",Selected};return;}
         if(T.Op=="action"||T.Op=="learn"||T.Op=="refund")return;
     }
     if(IronGear&&Confirm.Op=="sell")
@@ -605,14 +605,6 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
         if(ConfirmTime==0)Confirm={};
     }
-    if((IronGear||(Tab=="train"&&RegiaInterface::IronPolishActive()&&!Game.HuntPreview()))&&
-        (Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_Special_Left)))
-    {
-        Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Left);
-        Keyboard=true;
-        Activate(Game,{"compare"});
-        return true;
-    }
     if(IronGear&&(Press(EKeys::Q)||Press(EKeys::Gamepad_LeftTrigger)))
     {
         Controller=Game.UsingPad=Press(EKeys::Gamepad_LeftTrigger);
@@ -769,7 +761,16 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         if(Turn!=0)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+Turn*120*Dt);
         if(Zoom!=0)Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom+Zoom*.85f*Dt,.8f,2.1f);
     }
-    if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))Activate(Game,Command(Game));
+    // Comparing changes the fighter under the camera. Keep processing both
+    // orbit axes even on the frame View is pressed during a turn.
+    if((IronGear||(Tab=="train"&&RegiaInterface::IronPolishActive()&&!Game.HuntPreview()))&&
+        (Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_Special_Left)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Left);
+        Keyboard=true;
+        Activate(Game,{"compare"});
+    }
+    else if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))Activate(Game,Command(Game));
     else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
     {
         Keyboard=true;
@@ -860,8 +861,10 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         Key(51,EKeys::Gamepad_Special_Left);
     }
     Check(49,Panel&&Panel->Inspecting&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&
-        (!Compare||(Panel->Restored&&Focused("pick","roundshield")&&Visitor->Shield()=="kite"))&&
         Game->LookSide==1.f,TEXT("right stick turns and zooms the inspection camera"));
+    if(Compare)Check(50,Focused("pick","roundshield")&&Panel->Restored&&Panel->Inspecting&&
+        Visitor->Shield()=="kite"&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&Game->LookSide==1.f,
+        TEXT("View shows the fitted kite without resetting the camera or selection"));
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
         Visitor->Shield()=="roundshield"&&(!Compare||!Panel->Restored),TEXT("try round shield without equipping"));
     Check(56,Panel&&Panel->Inspecting&&FMath::Abs(Game->PreviewYaw)<.5f&&
@@ -1167,6 +1170,9 @@ bool FYardMenu::Verify(FString& Report)
         Do("sell",Sale);
         M.Activate(G,M.Focus);
         if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale||!P.Owned.Contains(Sale))return Bad(TEXT("cancel sale restores selected item"));
+        Do("sell",Sale);Do("close");
+        if(!M.Confirm.Op.IsNone()||M.Focus.Id!=Sale||G.ReturnRequested||G.Page!="menu")
+            return Bad(TEXT("clicking Back during a sale must stay in inventory"));
     }
     Do("action");
     if(P.Gear.FindRef("torso")!=Sale||M.Execute(G,{"sell",Sale}))return Bad(TEXT("equipped sale"));
@@ -1187,6 +1193,19 @@ bool FYardMenu::Verify(FString& Report)
     }
 
     Do("tab","talents");
+    if(RegiaInterface::IronPolishActive())
+    {
+        const auto Known=P.Talents;
+        Do("reset");Do("action");
+        if(M.Focus.Op!="cancel"||M.Confirm.Op!="reset"||P.Talents!=Known)
+            return Bad(TEXT("quick actions cannot bypass a talent refund"));
+        M.Activate(G,M.Focus);
+        if(!M.Confirm.Op.IsNone()||P.Talents!=Known)return Bad(TEXT("repeat confirm must keep talents"));
+        Do("reset");M.Navigate(G,0,-1);
+        if(M.Focus.Op!="reset"||P.Talents!=Known)return Bad(TEXT("explicit reset focus"));
+        Do("close");
+        if(!M.Confirm.Op.IsNone()||P.Talents!=Known||G.Page!="menu")return Bad(TEXT("Back from refund"));
+    }
     Do("reset");Do("reset");
     if(P.Points!=5||P.Talents.Num()!=0)return Bad(TEXT("full refund"));
     Do("pick","fletch");Do("action");
@@ -1201,6 +1220,15 @@ bool FYardMenu::Verify(FString& Report)
     Do("tab","train");
     Do("pick","scout");
     if(G.Fighters[0].Weapon()!="bow"||P.Build=="scout")return Bad(TEXT("class preview"));
+    if(RegiaInterface::IronPolishActive())
+    {
+        Do("compare","worn");
+        if(!M.Restored||M.Selected!="scout"||G.Fighters[0].Weapon()!=P.Gear.FindRef("weapon"))
+            return Bad(TEXT("compare class against equipped weapon"));
+        Do("compare","preview");
+        if(M.Restored||M.Selected!="scout"||G.Fighters[0].Weapon()!="bow"||P.Build=="scout")
+            return Bad(TEXT("restore class preview without applying"));
+    }
     Do("action");
     if(P.Build!="scout"||P.Gear.FindRef("weapon")!="bow"||P.Spells.Num()!=3)return Bad(TEXT("apply class"));
     Do("mode","duel");Do("trainer","sage");Do("difficulty","expert");Do("rounds",NAME_None,5);

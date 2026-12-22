@@ -208,7 +208,7 @@ struct FLoadoutProbe
             Notes+=Street?TEXT("PASS loadout frame=756 return on foot\n"):TEXT("FAILED loadout frame=756 return on foot\n");
         }
         if(F==LoadoutWalk::Frames-2&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS loadout controls\n");
-        const bool Extra=Iron&&(F==55||F==78||F==123||F==195||F==428||F==435||F==730||F==734||F==736);
+        const bool Extra=Iron&&(F==55||F==78||F==124||F==195||F==428||F==435||F==730||F==734||F==735||F==737);
         if(F<24||F>=738||(F%12&&F!=414&&!Extra))return;
         if(!M||G->Page!="menu"||G->Portuguese!=PT||M->Hits.IsEmpty())
         {
@@ -261,7 +261,9 @@ struct FLoadoutProbe
                 M->Restored&&Model.Gear.FindRef("torso")=="mail",TEXT("duplicate buy and hover keep mail and receipt"));
             Check(120,!Enabled("action")&&Enabled("cancel")&&M->Focus.Op=="cancel"&&Bought&&Prompt,
                 TEXT("pending sale defaults to cancel and excludes quick equip"));
-            Check(123,Prompt&&Bought&&M->Focus==M->Confirm,TEXT("left explicitly selects sale"));
+            // This walk runs before the controller tick. Check after the
+            // press and its release have both reached the menu.
+            Check(124,Prompt&&Bought&&M->Focus==M->Confirm,TEXT("left explicitly selects sale"));
             Check(195,!M->Market&&M->Filter=="weapon"&&M->Selected=="sword",TEXT("pad leaves empty stock without losing filter"));
             Check(420,M->ReturnShield=="buckler"&&M->Selected=="sword"&&
                 !M->Entries.Contains("spear")&&P.Gear.FindRef("weapon")=="spear",TEXT("show compatible weapons only"));
@@ -272,7 +274,8 @@ struct FLoadoutProbe
             Check(732,Bought&&M->Confirm.Op.IsNone()&&M->Focus.Op=="pick"&&M->Focus.Id=="lamellar",
                 TEXT("second click on sale cancels without refund"));
             Check(734,Prompt&&Bought&&Enabled("sell","lamellar"),TEXT("pointer can request sale again"));
-            Check(736,!P.Owned.Contains("lamellar")&&P.Coins==116&&Warden&&M->Confirm.Op.IsNone()&&
+            Check(735,Prompt&&Bought&&M->Focus.Op=="cancel",TEXT("sale stays on cancel until the explicit click"));
+            Check(737,!P.Owned.Contains("lamellar")&&P.Coins==116&&Warden&&M->Confirm.Op.IsNone()&&
                 M->Selected=="mail"&&Model.Gear.FindRef("torso")=="mail",
                 TEXT("single refund of 64 keeps mail and purse 116"));
         }

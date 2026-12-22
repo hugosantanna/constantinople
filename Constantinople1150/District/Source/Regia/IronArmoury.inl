@@ -60,7 +60,16 @@
             const FString Cue=Menu.Controller?FString(I==0?TEXT("LB"):I==3?TEXT("RB"):TEXT("")):Number(I+1);
             Mid(Cue,X+.5f*Step,V-14,Folio::Polished()?18.f:16.5f,Active?(Folio::Polished()?Ivory:Gold):Smoke,Step-42);
             Mid(Names[I],X+.5f*Step,V+14,22.5f,Hot||Active?Light:Mist,Step-10);
-            if(I==2&&Profile.Points>0)Mid(TEXT("+")+Number(Profile.Points),X+Step-20,V-14,16,Gold,36);
+            if(I==2&&Profile.Points>0)
+            {
+                const FString Points=TEXT("+")+Number(Profile.Points);
+                if(Folio::Polished())
+                {
+                    const float At=X+.5f*(Step+Measure(Names[I],22.5f))+8;
+                    Label(Points,At,V+13,17.5f,Gold,X+Step-At-4);
+                }
+                else Mid(Points,X+Step-20,V-14,16,Gold,36);
+            }
         }
         const float EndX=W-Margin;
         const FTarget Leave{"leave",NAME_None};

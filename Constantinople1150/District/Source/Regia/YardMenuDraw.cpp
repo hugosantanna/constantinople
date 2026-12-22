@@ -459,8 +459,14 @@ struct FPanel final : FPaint
     void Stage()
     {
         const bool Gear=Menu.Tab=="gear";
-        const float Tool=Gear?FMath::Min(312.f,.551f*Middle):0.f;
-        const float Width=FMath::Min(302.f,Middle-(Gear?Tool+46.f:128.f));
+        // Above the narrow fighter there is room for a full second row.
+        // Keep the class, inspection and gallery labels at reading size.
+        const float Extra=Folio::Polished()&&Gear?FMath::Min(Spare()*.38f,64.f):0.f;
+        const bool Raised=Extra>=42.f;
+        const float RowY=Raised?75.f-.5f*Extra:101.f;
+        const float Space=Raised?FMath::Max(660.f,Middle):Middle;
+        const float Tool=Gear?FMath::Min(312.f,.551f*Space):0.f;
+        const float Width=FMath::Min(302.f,Space-(Gear?Tool+46.f:128.f));
         const float Centre=Half-(Gear?(Tool+10)*.5f:0.f);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
         if(Folio::Polished()&&Trying&&Menu.Tab=="train"&&!Game.HuntPreview())
@@ -472,32 +478,34 @@ struct FPanel final : FPaint
                 MidBout()?YARD("NEXT BOUT","PRÓXIMA LUTA"):YARD("CLASS","CLASSE");
             if(Folio::Polished())Tag=Profile.Locked?YARD("Paused","Pausa"):
                 MidBout()?YARD("Next bout","Próxima luta"):YARD("Class","Classe");
-            const bool Hot=Target(Centre-.5f*Width,101,Width,41,{"tab","train",2});
+            const bool Hot=Target(Centre-.5f*Width,RowY,Width,41,{"tab","train",2});
             if(Folio::On())
             {
-                Rect(Centre-.5f*Width,101,Width,41,Folio::Indigo);
-                Folio::Border(*this,Centre-.5f*Width,101,Width,41,Hot?(Folio::Polished()?Light:Gold):Brass);
+                Rect(Centre-.5f*Width,RowY,Width,41,Folio::Indigo);
+                Folio::Border(*this,Centre-.5f*Width,RowY,Width,41,Hot?(Folio::Polished()?Light:Gold):Brass);
             }
-            else Plate(Centre-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
+            else Plate(Centre-.5f*Width,RowY,Width,41,Hot?Light:Edge,Ink,16);
             const FString LineText=Tag+TEXT("  ·  ")+Title;
-            if(Hot)Mid(YARD("Choose a class","Escolher classe"),Centre-7,121,19.5f,Ivory,Width-30);
-            else if(Measure(LineText,19.5f)<=Width-30)Mid(LineText,Centre-7,121,19.5f,Folio::Polished()?Light:Gold,Width-30);
+            if(Hot)Mid(YARD("Choose a class","Escolher classe"),Centre-7,RowY+20,19.5f,Ivory,Width-30);
+            else if(Measure(LineText,19.5f)<=Width-30)Mid(LineText,Centre-7,RowY+20,19.5f,Folio::Polished()?Light:Gold,Width-30);
             else
             {
-                Mid(Tag,Centre-7,111,15,Gold,Width-30);
-                Mid(Title,Centre-7,130,19,Ivory,Width-30);
+                Mid(Tag,Centre-7,RowY+10,15,Gold,Width-30);
+                Mid(Title,Centre-7,RowY+29,19,Ivory,Width-30);
             }
             const float Arrow=Centre+Width*.5f-14;
-            Line(Arrow-3,116,Arrow+2,121,Gold,1.7f);
-            Line(Arrow+2,121,Arrow-3,126,Gold,1.7f);
+            Line(Arrow-3,RowY+15,Arrow+2,RowY+20,Gold,1.7f);
+            Line(Arrow+2,RowY+20,Arrow-3,RowY+25,Gold,1.7f);
         }
         if(Gear)
         {
-            const FString Caption=Menu.Inspecting?YARD("Full view","Corpo inteiro"):YARD("Inspect","Examinar");
             const float HalfTool=(Tool-7)*.5f;
-            Button(Centre+Width*.5f+10,101,HalfTool,41,Prompt(Caption,TEXT("R"),TEXT("R3")),
+            const bool Compact=Folio::Polished()&&HalfTool<133;
+            const FString Caption=Menu.Inspecting?(Compact?YARD("Full","Geral"):YARD("Full view","Corpo inteiro")):
+                Compact?TEXT("Zoom"):YARD("Inspect","Examinar");
+            Button(Centre+Width*.5f+10,RowY,HalfTool,41,Prompt(Caption,TEXT("R"),TEXT("R3")),
                 {"inspect",NAME_None},Menu.Inspecting,false,Menu.Selected.IsNone());
-            Button(Centre+Width*.5f+17+HalfTool,101,HalfTool,41,
+            Button(Centre+Width*.5f+17+HalfTool,RowY,HalfTool,41,
                 Prompt(YARD("Gallery","Galeria"),TEXT("F8"),TEXT("Menu")),{"gallery",NAME_None});
             Sockets();
         }
@@ -913,7 +921,7 @@ struct FPanel final : FPaint
         }
         else Label(Class(Profile.Build),R,416,18,Mist,Inside*.42f);
         if(Trying)End(YARD("Now","Atual"),NowX,416,18,Menu.Restored?Ivory:Mist,Inside*.22f);
-        End(Trying?YARD("If worn","Prévia"):YARD("Now","Atual"),EdgeX,416,18,Trying&&Menu.Restored?Mist:Ivory,Inside*.24f);
+        End(Trying?YARD("Preview","Prévia"):YARD("Now","Atual"),EdgeX,416,18,Trying&&Menu.Restored?Mist:Ivory,Inside*.24f);
     }
     void Stats(const FYardItem& D)
     {
@@ -1071,7 +1079,7 @@ struct FPanel final : FPaint
             Rect(R,364,Inside,1,Folio::Ruling);
             if(Trying)
             {
-                Label(YARD("Wearing","Em uso"),R,385,19,Mist,Inside*.30f);
+                Label(YARD("Equipped","Em uso"),R,385,19,Mist,Inside*.30f);
                 End(Name(Game.Items,Current),EdgeX,385,20,Ivory,Inside*.69f);
             }
             else if(NeedsHand)
@@ -1428,7 +1436,8 @@ struct FPanel final : FPaint
     }
     void ClassRibbon()
     {
-        const auto* B=Game.Builds.Find(Menu.Selected);
+        const bool Current=Folio::Polished()&&Trying&&Menu.Restored;
+        const auto* B=Game.Builds.Find(Current?Profile.Build:Menu.Selected);
         if(!B)return;
         const float Width=FMath::Min(Middle-30,548.f);
         Plate(Half-Width*.5f,640,Width,87,Edge,Ink,10);
