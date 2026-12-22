@@ -6,7 +6,7 @@ set "profile=%LOCALAPPDATA%\Constantinople1150\Development\Waterfront\Play"
 if not exist "%profile%" mkdir "%profile%"
 set "mode=-DistrictWalk -ManganaPier"
 if /i "%~1"=="yard" set "mode=-BronzeYard"
-if /i "%~1"=="models" set "mode=-RegiaModels"
+if /i "%~1"=="models" set "mode=-RegiaModels -RegiaPose=wayfarer/idle@000:head-front"
 set "flags=%mode% -RegiaFolio -NoYardSave -NoSplash -NoAnalytics -windowed -ResX=1600 -ResY=900 -dx12 -NoRayTracing"
 set "game=%~dp0Windows\Regia\Binaries\Win64\Regia-Win64-Shipping.exe"
 if exist "%game%" (
@@ -26,6 +26,8 @@ echo Set REGIA_ENGINE to your Unreal Engine 5.9 installation.
 pause
 exit /b 1
 :editor
+rem SDK validation was already performed when building RegiaEditor.
+set "UE_SKIP_UBT_SDK_SETUP=1"
 set "UE_LocalDataCachePath=%district%\DerivedDataCache"
 start "Regia - Waterfront development" /D "%district%" "%editor%" "%district%\Regia.uproject" /Game/OldCity/HagiaSophia -game %flags% -UserDir="%profile%" -abslog="%profile%\Game.log" "-DDC=(InstalledEnginePak,Local)" -LocalDataCachePath="%district%\DerivedDataCache" -NoZenAutoLaunch -NoP4 -NoLiveCoding -NoAssetRegistryCache -corelimit=6 -DisablePlugins=AndroidFileServer
 exit /b

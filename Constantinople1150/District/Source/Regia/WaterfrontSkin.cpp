@@ -22,6 +22,22 @@ namespace Waterfront
         return Enabled;
     }
 
+    FName DriverJoint(FName Target)
+    {
+        // The imported skeleton looks down -Y. Turning it towards +Y
+        // exchanges the location of each pair of limbs. The eight hem
+        // controls start at the front centre and run round the waist.
+        const FString Name=Target.ToString();
+        if(Name.EndsWith(TEXT("_l")))return FName(*(Name.LeftChop(2)+TEXT("_r")));
+        if(Name.EndsWith(TEXT("_r")))return FName(*(Name.LeftChop(2)+TEXT("_l")));
+        if(Name.StartsWith(TEXT("fold_"))&&Name.Len()==6&&Name[5]>='0'&&Name[5]<='7')
+        {
+            const int32 Index=Name[5]-'0';
+            return FName(*FString::Printf(TEXT("fold_%d"),(8-Index)%8));
+        }
+        return Target;
+    }
+
     TArray<FQuat> RestRotations(const FReferenceSkeleton& Bones)
     {
         TArray<FQuat> Result;
@@ -92,7 +108,7 @@ bool UWaterfrontSkin::Install(UPoseableMeshComponent& Original,UClass* Asset)
     for(int32 I=0;I<Target.GetNum();++I)
     {
         const FName Name=Target.GetBoneName(I);
-        const int32 Index=Source.FindBoneIndex(Name);
+        const int32 Index=Source.FindBoneIndex(Waterfront::DriverJoint(Name));
         if(Index!=INDEX_NONE)++Mapped;
         else if(!Name.ToString().StartsWith(TEXT("fold_"))&&!Name.ToString().StartsWith(TEXT("globe_"))&&
                 !Name.ToString().StartsWith(TEXT("lid_")))
@@ -103,9 +119,9 @@ bool UWaterfrontSkin::Install(UPoseableMeshComponent& Original,UClass* Asset)
         SourceJoint.Add(Index);
         SourceRefInverse.Add(Index==INDEX_NONE?FQuat::Identity:SourceRef[Index].Inverse());
     }
-    // FBX flips Blender's Y axis on import. Mirror both pose space and
-    // component space so the two hands, weapon grips and face stay on side.
-    SetRelativeScale3D(FVector(1.,-1.,1.));
+    // Rotate the actor and conjugate its pose by the same half turn.
+    // Keep the cheek mark, pouch, hair and tangent basis on the authored side.
+    SetRelativeRotation(FRotator(0.,180.,0.));
     Driver=NewObject<UPoseableMeshComponent>(GetOwner());
     Driver->SetupAttachment(this);
     Driver->SetMobility(EComponentMobility::Movable);
@@ -164,9 +180,9 @@ void UWaterfrontSkin::Pose(const UPoseableMeshComponent& Original)
         }
         const auto& Bone=Base[J];
         const auto Delta=Bone.GetRotation()*SourceRefInverse[I];
-        const FQuat Rotation(-Delta.X,Delta.Y,-Delta.Z,Delta.W);
+        const FQuat Rotation(-Delta.X,-Delta.Y,Delta.Z,Delta.W);
         const FVector P=Bone.GetTranslation();
-        Components[I]=FTransform(Rotation*TargetRef[I],FVector(P.X,-P.Y,P.Z),Bone.GetScale3D());
+        Components[I]=FTransform(Rotation*TargetRef[I],FVector(-P.X,-P.Y,P.Z),Bone.GetScale3D());
         Driver->BoneSpaceTransforms[I]=Parent==INDEX_NONE?Components[I]:
             Components[I].GetRelativeTransform(Components[Parent]);
     }
@@ -189,9 +205,30 @@ void UWaterfrontSkin::SetShown(bool bShow)
     VisibleNow=bShow;
 }
 
+void UWaterfrontSkin::SetPigment(const FLinearColor& Colour)
+{
+    if(Model)Model->SetVectorParameterValueOnMaterials(TEXT("Pigment"),FVector(Colour.R,Colour.G,Colour.B));
+}
+
+void UWaterfrontSkin::SetOutline(bool Enabled)
+{
+    if(Model)Model->SetRenderCustomDepth(Enabled);
+}
+
 void UWaterfrontSkin::Show(UPoseableMeshComponent& Original,bool Visible)
 {
     if(auto* Skin=Find(Original))Skin->SetShown(Visible);
+}
+
+void UWaterfrontSkin::StudioLighting(UPoseableMeshComponent& Original)
+{
+    Original.SetLightingChannels(false,true,false);
+    if(auto* Skin=Find(Original))
+    {
+        Skin->Model->SetLightingChannels(false,true,false);
+        TInlineComponentArray<UGroomComponent*> Hair(Skin->Slot->GetChildActor());
+        for(auto* Groom:Hair)Groom->SetLightingChannels(false,true,false);
+    }
 }
 
 void UWaterfrontSkin::RemoveParts()

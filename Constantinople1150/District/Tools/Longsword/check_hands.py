@@ -19,6 +19,7 @@ sys.path.insert(0, str(TOOLS))
 import motion
 import visitor
 from form import anatomy
+from check_driver import driver as driver_joint
 from tailoring import influences
 
 
@@ -38,7 +39,7 @@ def rotations():
     return curl, palm
 
 
-def closed_hand(driver, target, side, curl, palm):
+def closed_hand(driver, target, side, curl, palm, *, turned=False):
     # Solve in the palm frame. In the new skin the posed joint centres
     # come from the driver, but the bind offsets come from the target.
     sign = 1 if side == '_l' else -1
@@ -46,7 +47,9 @@ def closed_hand(driver, target, side, curl, palm):
     chain = np.arange(wrist, wrist + 16)
     names = [driver.names[i] for i in chain]
     assert all(n.endswith(side) for n in names)
-    target_chain = [target.b[n] for n in names]
+    # FBX reflects Y, then the Waterfront skin turns around Z and maps
+    # the opposite hand to this wrist. Together these reflect X.
+    target_chain = [target.b[driver_joint(n) if turned else n] for n in names]
     rot = np.tile(np.eye(3), (len(driver.P), 1, 1))
     joints = np.zeros((len(driver.P), 3))
     rot[wrist] = Rotation.from_quat(palm[:4] * [1, sign, sign, 1]).as_matrix().T
@@ -61,8 +64,11 @@ def closed_hand(driver, target, side, curl, palm):
     # Exclude vertices whose position also depends on the forearm.
     keep = (np.isin(bones, target_chain) | (weights == 0)).all(axis=1)
     bones, weights = bones[keep], weights[keep] / 255.
-    remap = np.array([driver.b[n] for n in target.names])
+    remap = np.array([driver.b[driver_joint(n) if turned else n] for n in target.names])
+    assert np.array_equal(remap[target_chain], chain)
     offset = (target.a.V[keep, None, :] - target.H[bones]) * 1000.
+    if turned:
+        offset[..., 0] *= -1.
     posed = joints[remap[bones]] + np.einsum('njki,nji->njk', rot[remap[bones]], offset)
     vertices = np.einsum('nj,njk->nk', weights, posed)
     socket = 'Grip_L' if side == '_l' else 'Grip_R'
@@ -114,4 +120,4 @@ if __name__ == '__main__':
     pose = rotations()
     for name, rig in [('Wayfarer', source), ('Waterfront', fitted)]:
         for hand in ('_r', '_l'):
-            check(name, hand, *closed_hand(source, rig, hand, *pose))
+            check(name, hand, *closed_hand(source, rig, hand, *pose, turned=rig is fitted))

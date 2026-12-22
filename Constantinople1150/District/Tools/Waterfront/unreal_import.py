@@ -178,12 +178,14 @@ def material(slot,textures,existing=None):
     def plug(node,prop):
         node,pin=connection(node)
         require(edit.connect_material_property(node,pin,getattr(u.MaterialProperty,'MP_'+prop)),slot+' '+prop)
-    def mul(a,b):
-        op=expr('Multiply')
-        for item,pin in [(a,'A'),(b,'B')]:
+    def operation(kind,**pins):
+        op=expr(kind)
+        for pin,item in pins.items():
             node,socket=connection(item)
             require(edit.connect_material_expressions(node,socket,op,pin),slot+' '+pin)
         return op
+    def mul(a,b):
+        return operation('Multiply',A=a,B=b)
     def tex(key):
         asset,kind=textures[key]
         return expr('TextureSample',texture=asset,sampler_type=getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+kind))
@@ -202,7 +204,17 @@ def material(slot,textures,existing=None):
         if slot in ('Brocade','Homespun','Cobbler'):
             key='SkinHide' if slot=='Cobbler' else 'Kirtle'
             setprops(obj,two_sided=True)
-            plug(mul(expr('VertexColor'),tex(key+'_C')),'BASE_COLOR')
+            tint=expr('VertexColor')
+            colour=mul(tint,tex(key+'_C'))
+            if slot=='Homespun':
+                # The shirt, linen and hose use the same UV sheet. Only the
+                # red-dominant wool follows the game's equipment dye.
+                pigment=expr('VectorParameter',parameter_name='Pigment',default_value=u.LinearColor(1.,1.,1.,1.))
+                red=operation('Subtract',A=(tint,'R'),B=mul((tint,'G'),3.))
+                mask=operation('Saturate',**{'':mul(red,12.)})
+                factor=operation('LinearInterpolate',A=[1.,1.,1.],B=pigment,Alpha=mask)
+                colour=mul(colour,factor)
+            plug(colour,'BASE_COLOR')
             plug(tex(key+'_N'),'NORMAL')
             mask=tex(key+'_M')
             plug((mask,'R'),'AMBIENT_OCCLUSION')
@@ -348,19 +360,23 @@ def relight(meta):
     receipt=json.loads(previous.read_text(encoding='utf8'))
     require(receipt['folder']==dest and receipt['saved'] and receipt['source_sha256']==meta['source_sha256'],
             'The installed actor belongs to a different scene')
-    slots=('Skin','DarkHair','SilverHair')
-    keys=('Face','Roughness','Chestnut_iris','Sclera_and_limbus')
+    slots=('Skin','DarkHair','SilverHair','Homespun')
+    resident=('Face','Roughness','Chestnut_iris','Sclera_and_limbus')
+    keys=resident+('Kirtle_C','Kirtle_M','Kirtle_N')
     assets={key:lib.load_asset(dest+'/Textures/'+key) for key in keys}
     surfaces={slot:lib.load_asset(dest+'/Materials/M_'+slot) for slot in slots}
     require(all(isinstance(t,u.Texture2D) for t in assets.values()),'Missing portrait maps')
     require(all(isinstance(m,u.Material) for m in surfaces.values()),'Missing portrait surfaces')
     textures={}
     for key,asset in assets.items():
-        setprops(asset,never_stream=True)
-        textures[key]=(save(asset),'MASKS' if key=='Roughness' else 'COLOR')
+        if key in resident:
+            setprops(asset,never_stream=True)
+            save(asset)
+        kind='NORMAL' if key.endswith('_N') else 'MASKS' if key in ('Roughness','Kirtle_M') else 'COLOR'
+        textures[key]=(asset,kind)
     for name in slots:
         material(name,textures,surfaces[name])
-    log('Restored portrait maps and rebuilt skin and hair',label)
+    log('Restored portrait maps and rebuilt skin, hair and mantle dye',label)
 
 
 def run():

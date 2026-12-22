@@ -19,7 +19,10 @@ public:
     static UWaterfrontSkin* Find(const UPoseableMeshComponent& Original);
     static void Fit(UPoseableMeshComponent& Original);
     static void Show(UPoseableMeshComponent& Original,bool Visible);
+    static void StudioLighting(UPoseableMeshComponent& Original);
     static void Release(UPoseableMeshComponent& Original);
+    void SetPigment(const FLinearColor& Colour);
+    void SetOutline(bool Enabled);
 
 private:
     UPROPERTY(Transient) TObjectPtr<UChildActorComponent> Slot;
