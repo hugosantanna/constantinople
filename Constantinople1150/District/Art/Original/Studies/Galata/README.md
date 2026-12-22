@@ -2,7 +2,9 @@
 
 [Open the route study](Site/Galata.html) · [Historical setting](../../../../../Docs/Galata.md) · [Source notes](../../../../../Docs/HISTORICAL_SOURCES.md)
 
-These are the first approved construction drawings for an optional journey through the hill country above the Golden Horn. They belong to the full-city study. The First Hill campaign still begins at the landing and the visitor build still opens at the Milion. No player start or walkable area changes with these drawings.
+These are the initial drawings for an optional journey through the hill country above the Golden Horn. They belong to the full-city study. The First Hill campaign still begins at the landing and the visitor build still opens at the Milion. No player start or walkable area changes with these drawings.
+
+**Site review, 21 December.** The first farm and harbour layouts are retained for comparison. Their frontages are under revision to follow the terrain and local paths. Preserve the woodland route and check the farm and wood together against the [art direction](../../../../../Docs/ART_DIRECTION.md#how-a-neighbourhood-grows).
 
 ## Design sequence
 
