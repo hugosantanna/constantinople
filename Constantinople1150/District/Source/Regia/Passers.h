@@ -203,6 +203,9 @@ private:
     UPROPERTY() TArray<uint8> Visits;
     UPROPERTY() TArray<uint8> ScenicCourses;
     UPROPERTY() TArray<uint8> RidingData;
+    // Retained by the Galata level. A mount is independent of the street cast
+    // and must not shift the household animation or route indices.
+    UPROPERTY(EditAnywhere, Category="Residents") TObjectPtr<USkeletalMesh> GalataHorse;
     TSharedPtr<struct FRegiaScenic> Scenic;
     struct FStableHorse
     {

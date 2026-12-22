@@ -89,10 +89,17 @@ struct Motion
     double Stopped=1.,Departure=0.;
     // Zero for the laden walk. The visitor's lighter mount can lengthen
     // into a diagonal two-beat trot without resetting any planted foot.
-    double Trot=0.;
-    double StrideCm() const { return Stride+74.*Trot; }
-    double ContactFraction() const { return Stance-.233*Trot; }
-    double Offset(int I) const { return I*.25+((I&1)?.25*Trot:0.); }
+    bool bHorse=false;
+    double Trot=0.,Canter=0.;
+    double StrideCm() const { return bHorse?155.+82.*Trot+92.*Canter:Stride+74.*Trot; }
+    double ContactFraction() const { return bHorse?Stance-.225*Trot-.145*Canter:Stance-.233*Trot; }
+    double Offset(int I) const
+    {
+        // LH, LF, RH, RF. Move from four beats to diagonal pairs, then
+        // separate the trailing hind and leading fore around the central pair.
+        const double WalkTrot=I*.25+((I&1)?.25*Trot:0.);
+        return !bHorse?WalkTrot:WalkTrot+Canter*(I==1?-.26:I==2?.26:0.);
+    }
     bool bReady=false,bMoving=false;
 
     V Map(int Bone,V P) const { return Pose[Bone].P+Pose[Bone].Rotation.Apply(P-Bind[Bone]); }
@@ -282,7 +289,8 @@ struct Motion
                 H.Lift=0.;
                 Target=Now.Local(H.Plant);
                 Target.X=Rest.X+Limit(Target.X-Rest.X,-18.,18.);
-                Target.Y=Rest.Y+Limit(Target.Y-Rest.Y,-45.,45.);
+                const double Span=bHorse?53.:45.;
+                Target.Y=Rest.Y+Limit(Target.Y-Rest.Y,-Span,Span);
             }
             else
             {
@@ -322,7 +330,8 @@ struct Motion
         const V Centre=(P[0]+P[1]+P[2]+P[3])*.25;
         const double Base=Limit(Centre.Dot(Normal)/Normal.Z,-16.,16.);
         const double Beat=Phase*Turn;
-        const double Bob=Walking*((1.08+1.64*Trot)*std::cos(2.*Beat-.27)-.77)+.27*std::sin(2.1*Clock);
+        const double Paired=(1.08+1.64*Trot)*std::cos(2.*Beat-.27);
+        const double Bob=Walking*(Paired*(1.-Canter)+Canter*4.5*std::cos(Beat+.50)-.77)+.27*std::sin(2.1*Clock);
         const Q Body=Q::Arc(Up,Normal)*Q::TurnAbout(Front,.017*std::sin(Beat)*Walking);
         Pose[Withers]={Bind[Withers]+V{.91*Walking*std::sin(Beat),0.,Base+Bob-(bLoaded?.68:0.)},Body};
         for(int I=0;I<4;++I)

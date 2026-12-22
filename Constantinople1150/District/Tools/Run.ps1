@@ -115,7 +115,17 @@ try {
         } else { Assert-DistrictReady }
         $dest=Join-Path $root 'Saved\DistrictReview'
         if($Route -notmatch '^[a-zA-Z0-9_-]+$'){throw 'Expected a route name.'}
-        if(!(Test-Path -LiteralPath "$dest\$Route.json")){throw 'Generate the inspection route first.'}
+        $mounted=$GalataWalk -and $Route -in 'GalataHorse','GalataSteer','GalataWoods'
+        $visit=@("-RegiaTest=$Route")
+        if($mounted){
+            if($QuietView -or $LiveTiming){throw 'Mounted checks require the fixed clock.'}
+            # Run in live input mode. RideCheck injects the same keys as a player.
+            $visit=@('-RideCheck','-GalataWalk')
+            if($Route -eq 'GalataSteer'){$visit+='-RideSteer'}
+            else{$visit+='-RideFast'}
+            if($Route -eq 'GalataWoods'){$visit+=@('-GalataWoods','-RidePad')}
+            if(!$GroundOnly){$visit+='-RidePhotos'}
+        }elseif(!(Test-Path -LiteralPath "$dest\$Route.json")){throw 'Generate the inspection route first.'}
         $timing=if($LiveTiming){@('-novsync','-ProfileWalk')}else{@('-UseFixedTimeStep',"-fps=$Fps")}
         if($QuietView){
             $points=Get-Content -Raw -LiteralPath "$dest\$Route.json"|ConvertFrom-Json
@@ -141,7 +151,7 @@ try {
         if($CaptureMix){$timing+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
         else {$timing+='-NoSound'}
         $ts=Get-Date
-        & $editor $project $level -game "-RegiaTest=$Route" -windowed "-ResX=$Width" "-ResY=$Height" @timing -RenderOffscreen -NoAsyncShaderCompile "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False" @flags *> "Checks/$Route.log"
+        & $editor $project $level -game @visit -windowed "-ResX=$Width" "-ResY=$Height" @timing -RenderOffscreen -NoAsyncShaderCompile "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False" @flags *> "Checks/$Route.log"
         Confirm-DistrictExit "Checks/$Route.log"
         $result=Get-Item -LiteralPath "$dest\$Route\result.txt"
         if($result.LastWriteTime -lt $ts){throw 'No result written in this run.'}

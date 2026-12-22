@@ -514,6 +514,8 @@ def assemble(root, atelier, published=False):
     surface_names = {m for mesh in scene['meshes'].values() for m in mesh['materials']}
     for resident in scene.get('people', []):
         surface_names.update(resident['materials'])
+    from galata_ride import install as saddle
+    surface_names.update(saddle(root, stage / 'Scene', scene))
     scene['materials'] = {k: scene['materials'][k] for k in sorted(surface_names)}
     check_architecture(scene['meshes'], scene['materials'])
     require(set(sources) <= used, 'A placed mesh disappeared')

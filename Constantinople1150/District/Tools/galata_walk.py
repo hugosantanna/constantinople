@@ -18,7 +18,11 @@ TURN = 442
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open('rb') as source:
+        for block in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def write(path, record):
@@ -53,6 +57,11 @@ def overlay(world, root):
     for k in bundle['masters']:
         if not any(a[0].startswith(f'GT_{k}_') for a in site['actors']):
             raise ValueError('Unplaced Galata source ' + k)
+    riding = site.get('riding', {})
+    if (riding.get('horse', {}).get('key') != 'GT_RidingHorse'
+            or sha(stage / 'Scene/GT_RidingHorse.person') != riding.get('model_sha256')
+            or sha(stage / 'Scene/GT_Riding.regia') != riding.get('sha256')):
+        raise ValueError('Stage the reviewed horse and route with the Galata scene')
     world.clear()
     world.update(site)
     return meshes, textures

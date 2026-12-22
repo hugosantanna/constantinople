@@ -52,13 +52,14 @@ bool FRide::PrepareTest(const ADistrictMode& M)
     if(M.bFilm||M.bInspect||!FApp::IsUnattended()||!FParse::Param(Args,TEXT("NoYardSave"))||
        !(GUsingNullRHI||FParse::Param(Args,TEXT("RenderOffscreen"))))return false;
     auto& P=*(Check=MakeShared<FCheck>());
-    P.Stable=!Trial&&!FromQuay;
+    P.Stable=!Galata()&&!Trial&&!FromQuay;
     P.Game=FParse::Param(Args,TEXT("FirstHillGame"));
     P.Pad=Trial||FParse::Param(Args,TEXT("RidePad"));
     P.FootOnly=FromQuay&&FParse::Param(Args,TEXT("WalkHome"));
     P.Fast=Trial||FParse::Param(Args,TEXT("RideFast"));
-    P.Manual=Trial&&FParse::Param(Args,TEXT("RideSteer"));
-    const FString Label=P.FootOnly?(P.Fast?TEXT("RunToBakery"):TEXT("WalkToBakery")):P.Stable?TEXT("StableRide"):
+    P.Manual=(Trial||Galata())&&FParse::Param(Args,TEXT("RideSteer"));
+    const FString Label=Galata()?(P.Manual?TEXT("GalataSteer"):FParse::Param(Args,TEXT("GalataWoods"))?
+        TEXT("GalataWoods"):TEXT("GalataHorse")):P.FootOnly?(P.Fast?TEXT("RunToBakery"):TEXT("WalkToBakery")):P.Stable?TEXT("StableRide"):
         Trial?(P.Manual?TEXT("SteerRide"):TEXT("TrialRide")):(P.Fast?TEXT("FastRide"):TEXT("RideHome"));
     P.Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview")/Label);
     IFileManager::Get().MakeDirectory(*P.Folder,true);
@@ -101,7 +102,7 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         RequestEngineExit(TEXT("RideCheck complete"));
         return true;
     };
-    if(P.Total>490.f||(P.Part!=3&&P.Part!=7&&P.Elapsed>29.f))return Finish(false,TEXT("timeout"));
+    if(P.Total>(Galata()?720.f:490.f)||(P.Part!=3&&P.Part!=7&&P.Elapsed>29.f))return Finish(false,TEXT("timeout"));
     if(M.Journal||M.Chapter||M.Yard)return Finish(false,TEXT("unexpected story state"));
     if(P.Game)
     {
@@ -129,6 +130,8 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         if(FromQuay&&(!M.Market.IsValid()||!M.Market->Harbour.HasPassengerSkiff()||
            FVector::Dist2D(V.Feet,FArrivalVoyage::Landing())>116.))
             return Finish(false,TEXT("arrival boat, berth or landing failed"));
+        if(Galata()&&(!Ready||!M.Pedestrians.IsValid()||!Animal.Pose().bHorse))
+            return Finish(false,TEXT("horse out of reach at Galata start"));
         if(P.Stable)
         {
             const FVector Front=FRotator(0.,Yaw,0.).Vector();
@@ -206,7 +209,12 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
                 return Finish(false,TEXT("mounted pose"));
             P.Origin=Progress;
             if(P.Fast)Key(SpeedKey,true);
-            if(Trial)Tap(EKeys::Gamepad_FaceButton_Left);
+            if(Galata())
+            {
+                if(P.Manual)Key(EKeys::W,true);
+                else Tap(P.Pad?EKeys::Gamepad_FaceButton_Left:EKeys::F);
+            }
+            else if(Trial)Tap(EKeys::Gamepad_FaceButton_Left);
             if(P.Stable)Key(EKeys::W,true);
             Leg(3);
         }
@@ -241,11 +249,12 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
                 P.Throttle=true;
                 Key(EKeys::D,false);
                 if(Following)return Finish(false,TEXT("manual steering rejected"));
+                if(Galata())Key(EKeys::W,false);
                 Tap(EKeys::Gamepad_FaceButton_Right);
             }
             if(P.Elapsed>4.5f&&P.Throttle)
             {
-                P.Metres=FVector::Dist2D(Foot,Data.Trial.Stops[0])*.01;
+                P.Metres=FVector::Dist2D(Foot,Galata()?Course().At(P.Origin):Data.Trial.Stops[0])*.01;
                 P.Travel=P.Elapsed;
                 if(P.Metres<2.)return Finish(false,TEXT("no forward travel"));
                 Tap(Use);
@@ -253,15 +262,26 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
             }
             return false;
         }
-        if(Progress>1670.)P.Photo(TEXT("07_Turn"));
-        if(Progress>4160.)P.Photo(TEXT("08_Ramp"));
-        if(Progress>5100.)P.Photo(TEXT("09_Gate"));
-        if(Progress>10400.)P.Photo(TEXT("10_Road"));
-        if(Progress>16850.)P.Photo(TEXT("11_Terrace"));
-        if(Progress>19550.)P.Photo(TEXT("12_Bend"));
-        if(Progress>23030.)P.Photo(TEXT("13_Stable"));
-        if(Trial&&Progress>40700.)P.Photo(TEXT("14_South"));
-        if(Trial&&Progress>68500.)P.Photo(TEXT("15_Spina"));
+        if(Galata())
+        {
+            if(Progress>45000.)P.Photo(TEXT("07_Fork"));
+            if(Progress>69800.)P.Photo(TEXT("08_GoldenHorn"));
+            if(Progress>89000.)P.Photo(TEXT("09_Hill"));
+            if(Progress>106600.)P.Photo(TEXT("10_Descent"));
+            if(Progress>120700.)P.Photo(TEXT("11_Quay"));
+        }
+        else
+        {
+            if(Progress>1670.)P.Photo(TEXT("07_Turn"));
+            if(Progress>4160.)P.Photo(TEXT("08_Ramp"));
+            if(Progress>5100.)P.Photo(TEXT("09_Gate"));
+            if(Progress>10400.)P.Photo(TEXT("10_Road"));
+            if(Progress>16850.)P.Photo(TEXT("11_Terrace"));
+            if(Progress>19550.)P.Photo(TEXT("12_Bend"));
+            if(Progress>23030.)P.Photo(TEXT("13_Stable"));
+            if(Trial&&Progress>40700.)P.Photo(TEXT("14_South"));
+            if(Trial&&Progress>68500.)P.Photo(TEXT("15_Spina"));
+        }
         P.Error=FMath::Max(P.Error,FVector::Dist2D(Course().At(Progress),Foot));
         if(!Complete)
         {
@@ -271,7 +291,7 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         }
         P.Metres=(Progress-P.Origin)*.01;
         P.Travel=P.Elapsed;
-        if(P.Error>1.||Speed>.01||P.Metres<(Trial?890.:240.)||Strikes<P.Metres*.5)
+        if(P.Error>1.||Speed>.01||P.Metres<(Galata()?680.:Trial?890.:240.)||Strikes<P.Metres*.5)
             return Finish(false,TEXT("travel or contacts"));
         if(P.Fast)Key(SpeedKey,false);
         Leg(4);
@@ -298,7 +318,7 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         {
             if(FVector::Dist2D(Foot,V.Feet)<60.||FVector::Dist2D(Foot,V.Feet)>145.)
                 return Finish(false,TEXT("unsafe dismount"));
-            if(!Trial&&!P.Stable&&FVector::Dist2D(Data.Door,V.Feet)>588.)
+            if(!Trial&&!P.Stable&&!(Galata()&&P.Manual)&&FVector::Dist2D(Data.Door,V.Feet)>588.)
                 return Finish(false,TEXT("wrong side of bakery"));
             Leg(6);
         }

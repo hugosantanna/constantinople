@@ -27,7 +27,7 @@ struct FRoute
     FVector At(double S) const;
     double Heading(double S) const;
     double Nearest(FVector P) const;
-    double Limit(double S) const;
+    double Limit(double S, double TopSpeed=519.) const;
 };
 
 struct FData
@@ -38,6 +38,7 @@ struct FData
     FVector Stall=FVector::ZeroVector,Door=FVector::ZeroVector;
     float StallYaw=0.f,Seconds=0.f,Offset=0.f,Mount=0.f;
     int32 Count=0;
+    bool bHorse=false;
     bool Decode(TArray<uint8>& Bytes,const FReferenceSkeleton& Rider);
     void Apply(UPoseableMeshComponent& Mesh,int Side,float Age,float Weight) const;
 };
@@ -52,6 +53,8 @@ struct FRide
     bool Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt);
     bool Camera(FMinimalViewInfo& View) const;
     bool Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const;
+    bool Galata() const {return Data.bHorse;}
+    bool ReturnToHorse(ADistrictMode& M,AVisitor& V,APlayerController& PC);
     bool OnBoat()const{return State==EPart::Voyage;}
     bool InSaddle()const{return State==EPart::Up||State==EPart::Ride||State==EPart::Down;}
     bool Driving()const{return State!=EPart::Foot;}

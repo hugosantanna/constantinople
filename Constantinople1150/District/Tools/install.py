@@ -627,20 +627,26 @@ commit()
 info('all static meshes ready')
 people=[]
 trial=world.get('trialCostume') if os.environ.get('REGIA_TRIAL_COSTUME')=='1' else None
-for rec in world.get('people',[])+([trial] if trial else []):
+horse=world.get('riding',{}).get('horse') if galata_walk else None
+if galata_walk:
+    req(horse and horse['key']=='GT_RidingHorse' and horse['bones']==49,'Missing the Galata bay')
+    req(sha(bank/'Scene/GT_RidingHorse.person')==world['riding']['model_sha256'],'Stale horse')
+for rec in world.get('people',[])+([trial] if trial else [])+([horse] if horse else []):
     key=rec['key']
     name='P_'+key+'_'+rec['hash'][:12]+'_01'
     obj=lookup('/Game/People/'+name)
     if not obj:
         info('resident '+key)
-        obj=u.CityFabric.import_resident(name,str((layout if key.startswith('FH_') else data)/(key+'.person')),[materials[k] for k in rec['materials']])
+        directory=bank/'Scene' if rec is horse else (layout if key.startswith('FH_') else data)
+        obj=u.CityFabric.import_resident(name,str(directory/(key+'.person')),[materials[k] for k in rec['materials']])
         req(obj,'import skeletal '+key)
         u.CityFabric.finish_construction()
         rig=obj.get_editor_property('skeleton')
         req(rig,'skeleton '+key)
         save(rig)
         save(obj)
-    if rec is trial:trial_mesh=obj
+    if rec is horse:horse_mesh=obj
+    elif rec is trial:trial_mesh=obj
     else:people.append(obj)
 if people:info('resident assets ready '+str(len(people)))
 
@@ -753,11 +759,14 @@ if people:
     if trial:req(ensemble.cast_trial(trial_mesh),'traveller costume mismatch')
     if world.get('riding',{}).get('enabled'):
         riding=world['riding']
-        path=layout/riding['file']
+        if galata_walk:
+            ensemble.set_editor_property('galata_horse',horse_mesh)
+            req(ensemble.get_editor_property('galata_horse')==horse_mesh,'Galata horse binding')
+        path=(bank/'Scene' if galata_walk else layout)/riding['file']
         req(hashlib.sha256(path.read_bytes()).hexdigest()==riding['sha256'],'stale riding data')
         req(ensemble.cast_riding(str(path)),'riding data mismatch')
         ride_ready=True
-        info('fitted riding donkey, bakery and arena routes')
+        info('Galata bay horse and pack road' if galata_walk else 'fitted riding donkey, bakery and arena routes')
     if world.get('scenicPopulation'):
         scenic=world['scenicPopulation']
         courses=layout/scenic['file']
@@ -823,9 +832,10 @@ u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(V
 u.CityFabric.finish_construction()
 req(level.save_current_level(),'save map')
 if galata_walk:
+    req(ride_ready and horse, 'Missing Galata riding layer')
     req(receipt == sha(bank / 'Bundle.json'), 'Galata changed during import')
     write(bank / 'Imported.json', dict(map=sha(root / 'Content/OldCity/GalataWalk.umap'),
-                                      bundle=receipt, base=sha(data / 'world.json'),
+                                      bundle=receipt, base=sha(data / 'world.json'), horse=horse['hash'],
                                       scene=sha(bank / 'Scene/world.json')))
 if first_hill:
     def checksum(path):
