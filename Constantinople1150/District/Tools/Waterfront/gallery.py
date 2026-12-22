@@ -115,6 +115,38 @@ def chase(run,ffmpeg):
     return movie,poster
 
 
+def fitting(scene):
+    """Show the rendered views already available, without waiting for a game or movies."""
+    paths={}
+    refs={}
+    for key in ANGLES+STILLS+['Knuckles','Palm','Sleeve']:
+        name=key+'.png'
+        origins=['Compare'] if key in ANGLES else ['Stills','']
+        src=next((scene/sub/name for sub in origins if (scene/sub/name).is_file()),None)
+        if not src:
+            continue
+        verify_frame(src)
+        paths[key]=src.relative_to(scene).as_posix()
+        if key in ANGLES:
+            refs[scene/'References'/name]=ART/name
+    ensure(paths,'Render at least one named view before preparing a fitting')
+    if any(key in paths for key in STILLS[STILLS.index('Full'):]+['Knuckles','Palm','Sleeve']):
+        for key in BODY:
+            name=key+'.png'
+            refs[scene/'References/Body'/name]=ART/'Body'/name
+    for dest,src in refs.items():
+        ensure(not dest.exists() or digest(dest)==digest(src),f'Keep existing source study {dest}')
+    for dest,src in refs.items():
+        if not dest.exists():
+            dest.parent.mkdir(exist_ok=True,parents=True)
+            copyfile(src,dest)
+    page=(TOOLS/'Gallery.html').read_text('utf8')
+    page=page.replace('const hasBody=false;','const hasBody=true;')
+    page=page.replace('const studyPaths=null;','const studyPaths='+json.dumps(paths)+';')
+    (scene/'Fitting.html').write_text(page,encoding='utf8')
+    print('Fitting ready',len(paths),'views at',scene/'Fitting.html')
+
+
 def assemble(scene,actor,street,log,run=None,ffmpeg='ffmpeg'):
     check_street(street,log)
     blend=scene/'Waterfront.blend'
@@ -185,14 +217,21 @@ def assemble(scene,actor,street,log,run=None,ffmpeg='ffmpeg'):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('street',type=Path,help='TravellerStreet directory containing result.txt and screenshots')
+    parser.add_argument('--fitting',action='store_true',help='Make Fitting.html from the available Blender stills')
+    parser.add_argument('street',nargs='?',type=Path,help='TravellerStreet directory containing result.txt and screenshots')
     parser.add_argument('--log',type=Path,help='Unreal log from this run, for player binding checks')
     parser.add_argument('--scene',type=Path,help='Folder containing the packed Waterfront.blend')
     parser.add_argument('--actor',type=Path,help='Unreal pose check folder containing poses.json')
     parser.add_argument('--run',type=Path,help='Optional AvatarRun directory with the live Moving_*.png sequence')
     parser.add_argument('--ffmpeg',default='ffmpeg',help='FFmpeg executable with ffprobe alongside it')
     args=parser.parse_args()
-    if args.scene and args.actor:
+    if args.fitting:
+        if not args.scene or args.street or args.actor or args.run or args.log:
+            parser.error('For a fitting, pass --fitting and --scene alone.')
+        fitting(args.scene)
+    elif not args.street:
+        parser.error('Provide a TravellerStreet folder or use --fitting with --scene.')
+    elif args.scene and args.actor:
         assemble(args.scene,args.actor,args.street,args.log,args.run,args.ffmpeg)
     elif args.scene or args.actor or args.run:
         parser.error('Provide both --scene and --actor to build a gallery.')
