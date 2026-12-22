@@ -34,8 +34,8 @@ SURVEY = (
 )
 
 
-# Fixed 1.699 m eye level. The two dusk stops repeat the sightlines at the
-# gate and the well to reveal clipped washes or uniformly luminous moss.
+# Fixed 1.699 m eye level. Repeat the gate, well and two Cypress approaches
+# at dusk to catch clipped washes, bright moss and badly placed lamps.
 DETAILS = (
     ('G00Salt', 444.706486, -417.660966, -32.936, -18.6807, 69.9567, 4.8, True, False, 68),
     ('G01Ramp', 442.476398, -409.873366, -32.687818, -10.7123, 155.8342, 2.75, True, False, 78),
@@ -54,8 +54,18 @@ DETAILS = (
     ('G14Drain', -174.817212, 133.221982, -0.46, -23.9717, 7.8976, 2.75, True, False, 68),
     ('G15Arcade', -210.083783, 136.188555, -0.46, -22.0341, -39.3329, 2.75, True, False, 68),
     ('G16Mole', 0.177979, 818.931882, -33.2, -14.4722, -141.1211, 2.75, True, False, 79),
+    ('C00Down', 239.4385, 12.8988, -14.6579, 3., 10., 4.6, True, False, 76),
+    ('C01Turn', 252.5982, 9.8620, -16.0281, 3., 30., 2.75, True, False, 77),
+    ('C02Door', 260.0005, 8.1537, -16.7973, -3., 83., 2.75, True, False, 85),
+    ('C03Cross', 269.8932, 5.9806, -17.8389, 4., 20., 2.75, True, False, 83),
+    ('C04Lamp', 273.1986, 5.2920, -18.1906, -1., 74., 2.75, True, False, 82),
+    ('C05End', 284.7675, 2.8818, -19.4040, -1., 80., 2.75, True, False, 85),
+    ('C06Up', 298.8930, .3706, -20.7770, 10., 147., 2.75, True, False, 80),
+    ('C07Return', 305.5560, -.7269, -21.3930, 9., 158., 2.75, True, False, 76),
     ('G17DuskGate', 429.698768, -400.079108, -30.986, -18.6771, -177.8539, 2.75, True, True, 76),
     ('G18DuskWell', 247.48, -375.1, -17.170004, -17.9757, 174.1418, 2.75, True, True, 72),
+    ('C08Dusk', 239.4385, 12.8988, -14.6579, 3., 10., 4.6, True, True, 76),
+    ('C09Dusk', 298.8930, .3706, -20.7770, 10., 147., 2.75, True, True, 80),
 )
 
 
@@ -126,6 +136,13 @@ def check(world,scene):
     actors=world['actors']
     homes=[a for a in actors if re.match('FH_(Quarter)?Joinery',a[0])]
     hinges=[a for a in actors if a[-1] in ('HillShutterL','HillShutterR')]
+    # Spot-check the two opposing turns at Cypress Close from the saved
+    # poses. An unrotated shell or missing joinery would spoil the bend.
+    for suffix,target in (('11_Cypress',(260.191,16.48776,-16.62062,161.13146)),
+                          ('East17_Cypress',(286.40327,9.92943,-19.53267,177.05443))):
+        for prefix in ('FH_House','FH_Joinery'):
+            match,=[a for a in actors if a[0]==prefix+suffix and abs(a[1]-target[0])<.1]
+            assert np.allclose(match[1:5],target,rtol=0.,atol=.0001),match
     kit=dict(components(scene,world))
     seen=set()
     counts=Counter()

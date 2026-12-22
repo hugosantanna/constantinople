@@ -73,6 +73,42 @@ def clearances(world,garden=False):
     return shp.union_all(occupied)
 
 
+def envelope(f,w,d):
+    """Conservative plot including the roof, steps and projecting joinery."""
+    return Polygon([f.pt(u*w,v*d,0.)[:2] for u,v in
+                    ((-5.32,-4.14),(5.32,-4.14),(5.32,4.51),(-5.32,4.51))])
+
+
+def follow_lane(lots,restricted):
+    """Keep the accepted building types and their neighbours in place.
+
+    Match the two cottages by original frontage rather than by generation
+    order. The first makes room at the bend and the next faces downhill.
+    The small vertical allowances lift the uphill edges of both stoops.
+    """
+    shifts={
+        # Old centre and kind       yaw       dx    dy   turn    lift
+        (260.631,15.628,1):(168.63146,      -.44, .86, -7.5, .090),
+        (286.203,10.479,7):(168.55443,       .20,-.55,  8.5, .060),
+    }
+    for h in lots:
+        key=(round(h.x,3),round(h.y,3),h.kind)
+        if key not in shifts:
+            continue
+        bearing,dx,dy,turn,lift=shifts.pop(key)
+        assert h.ward==CLOSE and h.front and h.levels==1 and abs(h.angle-bearing)<.001,key
+        h.x+=dx
+        h.y+=dy
+        h.angle+=turn
+        f=h.frame()
+        h.envelope=envelope(f,h.w,h.d)
+        assert REGION.contains(h.envelope) and not restricted.intersects(h.envelope),key
+        assert all(g is h or g.envelope.disjoint(h.envelope) for g in lots),key
+        foot=f.pt(DOORS[h.kind]*h.w,3.95*h.d,0.)
+        h.z=float(ground_z(*foot[:2]))+.009+lift
+    assert not shifts,('Recheck the Cypress Close frontage',shifts)
+
+
 def plan(world,areas,old):
     from campaign_lanes import precincts,garden_lanes
     expanded=areas
@@ -91,8 +127,7 @@ def plan(world,areas,old):
         w,d=rng.uniform(.875,1.129),rng.uniform(.91,1.16)
         a=yaw+rng.uniform(-3.1,3.1)
         f=Frame(None,x,y,0.,a)
-        hull=Polygon([f.pt(u*w,v*d,0.)[:2] for u,v in
-                      ((-5.32,-4.14),(5.32,-4.14),(5.32,4.51),(-5.32,4.51))])
+        hull=envelope(f,w,d)
         if restricted.intersects(hull) or not REGION.contains(hull):
             return False
         if any(abs(x-l.x)<19 and abs(y-l.y)<19 and hull.intersects(l.envelope) for l in lots):
@@ -168,6 +203,8 @@ def plan(world,areas,old):
         for x in (308.,315.,321.):
             if try_plot(DYES,x,y+rng.uniform(-1.6,1.6),90.):
                 break
+    # Preserve the random stream, including lots that failed placement.
+    follow_lane(lots,restricted)
     for home in lots:
         assert not occupied.intersects(home.envelope)
         assert not streets.intersects(home.envelope)
