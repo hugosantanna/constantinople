@@ -77,7 +77,7 @@ def check(work):
         raise ValueError('The two hands are joined')
     if np.count_nonzero(data['Hands_nails'])!=92:
         raise ValueError('Unexpected number of mapped nail faces')
-    bag=piece(data,fit['purse']+fit['bag seams'])
+    bag=piece(data,fit['purse']+fit.get('keeper',[])+fit['bag seams'])
     belt=piece(data,fit['girdle']+fit['buckle']+fit['punch'])
     shoes=piece(data,fit['shoes']+fit['sole'])
     pose_names=[(track['name'],i) for track in meta['tracks'] for i in range(track['count'])]

@@ -1,6 +1,7 @@
 """Small working purse and belt. Lengths are in metres in the rest pose."""
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
+from scipy.interpolate import interp1d
 from figure import unitrow
 from footwear import discard
 
@@ -51,10 +52,9 @@ def girdle(suit,ring,weight):
               metal*1.07,8,tag='buckle')
 
 
-def pouch(suit,ring,weight,cloth):
+def pouch(suit,ring,weight,cloth,j):
     # Local X is across the mouth, Y outward, Z up. Set the tangent
     # directly from the belt. The pouch falls over the fuller skirt.
-    j=-20
     o=ring[j]
     right=unitrow((ring[j-1]-ring[j+1])*[1.,1.,0.])
     up=np.array([0.,0.,1.])
@@ -70,8 +70,8 @@ def pouch(suit,ring,weight,cloth):
     def place(x,y,z):
         x,y,z=map(np.asarray,(x,y,z))
         return o+right*x[...,None]+outward*(y-tilt*z)[...,None]+up*(z-.046*x)[...,None]
-    def leather(path,r,c):
-        suit.tube('Cobbler',path,w,r,c,n=6,tag='purse')
+    def leather(path,r,c,tag='purse'):
+        suit.tube('Cobbler',path,w,r,c,n=6,tag=tag)
     def sew(path,normal):
         length=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
         count=max(1,round(length[-1]/.005))
@@ -87,9 +87,9 @@ def pouch(suit,ring,weight,cloth):
                  [.001,.016],[-.004,.017],[-.012,.013],[-.013,-.016],[-.004,-.046]])
     y,z=yz.T[:,:,None]
     strap=place(x,y+.0014*(1-(x/.0125)**2)+tilt*np.maximum(z,-.014),z)
-    suit.sheet('Cobbler',strap,w,shade,cyclic=False,scale=.20,tag='purse')
+    suit.sheet('Cobbler',strap,w,shade,cyclic=False,scale=.20,tag='keeper')
     for k in (0,-1):
-        leather(strap[:,k],.00075,worn)
+        leather(strap[:,k],.00075,worn,'keeper')
     # A small bellows with a flat rear and rounded gussets.
     a=np.linspace(0.,2.*np.pi,65)[:-1][None,:]
     def curve(x):
@@ -159,4 +159,14 @@ def fit(suit):
     depth=((V[i-3:i+4]-line)*normal).sum(2).max(0)
     ring=line+normal*(.005+gaussian_filter1d(depth,2.,mode='wrap'))[:,None]
     girdle(suit,ring,W[i])
-    pouch(suit,ring,W[i],V[:i])
+    j=-20
+    start=len(suit.buffers)
+    pouch(suit,ring,W[i],V[:i],j)
+    # The bottom of the bag rides on the thigh, not on the spine. Bind
+    # every layer (including the lacing) to the same vertical run of
+    # weights as the skirt. Preserve the loop's grip at belt height.
+    profile=interp1d(V[:i+1,:,2].mean(1),W[:i+1,j],axis=0,bounds_error=False,
+                     fill_value=(W[0,j],W[i,j]))
+    for k in range(start,len(suit.buffers)):
+        mat,xyz,_,uv,f,col,n=suit.buffers[k]
+        suit.buffers[k]=(mat,xyz,profile(xyz[:,2]),uv,f,col,n)

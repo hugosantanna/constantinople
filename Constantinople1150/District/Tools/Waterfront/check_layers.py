@@ -9,7 +9,7 @@ from mathutils import Quaternion
 import numpy as np
 
 
-def layer(data,ranges):
+def layer(data,ranges,zmin,zmax):
     vertices=[]
     bones=[]
     weights=[]
@@ -24,7 +24,7 @@ def layer(data,ranges):
     v,b,w,f=map(np.concatenate,(vertices,bones,weights,triangles))
     # Cull sections far from the hem before deforming the vertices.
     faces=v[f][:,:,2]
-    mask=(faces.max(1)>.21)&(faces.min(1)<.89)
+    mask=(faces.max(1)>zmin)&(faces.min(1)<zmax)
     ix,tri=np.unique(f[mask],return_inverse=True)
     tri=tri.reshape(-1,3).tolist()
     v,b,w=v[ix],b[ix],w[ix]
@@ -39,10 +39,13 @@ def verify(folder):
     with np.load(folder/'body.npz') as file:
         data={k:file[k] for k in file.files}
     named=info['sections']
-    tunic=layer(data,named['tunic']+named['hem'])
-    hose=layer(data,named['hose'])
+    tunic=layer(data,named['tunic']+named['hem'],.21,.89)
+    hose=layer(data,named['hose'],.21,.89)
+    hip=layer(data,named['tunic'],.78,1.04)
+    purse=layer(data,named['purse']+named['bag seams'],.78,1.04)
     motion=[(t['name'],i) for t in info['tracks'] for i in range(t['count'])]
     collisions=[]
+    caught=[]
     for key,sample in zip(motion,data['poses']):
         r=np.array([Quaternion(q).to_matrix()[:] for q in sample[:,[3,0,1,2]]])
         p=sample[:,4:].astype(float)*.01
@@ -54,9 +57,14 @@ def verify(folder):
         pairs=tunic(r,t).overlap(hose(r,t))
         if pairs:
             collisions.append((key,len(pairs),pairs[0]))
+        bags=hip(r,t).overlap(purse(r,t))
+        if bags:
+            caught.append((key,len(bags),bags[0]))
+    if caught:
+        raise ValueError(f'Purse and skirt intersect in {len(caught)} poses. First contacts {caught[:8]}')
     if collisions:
         raise ValueError(f'Tunic intersects hose in {len(collisions)} poses. First contacts {collisions[:8]}')
-    print(f'PASS tunic and hose have no triangle intersections in {len(motion)} source poses')
+    print(f'PASS hose and purse clear tunic triangles in {len(motion)} source poses')
 
 
 if __name__=='__main__':
