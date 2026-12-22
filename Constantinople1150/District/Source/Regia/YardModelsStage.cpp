@@ -512,9 +512,9 @@ void FYardModels::Aim(FYard& Live)
         // and knuckles in the clear area above the timeline. A sphere
         // around the pair keeps the lens stable when the wrists turn.
         Pivot=(Stage->Palm+Support)*.5;
-        const double Reach=FVector::Distance(Stage->Palm,Support)*.5+9.;
+        const double HandRadius=FVector::Distance(Stage->Palm,Support)*.5+9.;
         const double Room=FMath::Min(.83*Aspect,Live.Cinematic?.82:.54);
-        Radius=Reach/(Room*FMath::Max(.5,1.-Reach/Distance));
+        Radius=HandRadius/(Room*FMath::Max(.5,1.-HandRadius/Distance));
     }
     if(Stage&&Ready&&Posed==Frame&&(!Focus||Grip))
     {
