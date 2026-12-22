@@ -13,6 +13,7 @@ Astra directs and keeps the board. Nobody reviews their own work.
 
 | Stage | Made by | Reviewed by | A serious fault goes to |
 | --- | --- | --- | --- |
+| `drawings` | Codex artist | Astra | The Codex artist |
 | `model` | Claude, Blender from the command line | Astra | Claude, or the Codex artist when the drawing is wrong |
 | `import` | Astra, Unreal | Claude | Astra |
 | `world` | A second Claude, blending | Astra | The second Claude |
@@ -30,6 +31,7 @@ Run the scripts with the project environment, `Git/.venv/Scripts/python.exe`. Ke
 4. **Judge.** Follow [the rubric](references/rubric.md) in its order, from the squint to the surface. [What studios do](references/studio-lessons.html) gives the reasons and sources.
 5. **Write it down.** `critique.py new FOLDER --asset … --stage … --maker … --reviewer … --views …` creates `critique.json`. Fill every field. Each finding needs a box on the picture, what you see, a fix the owner can carry out, and the view that will prove it. Leave a score `null` when you could not judge it, and say why.
 6. **Check it.** `critique.py check FOLDER` validates the file and writes the marked-up page.
+7. **Attach it.** Submit the stage in the `art` skill with `--critique FOLDER`. Its helper refuses a review of another stage, a maker reviewing their own work, or an open blocker or high finding. Do not edit an attached review. Start a new round.
 
 | Result | Meaning | Next |
 | --- | --- | --- |
