@@ -140,7 +140,7 @@ void FYard::StartAction(int32 Side,FName Kind,float Duration,float Contact,FName
     A.Guarding=Kind=="block";
     if(A.Guarding)
     {
-        A.GuardWindow=A.GuardDelay>0?0.f:A.Shield()=="buckler"?.236f:A.Shield()=="kite"?.148f:.18f;
+        A.GuardWindow=A.GuardDelay>0?0.f:FYardFighter::ParrySeconds(A.Shield());
         A.GuardDelay=.43f;A.GuardTime=0;
     }
 }
