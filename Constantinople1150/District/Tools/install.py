@@ -20,6 +20,13 @@ data=root/'Art'/'Scene'
 first_hill=os.environ.get('REGIA_FIRST_HILL')=='1'
 layout=root/'Checks'/'Campaign'/'Scene' if first_hill else data
 world=json.loads((layout/'world.json').read_text(encoding='utf8'))
+galata_walk=os.environ.get('REGIA_GALATA_WALK')=='1'
+shared_sources={}
+if galata_walk:
+    if first_hill:
+        raise ValueError('The Galata walking test requires the full-city scene')
+    from galata_walk import overlay, LEVEL
+    shared_sources=overlay(world,root)
 if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
     raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
 rooms={}
@@ -40,6 +47,7 @@ cache=json.loads(memo.read_text(encoding='utf8')) if memo.exists() else {}
 MESHES=os.environ.get('REGIA_REIMPORT_MESHES')=='1'
 SURFACES=os.environ.get('REGIA_REIMPORT_SURFACES')=='1'
 target='/Game/OldCity/FirstHill' if first_hill else '/Game/OldCity/HagiaSophia'
+if galata_walk:target=LEVEL
 matfolder='/Game/Minerals/'
 texfolder='/Game/Surfaces/'
 meshfolder='/Game/Architecture/'
@@ -604,7 +612,8 @@ for name,r in models.items():
     if not obj or MESHES or cache.get(path)!=sig:
         hulls=r.get('convex',[])
         points=[V(*point) for hull in hulls for point in hull]
-        obj=u.CityFabric.import_piece(name,str((layout if name.startswith('FH_') else data)/(name+'.regia')),
+        origin=shared_sources.get(name,(layout if name.startswith('FH_') else data)/(name+'.regia'))
+        obj=u.CityFabric.import_piece(name,str(origin),
                                       [materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],
                                       points,[len(h) for h in hulls],resident)
         req(obj,'import '+name)
