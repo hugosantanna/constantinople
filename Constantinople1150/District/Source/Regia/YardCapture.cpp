@@ -327,7 +327,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||VaultTake||FilmShot=="TestModels"||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
+        if(MenuTake||Duel||VaultTake||FilmShot=="TestModels"||FilmShot=="Pose"||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -380,6 +380,27 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     else if(FilmShot=="TestModels"&&Yard&&Yard->Models)
         Yard->Models->Record(*Yard,*PC,FilmFrame,FilmNotes);
+    else if(FilmShot=="Pose"&&Yard&&Yard->Models)
+    {
+        // Open the same address as the player launcher after the map's
+        // residents have joined the catalogue. Leave time for exposure.
+        auto& Desk=*Yard->Models;
+        if(FilmFrame==-100)
+        {
+            FString Address;
+            if(!FParse::Value(FCommandLine::Get(),TEXT("RegiaPose="),Address)||!Desk.OpenPose(Address))
+                FilmNotes+=TEXT("FAILED unknown model pose\n");
+        }
+        if(FilmFrame==0)
+        {
+            const bool Ready=Desk.Ready&&Desk.Posed==Desk.Frame&&!Desk.Playing&&
+                !Yard->SaveEnabled&&Yard->ProfileFile.IsEmpty()&&Yard->Arms.IsValid();
+            FilmNotes+=FString::Printf(TEXT("%s pose %s rig=%s last=%d\n"),
+                Ready?TEXT("PASS"):TEXT("FAILED"),*Desk.Code(),*Desk.Mesh,Desk.Last());
+            if(Ready&&Desk.Held()=="longsword")Yard->Arms->CheckLongsword(Desk.Side,FilmNotes);
+        }
+        if(FilmFrame>0)Desk.Seek(Desk.Frame+1);
+    }
     else if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
@@ -825,6 +846,13 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FilmFrame>=0)
         {
             auto& A=G.Fighters[0];auto& B=G.Fighters[1];
+            // Sample inside the equipped segment. Passers draws after
+            // the game mode, so the switch frame still holds the axe.
+            if(FilmShot=="TestGear"&&!GUsingNullRHI&&FilmFrame%60==21&&A.Weapon()=="longsword")
+            {
+                if(G.Arms)G.Arms->CheckLongsword(0,FilmNotes);
+                else FilmNotes+=TEXT("FAILED missing gear trial arms\n");
+            }
             FilmNotes+=FString::Printf(TEXT("%d %s %s %s %.3f %.1f %s %s %.3f %.1f %.1f %s\n"),
                 FilmFrame,*G.Page.ToString(),*A.Weapon().ToString(),*A.Action.Kind.ToString(),A.Action.Progress,A.HP,
                 *B.Weapon().ToString(),*B.Action.Kind.ToString(),B.Action.Progress,B.HP,G.Range,*G.Phase.ToString());

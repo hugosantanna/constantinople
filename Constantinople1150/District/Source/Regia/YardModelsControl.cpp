@@ -94,7 +94,7 @@ void FYardModels::Choose(FYard& Live,APlayerController& PC,int32 Command)
     if(Command==UI::Detail)
     {
         const int32 Kept=RegiaModelView::Current(*this);
-        Focus=(Focus+1)%(Person()?4:3);
+        Focus=(Focus+1)%(Person()?RegiaModelView::FocusCount:3);
         Zoom=1.f;Cut=true;
         if(Kept!=INDEX_NONE)RegiaModelView::Apply(*this,Kept);
     }

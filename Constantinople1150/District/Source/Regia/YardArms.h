@@ -7,7 +7,7 @@
 class APassers;
 class UPoseableMeshComponent;
 class UPointLightComponent;
-class UProceduralMeshComponent;
+class UMeshComponent;
 class USkeletalMesh;
 struct FRegiaRig;
 struct FYard;
@@ -31,7 +31,7 @@ private:
 
 struct FYardPiece
 {
-    TWeakObjectPtr<UProceduralMeshComponent> Mesh;
+    TWeakObjectPtr<UMeshComponent> Mesh;
     FName Id;
     float Draw=-1.f;
 };
@@ -83,6 +83,7 @@ struct FYardArms
     void TraceResident(bool Visible);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;
+    void CheckLongsword(int32 Side,FString& Report,int32 StrikeFrame=INDEX_NONE) const;
     int32 CreatureParts() const;
 
 private:

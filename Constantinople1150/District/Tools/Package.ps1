@@ -9,6 +9,7 @@ param(
     [switch]$Offline,
     [switch]$CheckSources,
     [switch]$FirstHill,
+    [switch]$Waterfront,
     [string]$CampaignRoot,
     [ValidatePattern('^[A-Za-z0-9_-]+\z')][string[]]$CookRoutes=@()
 )
@@ -17,6 +18,10 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/BuildStamp.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
+if($Waterfront -and !$FirstHill){throw 'Use -Waterfront on a private First Hill development package.'}
+if($Waterfront -and !(Test-Path -LiteralPath "$project/Content/WaterfrontDev/Resident_1150/BP_Waterfront.uasset" -PathType Leaf)){
+    throw 'Install the Resident_1150 actor before selecting -Waterfront.'
+}
 function Get-DistrictBuildRoot([string]$ProjectDirectory) {
     $base=Split-Path -Parent $ProjectDirectory
     $layout=Join-Path $base 'LocalBuildPath.txt'
@@ -48,6 +53,8 @@ $oldCache=$env:UE_LocalDataCachePath
 $stampSource=$project
 $initialRevision=Get-RegiaPackageRevision $stampSource
 if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
+& python -B -X utf8 "$PSScriptRoot/Longsword/prepare.py" --engine $Engine
+if($LASTEXITCODE){throw 'Check the Regia longsword assets before cooking.'}
 if($CheckSources){
     # A skipped editor build still supplies the module used by the cook.
     & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target development
@@ -77,8 +84,15 @@ try {
     $jobs=if($Offline){2}else{4}
     $cookFlags=if($Offline){'-nullrhi -corelimit=4 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'}else{'-corelimit=5 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=8'}
     $cookFlags+=' -DisablePlugins=AndroidFileServer'
+    # The development actor is loaded by class path and has no hard
+    # reference from the level. Keep it out of regular campaign cooks.
+    $extraContent=@()
+    if($Waterfront){$extraContent+="-CookDir=$project\Content\WaterfrontDev\Resident_1150"}
     $start=Get-Date
-    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
+    # A second build can claim this engine during the First Hill copy.
+    # UAT and UnrealBuildTool hold separate locks. Wait for both, including
+    # when another checkout has started a standalone editor build.
+    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun -WaitForUATMutex "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" @extraContent -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-WaitMutex -MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
     $code=$LASTEXITCODE
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
@@ -122,6 +136,7 @@ try {
             (Test-Path -LiteralPath "$project/Content/Architecture/FH_VaultFinds.uasset" -PathType Leaf) -and
             (Test-Path -LiteralPath "$project/Content/Architecture/FH_DaphneGuardians.uasset" -PathType Leaf)
         Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1","$PSScriptRoot/CryptExpedition.cmd" -Destination $dst
+        Copy-Item -LiteralPath "$PSScriptRoot/Longsword/Review-Longsword.cmd","$PSScriptRoot/Longsword/Play-Longsword.cmd" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File

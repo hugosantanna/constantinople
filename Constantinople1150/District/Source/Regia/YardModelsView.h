@@ -22,7 +22,9 @@ namespace RegiaModelView
         {TEXT("left"),TEXT("Left side"),TEXT("Lado esquerdo"),-90.f},
         {TEXT("left34"),TEXT("Left 3/4"),TEXT("3/4 esquerdo"),-45.f}
     };
-    inline const TCHAR* const Targets[]={TEXT("full"),TEXT("grip"),TEXT("head"),TEXT("off")};
+    inline constexpr int32 BothHands=4;
+    inline const TCHAR* const Targets[]={TEXT("full"),TEXT("grip"),TEXT("head"),TEXT("off"),TEXT("hands")};
+    inline constexpr int32 FocusCount=UE_ARRAY_COUNT(Targets);
 
     // The face at eye level fills the stage below the title bar.
     inline float Tilt(int32 Focus){return Focus==2?0.f:8.f;}
@@ -57,7 +59,7 @@ namespace RegiaModelView
         FString Target,Side;
         if(!Name.Split(TEXT("-"),&Target,&Side))return false;
         Focus=Angle=INDEX_NONE;
-        for(int32 I=0;I<4;++I)if(Target.Equals(Targets[I],ESearchCase::IgnoreCase))Focus=I;
+        for(int32 I=0;I<FocusCount;++I)if(Target.Equals(Targets[I],ESearchCase::IgnoreCase))Focus=I;
         for(int32 I=0;I<Count;++I)if(Side.Equals(Angles[I].Id,ESearchCase::IgnoreCase))Angle=I;
         return Focus!=INDEX_NONE&&Angle!=INDEX_NONE;
     }

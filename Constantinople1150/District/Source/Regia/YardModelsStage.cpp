@@ -10,7 +10,9 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/RectLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "ProceduralMeshComponent.h"
@@ -81,21 +83,20 @@ struct FYardModelStage
     TArray<RegiaModelLight::FMoment> History;
     int32 Take=INDEX_NONE,Costume=INDEX_NONE;
     TArray<FVector> Silhouette,InHand;
+    FVector Palm=FVector::ZeroVector;
     FVector ProbeEye=FVector::ZeroVector;
     float ProbeLens=0.f;
     bool bWaterfrontBody=false;
 
     // Use each live section in its posed orientation. BoundsScale on the
     // traveller is a culling allowance, not the extent of this silhouette.
-    void Include(UProceduralMeshComponent& Piece,bool Held=false)
+    void Include(UMeshComponent& Piece,bool Held=false)
     {
         if(!Piece.IsVisible())return;
         const auto& World=Piece.GetComponentTransform();
-        for(int32 I=0;I<Piece.GetNumSections();++I)
+        const auto AddBox=[&](const FBox& Box)
         {
-            const auto* Section=Piece.GetProcMeshSection(I);
-            if(!Section||!Section->bSectionVisible||!Section->SectionLocalBox.IsValid)continue;
-            const auto& Box=Section->SectionLocalBox;
+            if(!Box.IsValid)return;
             for(int32 J=0;J<8;++J)
             {
                 const FVector Corner(J&1?Box.Min.X:Box.Max.X,J&2?Box.Min.Y:Box.Max.Y,J&4?Box.Min.Z:Box.Max.Z);
@@ -103,6 +104,17 @@ struct FYardModelStage
                 Silhouette.Add(Point);
                 if(Held)InHand.Add(Point);
             }
+        };
+        if(auto* Static=Cast<UStaticMeshComponent>(&Piece))
+        {
+            if(const UStaticMesh* Blade=Static->GetStaticMesh())AddBox(Blade->GetBoundingBox());
+            return;
+        }
+        auto* Made=CastChecked<UProceduralMeshComponent>(&Piece);
+        for(int32 I=0;I<Made->GetNumSections();++I)
+        {
+            const auto* Section=Made->GetProcMeshSection(I);
+            if(Section&&Section->bSectionVisible)AddBox(Section->SectionLocalBox);
         }
     }
 
@@ -397,7 +409,8 @@ struct FYardModelStage
             Desk.Head=Arms.Socket(Desk.Side,"eyes");
             Person(*Fig.Body.Get(),Desk.Head);
             InHand.Add(Desk.Detail);
-            InHand.Add(Arms.Socket(Desk.Side,YardForge::Bow(Desk.Held())?"left":"right"));
+            Palm=Arms.Socket(Desk.Side,YardForge::Bow(Desk.Held())?"left":"right");
+            InHand.Add(Palm);
             if(YardForge::TwoHands(Desk.Held())||YardForge::Launcher(Desk.Held()))InHand.Add(Desk.Support);
             const auto* Equipped=Fig.Pieces.Find("weapon");
             Desk.Ready=Equipped&&Equipped->Id==Desk.Held()&&Equipped->Mesh.IsValid()&&
@@ -510,7 +523,11 @@ void FYardModels::Aim(FYard& Live)
     }
     if(Focus&&Ready)Pivot=Focus==2?Head:Focus==3?Support:Detail;
     const bool Grip=Focus==1&&Person();
+    // With the controls hidden, a longsword study can use the space
+    // normally reserved for the title and playhead. Fit the blade below.
+    const bool CleanBlade=Live.Cinematic&&Person()&&Held()=="longsword"&&(!Focus||Grip);
     double Radius=Focus?(Focus==2?39.:52.):FMath::Max(Margin,Width/Aspect);
+    if(CleanBlade)Radius=Grip?44.:116.;
     const double Distance=Focus?(Grip?512.:410.):815.;
     const double Bearing=BossSequence()?180.:0.;
     const FVector Back=FRotator(Pitch,Bearing+Orbit,0.).Vector();
@@ -519,6 +536,18 @@ void FYardModels::Aim(FYard& Live)
     const auto Up=Basis.GetUnitAxis(EAxis::Z);
     const auto Right=Basis.GetUnitAxis(EAxis::Y);
 
+    const bool Hands=Focus==RegiaModelView::BothHands&&Stage&&Ready&&Posed==Frame&&Person();
+    const double Framing=CleanBlade||(Hands&&Live.Cinematic)?0.:.118;
+    if(Hands)
+    {
+        // The blade can travel outside this view. Keep the palm centres
+        // and knuckles in the clear area above the timeline. A sphere
+        // around the pair keeps the lens stable when the wrists turn.
+        Pivot=(Stage->Palm+Support)*.5;
+        const double HandRadius=FVector::Distance(Stage->Palm,Support)*.5+9.;
+        const double Room=FMath::Min(.83*Aspect,Live.Cinematic?.82:.54);
+        Radius=HandRadius/(Room*FMath::Max(.5,1.-HandRadius/Distance));
+    }
     if(Stage&&Ready&&Posed==Frame&&(!Focus||Grip))
     {
         const auto& Points=Grip?Stage->InHand:Stage->Silhouette;
@@ -532,7 +561,7 @@ void FYardModels::Aim(FYard& Live)
         // the body at contact. Intersect the allowed camera shifts in
         // perspective, leaving both the top bar and the timeline clear.
         // Keep the take's resting lens and aim whenever they already fit.
-        constexpr double Above=.69,Below=.46;
+        const double Above=CleanBlade?.89:.69,Below=CleanBlade?.89:.46;
         double Low=-1.e9,High=1.e9,Nearest=1.,WidthNeeded=0.;
         for(const auto& P:Points)
         {
@@ -549,14 +578,14 @@ void FYardModels::Aim(FYard& Live)
         Radius+=Extra;
         Low-=Above*Extra*Nearest;
         High+=Below*Extra*Nearest;
-        const double Offset=FMath::Clamp(-Radius*.118,Low,FMath::Max(Low,High));
-        Pivot+=Up*(Offset+Radius*.118);
+        const double Offset=FMath::Clamp(-Radius*Framing,Low,FMath::Max(Low,High));
+        Pivot+=Up*(Offset+Radius*Framing);
         // Start on the whole drawn item. As the user magnifies it, draw
         // the grip back to the centre instead of cropping away the hand.
         if(Grip)Pivot=FMath::Lerp(Pivot,Detail,FMath::Clamp((double(Zoom)-1.)/1.4,0.,1.));
     }
     Radius/=Zoom;
-    Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Radius*.118);
+    Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Radius*Framing);
     Live.Lens=Test.Lens=float(FMath::RadiansToDegrees(2.*FMath::Atan(Radius*Aspect/Distance)));
 }
 
@@ -574,9 +603,10 @@ bool FYardModels::CheckFrame(bool RepeatView)
         return View.X>10.&&FMath::Abs(View.Y)<.89*HalfWidth&&
             Height>-.47*HalfWidth&&Height<.70*HalfWidth;
     };
-    if(Focus==3)
+    if(Focus>=3)
     {
         if(!Person()||!Visible(Support))return false;
+        if(Focus==RegiaModelView::BothHands&&!Visible(Stage->Palm))return false;
     }
     else
     {

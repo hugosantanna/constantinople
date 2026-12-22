@@ -185,6 +185,8 @@ try {
     Write-VaultFixture
     $near=& $play -Mode Solo -Weapon longsword -CloseView -Profiles $profiles -Language EN -DryRun
     $regular=& $play -Mode Solo -Weapon longsword -Profiles $profiles -Language EN -DryRun
+    $original=& $play -Mode Solo -Weapon longsword -CloseView -OriginalTraveller -Profiles $profiles -Language EN -DryRun
+    Assert-VaultFixture ($original.Arguments.Replace($original.UserDir,$near.UserDir) -eq "$($near.Arguments) -OriginalTraveller") 'same fight on original traveller'
     Assert-VaultFixture ($near.Arguments.EndsWith(' -VaultCloseView') -and
         !$near.Arguments.Contains('-VaultForce') -and !$regular.Arguments.Contains('-VaultCloseView') -and
         $near.Arguments.Replace($near.UserDir,$regular.UserDir) -eq "$($regular.Arguments) -VaultCloseView") 'close view only changes the starting camera'

@@ -167,6 +167,7 @@ struct FBar : FPaint
         Button(Speed,RateText,Pad?TEXT("Y"):TEXT("V"));
         const auto View=D.Focus==1?(D.Person()?T(TEXT("Grip"),TEXT("Empunhadura")):T(TEXT("Detail"),TEXT("Detalhe"))):
             D.Focus==2?T(TEXT("Head"),TEXT("Cabeça")):D.Focus==3?T(TEXT("Off hand"),TEXT("Outra mão")):
+            D.Focus==RegiaModelView::BothHands?T(TEXT("Both hands"),TEXT("Duas mãos")):
             T(TEXT("Full view"),TEXT("Corpo inteiro"));
         Button(Detail,View,Pad?TEXT("RS"):TEXT("F"));
         Button(Reset,T(TEXT("Reset view"),TEXT("Enquadrar")),Pad?TEXT(""):TEXT("R"));

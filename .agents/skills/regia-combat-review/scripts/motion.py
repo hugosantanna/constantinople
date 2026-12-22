@@ -5,6 +5,7 @@ from itertools import groupby
 import json
 import math
 from pathlib import Path
+import re
 
 from contact import FPS, receipt, require, timeline
 import joints
@@ -204,6 +205,40 @@ def exit_paths(steps, states, poses):
     return paths
 
 
+def longsword_grip(lines, states, poses):
+    """Compare the registered static mesh against the independently logged rig."""
+    trace = {}
+    for line in lines:
+        if not line.startswith('grip '):
+            continue
+        match = re.fullmatch(
+            r'grip SM_Rosette_Regia M_Rosette lods=3 side=0 '
+            r'haft_cm=([\d.]+) tip_cm=([\d.]+) right_cm=([\d.]+) left_cm=([\d.]+) frame=(\d+)', line)
+        require(match, 'Malformed longsword grip or unexpected asset')
+        frame = int(match[5])
+        errors = tuple(map(float, match.groups()[:4]))
+        require(frame not in trace and all(0 <= error <= .050 for error in errors),
+                f'Invalid or repeated grip measurement at {frame}')
+        trace[frame] = errors
+    if not trace:  # Older builds and logic takes lack mesh observations.
+        return None
+    expected = {s['frame'] for s in states if s['weapon'] == 'longsword' and s['action'] in ('light', 'heavy')}
+    require(trace.keys() == expected, 'Partial or unexpected longsword grip trace')
+    for frame in trace:
+        p = poses.get(frame, {})
+        require('left' in p and 'right' in p, f'Missing posed hands at {frame}')
+        root, tip = p['root'], p['tip']
+        reach = math.dist(root, tip)
+        # Blade positions are rounded to 0.01 cm. Mesh distances use 0.001 cm.
+        require(abs(reach - 105.2) <= .12, f'Unexpected longsword reach at {frame}')
+        rear = [x - 25.5 * (y-x) / reach for x, y in zip(root, tip)]
+        require(math.dist(root, p['right']) <= .12 and math.dist(rear, p['left']) <= .15,
+                f'Hands disagree with the posed longsword at {frame}')
+    keys = ('haft_cm', 'tip_cm', 'right_cm', 'left_cm')
+    return dict(frames=len(trace), peak={key: max(row[i] for row in trace.values())
+                                         for i, key in enumerate(keys)})
+
+
 def measure(lines, states, frame=None):
     require(frame is None or 0 <= frame < len(states), 'Frame outside take')
     require(all(math.isfinite(s['clock']) for s in states), 'Invalid combat clock')
@@ -237,6 +272,9 @@ def measure(lines, states, frame=None):
         peaks[phase] = dict(steps=len(group), peak=maxima)
     links = [s for s in steps if s['phase'].startswith('link_')]
     result = dict(counts=counts, phases=peaks, largest_links=sorted(links, key=lambda r: -r['tip_cm'])[:5])
+    grip = longsword_grip(lines, states, poses)
+    if grip:
+        result['longsword_grip'] = grip
     # Keep these later actions out of the strike peaks and pairwise deltas.
     # A return to idle and a roll after the same cut are different decisions.
     if counts['motion']:
@@ -260,8 +298,10 @@ def read(path, frame):
     return result, signature
 
 
-def inspect(path, before=None, frame=None):
+def inspect(path, before=None, frame=None, *, require_grip=False):
     now, strokes = read(path, frame)
+    if require_grip:
+        require('longsword_grip' in now, 'No rendered longsword strike with native grip measurements')
     if before is None:
         return now
     prior, old = read(before, None)
@@ -288,8 +328,10 @@ if __name__ == '__main__':
     parser.add_argument('run', type=Path, help='Rendered Yard run.json')
     parser.add_argument('--before', type=Path, help='Baseline run.json with the same shot and vault switches')
     parser.add_argument('--frame', type=int, help='Include transitions ending within three frames of this frame')
+    parser.add_argument('--require-grip', action='store_true', help='Require the current take to measure both Rosette grips')
     args = parser.parse_args()
     try:
-        print(json.dumps(inspect(args.run, args.before, args.frame), indent=2, allow_nan=False))
+        print(json.dumps(inspect(args.run, args.before, args.frame, require_grip=args.require_grip),
+                         indent=2, allow_nan=False))
     except (OSError, KeyError, ValueError, TypeError) as problem:
         parser.error(str(problem))

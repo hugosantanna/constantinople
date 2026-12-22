@@ -2,6 +2,10 @@
 
 ## Play in Unreal
 
+For the combined Rosette playtest use `Tools/Package.ps1 -FirstHill -Waterfront` with a fresh development label. This opts a private First Hill cook into `Resident_1150`. Leaving the option off keeps the standard playable traveller. The actor and sword use the same hand positions, moves and inventory IDs.
+
+Use `FirstHillMenu.ps1 -Mode Models -Pose 'warden/longsword/heavy@020:full-right34'` to open the player or `BellVault.ps1 -Mode Solo -Weapon longsword -CloseView` to play. Add `-OriginalTraveller` to either command or to a `Tools/Yard.ps1` recording to repeat it on the original body in the same build.
+
 Double-click **Play-Waterfront.cmd** in the development package. It starts Regia on the existing district map in third person at the Mangana pier. Move with WASD, look with the mouse, run with Shift and switch camera with V. The `yard` argument goes directly to the Bronze Yard. The `models` argument opens the game's model gallery. Sessions use a separate development profile and disable campaign writes.
 
 The player keeps the existing collision capsule, movement, equipment, weapon grips and animated bread handoff. A second skinned body uses the live joint transforms, with its own eye centres and blink morphs. Helmets stay hidden on this player even if equipped. Their effects on the inventory and combat are unchanged. The replacement is local to builds with the generated Resident_1150 actor. To compare directly, run Regia with `-OriginalTraveller` in a scratch profile. The original still runs on a CPU-only test without rendering.

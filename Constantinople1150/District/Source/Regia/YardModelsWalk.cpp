@@ -1,5 +1,6 @@
 #include "YardModelsUI.h"
 #include "YardModelsView.h"
+#include "YardArms.h"
 #include "YardShowcase.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -65,10 +66,10 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
         Check(Invalid,TEXT("reject unavailable model addresses"));
         const bool BadView=!OpenPose(TEXT("warden/sword/heavy@000:"))&&!OpenPose(TEXT("warden/sword/heavy@000:head"))&&
             !OpenPose(TEXT("warden/sword/heavy@000:head-up"))&&!OpenPose(TEXT("warden/sword/heavy@:head-front"))&&
-            !OpenPose(TEXT("lion/heavy@000:off-front"));
+            !OpenPose(TEXT("lion/heavy@000:off-front"))&&!OpenPose(TEXT("lion/heavy@000:hands-front"));
         Check(BadView,TEXT("reject unavailable views"));
         bool Views=true;
-        for(int32 F=0;F<4;++F)for(int32 A=0;A<RegiaModelView::Count;++A)
+        for(int32 F=0;F<RegiaModelView::FocusCount;++F)for(int32 A=0;A<RegiaModelView::Count;++A)
         {
             const FString Name=FString::Printf(TEXT("warden/sword/heavy@000:%s-%s"),
                 RegiaModelView::Targets[F],RegiaModelView::Angles[A].Id);
@@ -160,9 +161,16 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
         }
         const int32 At=Contacts.IsEmpty()?Last()/3:Contacts.Last();
         if(BeatIndex==0)Seek(FMath::Max(0,At-22));
+        if(Fitting&&Held()=="longsword"&&BeatIndex==1)
+        {
+            const int32 Before=Frame;
+            Choose(Live,PC,UI::Detail);
+            Check(Focus==RegiaModelView::BothHands&&Frame==Before,TEXT("both hands at the same sample"));
+        }
         if(BeatIndex==4)
         {
-            Check(CheckFrame(false),Fitting?TEXT("off hand in frame"):TEXT("windup in frame"));
+            Check(CheckFrame(false),Focus==RegiaModelView::BothHands?TEXT("both hands in frame"):
+                Fitting?TEXT("off hand in frame"):TEXT("windup in frame"));
             if(Fitting)WeaponView();
             Seek(At);
         }
@@ -174,6 +182,7 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
             bool Correct=Ready&&Posed==Frame&&Rendered==Actor().Id&&Safe();
             if(Neighbour())Correct&=Parts>0&&Mesh.StartsWith(TEXT("P_"));
             if(Person())Correct&=Held()==S.Body.Weapon()&&S.Body.Build==Actor().Rig;
+            if(Fitting&&Held()=="longsword"&&Live.Arms)Live.Arms->CheckLongsword(Side,Notes);
             if(Actor().Role==ERole::Awake)Correct&=S.Body.AwakenedAt>=0&&S.Body.HP<=S.Body.Stats.HP*.5f;
             if(Actor().Role==ERole::Dead)Correct&=S.Body.ChapterSkin==Actor().Id;
             if(BossSequence())Correct&=Contacts.Num()>=(Motion()=="rush"?1:2);

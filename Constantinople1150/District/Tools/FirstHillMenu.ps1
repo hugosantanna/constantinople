@@ -8,6 +8,7 @@ param(
     [string]$Windows,
     [string]$Profiles=(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/FirstHill'),
     [string]$Pose,
+    [switch]$OriginalTraveller,
     [switch]$Folio,
     [switch]$Iron,
     [switch]$DryRun
@@ -16,7 +17,7 @@ $ErrorActionPreference='Stop'
 if($Folio -and $Iron){throw 'Choose either -Iron or -Folio.'}
 # Accept the visible sample address (including the #) or its compact @ form.
 if($PSBoundParameters.ContainsKey('Pose')){
-    if($Mode -ne 'Models' -or $Pose.Length -gt 128 -or $Pose -notmatch '\A([a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}) *(?:#|@)([0-9]{1,6}(?::(?:full|grip|head|off)-(?:front|right34|right|back|left34|left))?)\z'){
+    if($Mode -ne 'Models' -or $Pose.Length -gt 128 -or $Pose -notmatch '\A([a-z0-9_-]+(?:/[a-z0-9_-]+){1,2}) *(?:#|@)([0-9]{1,6}(?::(?:full|grip|head|off|hands)-(?:front|right34|right|back|left34|left))?)\z'){
         throw 'Use -Mode Models -Pose "warden/sword/cleave #060".'
     }
     $Pose=$Matches[1]+'@'+$Matches[2]
@@ -221,6 +222,7 @@ try{
             }
         }
     }
+    if($OriginalTraveller){$flags+='-OriginalTraveller'}
     $savedDir=Join-Path $userDir 'Saved'
     $local=Join-Path $savedDir 'FirstHill'
     foreach($path in $userDir,$savedDir,$local){Assert-FirstHillPath $path}
