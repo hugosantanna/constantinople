@@ -463,11 +463,27 @@ def accepted(atelier, key):
     return master['sha256']
 
 
-def assemble(root, atelier):
+def published_masters(root):
+    """The checkout owns the approvals. A scratch export cannot approve itself."""
+    record = read(root / SITE / 'Atelier/Approved.json')
+    masters = record.get('masters')
+    require(record.get('format') == 'galata-masters-1' and isinstance(masters, dict)
+            and set(masters) == set(PARTS)
+            and all(isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest)
+                    for digest in masters.values()) and len(set(masters.values())) == len(PARTS),
+            'Expected five distinct published Galata master hashes')
+    for key, folder in PARTS.items():
+        files = list((root / SITE / 'Atelier' / folder).glob('*.blend'))
+        require(len(files) == 1 and sha(files[0]) == masters[key],
+                'Published master changed or missing: ' + key)
+    return masters
+
+
+def assemble(root, atelier, published=False):
     """Resolve all five approvals before emitting a usable package."""
     from galata_walk import walking_proxies
     from surface_policy import check_architecture
-    documents = {k: accepted(atelier, k) for k in PARTS}
+    documents = published_masters(root) if published else {k: accepted(atelier, k) for k in PARTS}
     scene = read(root / 'Art/Scene/world.json')
     stage = root / ENTRY.parent
     entry = read(root / ENTRY)
@@ -521,15 +537,18 @@ def main():
     p.add_argument('atelier', type=Path)
     p.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     p.add_argument('--check', nargs='+', choices=list(PARTS))
+    p.add_argument('--published', action='store_true',
+                   help='Use the five approved Blender hashes in the game checkout.')
     args = p.parse_args()
     sys.path.insert(0, str(args.root / 'Tools'))
     if args.check:
+        masters = published_masters(args.root) if args.published else {}
         for key in args.check:
-            check_part(args.atelier, key)
+            check_part(args.atelier, key, masters.get(key))
     else:
         from galata_walk import prepare
         prepare(args.root)
-        assemble(args.root, args.atelier)
+        assemble(args.root, args.atelier, args.published)
 
 
 if __name__ == '__main__':
