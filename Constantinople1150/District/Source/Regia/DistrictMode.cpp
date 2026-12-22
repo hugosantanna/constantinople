@@ -900,12 +900,14 @@ void ADistrictMode::Tick(float Dt)
             PauseMenu->StartAtHome=RegiaInterface::IronActive()&&CryptHome&&
                 (bFilm?FilmShot=="TestOpening":FParse::Param(FCommandLine::Get(),TEXT("RegiaOpening")));
         }
-        if(!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
+        if(!GalataWalk&&!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
-    if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus()&&
-       !(bFirstHill&&(FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))||
-                       FParse::Param(FCommandLine::Get(),TEXT("RideCheck")))))
+    // A headless riding check has no foreground window on either shore.
+    // Keep pausing an ordinary player's ride when the window loses focus.
+    const bool RideTest=Ride&&FApp::IsUnattended()&&FParse::Param(FCommandLine::Get(),TEXT("RideCheck"));
+    if(!bInspect&&!bFilm&&!RideTest&&bInBackground==FApp::HasFocus()&&
+       !(bFirstHill&&FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))))
     {
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));

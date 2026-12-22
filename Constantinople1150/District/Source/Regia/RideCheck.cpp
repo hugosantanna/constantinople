@@ -130,8 +130,13 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         if(FromQuay&&(!M.Market.IsValid()||!M.Market->Harbour.HasPassengerSkiff()||
            FVector::Dist2D(V.Feet,FArrivalVoyage::Landing())>116.))
             return Finish(false,TEXT("arrival boat, berth or landing failed"));
-        if(Galata()&&(!Ready||!M.Pedestrians.IsValid()||!Animal.Pose().bHorse))
-            return Finish(false,TEXT("horse out of reach at Galata start"));
+        if(Galata())
+        {
+            if(!M.Pedestrians.IsValid()||!Animal.Pose().bHorse)return Finish(false,TEXT("missing Galata horse rig"));
+            if(M.bInBackground||M.bFreeze)return Finish(false,TEXT("ride paused while testing"));
+            if(!Free)return Finish(false,TEXT("visitor unavailable for riding"));
+            if(!Ready)return Finish(false,TEXT("horse out of reach at Galata start"));
+        }
         if(P.Stable)
         {
             const FVector Front=FRotator(0.,Yaw,0.).Vector();
