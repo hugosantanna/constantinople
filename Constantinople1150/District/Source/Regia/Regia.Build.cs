@@ -5,7 +5,7 @@ public class Regia : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore","EnhancedInput","Json","RHI","RenderCore","PhysicsCore"});
-        PrivateDependencyModuleNames.AddRange(new string[]{"HairStrandsCore","ProceduralMeshComponent","SlateCore","ImageCore"});
+        PrivateDependencyModuleNames.AddRange(new string[]{"EngineSettings","HairStrandsCore","ProceduralMeshComponent","SlateCore","ImageCore"});
         PrivateDefinitions.Add("REGIA_YARD_FONTS=1");
         foreach(string Face in new string[]{"SourceSans3","CormorantGaramond"})
         {

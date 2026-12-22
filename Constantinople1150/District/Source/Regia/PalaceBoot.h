@@ -14,6 +14,8 @@
 #include "Async/Async.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "GameMapsSettings.h"
+#include "Misc/PackageName.h"
 #include "HAL/PlatformTime.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/App.h"
@@ -32,6 +34,16 @@ public:
         FDefaultGameModuleImpl::StartupModule();
 #if !WITH_EDITOR
         const TCHAR* Args = FCommandLine::Get();
+        // Shipping ignores command-line map URLs. Choose only the cooked
+        // north bank, only for an isolated survey, before the first load.
+        // SetGameDefaultMap changes the in-memory default for this run.
+        if (FParse::Param(Args,TEXT("GalataWalk")) && FParse::Param(Args,TEXT("DistrictWalk")) &&
+            FParse::Param(Args,TEXT("NoYardSave")) && !IsRunningCommandlet() &&
+            FPackageName::DoesPackageExist(TEXT("/Game/OldCity/GalataWalk")))
+        {
+            UGameMapsSettings::SetGameDefaultMap(TEXT("/Game/OldCity/GalataWalk.GalataWalk"));
+            return;
+        }
         FGuid Session;
         FString Token;
         if (!FParse::Param(Args,TEXT("FirstHill")) ||
