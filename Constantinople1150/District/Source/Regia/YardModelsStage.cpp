@@ -42,6 +42,7 @@ namespace RegiaModelLight
     {
         FVector Offset;
         TWeakObjectPtr<URectLightComponent> Lamp;
+        float Power,PortraitPower;
     };
 
     // A body solve samples the preceding ankle transforms. Creature feet,
@@ -82,6 +83,7 @@ struct FYardModelStage
     TArray<FVector> Silhouette,InHand;
     FVector ProbeEye=FVector::ZeroVector;
     float ProbeLens=0.f;
+    bool bWaterfrontBody=false;
 
     // Use each live section in its posed orientation. BoundsScale on the
     // traveller is a culling allowance, not the extent of this silhouette.
@@ -140,7 +142,7 @@ struct FYardModelStage
         Surface->RegisterComponent();
         RegiaModelLight::Sweep(*Surface);
         Wall=Surface;
-        const auto Add=[&](FVector Offset,float W,float H,float Power,FLinearColor Colour,bool Shadow,bool Wash)
+        const auto Add=[&](FVector Offset,float W,float H,float Power,float PortraitPower,FLinearColor Colour,bool Shadow,bool Wash)
         {
             auto* Lamp=NewObject<URectLightComponent>(&Cast,NAME_None,RF_Transient);
             Lamp->SetMobility(EComponentMobility::Movable);
@@ -155,13 +157,13 @@ struct FYardModelStage
             Lamp->SetVolumetricScatteringIntensity(0.f);
             Lamp->SetWorldLocationAndRotation(Desk.Test.Centre+Offset,(-Offset).Rotation());
             Lamp->RegisterComponent();
-            Lights.Add({Offset,Lamp});
+            Lights.Add({Offset,Lamp,Power,PortraitPower});
         };
         // Avoid clipping the red channel on the lighter resident faces.
-        Add({233.,-176.,241.},181.f,178.f,72.f,{.93f,.89f,.83f},true,false);
-        Add({142.,226.,64.},148.f,229.f,28.f,{.67f,.81f,1.f},false,false);
-        Add({-208.,57.,132.},69.f,217.f,51.f,{.79f,.88f,1.f},false,false);
-        Add({281.,0.,88.},301.f,297.f,31.f,{.86f,.91f,1.f},false,true);
+        Add({233.,-176.,241.},181.f,178.f,72.f,55.f,{.93f,.89f,.83f},true,false);
+        Add({142.,226.,64.},148.f,229.f,28.f,15.f,{.67f,.81f,1.f},false,false);
+        Add({-208.,57.,132.},69.f,217.f,51.f,2.3f,{.79f,.88f,1.f},false,false);
+        Add({281.,0.,88.},301.f,297.f,31.f,31.f,{.86f,.91f,1.f},false,true);
         Discover(Cast,Desk);
     }
 
@@ -175,6 +177,12 @@ struct FYardModelStage
         const bool Fixed=RegiaModelView::Current(Desk)!=INDEX_NONE;
         for(auto& Entry:Lights)if(auto* Lamp=Entry.Lamp.Get())
         {
+            // The back light shines straight through individual strands at
+            // the front camera. Keep a soft edge and the same backdrop
+            // while inspecting this portrait. Restore the rig on exit.
+            const bool Portrait=bWaterfrontBody&&Desk.Focus==2&&Lamp->LightingChannels.bChannel1;
+            Lamp->SetIntensity(Portrait?Entry.PortraitPower:Entry.Power);
+            Lamp->SetSpecularScale(Portrait?.48f:1.f);
             const auto R=Fixed&&Lamp->LightingChannels.bChannel1?Entry.Offset:
                 FRotator(0.,Bearing.Yaw+180.,0.).RotateVector(Entry.Offset);
             Lamp->SetWorldLocationAndRotation(Feet+FVector(0.,0.,102.)+R,(-R).Rotation());
@@ -279,7 +287,7 @@ struct FYardModelStage
         if(Index==Cast.Traveller.Costume)
         {
             UWaterfrontSkin::Fit(*Body);
-            UWaterfrontSkin::StudioLighting(*Body);
+            bWaterfrontBody=UWaterfrontSkin::StudioLighting(*Body,double(Desk.Frame)/FYardModels::Hz);
         }
         Desk.Head=Body->GetBoneTransform(R.Head).GetLocation();
         if(Body->DoesSocketExist("globe_l")&&Body->DoesSocketExist("globe_r"))
@@ -376,7 +384,7 @@ struct FYardModelStage
         if(Desk.Person())
         {
             if(!Fig.Body.IsValid()||!Fig.Body->IsVisible()||!Cast.Models.IsValidIndex(Fig.Costume))return;
-            UWaterfrontSkin::StudioLighting(*Fig.Body.Get());
+            bWaterfrontBody=UWaterfrontSkin::StudioLighting(*Fig.Body.Get(),double(Desk.Frame)/FYardModels::Hz);
             for(const auto& Pair:Fig.Pieces)if(auto* Piece=Pair.Value.Mesh.Get())
             {
                 Piece->SetLightingChannels(false,true,false);
@@ -448,6 +456,7 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
     {
         Ready=false;
         Head=Detail=Support=FVector::ZeroVector;
+        Stage->bWaterfrontBody=false;
         Stage->Silhouette.Reset();Stage->InHand.Reset();
         Mesh.Reset();Parts=0;
         if(Neighbour()){Cast.ShowTraveller(false);Stage->Street(Cast,*this);}
@@ -591,7 +600,8 @@ bool FYardModels::Camera(FMinimalViewInfo& Out)const
     auto& Grade=Out.PostProcessSettings;
     Grade.bOverride_AutoExposureMethod=true;Grade.AutoExposureMethod=AEM_Manual;
     Grade.bOverride_AutoExposureApplyPhysicalCameraExposure=true;Grade.AutoExposureApplyPhysicalCameraExposure=false;
-    Grade.bOverride_AutoExposureBias=true;Grade.AutoExposureBias=-.97f;
+    Grade.bOverride_AutoExposureBias=true;
+    Grade.AutoExposureBias=Stage&&Stage->bWaterfrontBody&&Focus==2?-1.62f:-.97f;
     Grade.bOverride_LocalExposureHighlightContrastScale=true;
     Grade.bOverride_LocalExposureShadowContrastScale=true;
     Grade.LocalExposureHighlightContrastScale=Grade.LocalExposureShadowContrastScale=1.f;

@@ -19,7 +19,7 @@ public:
     static UWaterfrontSkin* Find(const UPoseableMeshComponent& Original);
     static void Fit(UPoseableMeshComponent& Original);
     static void Show(UPoseableMeshComponent& Original,bool Visible);
-    static void StudioLighting(UPoseableMeshComponent& Original);
+    static bool StudioLighting(UPoseableMeshComponent& Original,double Seconds=0.);
     static void Release(UPoseableMeshComponent& Original);
     void SetPigment(const FLinearColor& Colour);
     void SetOutline(bool Enabled);
@@ -36,6 +36,7 @@ private:
     bool VisibleNow=false;
     bool Install(UPoseableMeshComponent& Original,UClass* Asset);
     void Pose(const UPoseableMeshComponent& Original);
+    void SetBlink(double Seconds);
     void SetShown(bool bShow);
     void RemoveParts();
 };

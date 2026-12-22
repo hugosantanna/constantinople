@@ -187,15 +187,20 @@ void UWaterfrontSkin::Pose(const UPoseableMeshComponent& Original)
             Components[I].GetRelativeTransform(Components[Parent]);
     }
     Driver->RefreshBoneTransforms();
-    const double T=FMath::Fmod(GetWorld()->GetTimeSeconds(),5.8);
+    SetBlink(GetWorld()->GetTimeSeconds());
+    const bool Face=Base[Neck].GetScale3D().Z>.5;
+    TInlineComponentArray<UGroomComponent*> Hair(Slot->GetChildActor());
+    for(auto* Groom:Hair)if(Groom->IsVisible()!=Face)Groom->SetVisibility(Face);
+}
+
+void UWaterfrontSkin::SetBlink(double Seconds)
+{
+    const double T=FMath::Fmod(Seconds,5.8);
     const double Start=T>3.?4.767:1.567;
     const float Blink=FMath::SmoothStep(-.102f,0.f,float(T-Start))*
         (1.f-FMath::SmoothStep(.017f,.167f,float(T-Start)));
     Model->SetMorphTarget(TEXT("Blink_L"),Blink);
     Model->SetMorphTarget(TEXT("Blink_R"),Blink);
-    const bool Face=Base[Neck].GetScale3D().Z>.5;
-    TInlineComponentArray<UGroomComponent*> Hair(Slot->GetChildActor());
-    for(auto* Groom:Hair)if(Groom->IsVisible()!=Face)Groom->SetVisibility(Face);
 }
 
 void UWaterfrontSkin::SetShown(bool bShow)
@@ -220,15 +225,19 @@ void UWaterfrontSkin::Show(UPoseableMeshComponent& Original,bool Visible)
     if(auto* Skin=Find(Original))Skin->SetShown(Visible);
 }
 
-void UWaterfrontSkin::StudioLighting(UPoseableMeshComponent& Original)
+bool UWaterfrontSkin::StudioLighting(UPoseableMeshComponent& Original,double Seconds)
 {
     Original.SetLightingChannels(false,true,false);
     if(auto* Skin=Find(Original))
     {
+        // Scrubbing to a frame must always produce the same eyelid pose.
+        Skin->SetBlink(Seconds);
         Skin->Model->SetLightingChannels(false,true,false);
         TInlineComponentArray<UGroomComponent*> Hair(Skin->Slot->GetChildActor());
         for(auto* Groom:Hair)Groom->SetLightingChannels(false,true,false);
+        return true;
     }
+    return false;
 }
 
 void UWaterfrontSkin::RemoveParts()
