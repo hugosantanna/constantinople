@@ -1,7 +1,7 @@
 ﻿# Package.ps1 copies this beside the private First Hill Windows folder.
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Auto','New','Continue','Survey','GroveNight','Hippodrome','Basilica','Guide','Training','Gallery','Models')]
+    [ValidateSet('Menu','Auto','New','Continue','Survey','GroveNight','Hippodrome','Basilica','Milion','Guide','Training','Gallery','Models','Wardrobe')]
     [string]$Mode='Menu',
     [ValidateSet('Auto','EN','PT')][string]$Language='Auto',
     [ValidateRange(0,9999)][int]$CaseNumber=0,
@@ -156,9 +156,11 @@ try{
         Write-Host (Get-FirstHillText '   5   Visit the Hippodrome' '   5   Visita ao Hipódromo')
         Write-Host (Get-FirstHillText '   6   Explore the Basilica Cistern' '   6   Explorar a Cisterna da Basílica')
         Write-Host (Get-FirstHillText '   7   Case and sightseeing guide' '   7   Guia do caso e dos passeios')
+        Write-Host (Get-FirstHillText '   L   Walk the Mese from the Milion' '   L   Caminhar pela Mese a partir do Milion')
         Write-Host (Get-FirstHillText '   8   Training and equipment          Temporary' '   8   Treino e equipamento         Temporário')
         Write-Host (Get-FirstHillText '   9   Equipment gallery               Temporary' '   9   Galeria de equipamento       Temporário')
         Write-Host (Get-FirstHillText '   M   Characters and animation        No saves' '   M   Modelos e animações          Sem salvar')
+        Write-Host (Get-FirstHillText '   W   Try the Wardrobe in training    Temporary' '   W   Provar equipamento no treino   Temporário')
         Write-Host ''
         Write-Host (Get-FirstHillText '   P   Português     Q   Close' '   P   English       Q   Fechar')
         Write-Host ''
@@ -185,9 +187,11 @@ try{
             '5' {$Mode='Hippodrome'}
             '6' {$Mode='Basilica'}
             '7' {Show-FirstHillGuide}
+            'L' {$Mode='Milion'}
             '8' {$Mode='Training'}
             '9' {$Mode='Gallery'}
             'M' {$Mode='Models'}
+            'W' {$Mode='Wardrobe'}
             'P' {$pt=!$pt;$localeChosen=$true}
             'Q' {return}
         }
@@ -213,7 +217,8 @@ try{
             if($Mode -eq 'GroveNight'){$flags+='-GroveNight'}
             if($Mode -eq 'Hippodrome'){$flags+='-Hippodrome'}
             if($Mode -eq 'Basilica'){$flags+='-Basilica'}
-            if($Mode -in 'Training','Gallery'){$flags+='-BronzeYard'}
+            if($Mode -eq 'Milion'){$flags+='-Milion'}
+            if($Mode -in 'Training','Gallery','Wardrobe'){$flags+='-BronzeYard'}
             if($Mode -eq 'Gallery'){$flags+='-YardGallery'}
             if($Mode -eq 'Models'){
                 $userDir=Join-Path $profiles 'ModelReview'
@@ -236,7 +241,8 @@ try{
         $flags+="-$locale"
     }else{$locale='Saved'}
     $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
-    if($Folio){$flags+='-RegiaFolio'}
+    if($Mode -eq 'Wardrobe'){$flags+='-RegiaWardrobe'}
+    elseif($Folio){$flags+='-RegiaFolio'}
     elseif($Iron){$flags+='-RegiaIron'}
     if($DryRun){
         [pscustomobject]@{
