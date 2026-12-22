@@ -20,10 +20,15 @@
             const bool Hot=Hover==I;
             const float MX=B.X+.5f*B.W,MY=B.Y+42;
             const auto Glow=Rack=="froststaff"?Azure:Rack=="emberblade"?Rose:Gold;
-            const auto Base=Active?Pigment(0x46211e):Hot?Pigment(0x373330):Level?Folio::Lapis:Pigment(0x171719);
-            Gradient(B.X,B.Y,B.W,B.H,Base,Pigment(0x0d0d0f));
-            Folio::Border(*this,B.X,B.Y,B.W,B.H,Hot?Light:Active?Pigment(0xca6b54):Fade(Smoke,Level?.50f:.27f),Active||Hot?1.9f:1.f);
-            if(Active)Rect(B.X+1,B.Y+B.H-4,B.W-2,3,Folio::Wax);
+            if(Folio::Polished())
+                Folio::Well(*this,B.X,B.Y,B.W,B.H,Worn?Mix(Slate,Up,.035f):Slate,Active,Hot);
+            else
+            {
+                const auto Base=Active?Pigment(0x46211e):Hot?Pigment(0x373330):Level?Folio::Lapis:Pigment(0x171719);
+                Gradient(B.X,B.Y,B.W,B.H,Base,Pigment(0x0d0d0f));
+                Folio::Border(*this,B.X,B.Y,B.W,B.H,Hot?Light:Active?Pigment(0xca6b54):Fade(Smoke,Level?.50f:.27f),Active||Hot?1.9f:1.f);
+                if(Active)Rect(B.X+1,B.Y+B.H-4,B.W-2,3,Folio::Wax);
+            }
             if(Active||Worn)Disk(MX,MY,49,Fade(Glow,.15f),Fade(Glow,0),28,.82f);
             const float U=Rack=="sword"?MX-10:MX;
             FMark(*this,U,MY,74).Item(Rack);

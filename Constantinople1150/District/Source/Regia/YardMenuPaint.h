@@ -82,7 +82,7 @@ struct FPaint
 #if REGIA_YARD_FONTS
     const FGuideType* Type=nullptr;
 #endif
-    void UseGuideType(bool Yard=false)
+    void UseGuideType(bool Yard=RegiaInterface::IronPolishActive())
     {
         QuietMarks=Yard&&RegiaInterface::WardrobeActive();
 #if REGIA_YARD_FONTS
