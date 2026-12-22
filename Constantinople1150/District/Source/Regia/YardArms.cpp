@@ -31,6 +31,12 @@ void FYardMantle::Fit(UPoseableMeshComponent& Body,FName Torso,FName Weapon)
 {
     const FLinearColor Wanted=MantleDye(Torso,Weapon);
     if(Wanted==Dye)return;
+    if(auto* Skin=UWaterfrontSkin::Find(Body))
+    {
+        Skin->SetPigment(Wanted);
+        Dye=Wanted;
+        return;
+    }
     auto* Instance=Cloth.Get();
     if(!Instance)
     {
@@ -54,6 +60,8 @@ void FYardMantle::Fit(UPoseableMeshComponent& Body,FName Torso,FName Weapon)
 
 void FYardMantle::Restore(UPoseableMeshComponent& Body)
 {
+    if(Dye!=FLinearColor::White)
+        if(auto* Skin=UWaterfrontSkin::Find(Body))Skin->SetPigment(FLinearColor::White);
     if(Slot!=INDEX_NONE&&Cloth.IsValid()&&Body.GetMaterial(Slot)==Cloth.Get())
         Body.SetMaterial(Slot,Original.Get());
     *this=FYardMantle{};
@@ -481,7 +489,11 @@ void FYardArms::TraceResident(bool Visible)
     // These are the same components driven by Pose and Dress. Nothing in
     // the street, the monster rigs or the luminous trails writes this mask.
     auto& Figure=Figures[0];
-    if(auto* Body=Figure.Body.Get())Body->SetRenderCustomDepth(Visible);
+    if(auto* Body=Figure.Body.Get())
+    {
+        Body->SetRenderCustomDepth(Visible);
+        if(auto* Skin=UWaterfrontSkin::Find(*Body))Skin->SetOutline(Visible);
+    }
     for(auto& Pair:Figure.Pieces)
         if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetRenderCustomDepth(Visible&&Mesh->IsVisible());
 }

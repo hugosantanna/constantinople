@@ -1,4 +1,5 @@
 #include "YardModels.h"
+#include "WaterfrontSkin.h"
 #include "YardModelsView.h"
 #include "Misc/CommandLine.h"
 #include "YardArms.h"
@@ -117,7 +118,11 @@ struct FYardModelStage
     {
         for(auto& Entry:Lights)if(auto* Lamp=Entry.Lamp.Get())Lamp->DestroyComponent();
         if(auto* Surface=Wall.Get())Surface->DestroyComponent();
-        if(auto* Body=Resident.Get())Body->DestroyComponent();
+        if(auto* Body=Resident.Get())
+        {
+            UWaterfrontSkin::Release(*Body);
+            Body->DestroyComponent();
+        }
     }
 
     void Prepare(APassers& Cast,FYardModels& Desk)
@@ -241,7 +246,11 @@ struct FYardModelStage
         if(!Cast.Rigs.IsValidIndex(Index))return;
         if(Costume!=Index||!Resident.IsValid())
         {
-            if(auto* Previous=Resident.Get())Previous->DestroyComponent();
+            if(auto* Previous=Resident.Get())
+            {
+                UWaterfrontSkin::Release(*Previous);
+                Previous->DestroyComponent();
+            }
             Costume=Index;
             FNeighbour N;
             N.Costume=Index;N.Location=Desk.Test.Centre;N.Heading=0.f;
@@ -267,6 +276,11 @@ struct FYardModelStage
             Body->BoneSpaceTransforms[J]=FTransform(Local);
         }
         Body->RefreshBoneTransforms();
+        if(Index==Cast.Traveller.Costume)
+        {
+            UWaterfrontSkin::Fit(*Body);
+            UWaterfrontSkin::StudioLighting(*Body);
+        }
         Desk.Head=Body->GetBoneTransform(R.Head).GetLocation();
         if(Body->DoesSocketExist("globe_l")&&Body->DoesSocketExist("globe_r"))
             Desk.Head=(Body->GetSocketLocation("globe_l")+Body->GetSocketLocation("globe_r"))*.5;
@@ -362,7 +376,7 @@ struct FYardModelStage
         if(Desk.Person())
         {
             if(!Fig.Body.IsValid()||!Fig.Body->IsVisible()||!Cast.Models.IsValidIndex(Fig.Costume))return;
-            Fig.Body->SetLightingChannels(false,true,false);
+            UWaterfrontSkin::StudioLighting(*Fig.Body.Get());
             for(const auto& Pair:Fig.Pieces)if(auto* Piece=Pair.Value.Mesh.Get())
             {
                 Piece->SetLightingChannels(false,true,false);
@@ -422,7 +436,11 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
     {
         Stage->Take=Take;
         Stage->History.Reset();
-        if(auto* Body=Stage->Resident.Get())Body->SetVisibility(false);
+        if(auto* Body=Stage->Resident.Get())
+        {
+            Body->SetVisibility(false);
+            UWaterfrontSkin::Show(*Body,false);
+        }
         if(Neighbour())Live.Arms->Release();
         Ready=false;
     }

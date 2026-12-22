@@ -10,11 +10,13 @@ import traveller_trial
 
 def write(folder):
     stops=traveller_trial.street()
-    # The collision surface of the open lawn on the full HagiaSophia map
-    # is lower than the tribunal paving used in the initial camera study.
-    # The other four positions already land within a centimetre.
+    # On this map the visible lawn is higher than its collision surface
+    # for both travellers. Show the boots on the level paving of the Mese.
+    road=next(stop for stop in stops if stop[0]=='OpenStreet')
     for stop in stops:
-        if stop[0] in ('Court','Waist','Standing'):
+        if stop[0]=='Standing':
+            stop[1:6]=road[1:6]
+        elif stop[0] in ('Court','Waist'):
             stop[3]=-.737
     folder.mkdir(parents=True,exist_ok=True)
     target=folder/'TravellerStreet.json'
@@ -26,4 +28,4 @@ def write(folder):
 
 
 if __name__=='__main__':
-    write(TOOLS.parent/'Checks/Waterfront/Routes')
+    write(TOOLS.parent/'Checks/Waterfront/Routes02')

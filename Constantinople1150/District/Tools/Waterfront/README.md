@@ -6,6 +6,8 @@ Double-click **Play-Waterfront.cmd** in the development package. It starts Regia
 
 The player keeps the existing collision capsule, movement, equipment, weapon grips and animated bread handoff. A second skinned body uses the live joint transforms, with its own eye centres and blink morphs. Helmets stay hidden on this player even if equipped. Their effects on the inventory and combat are unchanged. The replacement is local to builds with the generated Resident_1150 actor. To compare directly, run Regia with `-OriginalTraveller` in a scratch profile. The original still runs on a CPU-only test without rendering.
 
+**Waterfront-Models.cmd** opens the Wayfarer at a paused front view. Drag to orbit, roll the wheel to zoom, press Space to play or pause, and use comma and period to step through a motion. F1 opens the controls. **Waterfront-Yard.cmd** opens the Bronze Yard. The player wears the same head and hair in both views. Equipment dyes apply to the red wool.
+
 ## Build the portrait
 
 A new fictional adult for Regia, based on the five original [1150 portrait studies](../../Art/Original/Studies/Waterfront/Prompt.md). The source photographs are synthetic. The face and clothing are artistic choices (grade D). No scan or actor data is required. The source of the quad cage, body morphs, joint locations and weights is the MakeHuman Community's [CC0 MPFB dataset](../../Art/PublicDomain/Body/source.json) pinned in this checkout.
@@ -38,6 +40,7 @@ $path = "$pwd/Checks/Waterfront/$scene/Waterfront.blend"
 $tools = "$pwd/Tools/Waterfront"
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 $path -P "$tools/check.py"
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 $path -P "$tools/handoff.py" -- Unreal
+python -B "$tools/check_driver.py" "$pwd/Checks/Waterfront/$scene/Unreal/handoff.json"
 $env:REGIA_PASS = 'Resident_1150'
 $env:REGIA_WATERFRONT = $scene
 $env:REGIA_INSTALL = '1'
@@ -57,7 +60,7 @@ if ($LASTEXITCODE) { throw 'Actor review failed' }
 
 Use `Package.ps1` here for the standalone development build. Set `-Engine` to the engine root and `-Destination` to a fresh folder with space for the cook and staged game. The script checks both sets of linked objects, selects this one generated actor for cooking, and records the clean source revision. Keep generated assets and games local. In a clean checkout without the actor, the district keeps its existing player.
 
-For an existing generated actor from the same blend, set `REGIA_RELIGHT=1` for **one importer run only** to update the skin and hair. This replaces edits to those three generated materials and changes the streaming setting on the four face maps. Back up any custom work first. Clear the variable again after use.
+For an existing generated actor from the same blend, set `REGIA_RELIGHT=1` for **one importer run only** to update the skin, hair and wool dye. This replaces edits to those four generated materials and changes the streaming setting on the four face maps. Back up any custom work first. Clear the variable again after use.
 
 ## Review the same revision
 
@@ -65,7 +68,9 @@ Open **Review.cmd** next to the packed file and expand **Portrait** in the Blend
 
 The gallery uses the original captures. It can run from disk. Its first tab offers a draggable comparison, zoom and reference download. The last tab shows the player in the real district. Create the gallery with the variables above after the editor check and a rendered `TravellerStreet` walk with `-Shoulder`. Set `$street` to that walk's capture directory and `$log` to its Unreal log.
 
-For the full district, run `python -B Tools/Waterfront/route.py` then supply `-RouteFolder Checks/Waterfront/Routes -Route TravellerStreet -Shoulder` to `Tools/PackagedTest.ps1`. This leaves the main review routes alone. Each stop moves directly to its camera mark. Use the normal Shoulder and AvatarRun routes to assess locomotion.
+For the full district, run `python -B Tools/Waterfront/route.py` then supply `-RouteFolder Checks/Waterfront/Routes02 -Route TravellerStreet -Shoulder` to `Tools/PackagedTest.ps1`. This leaves the main review routes alone. Each stop moves directly to its camera mark. Use the normal Shoulder and AvatarRun routes to assess locomotion. Omit `--log $log` for Shipping captures, which do not emit the editor's joint count.
+
+The FBX conversion reverses Y. The game rotates the new body 180 degrees, swaps the source limbs, and reorders the eight hem controls. Check the pouch against the same side of the frontal Blender image. The driver check tests bind alignment, the hem sectors, and weighted boot contact on the source poses. Check contact on rendered surfaces separately. The tribunal lawn conceals the feet of both the original and new bodies, so the full-body frame uses the paving at the Mese.
 
 ```powershell
 $render = @('-b','--factory-startup','--disable-autoexec','--python-exit-code','1',$path,'-P',"$tools/tour.py",'--')

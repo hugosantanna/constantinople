@@ -31,10 +31,14 @@ function Test-RegiaWaterfrontObjects {
 }
 Test-RegiaWaterfrontObjects
 $old=$env:UE_LocalDataCachePath
+$sdk=$env:UE_SKIP_UBT_SDK_SETUP
 $oldDashed=[Environment]::GetEnvironmentVariable('UE-LocalDataCachePath','Process')
 Push-Location $root
 try {
     [void](New-Item -ItemType Directory -Path $target)
+    # Both prebuilt targets have already validated the SDK. Avoid another
+    # UBT discovery run behind unrelated builds on the same workstation.
+    $env:UE_SKIP_UBT_SDK_SETUP='1'
     $env:UE_LocalDataCachePath="$root\DerivedDataCache"
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
     $options='-DDC=(InstalledEnginePak,Local) -NoSound -nullrhi -NoZenAutoLaunch -corelimit=4 -DisablePlugins=AndroidFileServer -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'
@@ -46,10 +50,13 @@ try {
     if(!(Test-Path -LiteralPath "$target/Windows/Regia.exe")){throw 'Missing the game executable.'}
     Write-RegiaBuildStamp $root "$target/Windows" $revision -Level HagiaSophia
     if(!(Test-Path -LiteralPath "$target/Windows/RegiaBuild.json")){throw 'Unstamped package.'}
-    Copy-Item -LiteralPath "$PSScriptRoot/Play-Waterfront.cmd" -Destination $target
+    foreach($shortcut in 'Play-Waterfront.cmd','Waterfront-Models.cmd','Waterfront-Yard.cmd'){
+        Copy-Item -LiteralPath "$PSScriptRoot/$shortcut" -Destination $target
+    }
     Write-Output "Waterfront development game at $target, from $revision"
 } finally {
     Pop-Location
     $env:UE_LocalDataCachePath=$old
+    $env:UE_SKIP_UBT_SDK_SETUP=$sdk
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$oldDashed,'Process')
 }
