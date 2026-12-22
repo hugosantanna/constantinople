@@ -6,6 +6,7 @@ from figure import unitrow, vector_rotation
 from motion import Pose, LR, motion, ease
 from tailor import Outfit
 from stonework import surfaces
+import fibre
 from cloth import finish
 from hand_surface import build as fit_hands
 
@@ -70,8 +71,8 @@ def main():
     body,origin=anatomy()
     # The named traveller pattern opts out of street face randomisation.
     # Supply the new face and proportions *before* measuring the garment.
-    suit=Outfit('Wayfarer',body,skin=6,dye=0xa14a36,band=0x934133,lining=0x674e41,
-                leather=0x573628,hair=0x30201a,eyes=0x5c351a)
+    suit=Outfit('Wayfarer',body,skin=6,dye=0x98473b,band=0x934133,lining=0x695245,
+                leather=0x88604a,hair=0x30201a,eyes=0x5c351a)
     suit.name='Waterfront'
     suit.cut.work=True
     suit.cut.ornate=False
@@ -114,7 +115,8 @@ def main():
     payload['Hands_bones'],payload['Hands_weights']=influences(h.W[ids])
     payload['ids']=head['ids']
     print('Hands',len(ids),'vertices. Rig',len(h.names),'joints')
-    data=dict(bones=h.names,tracks=tracks,parts=parts,hands=hand_report,materials={k:surfaces[k] for k in parts})
+    data=dict(bones=h.names,tracks=tracks,parts=parts,hands=hand_report,
+              materials=fibre.materials(parts,surfaces),fabrics=fibre.bake(STUDY))
     np.savez(STUDY/'body.npz',**payload)
     (STUDY/'body.json').write_text(json.dumps(data,indent=2),'utf-8')
 

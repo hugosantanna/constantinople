@@ -19,7 +19,7 @@ def girdle(suit,ring,weight):
     a=np.arange(n)*2.*np.pi/n
     strip=ring+.001*(r[:,:,None]*d+h[:,:,None]*z)
     patina=t*(.97+.067*np.sin(a*9.+1.34)+.047*np.cos(a*23.))
-    suit.sheet('Cobbler',strip,weight,patina[:,:,None]*shade,scale=.245,tag='girdle')
+    suit.sheet('Cobbler',strip,weight,patina[:,:,None]*shade,scale=.20,tag='girdle')
     # Taper the free end over the anchored end of the belt.
     cols=np.arange(-21,5)
     rows=np.arange(2,13)
@@ -28,7 +28,7 @@ def girdle(suit,ring,weight):
     tail+=d[cols]*(.0026-.0009*taper)[:,None]
     tail[:,:,2]+=(ring[cols,2]-tail[:,:,2])*.46*taper
     suit.sheet('Cobbler',tail,weight[cols],patina[rows[:,None],cols,None]*shade*1.02,
-               scale=.245,cyclic=False,tag='girdle')
+               scale=.20,cyclic=False,tag='girdle')
     for row in [0,-1]:
         suit.tube('Cobbler',tail[row],weight[cols],.00073,shade*1.62,n=5,tag='girdle')
     # Punched holes just beyond the plain bronze tongue.
@@ -60,7 +60,7 @@ def pouch(suit,ring,weight,cloth):
     up=np.array([0.,0.,1.])
     outward=np.cross(up,right)
     w=weight[j]
-    shade=suit.leather*np.array([1.56,1.79,1.92])
+    shade=suit.leather*np.array([1.29,1.41,1.56])
     worn=shade*np.array([1.8,2.14,2.24])
     wax=np.array([.46,.264,.12])
     local=(cloth.reshape(-1,3)-o)@np.stack((right,outward,up),axis=1)
@@ -83,11 +83,11 @@ def pouch(suit,ring,weight,cloth):
             suit.tube('Brocade',line,w,.00054,wax*(.83+.164*np.sin(i)),4,tag='bag seams')
     # Single leather keeper, continuous over the top and under the belt.
     x=np.linspace(-.0125,.0125,9)[None,::-1]
-    yz=np.array([[.017,-.055],[.012,-.036],[.006,-.019],[.003,-.009],[.003,.012],
+    yz=np.array([[.017,-.047],[.012,-.036],[.006,-.019],[.003,-.009],[.003,.012],
                  [.001,.016],[-.004,.017],[-.012,.013],[-.013,-.016],[-.004,-.046]])
     y,z=yz.T[:,:,None]
     strap=place(x,y+.0014*(1-(x/.0125)**2)+tilt*np.maximum(z,-.014),z)
-    suit.sheet('Cobbler',strap,w,shade,cyclic=False,scale=.157,tag='purse')
+    suit.sheet('Cobbler',strap,w,shade,cyclic=False,scale=.20,tag='purse')
     for k in (0,-1):
         leather(strap[:,k],.00075,worn)
     # A small bellows with a flat rear and rounded gussets.
@@ -96,7 +96,7 @@ def pouch(suit,ring,weight,cloth):
         return np.sign(x)*abs(x)**.638
     u=-curve(np.sin(a))
     h=curve(np.cos(a))
-    profile=np.array([[-.153,.010,.006],[-.152,.032,.012],[-.149,.045,.017],
+    profile=np.array([[-.153,.0005,.0004],[-.152,.032,.012],[-.149,.045,.017],
                       [-.143,.052,.019],[-.133,.055,.020],[-.117,.056,.021],
                       [-.096,.055,.020],[-.070,.054,.019],[-.052,.054,.017],
                       [-.044,.051,.013],[-.041,.045,.008],[-.042,.034,.004]])
@@ -106,7 +106,11 @@ def pouch(suit,ring,weight,cloth):
     value=.867+.12*ripple/.002+.073*h+.08*np.sin(11*a+8*z)
     value[:3]*=.84
     value[6:]*=.68
-    suit.sheet('Cobbler',body,w,value[:,:,None]*shade,scale=.204,tag='purse')
+    suit.sheet('Cobbler',body,w,value[:,:,None]*shade,scale=.20,tag='purse')
+    for row in (0,-1):
+        k0=np.arange(1,len(a[0])-1)
+        faces=np.stack((0*k0,k0+1,k0),1)
+        suit.emit('Cobbler',body[row],w,body[row,:,:2]/.20,faces,shade*.41,flip=row<0,tag='purse')
     for k in (13,-13):
         path=body[:,k]+outward*.0006
         leather(path,.00117,worn*.84)
@@ -117,14 +121,14 @@ def pouch(suit,ring,weight,cloth):
     z=np.array([-.104,-.102,-.100,-.096,-.088,-.076,-.064,-.055,-.046,-.040,
                 -.036,-.034,-.033,-.034,-.037,-.041,-.053])[:,None]
     f=np.clip((-z-.043)/.061,0.,1.)
-    y=np.array([.047,.049,.049,.048,.047,.046,.045,.044,.044,.042,
+    y=np.array([.050,.052,.052,.051,.050,.050,.049,.048,.047,.045,
                 .039,.034,.025,.016,.012,.010,.009])[:,None]
     x=.054*u*(1.-.062*f**3)
     y=y-(.0058+.0008*f)*abs(u)**3+.0012*np.sin(6*u+19*z)+.0018*u
     flap=place(x,y,z+edge*f+.0013*np.sin(4*u+1.))
     hue=(.95+.102*np.cos(5*u)+.054*np.sin(8*u+71*z))
     hue[:2]*=1.17
-    suit.sheet('Cobbler',flap,w,hue[:,:,None]*shade,cyclic=False,scale=.154,tag='purse')
+    suit.sheet('Cobbler',flap,w,hue[:,:,None]*shade,cyclic=False,scale=.20,tag='purse')
     rim=np.vstack([flap[11:0:-1,0],flap[0],flap[1:12,-1]])
     leather(rim,.00145,worn*.95)
     seam=np.vstack([flap[10:2:-1,1],flap[2,1:-1],flap[3:11,-2]])
@@ -133,8 +137,8 @@ def pouch(suit,ring,weight,cloth):
     def cord(x,y,z,r):
         leather(place(x,y,z),r,worn)
     a=np.linspace(0.,2*np.pi,19)
-    cord(.0031*np.sin(a),.0498+.001*np.sin(a),-.086+.0052*np.cos(a),.00128)
-    cord([-.002,0.,.002],[.049,.053,.052],[-.089,-.101,-.109],.00171)
+    cord(.0031*np.sin(a),.0529+.001*np.sin(a),-.086+.0052*np.cos(a),.00128)
+    cord([-.002,0.,.002],[.052,.055,.054],[-.089,-.101,-.109],.00171)
     for i in range(3):
         cord(.0043*np.sin(a),.052+.0024*np.cos(a),-.104+i*.0019+.00065*np.cos(a),.00137)
     for g in (-1,1):

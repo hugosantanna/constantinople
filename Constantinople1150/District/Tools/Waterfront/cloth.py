@@ -162,7 +162,7 @@ def thread(suit):
     edges=np.stack((line+[0.,0.,.0001],line-.075*radial-[0.,0.,.0008],
                     line-.26*radial-[0.,0.,.005],line-.48*radial-[0.,0.,.011]))
     shade=suit.cut.cream[None,None,:]*np.array([.48,.62,.48,.29])[:,None,None]
-    suit.sheet('Homespun',edges,weights[-1,:-1],shade,tag='inner facing')
+    suit.sheet('Linen',edges,weights[-1,:-1],shade,scale=.224,tag='inner facing')
     rng=np.random.default_rng(806)
     q=np.linspace(0.,1.,6)[:,None]
     for i in range(104):
@@ -240,7 +240,7 @@ def wrist(suit,index,side):
     linen=rows([-.004,-.005,-.004,-.002,.003,.011,.023],
                [.025,.037,.040,.041,.041,.0395,.038])
     dye=suit.cut.cream[None,None,:]*np.array([.47,.73,.87,.82,.73,.62,.41])[:,None,None]
-    suit.sheet(mat,linen[:,:-1],W[5,:-1],dye,scale=.224,tag='linen cuffs')
+    suit.sheet('Linen',linen[:,:-1],W[5,:-1],dye,scale=.224,tag='linen cuffs')
     stitches(suit,linen[4],W[5],n,suit.cut.cream,'cuff seams',stride=2)
     # The wool turns in and down. Keep its edge separate from the linen.
     lip=rows([.009,.0065,.006,.007,.009,.012], [.038,.041,.043,.044,.045,.0455])
@@ -249,7 +249,7 @@ def wrist(suit,index,side):
     tone=.92+.039*np.sin(5*a+side+.09*np.arange(len(outer))[:,None])
     tone[:6]*=np.array([.52,.69,.86,1.14,.94,.87])[:,None]
     tint=suit.dye*tone[:,:,None]
-    suit.sheet(mat,outer[:,:-1],weights[:,:-1],tint[:,:-1],scale=.32,tag='fitted sleeve')
+    suit.sheet(mat,outer[:,:-1],weights[:,:-1],tint[:,:-1],scale=.38,tag='fitted sleeve')
     suit.buffers[index]=suit.buffers.pop()
     suit.pieces.pop('fitted sleeve')
     stitches(suit,outer[5],weights[5],n,suit.dye*[1.41,1.69,1.74],'cuff seams')

@@ -153,6 +153,10 @@ def maps(meta):
     return textures
 
 
+CLOTH={'Homespun':'ResidentWool','Brocade':'ResidentLinen','Linen':'ResidentLinen',
+       'Cobbler':'ResidentHide','Hose':'ResidentHose'}
+
+
 def material(slot,textures,existing=None):
     if existing is None:
         obj=tools.create_asset('M_'+slot.replace(' ','_'),dest+'/Materials',u.Material,u.MaterialFactoryNew())
@@ -201,17 +205,20 @@ def material(slot,textures,existing=None):
     else:
         edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
         edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_MORPH_TARGETS,True)
-        if slot in ('Brocade','Homespun','Cobbler'):
-            key='SkinHide' if slot=='Cobbler' else 'Kirtle'
+        if slot in CLOTH:
+            key=CLOTH[slot]
+            if key+'_C' not in textures:  # Older portrait handoffs
+                key='SkinHide' if slot=='Cobbler' else 'Kirtle'
             setprops(obj,two_sided=True)
             tint=expr('VertexColor')
             colour=mul(tint,tex(key+'_C'))
             if slot=='Homespun':
-                # The shirt, linen and hose use the same UV sheet. Only the
-                # red-dominant wool follows the game's equipment dye.
+                # Only the madder changes with equipment. Test dye by ratio
+                # so the shadow at the waist stays the same hue as the chest.
                 pigment=expr('VectorParameter',parameter_name='Pigment',default_value=u.LinearColor(1.,1.,1.,1.))
-                red=operation('Subtract',A=(tint,'R'),B=mul((tint,'G'),3.))
-                mask=operation('Saturate',**{'':mul(red,12.)})
+                ratio=operation('Divide',A=(tint,'G'),B=operation('Max',A=(tint,'R'),B=.004))
+                red=operation('Subtract',A=1.,B=mul(ratio,2.))
+                mask=operation('Saturate',**{'':mul(red,3.33)})
                 factor=operation('LinearInterpolate',A=[1.,1.,1.],B=pigment,Alpha=mask)
                 colour=mul(colour,factor)
             plug(colour,'BASE_COLOR')
@@ -375,7 +382,8 @@ def relight(meta):
             'The installed actor belongs to a different scene')
     slots=('Skin','DarkHair','SilverHair','Homespun')
     resident=('Face','Roughness','Chestnut_iris','Sclera_and_limbus')
-    keys=resident+('Kirtle_C','Kirtle_M','Kirtle_N')
+    wool=CLOTH['Homespun'] if CLOTH['Homespun']+'_C' in receipt['textures'] else 'Kirtle'
+    keys=resident+tuple(wool+suffix for suffix in ('_C','_M','_N'))
     assets={key:lib.load_asset(dest+'/Textures/'+key) for key in keys}
     surfaces={slot:lib.load_asset(dest+'/Materials/M_'+slot) for slot in slots}
     require(all(isinstance(t,u.Texture2D) for t in assets.values()),'Missing portrait maps')
@@ -385,7 +393,7 @@ def relight(meta):
         if key in resident:
             setprops(asset,never_stream=True)
             save(asset)
-        kind='NORMAL' if key.endswith('_N') else 'MASKS' if key in ('Roughness','Kirtle_M') else 'COLOR'
+        kind='NORMAL' if key.endswith('_N') else 'MASKS' if key=='Roughness' or key.endswith('_M') else 'COLOR'
         textures[key]=(asset,kind)
     for name in slots:
         material(name,textures,surfaces[name])

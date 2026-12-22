@@ -54,9 +54,11 @@ def prepare(scene,source):
     for cam in bpy.data.cameras:
         cam.show_passepartout=True
         cam.passepartout_alpha=.971
-    for name,color in [('Homespun',(.246,.035,.038)),('Brocade',(.63,.376,.17)),('Cobbler',(.098,.05,.031)),
+    for name,color in [('Homespun',(.24,.049,.032)),('Brocade',(.63,.376,.17)),('Cobbler',(.098,.05,.031)),
+                       ('Hose',(.089,.058,.038)),('Linen',(.62,.491,.378)),
                        ('CopperThin',(.378,.176,.062)),('Cornea',(.093,.035,.007))]:
-        bpy.data.materials[name].diffuse_color=(*color,1)
+        if name in bpy.data.materials:
+            bpy.data.materials[name].diffuse_color=(*color,1)
     bpy.ops.object.select_all(action='DESELECT')
     face=bpy.data.objects['Waterfront']
     bpy.context.view_layer.objects.active=face

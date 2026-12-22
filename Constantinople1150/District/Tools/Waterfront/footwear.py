@@ -24,7 +24,7 @@ def seams(suit,v,weights,radial,side):
     """Small hand-stitches follow the actual vamp and the heel join."""
     rng=np.random.default_rng(1324+side)
     dark=suit.leather*np.array([.56,.64,.72])
-    thread=suit.leather*np.array([2.57,3.46,3.63])
+    thread=np.array([.263,.14,.087])
     ring=v[5]*.4+v[6]*.6
     skin=weights[5]*.4+weights[6]*.6
     normal=unitrow((ring-ring.mean(0))*[1.,1.,0.])
@@ -122,4 +122,5 @@ def low_boot(s):
         back=.013*np.exp(-((z-.373)/.081)**2)
         V=o[:,None]+k*np.stack([x*r-.012*g*ease((z-s.hem)/.072),y*(r+.004)-back,z*0+y*0],-1)
         replace_sheet(s,j,V,w[:,None],(.89+.15*rise+.061*x)[...,None]*s.lining,.236)
+        s.buffers[j]=('Hose',*s.buffers[j][1:])
     discard(s,['welt'])

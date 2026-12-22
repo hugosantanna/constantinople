@@ -21,27 +21,6 @@ def bone_parent(obj,rig,name):
     obj.matrix_world=matrix
 
 
-def fabric(material):
-    tree=material.node_tree
-    shader=tree.nodes['Principled BSDF']
-    shader.inputs['Sheen Weight'].default_value=.171
-    uv=tree.nodes.new('ShaderNodeTexCoord')
-    uv.location=(-1120,-380)
-    threads=tree.nodes.new('ShaderNodeTexNoise')
-    threads.location=(-885,-380)
-    threads.inputs['Scale'].default_value=417.
-    threads.inputs['Detail'].default_value=2.51
-    tree.links.new(uv.outputs['UV'],threads.inputs['Vector'])
-    bump=tree.nodes.new('ShaderNodeBump')
-    bump.location=(-253,-530)
-    bump.inputs['Distance'].default_value=.000342
-    bump.inputs['Strength'].default_value=.521
-    tree.links.new(threads.outputs[0],bump.inputs['Height'])
-    if shader.inputs['Normal'].is_linked:
-        tree.links.new(shader.inputs['Normal'].links[0].from_socket,bump.inputs['Normal'])
-    tree.links.new(bump.outputs[0],shader.inputs['Normal'])
-
-
 def costume(folder,head,mesh,surface):
     scene=bpy.context.scene
     info=json.loads((folder/'body.json').read_text())
@@ -62,9 +41,9 @@ def costume(folder,head,mesh,surface):
         maps=folder.parents[1]/'Art'/'Textures'
         for name in info['parts']:
             key=name+'_'
-            material=character_review.material(bpy,name,info['materials'][name],maps)
-            if name in ('Homespun','Brocade'):
-                fabric(material)
+            desc=info['materials'][name]
+            path=folder/'Textures' if desc.get('colorMap','').startswith('Resident') else maps
+            material=character_review.material(bpy,name,desc,path)
             f=raw[key+'f']
             obj=mesh(name,raw[key+'v'],f,material,raw[key+'uv'][f])
             tint=obj.data.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
