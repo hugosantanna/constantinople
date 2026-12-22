@@ -22,11 +22,12 @@ layout=root/'Checks'/'Campaign'/'Scene' if first_hill else data
 world=json.loads((layout/'world.json').read_text(encoding='utf8'))
 galata_walk=os.environ.get('REGIA_GALATA_WALK')=='1'
 shared_sources={}
+shared_textures={}
 if galata_walk:
     if first_hill:
         raise ValueError('The Galata walking test requires the full-city scene')
     from galata_walk import overlay, LEVEL
-    shared_sources=overlay(world,root)
+    shared_sources,shared_textures=overlay(world,root)
 if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
     raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
 rooms={}
@@ -114,7 +115,7 @@ textures={}
 def texture(name,kind):
     if name in textures:return textures[name]
     ident=texfolder+name
-    path=root/'Art'/'Textures'/(name+'.png')
+    path=shared_textures.get(name,root/'Art'/'Textures'/(name+'.png'))
     x,y,pinned,version=addressing(name,kind)
     sig=stamp(path)+'_'+kind+version
     if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):

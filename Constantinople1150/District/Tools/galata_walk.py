@@ -27,13 +27,39 @@ def write(path, record):
 
 
 def overlay(world, root):
-    """Add private collision without changing the shared scenery packages."""
+    """Refuse to open a partially built or stale art set in the editor."""
+    stage = root / ENTRY.parent
     entry = json.loads((root / ENTRY).read_text(encoding='utf8'))
-    src = root / 'Art/Scene'
-    if entry['base'] != sha(src / 'world.json') or entry['road'] != sha(root / ROAD):
+    if entry['base'] != sha(root / 'Art/Scene/world.json') or entry['road'] != sha(root / ROAD):
         raise ValueError('Galata road or base scene changed. Survey again.')
-    world['start'] = entry['start']
-    world['aim'] = entry['aim']
+    bundle = json.loads((stage / 'Bundle.json').read_text(encoding='utf8'))
+    if (bundle['format'] != 'galata-1' or set(bundle['masters']) != set('FWPSR')
+            or bundle['entry'] != sha(root / ENTRY)
+            or bundle['scene'] != sha(stage / 'Scene/world.json')):
+        raise ValueError('Stale or incomplete Galata bundle. Stage the five sources together.')
+    site = json.loads((stage / 'Scene/world.json').read_text(encoding='utf8'))
+
+    def collect(group, extension):
+        result = {}
+        for name, note in bundle[group].items():
+            source = Path(note['path'])
+            if source.suffix != extension or sha(source) != note['sha256']:
+                raise ValueError('Rebuild changed source ' + name)
+            result[name] = source
+        return result
+
+    meshes = collect('assets', '.regia')
+    textures = collect('textures', '.png')
+    for k in bundle['masters']:
+        if not any(a[0].startswith(f'GT_{k}_') for a in site['actors']):
+            raise ValueError('Unplaced Galata source ' + k)
+    world.clear()
+    world.update(site)
+    return meshes, textures
+
+
+def walking_proxies(world, src):
+    """Add private collision without changing shared scenery packages."""
     sources = {}
     proxies = []
     banks = {'Sykai', 'SykaiPlots', 'SykaiStages', 'SykaiStones', 'SykaiGardens',
@@ -50,10 +76,13 @@ def overlay(world, root):
         if alias not in sources:
             if alias in world['meshes']:
                 raise ValueError('Duplicate walking proxy ' + alias)
-            version = hashlib.sha256(('walk1/' + base['hash']).encode()).hexdigest()
-            world['meshes'][alias] = dict(base, nanite=False, collision=True,
-                                          proxy=True, cast=False, df=False, hash=version)
+            meta = dict(base, nanite=False, collision=True, proxy=True, cast=False, df=False)
+            meta.pop('hash')
             sources[alias] = src / (name + '.regia')
+            signature = hashlib.sha256(json.dumps(meta, sort_keys=True).encode())
+            signature.update(sources[alias].read_bytes())
+            meta['hash'] = signature.hexdigest()
+            world['meshes'][alias] = meta
         proxies.append([alias, *row[1:8], 0., True, ''])
     world['actors'].extend(proxies)
     return sources
@@ -97,7 +126,7 @@ def prepare(root):
                   start=foot[START].tolist(), aim=[-4., float(hd[START])],
                   samples=len(eye) * len(clearance), deviations=clearance)
     write(root / ENTRY, record)
-    sources = overlay(scene, root)
+    sources = walking_proxies(scene, src)
     if not scene['meshes']['Sykai']['collision'] and 'GT_Path_Sykai' not in sources:
         raise ValueError('Missing walking surface')
     for path in sources.values():
