@@ -11,7 +11,7 @@ pavers of Byzantine brick size, whitened by ash at the oven. The walls were
 lime-washed here (plastered walls at Tuzla and Kherson: grade B; the wash and
 its stains D) with the red-ochre dado kept. Since 23 December 2026 the left, the
 back and the right wall wear the grey, stained plaster of the game's first
-version again, at the owner's wish: a look of this game, no finding (D). The
+version again, at the contributor's wish: a look of this game, no finding (D). The
 wash stays in the code, one word away (mese_room_plaster.WALLS). The costly
 cinnabar fillet becomes dark red ochre (no evidence for cinnabar in a shop; A5.7
 of the phase 1 history report). Soot gathers over the oven, under the ceiling
@@ -764,7 +764,7 @@ def walls(a):
     the top of the red-ochre dado (z .933) to the rail (3.176), with the window openings
     left open. Vertex colour carries flour, grease, damp and soot."""
     import mese_room_plaster as wear
-    if wear.WALLS!='wash':return wear.walls(a)      # the old plaster, at the owner's wish
+    if wear.WALLS!='wash':return wear.walls(a)      # the old plaster, at the contributor's wish
     from mese_masonry import chips,chip_edges,under_sill
     import mese_room_wall
     lo,hi=.933,3.176

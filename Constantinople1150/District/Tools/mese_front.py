@@ -600,7 +600,7 @@ def display(a,b):
     # (Placed clear of the folded shop leaf, which package C moved farther in.)
     for x0,z0,y0,y1 in ((4.63,0.,-.62,.14),(4.41,0.,-.6,.16),(4.52,.18,-.64,.12)):
         faggot(f,(x0,y0,z0),(x0,y1,z0),rng)
-    # Final round: the table is solid (the owner: "as it stands"); the basket of
+    # Final round: the table is solid (the contributor: "as it stands"); the basket of
     # rings and the faggots are not. The only collision this module adds.
     x,y,w,d,h=FRONT_BOX;b.box('Collision',x,y,0.,w,d,h)
     a.mesh.flush()

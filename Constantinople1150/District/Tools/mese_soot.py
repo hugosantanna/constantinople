@@ -1,6 +1,6 @@
 """Smoke and age on the oven of the Bakery on the Mese, Constantinople about 1150.
 
-The owner's decision of 22 December 2026: the chimney over the oven is dark and
+The contributor's decision of 22 December 2026: the chimney over the oven is dark and
 must not look new. This module gives the oven's front (the face over the arch,
 the smoke breast above it, the blocks beside the arch) and the coat of render at
 the breast's neck finishes of their own; mese_masonry.py uses them.
@@ -35,7 +35,7 @@ _save=writeimage
 TILE=4.52              # metres to a repeat of the oven wall's bond
 PIGMENT=.5             # the maps are twice as light as the wall: 8 bits are few in the dark
 WALL=.548              # vertex value of the oven's face, as before
-STRENGTH='A'           # A: as built. B: heavier (an option for the owner)
+STRENGTH='A'           # A: as built. B: heavier (an option for the contributor)
 HEAVY=0. if STRENGTH=='A' else 1.
 
 

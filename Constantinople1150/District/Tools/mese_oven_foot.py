@@ -2,7 +2,7 @@
 years of work: the stone front under the hearth, the shelf before the mouth with
 its edge, the small arch over the firewood and the red brick down to the floor.
 
-The owner's decision of 22 December 2026: the foot is to look as old as the
+The contributor's decision of 22 December 2026: the foot is to look as old as the
 chimney above it (mese_soot.py). What ages a foot is not smoke, which rises, but
 (observation of old ovens and hearths in general, no source for this building:
 grade D):

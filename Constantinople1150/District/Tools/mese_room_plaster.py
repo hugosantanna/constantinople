@@ -1,7 +1,7 @@
 """What the three inner walls of the Bakery on the Mese wear: one switch.
 
 Packages 2a and later gave the left, the back and the right wall a lime wash with
-soot, flour and grease in it. On 23 December 2026 the owner asked for these three
+soot, flour and grease in it. On 23 December 2026 the contributor asked for these three
 walls to look as they did before the project, the surface only. WALLS says it:
 
   'plaster'  the plaster they had before the project (commit b06b90c). The red
@@ -11,7 +11,7 @@ walls to look as they did before the project, the surface only. WALLS says it:
 
 The old plaster is the finish ShopPlaster: a picture of worn lime render that the
 game also uses on house fronts (ChalkRender), in a tint of this bakery's own. No
-other shop wears it inside. It is a look of the game, kept because the owner
+other shop wears it inside. It is a look of the game, kept because the contributor
 wants it, and no finding about a shop of 1150.
 
 How the look is met. The old walls are still there, 6 mm behind the skin that

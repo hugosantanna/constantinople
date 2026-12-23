@@ -524,7 +524,7 @@ def mouth(m):
 
 # ------------------------------------------------------------ 1: the smoke breast
 # The breast rises out of the oven's own face through its capping slabs, upright
-# for 40 cm, then draws in to the flue (the owner's choice of two forms). Heights
+# for 40 cm, then draws in to the flue (the contributor's choice of two forms). Heights
 # are above the hearth, half widths to the left and right of the oven's axis.
 FOOT,FACE=1.294,.094
 WIDTHS=((1.29,1.02,1.0),(1.72,1.,.985),(1.86,.93,.9),(2.05,.79,.755),(2.24,.625,.59),(2.39,.53,.445),(2.8,.5,.435))
