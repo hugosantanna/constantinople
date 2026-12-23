@@ -3,9 +3,10 @@
 Daylight that falls on a wall or a floor is thrown back, so in nature no shade in
 a room is empty. In this room the game has no such light: the paving of the lane
 behind the shop (piece SouthLane, lanes.south_lane) is one slab of 99 by 38 metres
-that runs under the whole row of houses, half a metre below their floors. There
-the engine's light model sees it from behind, takes the rooms above it for solid
-matter and lets no ray through. So whatever no lamp or sunbeam hits by day was
+that runs under the whole row of houses. Its upper face has a gap, and that gap lies
+under this shop: there the engine's light model sees the slab's underside from
+behind, takes the room above for solid matter and lets no ray through. (The other
+shops stand over the unbroken part.) So whatever no lamp or sunbeam hits by day was
 black: the back of the man at the oven, the seller's robe below the counter, the
 end of the counter, the side of the oven.
 
