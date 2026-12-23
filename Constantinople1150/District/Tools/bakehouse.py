@@ -597,6 +597,23 @@ def lighting(a):
     mese_light.niche(a)
 
 
+# First Hill is cut out of the scene file of the city. It finds there only the
+# finishes in use and the goods that stand somewhere. This shop had the ones
+# below until it was rebuilt, and nothing else in the city has them. The home
+# bakery, the palace kitchens and the monastery's table on First Hill still do.
+FINISHES_KEPT=('CharcoalRed','DoorStone','HearthChalk','HearthDark','WhiteDust')
+GOODS_KEPT=('BreadBatch0','FlourStore0','FlourStore2','FlourStore3','Unbaked')
+def hand_on(people):
+    """Keep both in the scene file. One of each of the goods lies in the ground
+    under the shop and is drawn only from within a metre. Call this last, after
+    the joins and the contact shade, so that no other piece changes. Returns
+    the finishes for the file: every one in use, and the five above."""
+    import mese_rig
+    for j,name in enumerate(GOODS_KEPT):place(name,mese_rig.world(j-2.,-4.1,-2.),limit=1.)
+    worn={key for rec in [*mesh_records.values(),*people] for key in rec['materials']}
+    return {key:surfaces[key] for key in sorted(worn.union(FINISHES_KEPT))}
+
+
 def bakery():
     from finishes import clone
     from wearing import paving_finish

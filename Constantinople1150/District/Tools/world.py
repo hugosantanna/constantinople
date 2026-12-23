@@ -183,5 +183,8 @@ def world():
     # Light that bounces in the bakery's room by day. It only adds lamps.
     from mese_room_fill import bounce
     bounce()
-    publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(cast,parcels=PARCELS,wares=book))
+    # First Hill still uses finishes and goods of the bakery's first version.
+    from bakehouse import hand_on
+    publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),
+            dict(cast,parcels=PARCELS,wares=book,materials=hand_on(cast['people'])))
 if __name__=='__main__':world()
