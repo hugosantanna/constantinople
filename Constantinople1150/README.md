@@ -48,17 +48,17 @@ Press **M → 1**, walk through the west doors of Hagia Sophia and turn right. F
 
 Compare the same shoulder view in [v86](Preview/Cloak86.png?raw=true) and [v87](Preview/Cloak87.png?raw=true). These are in-game frames from the Windows packages. The ceiling may take several seconds to sharpen after a long jump. Check the whole bay from different angles. Some junctions still need work.
 
-Press **G** to fly. Use **Space** and **Ctrl** for height, the wheel for speed, **T** to land on a clear floor or **G** to return. **F12** saves the frame and camera to `%LOCALAPPDATA%\Regia\Saved\Views`. [Flight controls in the bakery](Preview/Flight86.png?raw=true).
+Press **G** to fly. Use **Space** and **Ctrl** for height, the wheel for speed, **T** to land on a clear floor or **G** to return. **F12** saves the frame and camera to `%LOCALAPPDATA%\Regia\Saved\Views`. [Flight controls in the bakery](Preview/Flight89.png?raw=true).
 
 ### Starting on the Mese
 
-Start at the arcades of the Mese. Press **M** and then **3** for the bakery. Walk through the middle arch to watch the kneader on the right, the oven at the back and the customer buying bread on the left. Press **L** to see the lamps. On the map, **1** goes to Hagia Sophia and **6** to the Augustaion.
+Start at the arcades of the Mese. Press **M** and then **3** for the bakery. Walk through the middle arch to watch the kneader on the right, the oven at the back and the customer buying bread on the left. Look for the row of sieves, the millstones against the left wall and the bread set out in the right arch. Press **L** for the evening and **T** to put out your torch. The oven is then the main light. The [source notes](Docs/HISTORICAL_SOURCES.md#inside-the-bakery) say what rests on evidence and what we invented. On the map, **1** goes to Hagia Sophia and **6** to the Augustaion.
 
 [Watch 37 seconds in the bakery](Preview/Bakery.mp4) · [English and Brazilian Portuguese controls](Controls.txt)
 
 Face the seller at the middle of the counter. Press **E** and let the previous customer move aside. Move the mouse to turn the loaf in the light. Each visit starts with three coins. The one-coin price is a game mechanic. The purse and food last for the current session.
 
-![The traveller at the bakery door](Preview/DawnArch.png)
+![The traveller at the bakery door, with the lit oven at the back and bread on a table in the right arch](Preview/DawnArch.png)
 
 The default view follows the traveller on foot. The corner plan shows your location after each title fades. Approach the bronze book stands to read about 18 sites and their historical uncertainties. Press F10 to hide the guides and the map together.
 

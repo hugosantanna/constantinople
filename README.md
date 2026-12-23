@@ -54,7 +54,7 @@ Outside the church, the **Column of Justinian** gives the square a landmark you 
 | --- | --- |
 | ![A traveller walking toward an arch between two rows of shopfronts](Constantinople1150/Preview/DawnApproach.png) | ![Timber upper floors, masonry walls and washing above a residential lane](Constantinople1150/Preview/Court.png) |
 
-Leave the [covered street](Constantinople1150/Preview/Mese.png?raw=true) for the well, where neighbours gather and children play. At the [market](Constantinople1150/Preview/Market89.png?raw=true), you can handle the goods. In the bakery, [watch one worker knead and another tend the oven](Constantinople1150/Preview/Bakery.mp4) while the seller serves the next customer. Press **E** at the counter to [buy a loaf](Constantinople1150/Preview/Handoff.png?raw=true) and [examine the crust](Constantinople1150/Preview/Loaf.png?raw=true). The shop layouts, residents and their routines are imagined.
+Leave the [covered street](Constantinople1150/Preview/Mese.png?raw=true) for the well, where neighbours gather and children play. At the [market](Constantinople1150/Preview/Market89.png?raw=true), you can handle the goods. The bakery was rebuilt in December 2026 and [checked against Byzantine texts and finds](Constantinople1150/Docs/HISTORICAL_SOURCES.md#inside-the-bakery). There you can [watch one worker knead and another tend the wood-fired oven](Constantinople1150/Preview/Bakery.mp4) while the seller serves the next customer. Press **E** at the counter to [buy a loaf](Constantinople1150/Preview/Handoff.png?raw=true) and [examine the crust](Constantinople1150/Preview/Loaf.png?raw=true). The shop layouts, residents and their routines are imagined.
 
 ## Walk the district
 
