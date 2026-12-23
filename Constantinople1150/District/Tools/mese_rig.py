@@ -1,4 +1,5 @@
-"""Lights of the Bakery on the Mese (package 4), in one table.
+"""Lights of the Bakery on the Mese (package 4), in one table. The soft lamps for
+the light that bounces by day are in mese_room_fill.py.
 
 Read twice, so that place and setting cannot drift apart:
 - by the bake: bakehouse.lighting() hands every row of POINTS to lamp();

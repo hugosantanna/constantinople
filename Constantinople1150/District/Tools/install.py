@@ -12,6 +12,7 @@ from surface_policy import addressing, check_architecture
 from glass_pigment import field_join,lettering,INK,TINT
 import mese_rig
 import shops_light
+import mese_room_fill
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors=u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -734,6 +735,9 @@ for x,y,z,tagname,lumens,radius,temp in world['lights']:
     # Daylight of the open shops: only inwards and only by day.
     day=shops_light.settings(x,y,z,tagname)
     if day:shops_light.dress(globals(),a,c,day)
+    # Bounced light of the bakery's room: soft, without shadows and only by day.
+    soft=mese_room_fill.settings(x,y,z,tagname)
+    if soft:mese_room_fill.dress(globals(),a,c,soft)
 mese_rig.spots(globals())
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
