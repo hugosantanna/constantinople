@@ -193,6 +193,7 @@ def fit_floor():
     # Separate stains from the actual object shadows. Trace short rays
     # against the complete shop, including the baskets, food and tools.
     # Store occlusion as a linear vertex multiplier so it survives LODs.
+    # A vertex with alpha 254 brings its shade along and is left alone.
     from sight import Probe,read_mesh
     boxes=['BakeryTables','Bakehouse','WornWay','ExchangeSEast','ExchangeNEast','ExchangeNWest','ExchangeSWest']
     chosen=[s for s in boxes if s in mesh_records]
@@ -237,6 +238,9 @@ def fit_floor():
             broad=np.where(ids>=0,np.exp(-np.minimum(8.,np.abs(dist))*1.078),0.).mean(1)
             result=(1.-.577*local-.277*broad).clip(.284,1.)
             ao[start:start+8200][select]=result
+        # Alpha 254: this vertex carries its shade already (the old plaster of the
+        # bakery's walls, mese_room_plaster.KEEP). All else that is shaded here has 255.
+        given=data['rgba'][:,3]==254;ao[given]=1.;data['rgba'][given,3]=255
         # Unique output instead of overwriting a cached shell file.
         meta=mesh_records[name].copy()
         if meta['collision']:continue

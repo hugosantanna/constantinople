@@ -7,12 +7,16 @@ Evidence. Tile, brick and stone floors are attested in Byzantine shops, and
 one Sardis shop was "partly paved with stone slabs and terracotta tiles"
 (Sardis Expedition, Byzantine shops; grade C), so the public front keeps
 stone flags and the work zone behind the girder line gets square fired-clay
-pavers of Byzantine brick size, whitened by ash at the oven. The walls are
-lime-washed (plastered walls at Tuzla and Kherson: grade B; the wash and its
-stains D) with the red-ochre dado kept; the costly cinnabar
-fillet becomes dark red ochre (no evidence for cinnabar in a shop; A5.7 of
-the phase 1 history report). Soot gathers over the oven, under the ceiling,
-at the back and at the front openings where smoke leaves (grade D). The inner
+pavers of Byzantine brick size, whitened by ash at the oven. The walls were
+lime-washed here (plastered walls at Tuzla and Kherson: grade B; the wash and
+its stains D) with the red-ochre dado kept. Since 23 December 2026 the left, the
+back and the right wall wear the grey, stained plaster of the game's first
+version again, at the owner's wish: a look of this game, no finding (D). The
+wash stays in the code, one word away (mese_room_plaster.WALLS). The costly
+cinnabar fillet becomes dark red ochre (no evidence for cinnabar in a shop; A5.7
+of the phase 1 history report). Soot gathers over the oven, under the ceiling
+and at the front openings where smoke leaves (grade D); on the plaster of the
+walls only a thin veil of it, beside the chimney. The inner
 piers are reused Proconnesian marble blocks, the city's common spolia; the
 outer piers, corbels and oven base are a porous cream limestone of the kind
 quarried west of the city (grade C/D).
@@ -224,6 +228,8 @@ def materials():
         clone(name,base,list(surfaces[base]['color']),rough=1.7)
     import mese_room_upper
     mese_room_upper.materials()        # final round: the corbels' sooty stone
+    import mese_room_plaster
+    if mese_room_plaster.WALLS!='wash':mese_room_plaster.materials()
     # Flags on the customers' path, honed by feet: a little less rough.
     clone('MeseFlagWorn','MeseFlagstone',[.68,.59,.47],rough=.82)
 
@@ -754,9 +760,11 @@ def _niche_wall(lo,hi):
     import mese_light
     return cell(WALL_Y,lo,FRONT,hi).difference(Polygon(mese_light.opening()))
 def walls(a):
-    """Lime-wash skins over the three inner wall faces, from the top of the
-    red-ochre dado (z .933) to the rail (3.176), with the window openings
+    """The three inner walls. With the lime wash: skins over the wall faces, from
+    the top of the red-ochre dado (z .933) to the rail (3.176), with the window openings
     left open. Vertex colour carries flour, grease, damp and soot."""
+    import mese_room_plaster as wear
+    if wear.WALLS!='wash':return wear.walls(a)      # the old plaster, at the owner's wish
     from mese_masonry import chips,chip_edges,under_sill
     import mese_room_wall
     lo,hi=.933,3.176

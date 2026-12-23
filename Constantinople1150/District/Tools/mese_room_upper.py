@@ -6,8 +6,9 @@ top is where the top of the upper box was (z 2.432, 18 cm out from the wall,
 26 cm wide), so the foot of the brace rests as before.
 strip: the wall between the wall beam (top z 3.452) and the boarding was bare
 old plaster, the brightest thing under the ceiling; it looked like daylight
-between the joists. It gets the limewash and the soot of the wall below, more
-of it, because smoke gathers there.
+between the joists. It gets the finish of the wall below (the old plaster, or
+the lime wash: mese_room_plaster.WALLS) and a lot of soot, because smoke gathers
+there.
 beam: the wall beam comes from bakehouse.bake_shell in one pale tone. A skin
 6 mm in front of it carries the smoke of the ceiling, thickest beside the
 chimney. No box, no collision and no draw of another generator changes.
@@ -67,7 +68,9 @@ def corbel(f,s,y,rng):
         G=[(prof[0][0],v0,TOP),(-.015,v0,TOP),(-.015,B[1],B[2]),B]
         quad(f,CORBEL,[P(*p) for p in G],[tone(*p,rub=.25) for p in G],(0.,e,1.),[(y+p[1],p[0]) for p in G])
 def strip(a):
-    """Limewash and soot from the wall beam up to the boarding, all round."""
+    """Wall finish and soot from the wall beam up to the boarding, all round."""
+    import mese_room_plaster as wear
+    if wear.WALLS!='wash':return wear.strip(a)
     from shapely.geometry import box as cell
     from mese_shell import WALL_X,WALL_Y,FRONT,DECK,SKIN,SOOTED_WALL,SOOT,LIME,wall_soot,ceiling_soot,sooty,_pieces,_any,_wob
     from mese_soot import beside

@@ -256,8 +256,8 @@ def rubble(x,y,z):
     under the slab."""
     return fired(((.19 if x>0. else .34)+.1*float(_st((-.45-y)/1.3))-.06*float(_st((z-.7)/.6)))**2.2,0.)
 def beside(x,z):
-    """Smoke on the limewash of the back wall right of the chimney, shop metres,
-    0 to 1. What the draught from the street drives past the breast rises there,
+    """Smoke on the back wall right of the chimney, shop metres, 0 to 1 (the old
+    plaster takes half of it: mese_room_plaster.smoke). What the draught from the street drives past the breast rises there,
     hangs under the ceiling and thins out towards the corner; its edge is cloudy.
     (The wall lies two metres behind the breast's front: from the room, the first
     metre beside the chimney is hidden behind it. On the left no lamp stands

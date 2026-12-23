@@ -1,6 +1,6 @@
 """Corrections to the oven and the interior of the Bakery on the Mese,
 Constantinople about 1150 (package C): brick arches, smoke breast, inner oven
-mouth, iron oven door, limewash under the windows and split firewood.
+mouth, iron oven door, the covered brick under the windows and split firewood.
 
 Shop-local metres, +Y towards the Mese, floor top z = 0 (the shop frame of
 bakehouse.py); the oven frame of mese_bakery.py has its origin on the hearth.
@@ -772,9 +772,9 @@ def _tris(poly,step):
             for i in range(1,len(q)-1):yield [q[0],q[i],q[i+1]]
 
 
-# ------------------------------------------------------------ 5: limewash under the windows
+# ------------------------------------------------------------ 5: covered brick under the windows
 def chips(c,w,z0,z1,key):
-    """Places below a window where the wash has come off the brick: along the
+    """Places below a window where the wash or plaster has come off the brick: along the
     lower edge, at the ends of the sill where water runs, and one flake. Only
     the tall panel under the front window has any: the others show 5 to 15 cm."""
     rng=random.Random(seedfor('MeseChips'+key));out=[]
@@ -788,7 +788,7 @@ def chips(c,w,z0,z1,key):
     out.append(unary_union([blob(b,z0+.05,.12,.6),blob(b-.14,z0+.03,.08,.6),blob(b+.06,z0+.13,.06)]))
     out.append(blob(c+rng.uniform(-.2,.1),z0+.55*H,.035))
     return [g.intersection(cell(c-w*.5+.015,z0-.02,c+w*.5-.015,z1+.03)) for g in out]
-def chip_edges(f,polys,place,inward):
+def chip_edges(f,polys,place,inward,mat='MeseLimewash',c=None):
     """The thickness of the wash round each chip: a strip from the skin back to
     the brick. place(u, v) as for the skin; inward points into the wall."""
     for g in polys:
@@ -798,7 +798,7 @@ def chip_edges(f,polys,place,inward):
             for a,b in zip(ring,ring[1:]+ring[:1]):
                 A,B=place(*a),place(*b);C,D=plus(B,inward),plus(A,inward)
                 mid=place((a[0]+b[0])*.5,(a[1]+b[1])*.5);want=minus(place(cu,cv),mid)
-                quad(f,'MeseLimewash',[A,B,C,D],rgba(.5,.45,.38),want)
+                quad(f,mat,[A,B,C,D],c or rgba(.5,.45,.38),want)
 
 
 def under_sill(c,u,v,windows,sills):

@@ -277,7 +277,8 @@ def air(origin):
 
 # ------------------------------------------------- the niche, a real recess
 # The right wall is one box (bake_shell.return_wall, no windows) 42.9 cm thick,
-# with the limewash skin of mese_shell.walls 6 mm in front of its inner face.
+# with the skin of mese_shell.walls (plaster or lime wash) 6 mm in front of its
+# inner face.
 # Both are opened; the lining closes the hole from the skin to the back.
 HALF_DEPTH=8.639/2
 def opening(n=18,grow=0.):
@@ -314,16 +315,18 @@ def _cells(outline,step):
                 r=[tuple(map(float,v)) for v in g.exterior.coords[:-1]]
                 for t in triangulate(tuple(r)):yield [r[k] for k in t]
 def niche(a):
-    """The lining: back, sides and vault in limewash, black over the flame; a
+    """The lining: back, sides and vault in the wall's finish, black over the flame; a
     thin stone shelf as the sill. Draws no random number."""
-    q=NICHE;x0,x1=5.009,5.009+q['depth'];yc=q['y'];h=q['half'];lime=(.60,.545,.46)
+    q=NICHE;x0,x1=5.009,5.009+q['depth'];yc=q['y'];h=q['half']
+    import mese_room_plaster
+    mat,lime=mese_room_plaster.lining('MeseLimewash',(.60,.545,.46))        # as the wall round it
     def soot(y,z,deep=1.):
         t=min(1.,max(0.,(z-1.43)/.30));t=t*t*(3.-2.*t)                      # starts softly over the flame
         return min(.93,(.82*exp(-((y-yc)/(.05+.36*max(0.,z-1.45)))**2)*t+.35*max(0.,(z-1.5)/.25))*deep)
     ring=opening()
     # back: cut from the same outline as the opening, so that no sliver is left
     for tri in _cells(ring,.03):
-        _panel(a,'MeseLimewash',[(x1,y,z) for y,z in tri],(-1,0,0),[_smoke(lime,soot(y,z)) for y,z in tri])
+        _panel(a,mat,[(x1,y,z) for y,z in tri],(-1,0,0),[_smoke(lime,soot(y,z)) for y,z in tri])
     # sides and vault, front to back
     M=6
     for (y0,z0),(y1,z1) in zip(ring[1:],ring[2:]+ring[:1]):
@@ -334,7 +337,7 @@ def niche(a):
             for m in range(M):
                 u0,u1=x0+(x1-x0)*m/M,x0+(x1-x0)*(m+1)/M
                 k=[(u0,*p0),(u1,*p0),(u1,*p1),(u0,*p1)];mid=((p0[0]+p1[0])/2,(p0[1]+p1[1])/2)
-                _panel(a,'MeseLimewash',k,(0.,yc-mid[0],q['spring']-.05-mid[1]),[_smoke(lime,soot(v[1]*.5+yc*.5,v[2],.55+.45*(v[0]-x0)/(x1-x0))) for v in k])
+                _panel(a,mat,k,(0.,yc-mid[0],q['spring']-.05-mid[1]),[_smoke(lime,soot(v[1]*.5+yc*.5,v[2],.55+.45*(v[0]-x0)/(x1-x0))) for v in k])
     a.box('Limestone',.5*(x0+x1)-.0075,yc,q['sill']-.034,x1-x0+.035,2*h+.05,.034,.003,c=.70)   # 1 cm into the back
 def lamp_soot(x,y,z):
     """0..1 for mese_shell.wall_soot: a tongue of soot over the niche on the
