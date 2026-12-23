@@ -9,8 +9,8 @@
   },
   {
    "id": "talents-differ",
-   "title": "5 talents do something else in the vault",
-   "text": "Riposte, Needle eye, Silk turn, Afterglow and Sanctuary. The in-game description covers training. Compared the rules each mode reads.",
+   "title": "5 talents work differently in the vault",
+   "text": "Riposte, Needle eye, Silk turn, Afterglow and Sanctuary. Their in-game descriptions give the training numbers.",
    "at": "YardTrees.cpp:17",
    "system": "talents"
   },
@@ -45,7 +45,7 @@
   {
    "id": "deadly-boss-keeper",
    "title": "Bell Keeper (guardian) fells a kit in 3 heavy hits from floor 10",
-   "text": "Unguarded heavy blows against full health, bell route. On floor 10: Staff of rime.",
+   "text": "Unguarded heavy blows against full health, bell route, before the second phase. On floor 10: Staff of rime.",
    "at": "YardHunt.cpp:45",
    "system": "matchups"
   }

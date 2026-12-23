@@ -1430,27 +1430,35 @@
      "value": "×1.13",
      "at": "DelveEnemies.cpp:158",
      "raw": 1.13,
-     "note": "Ignores armour and guard. Resistance counts."
+     "note": "×0.92 for the second toll. Both ignore armour and guard, but resistance counts."
     },
     {
      "label": "Second toll",
      "value": "208 to 469 cm",
      "at": "DelveEnemies.cpp:64",
      "raw": 469,
-     "note": "1.091 s of warning at ×0.92. Phase two only. Stand inside or outside the ring. A stagger after the first toll can cancel it."
+     "note": "Follows every storm and slam in phase two. Stand inside or outside the ring."
+    },
+    {
+     "label": "Second toll warning",
+     "value": "1.091 s",
+     "at": "DelveEnemies.cpp:65",
+     "raw": 1.091,
+     "note": "Phase two does not shorten it. A poise break or a parried slam cancels it."
     },
     {
      "label": "Rest between attacks",
      "value": "0.89 s",
      "at": "DelveEnemies.cpp:139",
      "raw": 0.89,
-     "note": "0.63 s in phase two."
+     "note": "0.63 s in phase two. Up to 0.19 s more by pattern."
     },
     {
-     "label": "Silence on an unblocked heavy",
+     "label": "Silence on an unblocked slam",
      "value": "1.38 s",
      "at": "DelveEnemies.cpp:485",
-     "raw": 1.38
+     "raw": 1.38,
+     "note": "Storm and second toll never silence."
     },
     {
      "label": "Phase two at",
@@ -1509,10 +1517,11 @@
      "raw": 0.713
     },
     {
-     "label": "Pull on an unblocked heavy",
+     "label": "Pull on an unblocked hook or slam",
      "value": "1390 cm/s",
      "at": "DelveEnemies.cpp:482",
-     "raw": 1390.0
+     "raw": 1390.0,
+     "note": "Fades fast. About 1 m in total."
     },
     {
      "label": "Rest after a hook",
@@ -1582,7 +1591,15 @@
      "label": "Rush reach",
      "value": "452 cm",
      "at": "DelveEnemies.cpp:81",
-     "raw": 452.0
+     "raw": 452.0,
+     "note": "Starts 245 to 438 cm away."
+    },
+    {
+     "label": "Raises the shield inside",
+     "value": "630 cm",
+     "at": "DelveEnemies.cpp:302",
+     "raw": 630,
+     "note": "Phase one only, between attacks. Steel deals ×0.36 through it."
     },
     {
      "label": "Rest between attacks",
@@ -1712,7 +1729,8 @@
    "label": "Rank",
    "value": "+1 per floor to floor 6, then +0.5",
    "at": "CryptThreats.cpp:62",
-   "raw": 0.5
+   "raw": 0.5,
+   "note": "Starts at 0 on floor 1. This is not the weapon rank."
   },
   {
    "label": "Strength stops growing at",
@@ -1725,7 +1743,8 @@
    "label": "Foe health",
    "value": "× (0.87 + 0.054 × rank)",
    "at": "CryptThreats.cpp:108",
-   "raw": 0.054
+   "raw": 0.054,
+   "note": "Times the vault value of each creature, like damage and poise."
   },
   {
    "label": "Foe damage",
@@ -1743,13 +1762,21 @@
    "label": "Guardian damage",
    "value": "× (0.56 + 0.042 × rank)",
    "at": "CryptThreats.cpp:86",
-   "raw": 0.042
+   "raw": 0.042,
+   "note": "Times 1.24 of the duel value, for all three."
   },
   {
    "label": "Guardian poise",
    "value": "128 + 6 × rank",
    "at": "CryptThreats.cpp:85",
    "raw": 6.0
+  },
+  {
+   "label": "Guardian movement",
+   "value": "×1.14 of the duel value",
+   "at": "Delve.cpp:140",
+   "raw": 1.14,
+   "note": "Rank does not change it."
   },
   {
    "label": "Foes join on floors",

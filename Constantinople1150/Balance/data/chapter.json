@@ -46,7 +46,8 @@
      "label": "Attack rate",
      "value": "0.82 per second",
      "at": "ChapterRun.cpp:640",
-     "raw": 0.82
+     "raw": 0.82,
+     "note": "Sets how long a swing takes. The chapter rules set the time between swings."
     },
     {
      "label": "Walks at",
@@ -107,7 +108,8 @@
      "label": "Attack rate",
      "value": "0.94 per second",
      "at": "ChapterRun.cpp:640",
-     "raw": 0.94
+     "raw": 0.94,
+     "note": "Sets how long a swing takes. The chapter rules set the time between swings."
     },
     {
      "label": "First one walks at",
@@ -147,10 +149,11 @@
      "raw": 0.83
     },
     {
-     "label": "Damage against the hunt version",
+     "label": "Weapon damage against the hunt version",
      "value": "-16%",
      "at": "ChapterRun.cpp:648",
-     "raw": 0.84
+     "raw": 0.84,
+     "note": "Thunderhead and bash are unchanged."
     },
     {
      "label": "Second phase and spell lock",
@@ -176,18 +179,18 @@
    "note": "On top of the damage in this table."
   },
   {
-   "label": "Time between light attacks",
+   "label": "Light attack to next attack",
    "value": "1.46 s",
    "at": "ChapterRun.cpp:679",
    "raw": 1.46,
-   "note": "The risen only."
+   "note": "The risen only. From the start of the swing."
   },
   {
-   "label": "Time after a heavy attack",
+   "label": "Heavy attack to next attack",
    "value": "1.95 s",
    "at": "ChapterRun.cpp:679",
    "raw": 1.95,
-   "note": "The risen only."
+   "note": "The risen only. From the start of the swing, which takes 1.55 s."
   },
   {
    "label": "Reach of the risen",
@@ -199,7 +202,15 @@
    "label": "Poise of the risen",
    "value": "28",
    "at": "ChapterRun.cpp:641",
-   "raw": 28
+   "raw": 28,
+   "note": "They never guard."
+  },
+  {
+   "label": "Fire damage to the risen",
+   "value": "+35%",
+   "at": "YardHunt.cpp:142",
+   "raw": 1.35,
+   "note": "Frost deals -36%. Their elemental resistance is 16%, as for the Drowned Ferryman."
   },
   {
    "label": "Armour penetration of the risen",

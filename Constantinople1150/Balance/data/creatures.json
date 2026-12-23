@@ -24,7 +24,8 @@
     "reach": 205,
     "rate": 1.06,
     "pierce": 0.33,
-    "guard": 0.42
+    "guard": 0.42,
+    "spacing": 100
    },
    "health": {
     "easy": 137.28,
@@ -42,7 +43,8 @@
      "label": "Heavy hit pulls you in at",
      "value": "6.4 m/s",
      "at": "YardHunt.cpp:180",
-     "raw": 640
+     "raw": 640,
+     "note": "Fades fast. About 0.67 m in total."
     }
    ],
    "awaken": [],
@@ -64,13 +66,15 @@
       "label": "Damage",
       "value": "×0.72 of the duel value",
       "at": "Delve.cpp:138",
-      "raw": 0.72
+      "raw": 0.72,
+      "note": "Before the floor scales it, like poise."
      },
      {
       "label": "Movement",
       "value": "×1.05 of the duel value",
       "at": "Delve.cpp:140",
-      "raw": 1.05
+      "raw": 1.05,
+      "note": "Floors do not change it."
      },
      {
       "label": "Hook warning",
@@ -79,10 +83,18 @@
       "raw": 0.713
      },
      {
-      "label": "Pull on an unblocked heavy",
+      "label": "Pull on an unblocked hook or slam",
       "value": "1390 cm/s",
       "at": "DelveEnemies.cpp:482",
-      "raw": 1390.0
+      "raw": 1390.0,
+      "note": "Fades fast. About 1 m in total."
+     },
+     {
+      "label": "Rest after an attack",
+      "value": "1.41 s",
+      "at": "DelveEnemies.cpp:140",
+      "raw": 1.41,
+      "note": "Up to 0.19 s more by pattern."
      }
     ]
    }
@@ -111,7 +123,8 @@
     "reach": 164,
     "rate": 0.87,
     "pierce": 0.46,
-    "guard": 0.79
+    "guard": 0.79,
+    "spacing": 109
    },
    "health": {
     "easy": 120.12,
@@ -145,13 +158,15 @@
       "label": "Damage",
       "value": "×0.72 of the duel value",
       "at": "Delve.cpp:138",
-      "raw": 0.72
+      "raw": 0.72,
+      "note": "Before the floor scales it, like poise."
      },
      {
       "label": "Movement",
       "value": "×1.05 of the duel value",
       "at": "Delve.cpp:140",
-      "raw": 1.05
+      "raw": 1.05,
+      "note": "Floors do not change it."
      },
      {
       "label": "Slam warning",
@@ -163,14 +178,22 @@
       "label": "Raises the shield inside",
       "value": "268 cm",
       "at": "DelveEnemies.cpp:302",
-      "raw": 268
+      "raw": 268,
+      "note": "Between attacks, until 0.36 s before the next. Not right after a poise break."
      },
      {
       "label": "Damage through a raised shield",
       "value": "×0.36",
       "at": "DelveStrike.cpp:444",
       "raw": 0.36,
-      "note": "Steel only. Fire, frost and shock ignore it."
+      "note": "Steel only, across 147° in front. A poise break ignores it."
+     },
+     {
+      "label": "Rest after an attack",
+      "value": "1.41 s",
+      "at": "DelveEnemies.cpp:140",
+      "raw": 1.41,
+      "note": "Up to 0.19 s more by pattern."
      }
     ]
    }
@@ -199,7 +222,8 @@
     "reach": 192,
     "rate": 1.13,
     "pierce": 0.31,
-    "guard": 0.35
+    "guard": 0.35,
+    "spacing": 125
    },
    "health": {
     "easy": 158.34,
@@ -248,7 +272,8 @@
     "reach": 178,
     "rate": 1.22,
     "pierce": 0.36,
-    "guard": 0.35
+    "guard": 0.35,
+    "spacing": 119
    },
    "health": {
     "easy": 134.94,
@@ -297,7 +322,8 @@
     "reach": 1450,
     "rate": 1.12,
     "pierce": 0.35,
-    "guard": 0.24
+    "guard": 0.24,
+    "spacing": 103
    },
    "health": {
     "easy": 124.02,
@@ -331,13 +357,15 @@
       "label": "Damage",
       "value": "×0.52 of the duel value",
       "at": "Delve.cpp:138",
-      "raw": 0.52
+      "raw": 0.52,
+      "note": "Before the floor scales it, like poise."
      },
      {
       "label": "Movement",
       "value": "×1.05 of the duel value",
       "at": "Delve.cpp:140",
-      "raw": 1.05
+      "raw": 1.05,
+      "note": "Floors do not change it."
      },
      {
       "label": "Draw warning",
@@ -361,7 +389,8 @@
       "label": "Rest after an arrow",
       "value": "2.32 s",
       "at": "DelveEnemies.cpp:139",
-      "raw": 2.32
+      "raw": 2.32,
+      "note": "Up to 0.19 s more by pattern."
      }
     ]
    }
@@ -390,7 +419,8 @@
     "reach": 168,
     "rate": 1.18,
     "pierce": 0.32,
-    "guard": 0.32
+    "guard": 0.32,
+    "spacing": 117
    },
    "health": {
     "easy": 155.22,
@@ -404,12 +434,6 @@
      "at": "YardHunt.cpp:206",
      "raw": 14,
      "note": "Limited by what the Hound can still hold."
-    },
-    {
-     "label": "Starts with mana",
-     "value": "17",
-     "at": "YardBattle.cpp:127",
-     "raw": 17
     }
    ],
    "awaken": [],
@@ -431,13 +455,15 @@
       "label": "Damage",
       "value": "×0.46 of the duel value",
       "at": "Delve.cpp:138",
-      "raw": 0.46
+      "raw": 0.46,
+      "note": "Before the floor scales it, like poise."
      },
      {
       "label": "Movement",
       "value": "×1.08 of the duel value",
       "at": "Delve.cpp:140",
-      "raw": 1.08
+      "raw": 1.08,
+      "note": "Floors do not change it."
      },
      {
       "label": "Pounce warning",
@@ -461,7 +487,8 @@
       "label": "Rest after an attack",
       "value": "1.17 s",
       "at": "DelveEnemies.cpp:140",
-      "raw": 1.17
+      "raw": 1.17,
+      "note": "Up to 0.19 s more by pattern."
      }
     ]
    }
@@ -490,7 +517,8 @@
     "reach": 198,
     "rate": 0.92,
     "pierce": 0.38,
-    "guard": 0.58
+    "guard": 0.58,
+    "spacing": 116
    },
    "health": {
     "easy": 180.96,
@@ -545,13 +573,15 @@
       "label": "Damage",
       "value": "×1.24 of the duel value",
       "at": "Delve.cpp:138",
-      "raw": 1.24
+      "raw": 1.24,
+      "note": "Before the floor scales it, like poise."
      },
      {
       "label": "Movement",
       "value": "×1.14 of the duel value",
       "at": "Delve.cpp:140",
-      "raw": 1.14
+      "raw": 1.14,
+      "note": "Floors do not change it."
      },
      {
       "label": "Storm warning",
@@ -566,17 +596,18 @@
       "raw": 0.896
      },
      {
-      "label": "Silence on an unblocked heavy",
+      "label": "Silence on an unblocked slam",
       "value": "1.38 s",
       "at": "DelveEnemies.cpp:485",
-      "raw": 1.38
+      "raw": 1.38,
+      "note": "Storm and second toll never silence."
      },
      {
       "label": "Rest between attacks",
       "value": "0.89 s",
       "at": "DelveEnemies.cpp:139",
       "raw": 0.89,
-      "note": "0.63 s after half health."
+      "note": "0.63 s after half health. Up to 0.19 s more by pattern."
      }
     ]
    }
@@ -605,7 +636,8 @@
     "reach": 212,
     "rate": 1.04,
     "pierce": 0.36,
-    "guard": 0.39
+    "guard": 0.39,
+    "spacing": 139
    },
    "health": {
     "easy": 190.32,
@@ -723,7 +755,8 @@
    "label": "Creature stamina recovery",
    "value": "16 per second",
    "at": "YardHunt.cpp:161",
-   "raw": 16
+   "raw": 16,
+   "note": "Their health never recovers."
   },
   {
    "label": "Creature mana recovery",
@@ -733,11 +766,25 @@
    "note": "The Kiln Hound recovers 0.75 and relies on stealing."
   },
   {
+   "label": "Kiln Hound starts with",
+   "value": "17 mana",
+   "at": "YardBattle.cpp:127",
+   "raw": 17,
+   "note": "The others start full."
+  },
+  {
    "label": "Creature attack cost",
    "value": "17 stamina",
    "at": "YardHunt.cpp:164",
    "raw": 17,
    "note": "The Hollow Sentinel pays 21."
+  },
+  {
+   "label": "Your melee reach is at least",
+   "value": "body spacing + 12 cm",
+   "at": "YardStrike.cpp:87",
+   "raw": 12,
+   "note": "Bashes included. That is 1.51 m against the Porphyry Lion."
   }
  ]
 }

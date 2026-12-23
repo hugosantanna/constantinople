@@ -70,28 +70,28 @@
      "value": "-8.5%",
      "at": "YardProfile.cpp:23",
      "raw": 0.085,
-     "note": "At the carry limit. Grows evenly with weight."
+     "note": "At the carry limit, growing evenly with weight. Training bows only reload slower, and the vault crossbow ignores it."
     },
     {
      "label": "Attack cost from weight",
      "value": "+15%",
      "at": "YardProfile.cpp:24",
      "raw": 0.15,
-     "note": "At the carry limit. Grows evenly with weight."
+     "note": "At the carry limit, growing evenly with weight. Dodges and bashes cost the same at any weight."
     },
     {
      "label": "Movement from weight",
      "value": "-26%",
      "at": "YardProfile.cpp:26",
      "raw": 0.26,
-     "note": "At the carry limit. Grows evenly with weight."
+     "note": "At the carry limit, growing evenly with weight."
     },
     {
      "label": "Stamina recovery from weight",
      "value": "-23%",
      "at": "YardProfile.cpp:28",
      "raw": 0.23,
-     "note": "At the carry limit. Grows evenly with weight."
+     "note": "At the carry limit, growing evenly with weight. Talents and seals add theirs afterwards."
     }
    ]
   },
@@ -116,7 +116,8 @@
      "label": "Stamina recovery during other actions",
      "value": "×0.65",
      "at": "YardBattle.cpp:177",
-     "raw": 0.65
+     "raw": 0.65,
+     "note": "None while a bow is drawn."
     },
     {
      "label": "Mana starts returning after",
@@ -139,28 +140,42 @@
    "name": "Attacks",
    "facts": [
     {
-     "label": "Light attack takes",
+     "label": "Light melee attack takes",
      "value": "1 s ÷ attack rate",
      "at": "YardBattle.cpp:279",
      "raw": 1
     },
     {
-     "label": "Heavy attack takes",
+     "label": "Heavy melee attack takes",
      "value": "1.46 s ÷ attack rate",
      "at": "YardBattle.cpp:279",
      "raw": 1.46
     },
     {
-     "label": "Light attack lands at",
+     "label": "Light melee attack lands at",
      "value": "42.5% of its time",
      "at": "YardBattle.cpp:280",
      "raw": 0.425
     },
     {
-     "label": "Heavy attack lands at",
+     "label": "Heavy melee attack lands at",
      "value": "57.5% of its time",
      "at": "YardBattle.cpp:280",
      "raw": 0.575
+    },
+    {
+     "label": "Heavy melee attack steps forward",
+     "value": "48 cm",
+     "at": "YardTrainer.cpp:35",
+     "raw": 48,
+     "note": "Light attacks and bashes step 22 cm. The Gryphon’s heavy steps 88 cm, the Hound’s 92 cm."
+    },
+    {
+     "label": "Spear must point within",
+     "value": "44°",
+     "at": "YardStrike.cpp:89",
+     "raw": 0.72,
+     "note": "Other melee weapons hit within 71°."
     },
     {
      "label": "Heavy attack damage",
@@ -173,27 +188,69 @@
      "label": "Heavy attack stamina",
      "value": "×1.62",
      "at": "YardEffort.h:13",
-     "raw": 1.62
+     "raw": 1.62,
+     "note": "A shot charged by holding pays the light cost."
     },
     {
      "label": "Third hit in a row",
      "value": "×1.25",
      "at": "YardStrike.cpp:102",
      "raw": 1.25,
-     "note": "Every melee weapon."
+     "note": "Every melee weapon. Blocked and parried swings count."
     },
     {
      "label": "Time allowed between hits",
      "value": "1.44 s",
      "at": "YardStrike.cpp:103",
      "raw": 1.44
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Bows",
+   "facts": [
+    {
+     "label": "Quick bow shot takes",
+     "value": "0.48 s",
+     "at": "YardBattle.cpp:279",
+     "raw": 0.48,
+     "note": "Leaves at 0.25 s."
+    },
+    {
+     "label": "Heavy bow shot takes",
+     "value": "0.85 s",
+     "at": "YardBattle.cpp:279",
+     "raw": 0.85,
+     "note": "Leaves at 0.59 s."
+    },
+    {
+     "label": "Crossbow shot takes",
+     "value": "0.43 s",
+     "at": "YardBattle.cpp:279",
+     "raw": 0.43,
+     "note": "Light or heavy. Leaves at 0.15 s."
+    },
+    {
+     "label": "Bow reload",
+     "value": "1 s ÷ attack rate, less 0.45 s",
+     "at": "YardBattle.cpp:229",
+     "raw": 0.45,
+     "note": "Never under 0.23 s. Attack rate changes nothing else on a bow."
     },
     {
      "label": "Drawn shot damage",
      "value": "×0.76 to ×1.5",
      "at": "YardBattle.cpp:201",
      "raw": 1.5,
-     "note": "Grows with the draw."
+     "note": "A quick shot deals ×1. A draw under 32% is weaker than that."
+    },
+    {
+     "label": "Releasing a drawn shot takes",
+     "value": "0.39 s",
+     "at": "YardBattle.cpp:204",
+     "raw": 0.39,
+     "note": "0.46 s when it counts as heavy."
     },
     {
      "label": "A shot counts as heavy above",
@@ -285,7 +342,7 @@
      "value": "73% of its damage",
      "at": "YardStrike.cpp:192",
      "raw": 0.73,
-     "note": "The axe drains 111%."
+     "note": "Before armour, times the strength of the attack. The axe drains 111%."
     },
     {
      "label": "Guard drain from a bash",
@@ -334,7 +391,14 @@
      "label": "A broken guard staggers for",
      "value": "1.06 s",
      "at": "YardStrike.cpp:199",
-     "raw": 1.06
+     "raw": 1.06,
+     "note": "No parry for 1.1 s."
+    },
+    {
+     "label": "Guard covers",
+     "value": "71° either side",
+     "at": "YardStrike.cpp:158",
+     "raw": 0.33
     },
     {
      "label": "Stamina needed to raise guard",
@@ -352,13 +416,15 @@
      "label": "Light hit",
      "value": "19 poise",
      "at": "YardStrike.cpp:224",
-     "raw": 19
+     "raw": 19,
+     "note": "Quick shots and spells too."
     },
     {
      "label": "Heavy hit",
      "value": "38 poise",
      "at": "YardStrike.cpp:224",
-     "raw": 38
+     "raw": 38,
+     "note": "Charged shots too."
     },
     {
      "label": "Bash",
@@ -376,7 +442,56 @@
      "label": "Poise starts returning after",
      "value": "1.58 s",
      "at": "YardBattle.cpp:183",
-     "raw": 1.58
+     "raw": 1.58,
+     "note": "Since the last damage. Blocked hits and burn count."
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Movement",
+   "facts": [
+    {
+     "label": "Speed while guarding",
+     "value": "×0.56",
+     "at": "YardTrainer.cpp:20",
+     "raw": 0.56
+    },
+    {
+     "label": "Speed while reloading",
+     "value": "×0.4",
+     "at": "YardTrainer.cpp:21",
+     "raw": 0.4
+    },
+    {
+     "label": "Speed while drawing a bow",
+     "value": "×0.47",
+     "at": "YardTrainer.cpp:21",
+     "raw": 0.47
+    },
+    {
+     "label": "Speed while drinking",
+     "value": "×0.28",
+     "at": "YardTrainer.cpp:21",
+     "raw": 0.28
+    },
+    {
+     "label": "Speed while casting",
+     "value": "×0.15",
+     "at": "YardTrainer.cpp:22",
+     "raw": 0.15
+    },
+    {
+     "label": "Speed while attacking",
+     "value": "×0.23",
+     "at": "YardTrainer.cpp:22",
+     "raw": 0.23
+    },
+    {
+     "label": "Speed walking backwards",
+     "value": "×0.83",
+     "at": "YardTrainer.cpp:24",
+     "raw": 0.83
     }
    ]
   },
@@ -403,6 +518,13 @@
      "value": "0.51 s",
      "at": "YardBattle.cpp:266",
      "raw": 0.51
+    },
+    {
+     "label": "Carries you",
+     "value": "1.84 m",
+     "at": "YardTrainer.cpp:30",
+     "raw": 644,
+     "note": "Peaks at 6.44 m/s. Chill does not shorten it."
     }
    ]
   },
@@ -421,7 +543,7 @@
      "value": "11",
      "at": "YardStrike.cpp:160",
      "raw": 11,
-     "note": "6 without one."
+     "note": "6 without one. Counts as crushing against weaknesses."
     },
     {
      "label": "Takes",
@@ -453,7 +575,7 @@
      "value": "3 health, 3 mana, 3 stamina",
      "at": "YardKit.cpp:135",
      "raw": 3,
-     "note": "Fresh each round. A Crossing and Chapter I carry them over."
+     "note": "Fresh each round and each chapter fight. Carried between guardians and between the risen."
     },
     {
      "label": "Health flask",
@@ -497,13 +619,14 @@
      "value": "111% of damage",
      "at": "YardStrike.cpp:192",
      "raw": 1.11,
-     "note": "Other weapons drain 73%."
+     "note": "Other weapons drain 73%. The Mosaic Gryphon and Kiln Hound carry an axe too."
     },
     {
      "label": "Flanged mace: poise damage",
      "value": "×1.27",
      "at": "YardStrike.cpp:224",
-     "raw": 1.27
+     "raw": 1.27,
+     "note": "Bashes and spells included. The Hollow Sentinel, Bell Keeper and Porphyry Lion carry a mace too."
     },
     {
      "label": "Ash staff: stamina cost of blocking",
@@ -516,7 +639,7 @@
      "value": "×0.66",
      "at": "YardStrike.cpp:98",
      "raw": 0.66,
-     "note": "When the target stands closer than 1.13 m."
+     "note": "Closer than 1.13 m. Creatures are exempt, and 5 of 8 are too wide to come that close."
     },
     {
      "label": "Staff of rime: spell damage and healing",
@@ -556,10 +679,58 @@
      "raw": 3450
     },
     {
-     "label": "Crossbow: reload takes at least",
-     "value": "1.05 s",
+     "label": "Crossbow: reload",
+     "value": "1 s ÷ attack rate, less 0.35 s",
      "at": "YardBattle.cpp:229",
-     "raw": 1.05
+     "raw": 0.35,
+     "note": "Never under 1.05 s. The fastest gear reaches 1.3 s."
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Leon",
+   "facts": [
+    {
+     "label": "Heavy attack chance",
+     "value": "28%",
+     "at": "YardTrainer.cpp:160",
+     "raw": 0.28,
+     "note": "58% as Breaker. Always against a raised guard."
+    },
+    {
+     "label": "Dodges instead of blocking",
+     "value": "18%",
+     "at": "YardTrainer.cpp:110",
+     "raw": 0.18,
+     "note": "Always when he holds a bow or Thunderhead is coming."
+    },
+    {
+     "label": "Casts Mend below",
+     "value": "36% health",
+     "at": "YardTrainer.cpp:145",
+     "raw": 0.36,
+     "note": "From beyond 2.44 m, if his calling has it."
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Arena",
+   "facts": [
+    {
+     "label": "Radius",
+     "value": "7.3 m",
+     "at": "YardBattle.cpp:55",
+     "raw": 730,
+     "note": "5.35 m at the Chalke, 4.32 m in Chapter I."
+    },
+    {
+     "label": "Duels and hunts start at",
+     "value": "4.18 m apart",
+     "at": "YardBattle.cpp:114",
+     "raw": 418,
+     "note": "7.19 m if either side has a bow."
     }
    ]
   },
@@ -584,7 +755,8 @@
      "label": "Parry window, buckler",
      "value": "0.215 s",
      "at": "DelvePlayer.cpp:60",
-     "raw": 0.215
+     "raw": 0.215,
+     "note": "One parry each time the guard goes up."
     },
     {
      "label": "Parry window, round or kite shield",
@@ -598,6 +770,13 @@
      "value": "0.122 s",
      "at": "DelvePlayer.cpp:60",
      "raw": 0.122
+    },
+    {
+     "label": "Guard covers",
+     "value": "159° in front",
+     "at": "DelveEnemies.cpp:24",
+     "raw": 0.18,
+     "note": "For blocks and parries."
     },
     {
      "label": "Wait after lowering the guard",
@@ -616,7 +795,8 @@
      "label": "Block a heavy blow",
      "value": "29 stamina",
      "at": "DelveEnemies.cpp:444",
-     "raw": 29
+     "raw": 29,
+     "note": "Without enough stamina a block stops nothing and the guard breaks."
     },
     {
      "label": "Least a block stops",
@@ -634,14 +814,15 @@
      "label": "Parried foe staggers for",
      "value": "0.67 s",
      "at": "DelveEnemies.cpp:437",
-     "raw": 0.67
+     "raw": 0.67,
+     "note": "Archers never stagger from a parry."
     },
     {
      "label": "Parried foe holds its attack for",
      "value": "0.94 s",
      "at": "DelveEnemies.cpp:437",
      "raw": 0.94,
-     "note": "Archers are too far away to stagger."
+     "note": "The poise damage it has taken is cleared."
     }
    ]
   },
@@ -672,7 +853,8 @@
      "label": "Counter damage",
      "value": "×1.53",
      "at": "DelvePlayer.cpp:188",
-     "raw": 1.53
+     "raw": 1.53,
+     "note": "×1.86 with Riposte."
     },
     {
      "label": "Finisher damage",
@@ -710,7 +892,7 @@
      "value": "0.29 s",
      "at": "DelvePlayer.cpp:42",
      "raw": 0.29,
-     "note": "Before the weight of the weapon is added."
+     "note": "The slowest is 0.96 s. Both before the weight of the weapon is added."
     },
     {
      "label": "Longer light with longsword, axe or mace",
@@ -728,26 +910,29 @@
      "label": "Longer heavy",
      "value": "×1.17",
      "at": "DelvePlayer.cpp:47",
-     "raw": 1.17
+     "raw": 1.17,
+     "note": "Melee only."
     },
     {
      "label": "Counter swing time",
-     "value": "×0.79",
-     "at": "DelvePlayer.cpp:48",
-     "raw": 0.79,
-     "note": "A small follow-through is added back."
+     "value": "×0.841",
+     "at": "DelvePlayer.cpp:47",
+     "raw": 0.841,
+     "note": "Melee, in place of the longer swing above. ×0.79 for bows and the crossbow."
     },
     {
      "label": "Heavy lands at",
      "value": "51% of the swing",
      "at": "DelvePlayer.cpp:53",
-     "raw": 0.51
+     "raw": 0.51,
+     "note": "Melee and bows."
     },
     {
      "label": "Light lands at",
      "value": "38.4% of the swing",
      "at": "DelvePlayer.cpp:183",
-     "raw": 0.384
+     "raw": 0.384,
+     "note": "Melee only. Bows release at 48%."
     },
     {
      "label": "Input buffer",
@@ -941,6 +1126,27 @@
      "value": "0.635 s",
      "at": "DelvePlayer.cpp:273",
      "raw": 0.635
+    },
+    {
+     "label": "Crossbow shot takes",
+     "value": "0.305 s",
+     "at": "DelvePlayer.cpp:41",
+     "raw": 0.305,
+     "note": "Heavy 0.5 s. Weapon speed does not change it."
+    },
+    {
+     "label": "Crossbow bolt leaves at",
+     "value": "0.092 s",
+     "at": "DelvePlayer.cpp:183",
+     "raw": 0.092,
+     "note": "Heavy 0.237 s."
+    },
+    {
+     "label": "Arrow speed",
+     "value": "1560 cm/s",
+     "at": "DelveStrike.cpp:56",
+     "raw": 1560.0,
+     "note": "Longbow 1900. Crossbow 2190."
     }
    ]
   },
@@ -956,10 +1162,28 @@
      "note": "Armour left is armour times (1 − pierce)."
     },
     {
+     "label": "Fire, frost and shock against a foe",
+     "value": "× (1 − resistance)",
+     "at": "DelveStrike.cpp:439",
+     "note": "Armour and shields do not count."
+    },
+    {
+     "label": "Enchanted hits",
+     "value": "all fire or all frost",
+     "at": "DelveStrike.cpp:126",
+     "note": "The whole blow changes, so armour and shields do not count. Without mana it stays steel."
+    },
+    {
      "label": "Steel against the player",
      "value": "100 / (100 + armour left)",
      "at": "DelveEnemies.cpp:454",
      "raw": 100.0
+    },
+    {
+     "label": "Storm and second toll against the player",
+     "value": "× (1 − resistance)",
+     "at": "DelveEnemies.cpp:454",
+     "note": "Armour and guard do not count."
     },
     {
      "label": "Weakness",
@@ -979,7 +1203,7 @@
      "value": "×0.36",
      "at": "DelveStrike.cpp:444",
      "raw": 0.36,
-     "note": "Steel only."
+     "note": "Steel from the front. A poise break ignores it."
     },
     {
      "label": "Spear tip",
@@ -1049,10 +1273,37 @@
      "raw": 2.2
     },
     {
+     "label": "Arrow",
+     "value": "18",
+     "at": "DelveStrike.cpp:330",
+     "raw": 18.0,
+     "note": "Crossbow bolt 42. Piercing shot 29."
+    },
+    {
+     "label": "Spell bolt",
+     "value": "28",
+     "at": "DelveStrike.cpp:330",
+     "raw": 28.0
+    },
+    {
+     "label": "Chain or burst",
+     "value": "14",
+     "at": "DelveStrike.cpp:346",
+     "raw": 14,
+     "note": "Live water 14. A burn jump 12."
+    },
+    {
+     "label": "Thunderhead",
+     "value": "69",
+     "at": "DelveStrike.cpp:212",
+     "raw": 69.0
+    },
+    {
      "label": "Foes recover",
      "value": "23 per second",
      "at": "DelveEnemies.cpp:206",
-     "raw": 23
+     "raw": 23,
+     "note": "After 1.2 s without a hit. Burn ticks do not count."
     },
     {
      "label": "Player loses to a heavy",
@@ -1112,6 +1363,57 @@
   },
   {
    "mode": "vault",
+   "name": "Movement",
+   "facts": [
+    {
+     "label": "Movement in a fight",
+     "value": "×1.37",
+     "at": "DelvePlayer.cpp:334",
+     "raw": 1.37,
+     "note": "×1.46 between fights. The others multiply it."
+    },
+    {
+     "label": "Guard up",
+     "value": "×0.57",
+     "at": "DelvePlayer.cpp:330",
+     "raw": 0.57
+    },
+    {
+     "label": "Melee wind-up",
+     "value": "×0.48",
+     "at": "DelvePlayer.cpp:332",
+     "raw": 0.48,
+     "note": "Follow-through ×0.91."
+    },
+    {
+     "label": "Shooting",
+     "value": "×0.74",
+     "at": "DelvePlayer.cpp:332",
+     "raw": 0.74,
+     "note": "Bows and crossbow, held shots included."
+    },
+    {
+     "label": "Casting",
+     "value": "×0.64",
+     "at": "DelvePlayer.cpp:331",
+     "raw": 0.64
+    },
+    {
+     "label": "Reloading",
+     "value": "×0.78",
+     "at": "DelvePlayer.cpp:330",
+     "raw": 0.78
+    },
+    {
+     "label": "Drinking",
+     "value": "×0.51",
+     "at": "DelvePlayer.cpp:330",
+     "raw": 0.51
+    }
+   ]
+  },
+  {
+   "mode": "vault",
    "name": "Health, stamina and mana",
    "facts": [
     {
@@ -1137,7 +1439,8 @@
      "label": "Drink time",
      "value": "0.47 s",
      "at": "DelvePlayer.cpp:140",
-     "raw": 0.47
+     "raw": 0.47,
+     "note": "Heals at 0.245 s."
     },
     {
      "label": "Stamina returns after",
@@ -1175,12 +1478,6 @@
      "at": "DelvePlayer.cpp:212",
      "raw": 0.57,
      "note": "Only while fighting."
-    },
-    {
-     "label": "Movement in a fight",
-     "value": "×1.37",
-     "at": "DelvePlayer.cpp:334",
-     "raw": 1.37
     }
    ]
   },
@@ -1192,7 +1489,8 @@
      "label": "Ember blade cut",
      "value": "8 mana",
      "at": "DelveView.h:98",
-     "raw": 8.0
+     "raw": 8.0,
+     "note": "Adds 11 damage and turns the whole blow to fire."
     },
     {
      "label": "Each remaining burn tick adds",
@@ -1216,19 +1514,22 @@
      "label": "Jump damage, close",
      "value": "×0.8",
      "at": "Delve.h:61",
-     "raw": 0.8
+     "raw": 0.8,
+     "note": "Of the released burn only, within 195 cm."
     },
     {
      "label": "Jump damage, far",
      "value": "×0.5",
      "at": "Delve.h:61",
-     "raw": 0.5
+     "raw": 0.5,
+     "note": "At 300 cm."
     },
     {
      "label": "Staff of rime swing",
      "value": "9 mana",
      "at": "DelveView.h:98",
-     "raw": 9.0
+     "raw": 9.0,
+     "note": "Adds 13 damage and turns the whole blow to frost."
     }
    ]
   },
@@ -1340,6 +1641,60 @@
      "at": "DelveEnemies.cpp:281",
      "raw": 0.23,
      "note": "At least."
+    },
+    {
+     "label": "Pounce reach",
+     "value": "up to 278 cm",
+     "at": "DelveEnemies.cpp:74",
+     "raw": 278,
+     "note": "Starts 165 to 264 cm away, in a 34° lane."
+    },
+    {
+     "label": "Hook reach",
+     "value": "up to 335 cm",
+     "at": "DelveEnemies.cpp:74",
+     "raw": 335,
+     "note": "Starts 165 to 318 cm away, in a 34° lane. The guardian starts from 208 cm."
+    },
+    {
+     "label": "Slam reach",
+     "value": "+37 cm",
+     "at": "DelveEnemies.cpp:75",
+     "raw": 37.0,
+     "note": "Sweeps 160°, or 232° from a guardian."
+    },
+    {
+     "label": "Cut sweep",
+     "value": "116°",
+     "at": "DelveEnemies.cpp:94",
+     "raw": 58,
+     "note": "Hound bite 92°."
+    },
+    {
+     "label": "Arrow range",
+     "value": "1630 cm",
+     "at": "Delve.h:94",
+     "raw": 1630.0
+    },
+    {
+     "label": "Push from an unblocked heavy",
+     "value": "481 cm/s",
+     "at": "DelveEnemies.cpp:480",
+     "raw": 481.0,
+     "note": "Fades fast. About 0.3 m in total. 174 cm/s from a light."
+    },
+    {
+     "label": "Player flinches for",
+     "value": "0.134 s",
+     "at": "DelveEnemies.cpp:502",
+     "raw": 0.134,
+     "note": "Only when caught idle. No other flinch or stagger for 0.42 s."
+    },
+    {
+     "label": "Base numbers with no effect here",
+     "value": "health, poise, attacks per second, stamina, mana, block, body spacing",
+     "at": "Delve.cpp:137",
+     "note": "The vault sets its own health, poise and attack timing. The other creature numbers count."
     }
    ]
   },

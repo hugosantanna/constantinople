@@ -443,7 +443,7 @@ const numbers={
   armour:[['Armour','armor'],['Block','block',percent],['Weight, kg','weight'],['Price','price']],
   spell:[['Mana','mana'],['Damage','damage'],['Cooldown, seconds','cooldown'],['Healing','heal'],['Ward, seconds','ward']],
   creature:[['Health','life'],['Damage','damage'],['Attacks per second','rate'],['Penetration','pierce',percent],['Armour','armor'],['Resistance','resist',percent],['Poise','poise'],
-    ['Stamina','stamina'],['Mana','mana'],['Movement, cm/s','speed'],['Reach, cm','reach'],['Block','guard',percent]]
+    ['Stamina','stamina'],['Mana','mana'],['Movement, cm/s','speed'],['Reach, cm','reach'],['Block','guard',percent],['Body spacing, cm','spacing']]
 };
 const goods=['iron','silver','amber'];
 // The same numbers as rows, for the page that lists everything.

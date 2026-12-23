@@ -82,9 +82,8 @@ def watch(data: dict, src: source.Source) -> list[dict]:
 
     changed = [t for t in talents.values() if t['training'] and t['vault'] and effect(t['training']) != effect(t['vault'])]
     if changed:
-        add('talents-differ', f'{len(changed)} talents do something else in the vault',
-            f'{listed([t["name"] for t in changed])}. The in-game description covers training. '
-            'Compared the rules each mode reads.', changed[0]['at'], 'talents')
+        add('talents-differ', f'{len(changed)} talents work differently in the vault',
+            f'{listed([t["name"] for t in changed])}. Their in-game descriptions give the training numbers.', changed[0]['at'], 'talents')
 
     # A vault kit replaces the profile, so anything outside every kit stays in training.
     kits = [c for c in callings if c['vaultWeapons']]
@@ -169,7 +168,7 @@ def deadly(matchups, weapons, foes, data):
         name = foes[foe.split(':')[-1]] + (' (guardian)' if ':' in foe else '')
         out.append({'id': f'deadly-{foe.replace(":", "-")}',
                     'title': f'{name} fells a kit in {min(hits)} heavy hits from floor {floor}',
-                    'text': f'Unguarded heavy blows against full health, bell route. On floor {floor}: '
+                    'text': f'Unguarded heavy blows against full health, bell route, before the second phase. On floor {floor}: '
                             + listed([weapons[w]['name'] for w in kits]) + '.',
                     'at': at[foe.split(':')[-1]], 'system': 'matchups'})
     return out

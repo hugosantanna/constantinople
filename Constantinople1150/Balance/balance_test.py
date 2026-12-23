@@ -255,6 +255,22 @@ class Page(unittest.TestCase):
         items = {i['id']: i for i in data()['watch']['items']}
         for t in data()['talents']['talents']:
             self.assertEqual(f'talent-{t["id"]}' in items, not (t['training'] and t['vault']), t['id'])
+        self.assertIn('Riposte', items['talents-differ']['text'])
+        self.assertNotIn('Firm grip', items['talents-differ']['text'])
+        self.assertIn('Knot seal', items['vault-kits']['text'])
+
+    def test_no_boons_is_only_claimed_while_true(self):
+        """Carrying one more thing between rooms must drop the claim."""
+        self.assertIn('no-boons', [i['id'] for i in data()['watch']['items']])
+        with tempfile.TemporaryDirectory() as home:
+            for name in game().files:
+                (Path(home) / name).write_bytes((game().folder / name).read_bytes())
+            path = Path(home) / 'DelveExpedition.cpp'
+            text = path.read_text('utf-8-sig')
+            self.assertEqual(text.count('V.Flasks=Flasks;'), 1)
+            path.write_text(text.replace('V.Flasks=Flasks;', 'V.Flasks=Flasks;V.Boons=Boons;'), 'utf-8')
+            items = build.assemble(Source(Path(home)))['watch']['items']
+        self.assertNotIn('no-boons', [i['id'] for i in items])
 
 
 class Comparison(unittest.TestCase):

@@ -6,7 +6,7 @@
    "kind": "debuff",
    "mode": "training",
    "on": "both",
-   "source": "Firebrand, a charged Ember blade, or the Basilisk’s heavy bite",
+   "source": "Firebrand, an Ember blade hit that spends 8 mana, or the Basilisk’s heavy bite",
    "facts": [
     {
      "label": "Lasts",
@@ -20,7 +20,7 @@
      "value": "2.4 per second",
      "at": "YardBattle.cpp:169",
      "raw": 2.4,
-     "note": "Reduced by elemental resistance. Also holds back health recovery."
+     "note": "Only elemental resistance changes it. Health and poise do not recover while it burns."
     },
     {
      "label": "From the Basilisk",
@@ -36,7 +36,7 @@
    "kind": "debuff",
    "mode": "training",
    "on": "both",
-   "source": "Hoarfrost, a charged Staff of rime, or the Ferryman’s heavy hook",
+   "source": "Hoarfrost, a Staff of rime hit that spends 9 mana, or the Ferryman’s heavy hook",
    "facts": [
     {
      "label": "Lasts",
@@ -120,7 +120,8 @@
      "label": "From the Sentinel",
      "value": "3.5 s",
      "at": "YardHunt.cpp:183",
-     "raw": 3.5
+     "raw": 3.5,
+     "note": "A ward stops this one too."
     }
    ]
   },
@@ -259,10 +260,11 @@
    "source": "Riposte talent, after a timed parry",
    "facts": [
     {
-     "label": "Next hit after a parry",
+     "label": "Next melee hit after a parry",
      "value": "+45%",
      "at": "YardStrike.cpp:153",
-     "raw": 1.45
+     "raw": 1.45,
+     "note": "A blocked hit uses it up. A miss does not."
     },
     {
      "label": "Time to use it",
@@ -278,14 +280,14 @@
    "kind": "buff",
    "mode": "training",
    "on": "both",
-   "source": "Landing three melee hits in a row",
+   "source": "Three melee swings in a row that reach the target",
    "facts": [
     {
      "label": "Damage of the third hit",
      "value": "+25%",
      "at": "YardStrike.cpp:102",
      "raw": 1.25,
-     "note": "Applies to every melee weapon."
+     "note": "Every melee weapon. Blocked and parried swings count."
     },
     {
      "label": "Time allowed between hits",
@@ -316,7 +318,7 @@
      "value": "×1.53",
      "at": "DelvePlayer.cpp:188",
      "raw": 1.53,
-     "note": "Light or heavy. Swings faster too."
+     "note": "×1.86 with Riposte. Light or heavy, and it swings faster."
     },
     {
      "label": "Stamina back",
@@ -332,13 +334,14 @@
    "kind": "buff",
    "mode": "vault",
    "on": "player",
-   "source": "Every third light hit in a row",
+   "source": "Every third light attack in a row",
    "facts": [
     {
      "label": "Damage",
      "value": "×1.51",
      "at": "DelvePlayer.cpp:188",
-     "raw": 1.51
+     "raw": 1.51,
+     "note": "A melee miss starts the count again. Bows and the crossbow count every shot."
     },
     {
      "label": "Stamina back",
@@ -489,7 +492,14 @@
      "label": "Shatter with a heavy",
      "value": "×1.35",
      "at": "DelveStrike.cpp:436",
-     "raw": 1.35
+     "raw": 1.35,
+     "note": "Melee only."
+    },
+    {
+     "label": "Rests after thawing",
+     "value": "at least 0.46 s",
+     "at": "DelveStrike.cpp:412",
+     "raw": 0.46
     },
     {
      "label": "Mana back on Shatter",
@@ -512,7 +522,7 @@
      "value": "+0.155 s",
      "at": "DelveStrike.cpp:464",
      "raw": 0.155,
-     "note": "Adds up per hit."
+     "note": "Adds up per hit, but only between its attacks. A wind-up or a poise break discards it."
     }
    ]
   },
@@ -538,18 +548,24 @@
      "note": "0.48 s for a guardian. 0.93 s when an axe heavy splits a raised shield."
     },
     {
-     "label": "Holds its next attack",
+     "label": "Holds its next attack after a parry",
+     "value": "0.94 s",
+     "at": "DelveEnemies.cpp:437",
+     "raw": 0.94
+    },
+    {
+     "label": "Holds its next attack after a poise break",
      "value": "0.74 s",
      "at": "DelveStrike.cpp:497",
      "raw": 0.74,
      "note": "1.1 s after an axe split."
     },
     {
-     "label": "Cannot repeat for",
+     "label": "No second poise break for",
      "value": "1.14 s",
      "at": "DelveStrike.cpp:492",
      "raw": 1.14,
-     "note": "2.15 s for a guardian."
+     "note": "2.15 s for a guardian. A parry ignores this."
     }
    ]
   },
@@ -559,14 +575,14 @@
    "kind": "debuff",
    "mode": "vault",
    "on": "player",
-   "source": "An unblocked heavy from the Bell Keeper",
+   "source": "An unblocked slam from the Bell Keeper",
    "facts": [
     {
      "label": "Lasts",
      "value": "1.38 s",
      "at": "DelveEnemies.cpp:485",
      "raw": 1.38,
-     "note": "Spells only. Blocking or parrying prevents it."
+     "note": "Stops spells only. A parry or a block with enough stamina prevents it."
     }
    ]
   },
@@ -576,13 +592,14 @@
    "kind": "debuff",
    "mode": "vault",
    "on": "player",
-   "source": "An unblocked heavy from the Drowned Ferryman",
+   "source": "An unblocked hook or slam from the Drowned Ferryman",
    "facts": [
     {
      "label": "Pull",
      "value": "1390 cm/s",
      "at": "DelveEnemies.cpp:482",
-     "raw": 1390.0
+     "raw": 1390.0,
+     "note": "Fades fast. About 1 m in total."
     }
    ]
   },

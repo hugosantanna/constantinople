@@ -18,10 +18,11 @@
      "label": "Cast time",
      "value": "0.54 s",
      "at": "YardBattle.cpp:253",
-     "raw": 0.54
+     "raw": 0.54,
+     "note": "Mana and cooldown are spent as it begins."
     },
     {
-     "label": "Takes effect after",
+     "label": "Leaves the hand after",
      "value": "0.319 s",
      "at": "YardBattle.cpp:254",
      "raw": 0.319
@@ -90,7 +91,7 @@
      "value": "+0.155 s",
      "at": "DelveStrike.cpp:464",
      "raw": 0.155,
-     "note": "Replaces the stamina loss of training. Foes here do not spend stamina."
+     "note": "Counts only between its attacks. Replaces the stamina loss of training."
     }
    ]
   },
@@ -112,10 +113,11 @@
      "label": "Cast time",
      "value": "0.8 s",
      "at": "YardBattle.cpp:253",
-     "raw": 0.8
+     "raw": 0.8,
+     "note": "Mana and cooldown are spent as it begins."
     },
     {
-     "label": "Takes effect after",
+     "label": "Leaves the hand after",
      "value": "0.472 s",
      "at": "YardBattle.cpp:254",
      "raw": 0.472
@@ -199,7 +201,8 @@
      "label": "Cast time",
      "value": "1.11 s",
      "at": "YardBattle.cpp:253",
-     "raw": 1.11
+     "raw": 1.11,
+     "note": "Mana and cooldown are spent as it begins."
     },
     {
      "label": "Takes effect after",
@@ -236,7 +239,8 @@
      "label": "Cast time",
      "value": "0.5 s",
      "at": "YardBattle.cpp:253",
-     "raw": 0.5
+     "raw": 0.5,
+     "note": "Mana and cooldown are spent as it begins."
     },
     {
      "label": "Takes effect after",
@@ -292,7 +296,8 @@
      "label": "Cast time",
      "value": "1.47 s",
      "at": "YardBattle.cpp:253",
-     "raw": 1.47
+     "raw": 1.47,
+     "note": "Mana and cooldown are spent as it begins."
     },
     {
      "label": "Takes effect after",
@@ -326,7 +331,7 @@
      "value": "0.62 s",
      "at": "DelvePlayer.cpp:162",
      "raw": 0.62,
-     "note": "Aimed at the cursor. It strikes at release instead of after the long training delay."
+     "note": "Strikes the cursor at 0.365 s. Training waits longer."
     },
     {
      "label": "Blast radius",
@@ -368,10 +373,11 @@
      "label": "Cast time",
      "value": "0.8 s",
      "at": "YardBattle.cpp:253",
-     "raw": 0.8
+     "raw": 0.8,
+     "note": "Mana and cooldown are spent as it begins."
     },
     {
-     "label": "Takes effect after",
+     "label": "Leaves the hand after",
      "value": "0.472 s",
      "at": "YardBattle.cpp:254",
      "raw": 0.472

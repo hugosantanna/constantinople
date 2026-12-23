@@ -5,7 +5,7 @@ Rules are written as the C++ they come from. In a snippet # captures a number,
 """
 from __future__ import annotations
 
-from math import floor
+from math import acos, degrees, floor
 import re
 
 from source import Moved, Source, fact, pct
@@ -50,6 +50,11 @@ def cut(multiplier: float) -> str:
 
 def share(fraction: float) -> str:
     return f'{round(fraction * 100, 1):g}%'
+
+
+def arc(cosine: float) -> str:
+    """Full width of a facing test written as a dot product."""
+    return f'{2 * degrees(acos(cosine)):.0f}°'
 
 
 def unreal_round(x: float) -> int:
@@ -105,6 +110,7 @@ def spawn(src) -> dict:
     return {key: {'hp': h, 'damage': base[key]['damage'] * d, 'damageScale': d, 'poise': p,
                   'move': base[key]['speed'] * m, 'moveScale': m, 'armor': base[key]['armor'],
                   'soloHp': hp[0], 'bossDamage': base[key]['damage'] * damage[0],
+                  'bossScale': damage[0], 'bossMove': move[0],
                   'at': {'hp': hp_at, 'damage': damage_at, 'poise': poise_at, 'move': move_at}}
             for key, (h, d, p, m) in pick.items()}
 
@@ -238,14 +244,14 @@ def spell_facts(src) -> dict:
 
     ward, ward_at = cap(src, 'DelveEnemies.cpp', 'H.Has("refuge")?@:#')
     tick, tick_at = cap(src, 'Delve.h', 'FirstTick=#,TickSpan=#,TickHeat=#')
-    aim = 'Aimed at the cursor. It strikes at release instead of after the long training delay.'
+    aim = f'Strikes the cursor at {act[4]:g} s. Training waits longer.'
     return {
         'spark': [cast('fast'), *flight(True),
                   fact('Chains to', f'{count[0]:g} more foes', count_at, count[0], f'Within {near[0]:g} cm.'),
                   fact('Chain damage', cut(power[0]), power_at, power[0]),
                   rule(src, 'Current in water', cut, hit, '0.f,S.Power*#', 'Only if the first foe stands in a channel.'),
                   rule(src, 'Delays the next attack', '+{:g} s', hit, 'E.Recovery+=#',
-                       'Replaces the stamina loss of training. Foes here do not spend stamina.')],
+                       'Counts only between its attacks. Replaces the stamina loss of training.')],
         'frost': [cast('plain'), *flight(False),
                   rule(src, 'Freezes on a direct hit', '{:g} s', hit, 'E.Info.Frozen=#; E.FrostGate=@',
                        'Guardians are slowed and never frozen.'),
@@ -278,11 +284,13 @@ def weapon_facts(src) -> dict:
     tip = cap(src, hit, 'Distance<#?#:Distance>=#?#:1.f')[0]
     axe = one(src, hit, 'Force*=#')[0]
     ticks = one(src, 'Delve.h', 'TickHeat=#')[0]
+    strong = one(src, 'DelvePlayer.cpp', 'Tune.Power*.01f*(Heavy?#:1.f)')[0]
+    *front, last = (f'{100 * keep ** i:.0f}%' for i in range(through))
     smash = one(src, hit, 'Raw*=#; Critical=true;')[0]
     maul = cap(src, hit, '(Maul?#:Long?#:Point?#:#)')[0]
     ranged = {
-        'bow': f'Heavy fires {2 * lanes + 1:g} arrows at {cut(power[1])} each.',
-        'longbow': f'Heavy passes through {through:g} foes and keeps {share(keep)} per pass. '
+        'bow': f'Heavy fires {2 * lanes + 1:g} arrows at {100 * power[1] * strong:.0f}% of weapon damage each.',
+        'longbow': f'Heavy hits up to {through:g} foes in a line at {", ".join(front)} and {last}. '
                    'A raised shield stops it.',
         'crossbow': f'Heavy ignores at least {share(breach)} of armour. Every shot needs a reload.',
     }
@@ -319,8 +327,10 @@ def creature_facts(src) -> dict:
             fact('Health on spawn', f'{it["hp"]:g}', at['hp'], it['hp'],
                  'Before the floor scales it.' if key != 'keeper' else
                  f'Bell stake in Passage. {it["soloHp"]:g} in Solo. Expeditions set their own.'),
-            fact('Damage', f'{cut(it["damageScale"])} of the duel value', at['damage'], it['damageScale']),
-            fact('Movement', f'{cut(it["moveScale"])} of the duel value', at['move'], it['moveScale']),
+            fact('Damage', f'{cut(it["damageScale"])} of the duel value', at['damage'], it['damageScale'],
+                 'Before the floor scales it, like poise.'),
+            fact('Movement', f'{cut(it["moveScale"])} of the duel value', at['move'], it['moveScale'],
+                 'Floors do not change it.'),
         ]
         facts += behaviour(src, key)
         found[key] = {'spawns': True, 'hp': tidy(it['hp']), 'damage': tidy(it['damage']),
@@ -328,43 +338,73 @@ def creature_facts(src) -> dict:
     return found
 
 
+def rests(src) -> tuple[list, list[str], str]:
+    """Seconds between attacks and how far the pattern can stretch them."""
+    values, lines = caps(src, 'DelveEnemies.cpp', 'E.Recovery=(Boss?F.AwakenedAt>=0?#:#:Kind=="arrow"?#: '
+                                                  'F.Creature=="hound"?#:#)+#*((E.Pattern+W.Id)%#)')
+    *rest, step, turns = values
+    return rest, lines, f'Up to {step * (turns - 1):.2g} s more by pattern.'
+
+
+def shove(src, speed) -> str:
+    """How far a push carries before it fades."""
+    fade = one(src, 'DelveMotion.cpp', 'F.Impulse*=FMath::Exp(-#*Dt)')[0]
+    return f'Fades fast. About {round(speed / fade / 100, 1):g} m in total.'
+
+
+def pull(src, label='Pull on an unblocked hook or slam') -> dict:
+    speed, at = one(src, 'DelveEnemies.cpp', 'H.Impulse=-Dir*#')
+    return fact(label, f'{speed:g} cm/s', at, speed, shove(src, speed))
+
+
+def silence(src) -> dict:
+    return rule(src, 'Silence on an unblocked slam', '{:g} s', 'DelveEnemies.cpp', 'H.Effects.Add("silence",#)',
+                'Storm and second toll never silence.')
+
+
 def behaviour(src, key) -> list:
     """What each ordinary body does in the vault, guardian extras excluded."""
     name = 'DelveEnemies.cpp'
     warn = warnings(src)
-    rest, rest_at = caps(src, name, '(Boss?F.AwakenedAt>=0?#:#:Kind=="arrow"?#: F.Creature=="hound"?#:#)')
+    rest, rest_at, more = rests(src)
+    pause = fact('Rest after an attack', f'{rest[4]:g} s', rest_at[4], rest[4], more)
     if key == 'hound':
         return [
             fact('Pounce warning', f'{warn["lunge"]:g} s', warn['at'], warn['lunge']),
             fact('Bite warning', f'{warn["bite"]:g} s', warn['at'], warn['bite']),
             rule(src, 'Mana lost per unblocked hit', '{:g}', name, 'H.Mana-#'),
-            fact('Rest after an attack', f'{rest[3]:g} s', rest_at[3], rest[3]),
+            fact('Rest after an attack', f'{rest[3]:g} s', rest_at[3], rest[3], more),
         ]
     if key == 'archer':
         return [
             fact('Draw warning', f'{warn["arrow"]:g} s', warn['at'], warn['arrow']),
             rule(src, 'Arrow speed', '{:g} cm/s', name, 'ShaftSpeed=#'),
             rule(src, 'Shoots inside', '{:g} cm', name, 'Bow?Gap<#'),
-            fact('Rest after an arrow', f'{rest[2]:g} s', rest_at[2], rest[2]),
+            fact('Rest after an arrow', f'{rest[2]:g} s', rest_at[2], rest[2], more),
         ]
     if key == 'sentinel':
+        left = one(src, name, 'E.Recovery>#&&E.Flinch<=@&&Sight')[0]
+        front = one(src, 'DelveStrike.cpp', 'FVector::DotProduct(Direction,F.Facing())<-#')[0]
         return [
             fact('Slam warning', f'{warn["slam"]:g} s', warn['at'], warn['slam']),
-            rule(src, 'Raises the shield inside', '{:g} cm', name, 'Gap<(Bulwark?@:#)'),
+            rule(src, 'Raises the shield inside', '{:g} cm', name, 'Gap<(Bulwark?@:#)',
+                 f'Between attacks, until {left:g} s before the next. Not right after a poise break.'),
             rule(src, 'Damage through a raised shield', cut, 'DelveStrike.cpp', 'Brace&&!Broken?#:1.f',
-                 'Steel only. Fire, frost and shock ignore it.'),
+                 f'Steel only, across {arc(front)} in front. A poise break ignores it.'),
+            pause,
         ]
     if key == 'keeper':
         return [
             fact('Storm warning', f'{warn["storm"]:g} s', warn['at'], warn['storm']),
             fact('Slam warning', f'{warn["slam"]:g} s', warn['at'], warn['slam']),
-            rule(src, 'Silence on an unblocked heavy', '{:g} s', name, 'H.Effects.Add("silence",#)'),
-            fact('Rest between attacks', f'{rest[1]:g} s', rest_at[1], rest[1], f'{rest[0]:g} s after half health.'),
+            silence(src),
+            fact('Rest between attacks', f'{rest[1]:g} s', rest_at[1], rest[1],
+                 f'{rest[0]:g} s after half health. {more}'),
         ]
     if key == 'ferryman':
         return [
             fact('Hook warning', f'{warn["lunge"]:g} s', warn['at'], warn['lunge']),
-            rule(src, 'Pull on an unblocked heavy', '{:g} cm/s', name, 'H.Impulse=-Dir*#'),
+            pull(src), pause,
         ]
     return []
 
@@ -376,10 +416,10 @@ def warnings(src) -> dict:
                               'Kind=="slam"?#:F.Creature=="hound"?#:#')
     scale = one(src, name, 'WindScale=#')[0]
     normal = one(src, 'DelveTuning.h', 'Wind=#,')[0]
-    echo = one(src, name, 'Contact=#*(F.Effects.FindRef("frost")>0?')[0]
+    echo, echo_at = one(src, name, 'Contact=#*(F.Effects.FindRef("frost")>0?')
     keys = ('storm', 'arrow', 'rush', 'lunge', 'slam', 'bite', 'cut')
     found = {k: round(v * scale * normal, 3) for k, v in zip(keys, base)}
-    return {**found, 'echo': round(echo * scale * normal, 3), 'at': at}
+    return {**found, 'echo': round(echo * scale * normal, 3), 'echoAt': echo_at, 'at': at}
 
 
 # Buffs and debuffs -----------------------------------------------------------
@@ -399,13 +439,16 @@ def effects(src) -> list:
     flinch, flinch_at = cap(src, hit, 'E.Flinch=E.Info.Boss?#:#')
     down, down_at = cap(src, hit, 'Action(F,"stagger",E.Info.Boss?#:Split?#:#')
     rest, rest_at = cap(src, hit, 'E.Recovery=Split?#:#')
+    riposte = one(src, player, 'H.Has("riposte")?#:@')[0]
     return [
         entry('counter', 'Counter', 'buff', 'player', 'A timed parry', [
             rule(src, 'Lasts', '{:g} s', 'DelveView.h', 'Lead=@,Counter=#', 'One strike spends it.'),
-            rule(src, 'Next strike', cut, player, 'H.Has("riposte")?@:#', 'Light or heavy. Swings faster too.'),
+            rule(src, 'Next strike', cut, player, 'H.Has("riposte")?@:#',
+                 f'{cut(riposte)} with Riposte. Light or heavy, and it swings faster.'),
             rule(src, 'Stamina back', '+{:g}', foe, 'H.Stamina+#')]),
-        entry('finisher', 'Finisher', 'buff', 'player', 'Every third light hit in a row', [
-            rule(src, 'Damage', cut, player, 'Finisher?#:1.f'),
+        entry('finisher', 'Finisher', 'buff', 'player', 'Every third light attack in a row', [
+            rule(src, 'Damage', cut, player, 'Finisher?#:1.f',
+                 'A melee miss starts the count again. Bows and the crossbow count every shot.'),
             rule(src, 'Stamina back', '+{:g}', hit, 'H.Stamina=FMath::Min(S.Stamina,H.Stamina+#)', 'Melee only.'),
             rule(src, 'Mana back', '+{:g}', hit, 'H.Mana=FMath::Min(S.Mana,H.Mana+#)', 'Melee only.')]),
         entry('ward', 'Glass ward', 'buff', 'player', 'Glass ward spell', [
@@ -429,21 +472,27 @@ def effects(src) -> list:
         entry('frozen', 'Frozen', 'debuff', 'enemy', 'A direct Hoarfrost shard, or the staff on a chilled foe', [
             rule(src, 'Lasts', '{:g} s', hit, 'E.Info.Frozen=#; E.FrostGate=@', 'Cancels the attack. Never a guardian.'),
             rule(src, 'Cannot repeat for', '{:g} s', hit, 'E.Info.Frozen=@; E.FrostGate=#'),
-            rule(src, 'Shatter with a heavy', cut, hit, 'Raw*=#; Critical=true;'),
+            rule(src, 'Shatter with a heavy', cut, hit, 'Raw*=#; Critical=true;', 'Melee only.'),
+            rule(src, 'Rests after thawing', 'at least {:g} s', hit, 'E.Recovery=FMath::Max(#,E.Recovery)'),
             rule(src, 'Mana back on Shatter', '+{:g}', hit, 'H.Mana=FMath::Min(H.Stats.Mana,H.Mana+#)')]),
         entry('shock', 'Shocked', 'debuff', 'enemy', 'Spark, Thunderhead or live water', [
-            rule(src, 'Delays the next attack', '+{:g} s', hit, 'E.Recovery+=#', 'Adds up per hit.')]),
+            rule(src, 'Delays the next attack', '+{:g} s', hit, 'E.Recovery+=#',
+                 'Adds up per hit, but only between its attacks. A wind-up or a poise break discards it.')]),
         entry('stagger', 'Staggered', 'debuff', 'enemy', 'Enough poise damage, or a parry', [
             rule(src, 'After a parry', '{:g} s', foe, 'Action(F,"stagger",#,0,F.Facing());E.Recovery=@'),
             fact('After a poise break', f'{down[2]:g} s', down_at, down[2],
                  f'{down[0]:g} s for a guardian. {down[1]:g} s when an axe heavy splits a raised shield.'),
-            fact('Holds its next attack', f'{rest[1]:g} s', rest_at, rest[1], f'{rest[0]:g} s after an axe split.'),
-            fact('Cannot repeat for', f'{flinch[1]:g} s', flinch_at, flinch[1], f'{flinch[0]:g} s for a guardian.')]),
-        entry('silence', 'Silenced', 'debuff', 'player', 'An unblocked heavy from the Bell Keeper', [
+            rule(src, 'Holds its next attack after a parry', '{:g} s', foe,
+                 'Action(F,"stagger",@,0,F.Facing());E.Recovery=#'),
+            fact('Holds its next attack after a poise break', f'{rest[1]:g} s', rest_at, rest[1],
+                 f'{rest[0]:g} s after an axe split.'),
+            fact('No second poise break for', f'{flinch[1]:g} s', flinch_at, flinch[1],
+                 f'{flinch[0]:g} s for a guardian. A parry ignores this.')]),
+        entry('silence', 'Silenced', 'debuff', 'player', 'An unblocked slam from the Bell Keeper', [
             rule(src, 'Lasts', '{:g} s', foe, 'H.Effects.Add("silence",#)',
-                 'Spells only. Blocking or parrying prevents it.')]),
-        entry('reeled', 'Reeled in', 'debuff', 'player', 'An unblocked heavy from the Drowned Ferryman', [
-            rule(src, 'Pull', '{:g} cm/s', foe, 'H.Impulse=-Dir*#')]),
+                 'Stops spells only. A parry or a block with enough stamina prevents it.')]),
+        entry('reeled', 'Reeled in', 'debuff', 'player', 'An unblocked hook or slam from the Drowned Ferryman', [
+            pull(src, 'Pull')]),
         entry('mana-bite', 'Mana bite', 'debuff', 'player', 'Any unblocked Kiln Hound hit', [
             rule(src, 'Mana lost', '{:g}', foe, 'H.Mana-#', 'The hound does not store it here.')]),
         entry('off-balance', 'Off balance', 'debuff', 'player', 'Poise overflow or a broken guard', [
@@ -483,6 +532,9 @@ def rules(src) -> list:
         r('Extra heavy reach', '+{:g} cm', hit, 'Reach=S.Reach+(Heavy?(Point?@:#):0.f)'),
         r('Extra spear heavy reach', '+{:g} cm', hit, 'Reach=S.Reach+(Heavy?(Point?#:@):0.f)'),
     ]
+    windlass = one(src, player, 'Tool=="crossbow"?(Heavy?#:@)')[0]
+    late = one(src, player, 'Cross?(Heavy?#:@)')[0]
+    bolt, long_arrow = cap(src, hit, 'Speed=Cross?#:Weapon=="longbow"?#:@')[0]
     shots = [
         r('Quick shot damage', cut, hit, '(!Heavy?#:Count?@:Cross?@:@)'),
         r('Volley, each arrow', cut, hit, '(!Heavy?@:Count?#:Cross?@:@)', 'Recurve bow. On top of the heavy multiplier.'),
@@ -497,6 +549,11 @@ def rules(src) -> list:
         r('Breach poise damage into a shield', '{:g}', hit, 'Breach?(Shield?#:@)'),
         r('Crossbow reload', lambda n: f'{n / 100:g} s', player, 'Action(H,"reload",#/Tune.Speed',
           raw=lambda n: n / 100),
+        seconds('Crossbow shot takes', player, 'Tool=="crossbow"?(Heavy?@:#)',
+                f'Heavy {windlass:g} s. Weapon speed does not change it.'),
+        seconds('Crossbow bolt leaves at', player, 'Cross?(Heavy?@:#)', f'Heavy {late:g} s.'),
+        r('Arrow speed', '{:g} cm/s', hit, 'Speed=Cross?@:Weapon=="longbow"?@:#',
+          f'Longbow {long_arrow:g}. Crossbow {bolt:g}.'),
     ]
     beat = seconds('Input buffer', 'DelveMotion.cpp', ' Buffer=#; const auto& A=H.Action;')
     knob = {'Speed': 'attack speed', 'Power': 'weapon and spell damage', 'Force': 'enemy damage',
@@ -511,40 +568,72 @@ def rules(src) -> list:
         tuning.append(fact(label, f'{low}% to {high}%', row.at, normal,
                            f'Normal is {normal}%, in steps of {step}. Locked in expeditions.'))
     passage, solo, extra, stake = practice(src)
+
+    # Numbers that a note mentions beside its own fact.
+    draw = one(src, player, 'Duration*(Heavy?HeavyContact:Shot?#:@)')[0]
+    riposte = one(src, player, 'H.Has("riposte")?#:@')[0]
+    slowest = one(src, player, '/H.Stats.Speed,@,#)')[0]
+    (weight, quick), answer_at = cap(src, player, 'Fast?#:Heavy?@:Weight?@:@; '
+                                                  'return Base*Span*(100.f/Tune.Speed)*(Fast?#:1.f)')
+    ember, rime = (one(src, 'YardKit.cpp', f'{name}.Magic=#')[0] for name in ('Ember', 'Frost'))
+    smooth = one(src, 'Delve.h', 'FMath::SmoothStep(#,FlareReach')[0]
+    flare = one(src, 'Delve.h', 'FlareReach=#')[0]
+    whole, whole_at = one(src, hit, 'Element?#-F.Stats.Resist')
+    ring, ring_at = one(src, foe, 'Circle?#-S.Resist')
+    calm = one(src, foe, 'G.Clock-F.LastHurt>#)F.Poise=')[0]
+    bolt_force = one(src, hit, '(S.Weapon=="crossbow"?#:@):@;')[0]
+    pierce_force = one(src, hit, 'Through?#: Physical?')[0]
+    current_force = one(src, hit, 'C.Power,1.f,#,(Foot-C.Entry[I])')[0]
+    jump_force = one(src, hit, 'Heat*Strength,1.f,#,Path')[0]
+    heal_at = one(src, player, 'Action(H,"drink",@,#')[0]
+    follow = one(src, player, 'Recovery?#:@;')[0]
+    calm_walk = one(src, player, 'EDelvePhase::Fight?@:#')[0]
+    hook_near, near, dog_far, hook_far = cap(src, foe, 'Gap>(Hook?#:#)&&Gap<(Dog?#:#)')[0]
+    lane, great, slam, bite = cap(src, foe, 'Lunge?#:Slam?(W.Boss?#:#):Dog?#:@;')[0]
+    (push, nudge), push_at = cap(src, foe, 'H.Impulse+=Dir*(Heavy?#:#)')
+    numb = one(src, foe, 'Action(H,"hit",@,0,H.Facing());StunGate=#;')[0]
     return [
         group('Guard and parry', [
-            seconds('Parry window, buckler', player, 'Shield=="buckler"?#:Shield.IsNone()?@:@'),
+            seconds('Parry window, buckler', player, 'Shield=="buckler"?#:Shield.IsNone()?@:@',
+                    'One parry each time the guard goes up.'),
             seconds('Parry window, round or kite shield', player, 'Shield=="buckler"?@:Shield.IsNone()?@:#',
                     'The kite has its own shorter window in training.'),
             seconds('Parry window, no shield', player, 'Shield=="buckler"?@:Shield.IsNone()?#:@'),
+            r('Guard covers', lambda n: f'{arc(n)} in front', foe, 'FVector::DotProduct(Facing,-Incoming)>#',
+              'For blocks and parries.'),
             seconds('Wait after lowering the guard', player, 'if(H.Guarding)H.GuardDelay=#'),
             r('Block a light blow', '{:g} stamina', foe, 'S.GuardCost*(Heavy?@:#)*RankGuard',
               'Times guard cost from talents, then sword rank.'),
-            r('Block a heavy blow', '{:g} stamina', foe, 'S.GuardCost*(Heavy?#:@)*RankGuard'),
+            r('Block a heavy blow', '{:g} stamina', foe, 'S.GuardCost*(Heavy?#:@)*RankGuard',
+              'Without enough stamina a block stops nothing and the guard breaks.'),
             r('Least a block stops', share, foe, 'FMath::Clamp(S.Block,#,@)'),
             r('Most a block stops', share, foe, 'FMath::Clamp(S.Block,@,#)'),
-            seconds('Parried foe staggers for', foe, 'Action(F,"stagger",#,0,F.Facing());E.Recovery=@'),
+            seconds('Parried foe staggers for', foe, 'Action(F,"stagger",#,0,F.Facing());E.Recovery=@',
+                    'Archers never stagger from a parry.'),
             seconds('Parried foe holds its attack for', foe,
-                    'Action(F,"stagger",@,0,F.Facing());E.Recovery=#', 'Archers are too far away to stagger.'),
+                    'Action(F,"stagger",@,0,F.Facing());E.Recovery=#', 'The poise damage it has taken is cleared.'),
         ]),
         group('Strikes', [
             fact('Light attack', 'free', one(src, player, 'Heavy?S.Cost*#:0.f')[1], 0,
                  'No stamina cost in the vault. Training charges for it.'),
             r('Heavy attack stamina', lambda n: f'{cut(n)} weapon cost', player, 'Heavy?S.Cost*#:0.f'),
             r('Heavy damage', cut, player, 'Tune.Power*.01f*(Heavy?#:1.f)'),
-            r('Counter damage', cut, player, 'H.Has("riposte")?@:#'),
+            r('Counter damage', cut, player, 'H.Has("riposte")?@:#', f'{cut(riposte)} with Riposte.'),
             r('Finisher damage', cut, player, 'Finisher?#:1.f', 'Third light in a row.'),
             seconds('Melee chain window', view, 'Melee=#,Shot=@'),
             seconds('Bow chain window', view, 'Melee=@,Shot=#'),
             seconds('Light swing before weapon speed', player, 'FMath::Clamp((Heavy?@:#)/H.Stats.Speed'),
             seconds('Heavy swing before weapon speed', player, 'FMath::Clamp((Heavy?#:@)/H.Stats.Speed'),
-            seconds('Fastest swing', player, '/H.Stats.Speed,#,@)', 'Before the weight of the weapon is added.'),
+            seconds('Fastest swing', player, '/H.Stats.Speed,#,@)',
+                    f'The slowest is {slowest:g} s. Both before the weight of the weapon is added.'),
             r('Longer light with longsword, axe or mace', cut, player, 'Heavy?@:Weight?#:@'),
             r('Longer light with other melee', cut, player, 'Heavy?@:Weight?@:#'),
-            r('Longer heavy', cut, player, 'Fast?@:Heavy?#:Weight?@:@'),
-            r('Counter swing time', cut, player, '(100.f/Tune.Speed)*(Fast?#:1.f)', 'A small follow-through is added back.'),
-            r('Heavy lands at', lambda n: f'{share(n)} of the swing', player, 'HeavyContact=#'),
-            r('Light lands at', lambda n: f'{share(n)} of the swing', player, 'Duration*(Heavy?HeavyContact:Shot?@:#)'),
+            r('Longer heavy', cut, player, 'Fast?@:Heavy?#:Weight?@:@', 'Melee only.'),
+            fact('Counter swing time', cut(tidy(weight * quick)), answer_at, tidy(weight * quick),
+                 f'Melee, in place of the longer swing above. {cut(quick)} for bows and the crossbow.'),
+            r('Heavy lands at', lambda n: f'{share(n)} of the swing', player, 'HeavyContact=#', 'Melee and bows.'),
+            r('Light lands at', lambda n: f'{share(n)} of the swing', player, 'Duration*(Heavy?HeavyContact:Shot?@:#)',
+              f'Melee only. Bows release at {share(draw)}.'),
             beat,
         ]),
         group('Sweeps and targets', sweeps),
@@ -552,11 +641,18 @@ def rules(src) -> list:
         group('Damage', [
             r('Steel against a foe', lambda n: f'{n:g} / ({n:g} + armour left)', hit,
               'Element?1.f-F.Stats.Resist:#/(@+Armour)', 'Armour left is armour times (1 − pierce).'),
+            fact('Fire, frost and shock against a foe', f'× ({whole:g} − resistance)', whole_at,
+                 note='Armour and shields do not count.'),
+            fact('Enchanted hits', 'all fire or all frost', src.find(hit, r'Type=Lit\|\|MagicHit\?Item\.Element')[1],
+                 note='The whole blow changes, so armour and shields do not count. Without mana it stays steel.'),
             r('Steel against the player', lambda n: f'{n:g} / ({n:g} + armour left)', foe,
               'Circle?1.f-S.Resist:#/(@+Armour)'),
+            fact('Storm and second toll against the player', f'× ({ring:g} − resistance)', ring_at,
+                 note='Armour and guard do not count.'),
             r('Weakness', cut, 'YardHunt.cpp', 'Q->Weakness==DamageType?#:', 'The same table as training.'),
             r('Affinity', cut, 'YardHunt.cpp', 'Q->Affinity==DamageType?#:1.f'),
-            r('Through a raised shield', cut, hit, 'Brace&&!Broken?#:1.f', 'Steel only.'),
+            r('Through a raised shield', cut, hit, 'Brace&&!Broken?#:1.f',
+              'Steel from the front. A poise break ignores it.'),
             r('Spear tip', cut, hit, 'Distance<@?@:Distance>=@?#:1.f'),
             r('Spear too close', cut, hit, 'Distance<@?#:Distance>=@?@:1.f'),
             r('Hit streak lasts', '{:g} s', hit, 'V.ComboTime=#', 'A score only. It adds no damage.'),
@@ -569,7 +665,14 @@ def rules(src) -> list:
             r('Heavy', cut, hit, '*(Heavy?#:Finisher?@:1.f);'),
             r('Finisher', cut, hit, '*(Heavy?@:Finisher?#:1.f);'),
             r('Axe into a raised shield', cut, hit, 'Force*=#'),
-            r('Foes recover', '{:g} per second', foe, 'F.Poise-Dt*#'),
+            r('Arrow', '{:g}', hit, '(S.Weapon=="crossbow"?@:#):@;',
+              f'Crossbow bolt {bolt_force:g}. Piercing shot {pierce_force:g}.'),
+            r('Spell bolt', '{:g}', hit, '(S.Weapon=="crossbow"?@:@):#;'),
+            r('Chain or burst', '{:g}', hit, 'S.Power*(Arc?@:@),1.f,#, (NextFoe.Body.Feet',
+              f'Live water {current_force:g}. A burn jump {jump_force:g}.'),
+            r('Thunderhead', '{:g}', hit, 'Hit(E,"shock",Power,1.f,#,'),
+            r('Foes recover', '{:g} per second', foe, 'F.Poise-Dt*#',
+              f'After {calm:g} s without a hit. Burn ticks do not count.'),
             r('Player loses to a heavy', '{:g}', foe, 'H.Poise+=Heavy?#:@'),
             r('Player loses to a light', '{:g}', foe, 'H.Poise+=Heavy?@:#'),
             r('Player recovers', '{:g} per second', player, 'H.Poise-#*Dt'),
@@ -581,27 +684,39 @@ def rules(src) -> list:
             r('Cost', '{:g} stamina', player, 'Has("slip")?@:#'),
             seconds('Cooldown', view, 'EvadeMax=#'),
         ]),
+        group('Movement', [
+            r('Movement in a fight', cut, player, 'EDelvePhase::Fight?#:@',
+              f'{cut(calm_walk)} between fights. The others multiply it.'),
+            r('Guard up', cut, player, 'Speed=H.Guarding?#:'),
+            r('Melee wind-up', cut, player, 'Recovery?@:#;', f'Follow-through {cut(follow)}.'),
+            r('Shooting', cut, player, 'Shot?#:Recovery?', 'Bows and crossbow, held shots included.'),
+            r('Casting', cut, player, 'A.Kind=="cast"?#:'),
+            r('Reloading', cut, player, 'A.Kind=="reload"?#:'),
+            r('Drinking', cut, player, 'A.Kind=="drink"?#:'),
+        ]),
         group('Health, stamina and mana', [
             r('Flasks at the start', '{:g}', view, 'Flasks=#', 'Red only. No mana or stamina flasks here.'),
             r('Flask heals', '{:g}', hit, 'FMath::Min(#,H.Stats.HP-H.HP)'),
             seconds('Flask cooldown', view, 'FlaskMax=#'),
-            seconds('Drink time', player, 'Action(H,"drink",#,@'),
+            seconds('Drink time', player, 'Action(H,"drink",#,@', f'Heals at {heal_at:g} s.'),
             seconds('Stamina returns after', player, 'G.Clock-H.LastEffort>#'),
             r('Stamina recovery', cut, player, 'S.StaminaRegen*(H.Guarding?@:#)'),
             r('Stamina recovery with guard up', cut, player, 'S.StaminaRegen*(H.Guarding?#:@)'),
             seconds('Mana returns after', player, 'G.Clock-H.LastSpell>#'),
             seconds('Health returns after', player, 'G.Clock-H.LastHurt>#&&V.Phase'),
             r('Health recovery', cut, player, 'S.HPRegen*#', 'Only while fighting.'),
-            r('Movement in a fight', cut, player, 'EDelvePhase::Fight?#:@'),
         ]),
         group('Enchanted weapons', [
-            r('Ember blade cut', '{:g} mana', view, 'Item.Id=="emberblade"?#:@'),
+            r('Ember blade cut', '{:g} mana', view, 'Item.Id=="emberblade"?#:@',
+              f'Adds {ember:g} damage and turns the whole blow to fire.'),
             r('Each remaining burn tick adds', '{:g} damage', 'Delve.h', 'TickHeat=#'),
             r('Jumps to', '{:g} more foes', hit, 'FMath::Min(#,Nearby.Num())'),
             r('Jump reach', '{:g} cm', 'Delve.h', 'FlareReach=#'),
-            r('Jump damage, close', cut, 'Delve.h', 'FMath::Lerp(#,@,FMath::SmoothStep('),
-            r('Jump damage, far', cut, 'Delve.h', 'FMath::Lerp(@,#,FMath::SmoothStep('),
-            r('Staff of rime swing', '{:g} mana', view, 'Item.Id=="emberblade"?@:#'),
+            r('Jump damage, close', cut, 'Delve.h', 'FMath::Lerp(#,@,FMath::SmoothStep(',
+              f'Of the released burn only, within {smooth:g} cm.'),
+            r('Jump damage, far', cut, 'Delve.h', 'FMath::Lerp(@,#,FMath::SmoothStep(', f'At {flare:g} cm.'),
+            r('Staff of rime swing', '{:g} mana', view, 'Item.Id=="emberblade"?@:#',
+              f'Adds {rime:g} damage and turns the whole blow to frost.'),
         ]),
         group('Water channels', [
             seconds('Current lasts', 'DelveWater.h', 'Lifetime=#'),
@@ -620,6 +735,21 @@ def rules(src) -> list:
             r('Attacks warned at once', 'at most {:g}', foe, 'Warnings<#) for(const auto& S',
               'Never two arrows together.'),
             seconds('Gap between two impacts', foe, 'FMath::Abs(Existing-Arrival)<#', 'At least.'),
+            r('Pounce reach', 'up to {:g} cm', foe, 'Lunge?(Dog?#:@)',
+              f'Starts {near:g} to {dog_far:g} cm away, in a {2 * lane:g}° lane.'),
+            r('Hook reach', 'up to {:g} cm', foe, 'Lunge?(Dog?@:#)',
+              f'Starts {near:g} to {hook_far:g} cm away, in a {2 * lane:g}° lane. The guardian starts from {hook_near:g} cm.'),
+            r('Slam reach', '+{:g} cm', foe, 'F.Stats.Reach+(Slam?#:@)',
+              f'Sweeps {2 * slam:g}°, or {2 * great:g}° from a guardian.'),
+            r('Cut sweep', lambda n: f'{2 * n:g}°', foe, 'Slam?(W.Boss?@:@):Dog?@:#;', f'Hound bite {2 * bite:g}°.'),
+            r('Arrow range', '{:g} cm', 'Delve.h', 'ArcherRange=#'),
+            fact('Push from an unblocked heavy', f'{push:g} cm/s', push_at, push,
+                 f'{shove(src, push)} {nudge:g} cm/s from a light.'),
+            seconds('Player flinches for', foe, 'Action(H,"hit",#,0,H.Facing());StunGate=@;',
+                    f'Only when caught idle. No other flinch or stagger for {numb:g} s.'),
+            fact('Base numbers with no effect here', 'health, poise, attacks per second, stamina, mana, block, body spacing',
+                 src.find('Delve.cpp', r'S\.HP=Boss\?')[1],
+                 note='The vault sets its own health, poise and attack timing. The other creature numbers count.'),
         ]),
         group('Practice encounters', [
             passage, solo, extra, stake,
@@ -715,12 +845,14 @@ def expedition(src) -> dict:
         rule(src, 'Phase two movement', cut, foe, 'F.Stats.Move*=#'),
         rule(src, 'Phase two warnings', cut, foe, '(F.AwakenedAt>=0?#:1.f)*(F.Effects', 'Shorter to read.'),
     ]
-    rest, rest_at = cap(src, foe, '(Boss?F.AwakenedAt>=0?#:#')
+    rest, rest_at, more = rests(src)
     hook, hook_at = cap(src, foe, 'F.Creature=="ferryman")E.Recovery=Lunge&&Awake?#:#')
     ram, ram_at = cap(src, foe, 'F.Creature=="sentinel")E.Recovery=Awake&&!Slam&&!Lunge?#:#')
     storm, storm_at = cap(src, foe, 'W.Reach=Storm?(Awake?#:#)')
     ring, ring_at = cap(src, foe, 'W.Inner=#;W.Reach=#')
     toll, toll_at = cap(src, foe, '(Storm?#:#),true,true')
+    lunge = cap(src, foe, 'Rush=Bulwark&&Gap>#&&Gap<#;')[0]
+    shield = one(src, 'DelveStrike.cpp', 'Brace&&!Broken?#:1.f')[0]
     armour = {k: base[k]['armor'] for k in GUARDIANS} | {'sentinel': deep['iron']}
 
     def health(key):
@@ -734,17 +866,20 @@ def expedition(src) -> dict:
              health('keeper'), fact('Armour', f'{armour["keeper"]:g}', base['keeper']['at'], armour['keeper']),
              fact('Storm warning', f'{warn["storm"]:g} s', warn['at'], warn['storm']),
              fact('Storm radius', f'{storm[1]:g} cm', storm_at, storm[1], f'{storm[0]:g} cm in phase two.'),
-             fact('Storm damage', cut(toll[0]), toll_at, toll[0], 'Ignores armour and guard. Resistance counts.'),
+             fact('Storm damage', cut(toll[0]), toll_at, toll[0],
+                  f'{cut(toll[1])} for the second toll. Both ignore armour and guard, but resistance counts.'),
              fact('Second toll', f'{ring[0]:g} to {ring[1]:g} cm', ring_at, ring[1],
-                  f'{warn["echo"]:g} s of warning at {cut(toll[1])}. Phase two only. '
-                  'Stand inside or outside the ring. A stagger after the first toll can cancel it.'),
-             fact('Rest between attacks', f'{rest[1]:g} s', rest_at, rest[1], f'{rest[0]:g} s in phase two.'),
-             rule(src, 'Silence on an unblocked heavy', '{:g} s', foe, 'H.Effects.Add("silence",#)')]},
+                  'Follows every storm and slam in phase two. Stand inside or outside the ring.'),
+             fact('Second toll warning', f'{warn["echo"]:g} s', warn['echoAt'], warn['echo'],
+                  'Phase two does not shorten it. A poise break or a parried slam cancels it.'),
+             fact('Rest between attacks', f'{rest[1]:g} s', rest_at[1], rest[1],
+                  f'{rest[0]:g} s in phase two. {more}'),
+             silence(src)]},
         {'id': 'ferryman', 'name': base['ferryman']['name'],
          'text': 'Hooks the resident in, strikes, then backs out for the next hook.', 'facts': [
              health('ferryman'), fact('Armour', f'{armour["ferryman"]:g}', base['ferryman']['at'], armour['ferryman']),
              fact('Hook warning', f'{warn["lunge"]:g} s', warn['at'], warn['lunge']),
-             rule(src, 'Pull on an unblocked heavy', '{:g} cm/s', foe, 'H.Impulse=-Dir*#'),
+             pull(src),
              fact('Rest after a hook', f'{hook[1]:g} s', hook_at, hook[1],
                   f'{hook[0]:g} s in phase two, so expect the follow-up.')]},
         {'id': 'sentinel', 'name': base['sentinel']['name'],
@@ -752,7 +887,10 @@ def expedition(src) -> dict:
              health('sentinel'), fact('Armour', f'{armour["sentinel"]:g}', deep['ironAt'], armour['sentinel'],
                                       f'Ordinary Sentinels wear {base["sentinel"]["armor"]:g}.'),
              fact('Rush warning', f'{warn["rush"]:g} s', warn['at'], warn['rush']),
-             rule(src, 'Rush reach', '{:g} cm', foe, 'if(Rush) { W.Reach=#'),
+             rule(src, 'Rush reach', '{:g} cm', foe, 'if(Rush) { W.Reach=#',
+                  f'Starts {lunge[0]:g} to {lunge[1]:g} cm away.'),
+             rule(src, 'Raises the shield inside', '{:g} cm', foe, 'Gap<(Bulwark?#:@)',
+                  f'Phase one only, between attacks. Steel deals {cut(shield)} through it.'),
              fact('Rest between attacks', f'{ram[1]:g} s', ram_at, ram[1],
                   f'{ram[0]:g} s between the two phase two blows.')]},
     ]
@@ -803,13 +941,17 @@ def expedition(src) -> dict:
              'A lesson before the first patrol. Skipped by the Daphne coffer entrance.'),
         fact('Rooms per floor', f'{base_rooms} or {base_rooms + 1}', rooms_at, base_rooms + .5, 'Even odds.'),
         fact('Rank', f'+1 per floor to floor {deep["rank"][0] + 1:g}, then +{deep["rank"][1]:g}', deep['rankAt'],
-             deep['rank'][1]),
+             deep['rank'][1], f'Starts at {rank_of(deep, 1, False):g} on floor 1. This is not the weapon rank.'),
         fact('Strength stops growing at', f'floor {clamp}', deep['capAt'], clamp, 'Floors continue. Silver and iron are flat by then too.'),
-        fact('Foe health', f'× ({f[0]:g} + {f[1]:g} × rank)', deep['foeAt'][1], f[1]),
+        fact('Foe health', f'× ({f[0]:g} + {f[1]:g} × rank)', deep['foeAt'][1], f[1],
+             'Times the vault value of each creature, like damage and poise.'),
         fact('Foe damage', f'× ({f[2]:g} + {f[3]:g} × rank)', deep['foeAt'][3], f[3]),
         fact('Foe poise', f'× ({f[4]:g} + {f[5]:g} × rank)', deep['foeAt'][5], f[5]),
-        fact('Guardian damage', f'× ({b[4]:g} + {b[5]:g} × rank)', deep['bossAt'][5], b[5]),
+        fact('Guardian damage', f'× ({b[4]:g} + {b[5]:g} × rank)', deep['bossAt'][5], b[5],
+             f'Times {foes["keeper"]["bossScale"]:g} of the duel value, for all three.'),
         fact('Guardian poise', f'{b[2]:g} + {b[3]:g} × rank', deep['bossAt'][3], b[3]),
+        fact('Guardian movement', f'{cut(foes["keeper"]["bossMove"])} of the duel value', foes['keeper']['at']['move'],
+             foes['keeper']['bossMove'], 'Rank does not change it.'),
         fact('Foes join on floors', ', '.join(f'{s:g}' for s in deep['count'][2:]), deep['countAt'],
              note=f'From a pair up to {foes_in(deep, clamp, False)}, plus one behind the coffer. '
                   f'At most {archers} archer in each.'),

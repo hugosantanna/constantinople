@@ -13,7 +13,7 @@
      "value": "-28%",
      "at": "YardStrike.cpp:151",
      "raw": 0.72,
-     "note": "From Leon and every creature."
+     "note": "From Leon and every creature, guard drain included. Burn stays the same."
     },
     {
      "label": "Creature health",
@@ -46,7 +46,8 @@
      "label": "Leon defends when he reads one",
      "value": "39%",
      "at": "YardTrainer.cpp:108",
-     "raw": 0.39
+     "raw": 0.39,
+     "note": "Rolled again at every decision while the threat lasts."
     },
     {
      "label": "Leon rests between attacks",
@@ -77,13 +78,20 @@
      "label": "Creatures read a swing after",
      "value": "0.245 s",
      "at": "YardHunt.cpp:241",
-     "raw": 0.245
+     "raw": 0.245,
+     "note": "Within 2.2 m. Only the Sentinel defends on this level."
     },
     {
      "label": "Sentinel raises its shield to a swing",
      "value": "25%",
      "at": "YardHunt.cpp:325",
-     "raw": 0.25
+     "raw": 0.25,
+     "note": "Rolled at every decision. It also guards between its own attacks inside 2.14 m."
+    },
+    {
+     "label": "Creatures dodge arrows",
+     "value": "Never",
+     "at": "YardHunt.cpp:273"
     },
     {
      "label": "Coins per win needed",
@@ -139,7 +147,8 @@
      "label": "Leon defends when he reads one",
      "value": "69%",
      "at": "YardTrainer.cpp:108",
-     "raw": 0.69
+     "raw": 0.69,
+     "note": "Rolled again at every decision while the threat lasts."
     },
     {
      "label": "Leon rests between attacks",
@@ -170,13 +179,22 @@
      "label": "Creatures read a swing after",
      "value": "0.245 s",
      "at": "YardHunt.cpp:241",
-     "raw": 0.245
+     "raw": 0.245,
+     "note": "Within 2.2 m. Only the Sentinel, Keeper and Archer defend."
     },
     {
      "label": "Sentinel raises its shield to a swing",
      "value": "66%",
      "at": "YardHunt.cpp:325",
-     "raw": 0.66
+     "raw": 0.66,
+     "note": "Rolled at every decision. It also guards between its own attacks inside 2.14 m."
+    },
+    {
+     "label": "Creatures dodge arrows",
+     "value": "every 2.86 s at most",
+     "at": "YardHunt.cpp:276",
+     "raw": 2.86,
+     "note": "The Sentinel raises its shield instead."
     },
     {
      "label": "Coins per win needed",
@@ -232,7 +250,8 @@
      "label": "Leon defends when he reads one",
      "value": "91%",
      "at": "YardTrainer.cpp:108",
-     "raw": 0.91
+     "raw": 0.91,
+     "note": "Rolled again at every decision while the threat lasts."
     },
     {
      "label": "Leon rests between attacks",
@@ -263,13 +282,22 @@
      "label": "Creatures read a swing after",
      "value": "0.14 s",
      "at": "YardHunt.cpp:241",
-     "raw": 0.14
+     "raw": 0.14,
+     "note": "Within 2.2 m. Only the Sentinel, Keeper and Archer defend."
     },
     {
      "label": "Sentinel raises its shield to a swing",
      "value": "66%",
      "at": "YardHunt.cpp:325",
-     "raw": 0.66
+     "raw": 0.66,
+     "note": "Rolled at every decision. It also guards between its own attacks inside 2.14 m."
+    },
+    {
+     "label": "Creatures dodge arrows",
+     "value": "every 1.93 s at most",
+     "at": "YardHunt.cpp:276",
+     "raw": 1.93,
+     "note": "The Sentinel raises its shield instead."
     },
     {
      "label": "Coins per win needed",

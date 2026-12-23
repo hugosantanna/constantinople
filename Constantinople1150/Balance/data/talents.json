@@ -4,7 +4,7 @@
   "value": "5",
   "at": "Yard.h:53",
   "raw": 5,
-  "note": "Every calling starts with these. Nothing in the game grants more."
+  "note": "Each calling has already spent 3 of them. Nothing in the game grants more."
  },
  "schools": [
   {
@@ -126,10 +126,11 @@
    "at": "YardTrees.cpp:17",
    "training": [
     {
-     "label": "Next hit after a parry",
+     "label": "Next melee hit after a parry",
      "value": "+45%",
      "at": "YardStrike.cpp:153",
-     "raw": 1.45
+     "raw": 1.45,
+     "note": "A blocked hit uses it up. A miss does not."
     },
     {
      "label": "Time to use it",
@@ -294,10 +295,11 @@
      "label": "Charged shot damage",
      "value": "+30%",
      "at": "YardStrike.cpp:152",
-     "raw": 1.3
+     "raw": 1.3,
+     "note": "A draw above 86% or a heavy shot, crossbow included."
     },
     {
-     "label": "From",
+     "label": "Arrow must fly",
      "value": "5 m",
      "at": "YardStrike.cpp:147",
      "raw": 500

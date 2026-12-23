@@ -203,6 +203,11 @@ def yard(src: Source) -> SimpleNamespace:
         raise Moved('Training mitigation is no longer A / (A + armour).')
     c.snap, _, c.aimed = src.find('YardHunt.cpp', rf'F\.Draw<\(Gap<219\.f\?{F}:Gap<343\.f\?{F}:{F}\)')[0]
     c.chain = src.one(strike, rf'if\(A\.Chain==0\)Force\*={F};')[0]
+    c.far = src.one(strike, rf'A\.Has\("needle"\)&&Heavy&&Flight>={F}')[0]
+    c.needle = src.one(strike, rf'if\(FarEye\)Power\*={F};')[0]
+    # At half health the Keeper only regains a storm. The Lion takes the other branch.
+    src.find('YardHunt.cpp', r'F\.Cooldowns\.Remove\("storm"\); \} else \{ F\.Stats\.Armor\*=[.\d]+f;'
+                             r'F\.Stats\.Move\*=[.\d]+f;F\.Stats\.Speed\*=[.\d]+f; \}')
     return c
 
 
@@ -260,8 +265,12 @@ def vault(src: Source) -> SimpleNamespace:
     if c.armor != again or c.ward != same:
         raise Moved('Vault mitigation is no longer A / (A + armour).')
     c.slam, c.lunge = src.find(foes, rf'Action\.Power\*\(Slam\?{F}:Lunge\?{F}:1\.f\)')[0]
-    if not re.search(r'!Dog&&\(E\.Pattern%2==1\|\|Shield\)\?"slam":"cut"', re.sub(r'\s', '', src.text(foes))):
-        raise Moved('The hound may now slam. Review the heavy blow in the vault table.')
+    c.storm = src.one(foes, rf'Action\.Power\*\(Storm\?{F}:[.\d]+f\),true,true')[0]
+    c.far = src.one(strike, rf'S\.Distance>{F}&&H\.Has\("needle"\)')[0]
+    c.needle = src.one(strike, rf'S\.Power\*\(Long\?{F}:1\.f\)')[0]
+    if not re.search(r'Bulwark&&F\.AwakenedAt>=0&&E\.Pattern%2==0\?"cut":!Dog&&\(E\.Pattern%2==1\|\|Shield\)\?"slam":"cut"',
+                     re.sub(r'\s', '', src.text(foes))):
+        raise Moved('Vault foes now pick their blows another way. Review the heavy blow in the vault table and its notes.')
 
     c.crossbow = src.find(player, rf'Tool=="crossbow"\?\(Heavy\?{F}:{F}\):')[0]
     c.heavy_base, c.light_base, c.fastest, c.slowest = src.find(
@@ -364,6 +373,9 @@ def expedition(src: Source) -> dict:
 
 def matchups(src: Source) -> dict:
     y, v = yard(src), vault(src)
+    bows = [w for w in kits(src) if items(src)[w].family == 'bow']
+    eyed = [w for w in bows if 'needle' in kits(src)[w]['talents']]
+    who = 'Every vault bow has it' if eyed == bows else f'{len(eyed)} of {len(bows)} vault bows have it'
     return {
         'training': training(src),
         'vault': expedition(src),
@@ -372,14 +384,20 @@ def matchups(src: Source) -> dict:
             f'Light combo finishers are left out. The third cut deals ×{y.chain:g} in training and ×{v.finish:g} in the vault.',
             'The ember blade and the staff of rime always pay for their enchantment. Without mana they hit for less.',
             'Burn ticks, frozen targets, flares and cut armour are left out.',
+            f'Needle eye is left out. In training it adds {y.needle - 1:.0%} to charged shots past {y.far / 100:g} m. '
+            f'{who}, worth ×{v.needle:g} past {v.far / 100:g} m.',
             f'Training bows use the quick shot. A full draw reaches ×{y.draw + y.pull:g} and takes longer.',
-            f'Creature blows in training are the plain hit and the heavy hit. For the archer they are a '
-            f'{y.snap:.0%} draw up close and a {y.aimed:.0%} draw at range.',
+            'Training lists creatures only. Duels with Leon are not worked out.',
+            f'Creature blows in training are the plain hit and the heavy hit, without spells and bashes. For the archer '
+            f'they are at least a {y.snap:.0%} draw up close and a {y.aimed:.0%} draw at range.',
             f'A vault bow volley counts one arrow of {v.fan}. Up close several can hit the same body.',
             f'The vault spear is measured at full reach, worth ×{v.point:g}.',
             f'Vault foes use the bell route. The heavy blow is a slam (×{v.slam:g}), a pounce for the hound '
             f'(×{v.lunge:g}) and the same arrow for the archer.',
-            'Guardians are measured before half health. Then they hit harder and lose armour.',
+            'Ordinary vault Sentinels only slam, so read their heavy column. The guardian cuts in phase two alone.',
+            f'The Keeper’s vault storm is left out. It deals ×{v.storm:g}, ignores armour and can beat her slam.',
+            'Guardians are measured before half health. In the vault they then hit harder and lose armour. '
+            'In training only the Lion loses armour, and it speeds up.',
             'Vault pace is damage before armour at rank 1, one arrow or target, with the crossbow reload included. '
             'Heavy blows also spend stamina.',
         ],
