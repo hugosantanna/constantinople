@@ -39,7 +39,7 @@ The walking district uses original procedural architecture, animation, clothing,
 
 The city study combines modern [SRTM terrain tiles](https://registry.opendata.aws/terrain-tiles/), [Wikidata coordinates](City/Research/sites-wikidata.json) and conjectural changes to the land and coastline. They are guides to scale and position. The browser viewer includes [Three.js and its license](City/THREE-LICENSE.txt).
 
-The Unreal Engine installation is separate. Engine binaries, engine content, local logs and private survey images are excluded. Source-specific credits and licenses apply to their respective material.
+The Unreal Engine installation is separate. Engine binaries, engine content, local logs and private survey images are excluded. Source-specific credits and licenses apply to their respective material. The project's own code and original work are released under the terms in [Licensing](../LICENSING.md).
 
 ## Windows 88
 
