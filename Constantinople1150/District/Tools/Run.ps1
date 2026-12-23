@@ -8,6 +8,7 @@ param(
     [int]$Fps=24,
     [string]$Reuse='',
     [switch]$FirstHill,
+    [switch]$GalataWalk,
     [switch]$ForceMeshes,
     [switch]$ForceSurfaces,
     [switch]$LiveTiming,
@@ -25,9 +26,11 @@ param(
     [switch]$QuietView,
     [switch]$CaptureMix,
     [switch]$Portuguese,
+    [switch]$WaitForBatchEditor,
     [switch]$CheckSources
 )
 $ErrorActionPreference='Stop'
+if($GalataWalk -and ($FirstHill -or $Task -in 'Bake','All')){throw 'Use GalataWalk with a separate Import or Review on the full city bake.'}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Regia.uproject'
@@ -36,8 +39,11 @@ $env:UE_LocalDataCachePath="$root\DerivedDataCache"
 $env:REGIA_REIMPORT_MESHES=if($ForceMeshes){'1'}else{'0'}
 $env:REGIA_REIMPORT_SURFACES=if($ForceSurfaces){'1'}else{'0'}
 $priorHill=$env:REGIA_FIRST_HILL
+$priorGalataWalk=$env:REGIA_GALATA_WALK
+$env:REGIA_GALATA_WALK=if($GalataWalk){'1'}else{'0'}
 $env:REGIA_FIRST_HILL=if($FirstHill){'1'}else{'0'}
 $level=if($FirstHill){'/Game/OldCity/FirstHill'}else{'/Game/OldCity/HagiaSophia'}
+if($GalataWalk){$level='/Game/OldCity/GalataWalk'}
 $env:REGIA_REUSE=$Reuse
 $env:REGIA_RESIDENTS=if($RefreshResidents){'1'}else{'0'}
 $env:OPENBLAS_NUM_THREADS='1'
@@ -51,7 +57,18 @@ function Assert-DistrictReady {
 function Assert-DistrictSourcesFree {
     # Building source and importing with -nullrhi do not use the renderer
     # or touch the standalone archives. Keep the editor exclusive.
-    if((Get-DistrictEditorState).Editing){throw 'An editor already has the sources open.'}
+    while((Get-DistrictEditorState).Editing){
+        # A different worktree can start an import during the campaign bake.
+        # Wait only for commandlets, then repeat the normal exclusion check.
+        if(!$WaitForBatchEditor){throw 'An editor already has the sources open.'}
+        $batch=@(Get-Process -Name UnrealEditor-Cmd -ErrorAction SilentlyContinue)
+        if(!$batch.Count){
+            if((Get-DistrictEditorState).Editing){throw 'An editor already has the sources open.'}
+            return
+        }
+        Write-Host "Waiting for Unreal commandlet $($batch.Id -join ', ') before $Task."
+        Wait-Process -InputObject $batch -ErrorAction SilentlyContinue
+    }
 }
 function Confirm-DistrictExit([string]$LogName) {
     if($LASTEXITCODE -ne 0){
@@ -86,6 +103,12 @@ try {
     }
     if($Task -in 'Import','All'){
         Assert-DistrictSourcesFree
+        if($GalataWalk){
+            python -B -X utf8 Tools/galata_walk.py
+            if($LASTEXITCODE){throw 'Galata approach survey failed.'}
+        }
+        & python -B -X utf8 "$PSScriptRoot/Longsword/prepare.py" --engine $Engine
+        if($LASTEXITCODE){throw 'Check the Regia longsword import before installing the district.'}
         & $editor $project "-ExecutePythonScript=$root\Tools\install.py" @flags -nullrhi -NoSound *> Checks/Import.log
         Confirm-DistrictExit 'Checks/Import.log'
         if(!(Select-String -Path Checks/Import.log -Pattern 'REGIA level saved' -Quiet)){throw 'Level failed to save.'}
@@ -104,7 +127,17 @@ try {
         } else { Assert-DistrictReady }
         $dest=Join-Path $root 'Saved\DistrictReview'
         if($Route -notmatch '^[a-zA-Z0-9_-]+$'){throw 'Expected a route name.'}
-        if(!(Test-Path -LiteralPath "$dest\$Route.json")){throw 'Generate the inspection route first.'}
+        $mounted=$GalataWalk -and $Route -in 'GalataHorse','GalataSteer','GalataWoods'
+        $visit=@("-RegiaTest=$Route")
+        if($mounted){
+            if($QuietView -or $LiveTiming){throw 'Mounted checks require the fixed clock.'}
+            # Run in live input mode. RideCheck injects the same keys as a player.
+            $visit=@('-RideCheck','-GalataWalk')
+            if($Route -eq 'GalataSteer'){$visit+='-RideSteer'}
+            else{$visit+='-RideFast'}
+            if($Route -eq 'GalataWoods'){$visit+=@('-GalataWoods','-RidePad')}
+            if(!$GroundOnly){$visit+='-RidePhotos'}
+        }elseif(!(Test-Path -LiteralPath "$dest\$Route.json")){throw 'Generate the inspection route first.'}
         $timing=if($LiveTiming){@('-novsync','-ProfileWalk')}else{@('-UseFixedTimeStep',"-fps=$Fps")}
         if($QuietView){
             $points=Get-Content -Raw -LiteralPath "$dest\$Route.json"|ConvertFrom-Json
@@ -116,7 +149,8 @@ try {
         if($SimpleCrowd){$timing+='-SimpleCrowd'}
         if($StreamPortraits){$timing+='-StreamPortraits'}
         if($PortraitDelayFrames){$timing+="-PortraitDelayFrames=$PortraitDelayFrames"}
-        $timing+=@(Get-DistrictEntryOptions -Route $Route)
+        if($GalataWalk){$timing+=@('-DistrictWalk','-NoYardSave')}
+        else {$timing+=@(Get-DistrictEntryOptions -Route $Route)}
         if($CheckCrowd){$timing+='-CheckCrowd'}
         if($Cap){$timing+='-RegiaCap'}
         if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$timing+='-PreviewUI'}
@@ -129,7 +163,7 @@ try {
         if($CaptureMix){$timing+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
         else {$timing+='-NoSound'}
         $ts=Get-Date
-        & $editor $project $level -game "-RegiaTest=$Route" -windowed "-ResX=$Width" "-ResY=$Height" @timing -RenderOffscreen -NoAsyncShaderCompile "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False" @flags *> "Checks/$Route.log"
+        & $editor $project $level -game @visit -windowed "-ResX=$Width" "-ResY=$Height" @timing -RenderOffscreen -NoAsyncShaderCompile "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False" @flags *> "Checks/$Route.log"
         Confirm-DistrictExit "Checks/$Route.log"
         $result=Get-Item -LiteralPath "$dest\$Route\result.txt"
         if($result.LastWriteTime -lt $ts){throw 'No result written in this run.'}
@@ -139,5 +173,6 @@ try {
     }
 } finally {
     $env:REGIA_FIRST_HILL=$priorHill
+    $env:REGIA_GALATA_WALK=$priorGalataWalk
     Pop-Location
 }

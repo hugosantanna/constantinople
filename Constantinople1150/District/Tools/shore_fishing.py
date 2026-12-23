@@ -242,6 +242,14 @@ def install(world,source):
         abbey['models']={name:first+crew_count+i for i,name in enumerate(BROTHERS)}
         models+=guests
         clips+=tracks
+    # The boat crew have no land route. The fleet organises its own poses
+    # at the thwarts and releases them with the scene. Preserve every
+    # permanent household and the existing shore/abbey model indices.
+    if 'FH_BoukoleonPacket' in sw.mesh_records:
+        from boukoleon_ships_crew import rowers
+        sailors,strokes=rowers(sw.DATA)
+        models+=sailors
+        clips+=strokes
     n=len(models)
     replacements={temp:first+k for k,temp in enumerate(selected)}
     def index(i):

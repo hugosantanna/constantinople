@@ -4,6 +4,7 @@
 #include "Wool.h"
 #include "QuayDay.h"
 #include "FishPack.h"
+#include "StreetMotion.h"
 #include "Passers.generated.h"
 
 class UPoseableMeshComponent;
@@ -31,6 +32,7 @@ enum class EStreetJob : uint8
 struct FRegiaRig
 {
     EQuayTrade Occupation=EQuayTrade::None;
+    bool bListeningRig=false;
     EStreetJob Job=EStreetJob::None;
     static EStreetJob JobFor(const FString& Asset);
     float Stride=0;
@@ -63,8 +65,9 @@ struct FRegiaPortrait
     FSoftObjectPath Blueprint,Expression;
     TArray<FSoftObjectPath> Frames,Finishes;
     TSharedPtr<struct FStreamableHandle> Loading;
-    bool bSeller=false,bSynchronous=false,bRequested=false;
-    void Prepare(bool AtCounter,bool Synchronous);
+    bool bSeller=false,bTraveller=false,bSynchronous=false,bRequested=false;
+    const TCHAR* Label()const{return bTraveller?TEXT("traveller"):bSeller?TEXT("seller"):TEXT("cloth buyer");}
+    void Prepare(bool AtCounter,bool Synchronous,bool Player=false);
     void Request();
     bool Ready() const;
 };
@@ -93,6 +96,12 @@ struct FNeighbour
     FVector Offset=FVector::ZeroVector;
     FVector Detour=FVector::ZeroVector;
     FHousehold Home;
+    FStreetMotion StreetMotion;
+    // Visual response only. The dialogue timer can be renewed every frame.
+    struct FListening
+    {
+        float Rise=0.f,Age=0.f,Clock=0.f,Yaw=0.f,Pitch=0.f,Interest=0.f;
+    } Listening;
     TArray<FVector> Course;
     TArray<float> Wait;
     TArray<float> Margins;
@@ -138,13 +147,18 @@ class APassers : public AActor
 {
     GENERATED_BODY()
     friend struct FYardArms;
+    friend struct FYardModelStage;
     friend struct FArrivalScribe;
+    friend class UBoukoleonFleet;
     friend struct FRide;
+    friend struct FEastWater;
     friend struct FValleyHomes;
 public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastResidents(const TArray<USkeletalMesh*>& People,const FString& Motions,const FString& Routes);
+    UFUNCTION(BlueprintCallable, Category="Residents")
+    bool CastTrial(USkeletalMesh* Coat);
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastScenic(const FString& Courses);
     UFUNCTION(BlueprintCallable, Category="Residents")
@@ -184,11 +198,25 @@ public:
     float Nearest=1000000.f;
 private:
     UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Models;
+    UPROPERTY() TObjectPtr<USkeletalMesh> TrialCostume;
     UPROPERTY() TArray<uint8> Animation;
     UPROPERTY() TArray<uint8> Visits;
     UPROPERTY() TArray<uint8> ScenicCourses;
     UPROPERTY() TArray<uint8> RidingData;
+    // Retained by the Galata level. A mount is independent of the street cast
+    // and must not shift the household animation or route indices.
+    UPROPERTY(EditAnywhere, Category="Residents") TObjectPtr<USkeletalMesh> GalataHorse;
     TSharedPtr<struct FRegiaScenic> Scenic;
+    struct FStableHorse
+    {
+        FTransform Site;
+        TWeakObjectPtr<UPoseableMeshComponent> Body;
+        int32 Model=INDEX_NONE;
+        float Next=-1.f;
+    };
+    TArray<FStableHorse> StableHorses;
+    void FindStableHorses();
+    void TickStableHorses(const FVector& Eye);
     void StartScenic();
     void TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVector& Eye,float Fov,
                     int32 Regular,float Dt,bool Aerial,bool Evening);
@@ -241,7 +269,7 @@ private:
     void Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float Dt);
     bool Decode();
     void SpawnFigure(FNeighbour& Person);
-    FRegiaPortrait CounterLook,LaneLook;
+    FRegiaPortrait CounterLook,LaneLook,TravellerLook;
     int32 PortraitDelayFrames=0,CounterShows=0,LaneShows=0;
     int32 WaitingPoses=0,MissingPoses=0;
     void RemovePortrait(FNeighbour& N);

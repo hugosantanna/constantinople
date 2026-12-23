@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longsword · Five photographic references</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,CanvasText);font:14px/1.4 var(--font-sans,system-ui);color-scheme:light dark}
+main{max-width:1180px;margin:auto;--gap:6px;--round:var(--radius,8px)}
+button{font:inherit;border:0;padding:0;background:none;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ring,Highlight);outline-offset:2px}
+button:disabled{opacity:.36;cursor:default}
+[hidden]{display:none!important}
+#stage{position:relative;aspect-ratio:1.37}
+#plates{position:absolute;inset:0;display:grid;gap:var(--gap);grid-template-columns:24fr 40fr 36fr;
+  grid-template-rows:35fr 23fr 13fr;grid-template-areas:"front oblique hilt" "front oblique point" "edge edge edge"}
+#plates button{overflow:hidden;position:relative;min-width:0;min-height:0;border-radius:var(--round);cursor:zoom-in}
+img{display:block;pointer-events:none;user-select:none}
+#plates img{width:100%;height:100%;object-fit:cover}
+#plates span{position:absolute;top:8px;left:8px;font-size:12px;color:white;background:#1e1810b8;
+  padding:4px 9px;border-radius:6px;opacity:0}
+#plates button:is(:hover,:focus-visible) span{opacity:1}
+#detail{position:absolute;inset:0;overflow:hidden;border-radius:var(--round);cursor:zoom-in;
+  background:var(--muted,#807a7022);touch-action:pan-y}
+#detail img{position:absolute;top:0;left:0;transform-origin:0 0}
+#detail.enlarged{cursor:grab;touch-action:none}
+#detail.enlarged:active{cursor:grabbing}
+footer,nav{display:flex;align-items:center;gap:6px}
+footer{justify-content:space-between;margin-top:10px;min-height:34px}
+footer button{min-width:33px;min-height:34px;padding:4px 11px;border-radius:20px;
+  border:1px solid var(--border,#8886);font-size:13px}
+footer button:not(:disabled):hover{background:var(--secondary,#8882)}
+footer span{color:var(--muted-foreground,GrayText);font-size:13px}
+#caption{font-weight:560;font-size:14px;line-height:1.25;text-align:center}
+#controls nav button{font-size:19px;line-height:1;padding:4px 8px}
+#controls nav #fit{font-size:12px}
+@media(max-width:540px){
+  main{--gap:4px}
+  #stage{aspect-ratio:.642}
+  #plates{grid-template-columns:37.8fr 1.8fr 60.4fr;grid-template-rows:60.2fr 25.85fr 13.95fr;
+    grid-template-areas:"front oblique oblique" "hilt hilt point" "edge edge edge"}
+  footer,nav{gap:4px}
+  footer button{padding:4px 9px;font-size:12px;min-width:30px}
+  #caption{font-size:12px}
+  #overview{flex-wrap:wrap}
+  #overview nav{flex:auto;justify-content:space-between}
+  #overview nav button{flex:1}
+  #overview span{display:none}
+  #controls nav button{padding:4px}
+}
+</style>
+</head>
+<body>
+<main>
+<div id="stage">
+  <div id="plates" role="group" aria-label="Longsword photographs">
+    <button style="grid-area:front" aria-label="Full length"><img alt="Full sword seen from above" src="Front.png"><span>Full length</span></button>
+    <button style="grid-area:oblique" aria-label="From the pommel"><img alt="Sword receding from the wheel pommel" src="FromPommel.png"><span>From the pommel</span></button>
+    <button style="grid-area:hilt" aria-label="Hilt"><img alt="Brass rosette, oxblood grip and faceted guard" src="Hilt.png"><span>Hilt</span></button>
+    <button style="grid-area:point" aria-label="From the point"><img alt="Blade seen from the point" src="FromPoint.png"><span>From the point</span></button>
+    <button style="grid-area:edge" aria-label="Edge profile"><img alt="Thin edge of the sword against limestone" src="Edge.png"><span>Edge profile</span></button>
+  </div>
+  <div id="detail" role="group" aria-label="Enlarged view" hidden></div>
+</div>
+<footer id="overview">
+  <span>Select a view or inspect a detail</span>
+  <nav aria-label="Close-ups">
+    <button data-focus="2 .19 .135 3.2">Pommel</button>
+    <button data-focus="2 .384 .43 2.55">Grip</button>
+    <button data-focus="2 .59 .708 2.6">Guard</button>
+    <button data-focus="3 .19 .82 2.7">Point</button>
+  </nav>
+</footer>
+<footer id="controls" hidden>
+  <button id="back">All views</button>
+  <b id="caption" aria-live="polite"></b>
+  <nav aria-label="View and magnification">
+    <button id="prev" aria-label="Previous view" title="Previous view (←)">‹</button>
+    <button id="next" aria-label="Next view" title="Next view (→)">›</button>
+    <button id="minus" aria-label="Zoom out">−</button>
+    <button id="fit" title="Fit whole image">Fit</button>
+    <button id="plus" aria-label="Zoom in">+</button>
+  </nav>
+</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const cards=Array.from(el('plates').querySelectorAll('button')), detail=el('detail')
+let index=0, image, source, drag, z, x, y, w, h, tx, ty
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v))
+function draw(){
+  if(!image || !image.naturalWidth || detail.hidden) return
+  const W=detail.clientWidth, H=detail.clientHeight
+  const scale=Math.min(W/image.naturalWidth,H/image.naturalHeight)*z
+  w=scale*image.naturalWidth
+  h=scale*image.naturalHeight
+  tx=w<=W?(W-w)/2:clamp(W/2-w*x,W-w,0)
+  ty=h<=H?(H-h)/2:clamp(H/2-h*y,H-h,0)
+  image.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'
+  detail.classList.toggle('enlarged',z>1)
+  el('minus').disabled=el('fit').disabled=z<=1
+  el('plus').disabled=z>=6
+}
+function show(i,cx=.5,cy=.5,zoom=1,label=''){
+  const wasClosed=detail.hidden
+  index=(i+cards.length)%cards.length
+  const card=cards[index]
+  image=card.querySelector('img').cloneNode()
+  z=zoom
+  x=cx
+  y=cy
+  drag=null
+  el('caption').textContent=label||card.getAttribute('aria-label')
+  el('plates').hidden=el('overview').hidden=true
+  detail.hidden=el('controls').hidden=false
+  detail.replaceChildren(image)
+  image.onload=draw
+  draw()
+  if(wasClosed) el('back').focus({preventScroll:true})
+}
+function closeView(){
+  detail.hidden=el('controls').hidden=true
+  el('plates').hidden=el('overview').hidden=false
+  detail.replaceChildren()
+  image=drag=null
+  source?.focus({preventScroll:true})
+}
+function zoom(factor){
+  z=clamp(z*factor,1,6)
+  if(z===1){
+    x=y=.5
+    el('caption').textContent=cards[index].getAttribute('aria-label')
+  }
+  draw()
+}
+cards.forEach((card,i)=>card.onclick=()=>{source=card;show(i)})
+document.querySelectorAll('[data-focus]').forEach(button=>{
+  button.onclick=()=>{
+    source=button
+    show(...button.dataset.focus.split(' ').map(Number),button.textContent)
+  }
+})
+el('back').onclick=closeView
+el('prev').onclick=()=>show(index-1)
+el('next').onclick=()=>show(index+1)
+el('minus').onclick=()=>zoom(1/1.5)
+el('plus').onclick=()=>zoom(1.5)
+el('fit').onclick=()=>zoom(0)
+detail.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0 || !w) return
+  detail.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,left:tx,top:ty,moved:false}
+}
+detail.onpointermove=e=>{
+  if(!drag || e.pointerId!==drag.id) return
+  const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy
+  if(Math.hypot(dx,dy)>5) drag.moved=true
+  if(z<=1 || !drag.moved) return
+  x=clamp((detail.clientWidth/2-drag.left-dx)/w,0,1)
+  y=clamp((detail.clientHeight/2-drag.top-dy)/h,0,1)
+  draw()
+}
+detail.onpointerup=e=>{
+  if(!drag || e.pointerId!==drag.id) return
+  const tap=!drag.moved
+  drag=null
+  if(!tap) return
+  if(z>1){zoom(0);return}
+  const rect=detail.getBoundingClientRect()
+  x=clamp((e.clientX-rect.left-tx)/w,0,1)
+  y=clamp((e.clientY-rect.top-ty)/h,0,1)
+  zoom(2.5)
+}
+detail.onpointercancel=()=>{drag=null}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey || e.metaKey || e.altKey || detail.hidden) return
+  const actions={ArrowLeft:'prev',ArrowRight:'next',Escape:'back','+':'plus','=':'plus','-':'minus','0':'fit'}
+  if(Object.hasOwn(actions,e.key)){e.preventDefault();el(actions[e.key]).click()}
+})
+new ResizeObserver(draw).observe(el('stage'))
+</script>
+</body>
+</html>

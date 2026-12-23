@@ -20,6 +20,27 @@ struct FRole
     FLine Lines[4];
 };
 
+struct FEastDuty
+{
+    int32 X,Y,Z;
+    const FLine (&Corner)[3];
+    FLine Label;
+    FLine Lines[2];
+};
+
+#include "EastTalk.inl"
+
+const FEastDuty* EastDuty(const FNeighbour& N)
+{
+    // A duty has an immutable starting mark, even for a moving porter.
+    // Match within rounding error only. Never assign by the nearest stall.
+    if(N.Course.IsEmpty()||N.Voice||N.Home.Resident()||N.Part==EStreetRole::Home)return nullptr;
+    const FVector& Start=N.Course[0];
+    for(const auto& Duty:EastDuties)
+        if(Start.Equals(FVector(Duty.X,Duty.Y,Duty.Z),.55))return &Duty;
+    return nullptr;
+}
+
 constexpr FRole Bystander={{TEXT("Passerby"),TEXT("Transeunte")},{
     {TEXT("I know the way by the smells. First the onions, then the bread."),TEXT("Conheço o caminho pelo cheiro. Primeiro a cebola, depois o pão.")},
     {TEXT("My sandal’s been squeaking since I crossed that puddle."),TEXT("Minha sandália range desde que pisei naquela poça.")},
@@ -574,16 +595,18 @@ const FLine* News(const FNeighbour& N,const FRegiaRig& Rig,int32 Stage,int32 Pat
 }
 }
 
-FString Name(const FNeighbour& N,const FRegiaRig& Rig,bool PT)
+FString Name(const FNeighbour& N,const FRegiaRig& Rig,bool PT,bool FirstHill)
 {
     if(N.Home.Resident())return N.Home.Name;
+    if(FirstHill)
+        if(const auto* Duty=EastDuty(N))return Duty->Label.Read(PT);
     const auto& Job=Role(N,Rig);
     if(N.Part==EStreetRole::Home && &Job==&Bystander)return Grove.Label.Read(PT);
     return Job.Label.Read(PT);
 }
 
 FString Reply(const FNeighbour& N,const FRegiaRig& Rig,int32 Index,int32 Visit,
-    bool PT,bool Evening,int32 Stage,int32 Path,int32 Ending)
+    bool PT,bool Evening,int32 Stage,int32 Path,int32 Ending,bool FirstHill)
 {
     // Choose by person and completed conversations, never by frame or
     // language. Neighbours sharing a trade start at different lines.
@@ -600,6 +623,15 @@ FString Reply(const FNeighbour& N,const FRegiaRig& Rig,int32 Index,int32 Visit,
         if(const auto* Gossip=News(N,Rig,Stage,Path,Ending))
             return Gossip[(Seed+Turn/4)%4].Read(PT);
     }
+    if(FirstHill)
+    {
+        if(const auto* Duty=EastDuty(N))
+        {
+            const uint32 Line=Turn%4;
+            if(Line<2)return Duty->Lines[Line].Read(PT);
+            return Duty->Corner[Line==2?0:(Evening?2:1)].Read(PT);
+        }
+    }
     if(N.Home.Resident())
     {
         if(const auto* Task=Errand(N,Evening))
@@ -611,5 +643,40 @@ FString Reply(const FNeighbour& N,const FRegiaRig& Rig,int32 Index,int32 Visit,
     if(Evening && &Job==&Watch)return LampRound.Lines[(Seed+Turn)%4].Read(PT);
     if(Evening && &Job==&Bystander)return EveningWalk.Lines[(Seed+Turn)%4].Read(PT);
     return Job.Lines[(Seed+Turn)%4].Read(PT);
+}
+
+bool CheckEastDuties()
+{
+    const FRegiaRig Rig{};
+    for(const auto& Duty:EastDuties)
+    {
+        FNeighbour N;
+        N.Course.Emplace(Duty.X+.49,Duty.Y-.49,Duty.Z);
+        N.Location=N.Course[0]+FVector(2400.,0.,0.);
+        if(EastDuty(N)!=&Duty)return false;
+        for(bool PT:{false,true})
+        {
+            if(Name(N,Rig,PT,true)!=Duty.Label.Read(PT))return false;
+            for(bool Dusk:{false,true})
+            {
+                TSet<FString> Heard;
+                for(int32 Turn=0;Turn<4;++Turn)
+                {
+                    const auto Line=Reply(N,Rig,0,Turn,PT,Dusk,0,0,0,true);
+                    if(Line.IsEmpty()||Line.Len()>74||Heard.Contains(Line))return false;
+                    if(Turn==3 && Line!=Duty.Corner[Dusk?2:1].Read(PT))return false;
+                    Heard.Add(Line);
+                }
+            }
+        }
+        const auto Old=Reply(N,Rig,0,0,false,false,0,0,0);
+        if(Old==Duty.Lines[0].English)return false;
+        N.bTorchBearer=true;
+        if(Reply(N,Rig,0,0,false,true,3,0,0,true)!=Reply(N,Rig,0,0,false,true,3,0,0))
+            return false;
+        N.Course[0].X+=3.;
+        if(EastDuty(N))return false;
+    }
+    return true;
 }
 }

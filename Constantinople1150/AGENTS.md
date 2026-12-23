@@ -1,5 +1,9 @@
 # Working on Constantinople
 
+Follow [Hugo’s artwork workflow](../AGENTS.md#new-3d-artwork--owner-direction-21-december-2026). An artist subagent draws the schematics and angles. Claude Opus 5.6 models with the Blender CLI. Astra critiques and requests revisions until the design and model pass, then imports the result into Unreal. A separate final Claude Opus 5.6 agent blends it into the Unreal world. Astra verifies the integrated result in play.
+
+**Blender CLI is required.** Run Blender from the command line in background mode (`--background` or `-b`) with versioned, reproducible scripts for modelling, revisions, inspection, rendering and export. Hand off the editable `.blend`, its dependencies and the exact portable commands to rebuild it and reopen it for verification. Keep the desktop and cursor free. Apply this rule to every contributor, including the environment artist when using Blender.
+
 ## Start with the city
 
 Read [the scope](../PROJECT_SCOPE.md) and the [build notes](README.md). Find the existing street, visit, resident or workshop before adding a second version. The present reference date is around 1150. The main walk starts on the Mese. The wider city study is schematic.

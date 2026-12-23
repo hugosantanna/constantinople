@@ -180,6 +180,8 @@ bool FStreetTalk::Verify(FString& Report)
             }
         }
     }
+    if(!StreetLife::CheckEastDuties())return Fail(TEXT("East Gardens appointments"));
+    Report+=TEXT("PASS East Gardens duties, local directions, lamps and journal priority\n");
     Report+=FString::Printf(TEXT("PASS street talk exchanges=%d reply checks=%d quick replies=%d\n"),Exchanges,Edges,Lines);
     return true;
 }

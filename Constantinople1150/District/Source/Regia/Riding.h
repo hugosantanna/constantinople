@@ -27,7 +27,7 @@ struct FRoute
     FVector At(double S) const;
     double Heading(double S) const;
     double Nearest(FVector P) const;
-    double Limit(double S) const;
+    double Limit(double S, double TopSpeed=519.) const;
 };
 
 struct FData
@@ -38,6 +38,7 @@ struct FData
     FVector Stall=FVector::ZeroVector,Door=FVector::ZeroVector;
     float StallYaw=0.f,Seconds=0.f,Offset=0.f,Mount=0.f;
     int32 Count=0;
+    bool bHorse=false;
     bool Decode(TArray<uint8>& Bytes,const FReferenceSkeleton& Rider);
     void Apply(UPoseableMeshComponent& Mesh,int Side,float Age,float Weight) const;
 };
@@ -52,9 +53,13 @@ struct FRide
     bool Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt);
     bool Camera(FMinimalViewInfo& View) const;
     bool Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const;
+    bool Galata() const {return Data.bHorse;}
+    bool ReturnToHorse(ADistrictMode& M,AVisitor& V,APlayerController& PC);
     bool OnBoat()const{return State==EPart::Voyage;}
     bool InSaddle()const{return State==EPart::Up||State==EPart::Ride||State==EPart::Down;}
     bool Driving()const{return State!=EPart::Foot;}
+    // Both charts use the mounted road in original city centimetres.
+    const RegiaRide::FRoute* WayHome()const{return FirstCrossing&&!Driving()?&Data.Home:nullptr;}
     void Seat(UPoseableMeshComponent& Figure) const;
     FVector Fold(FVector P,int32 Index) const;
     void Pass(const struct FNeighbour& N,const FVector& Dir,float& SideOffset,float& Wanted,float& Priority) const;
@@ -77,6 +82,8 @@ private:
     int32 Side=1;
     bool Trial=false,FromQuay=false,Following=false,Cruise=false,Reining=false;
     bool Complete=false,Ready=false,WasShoulder=false,WasBody=false,UsingPad=false;
+    bool FirstCrossing=false,AtBakery=false,SaveBlocked=false;
+    float WelcomeHome=0.f;
     bool StopRequested=false,Free=false,Looking=false,CameraReady=false;
     TWeakObjectPtr<AVisitor> Rider;
     TWeakObjectPtr<UCapsuleComponent> Space[2];

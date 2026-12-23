@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "HingeMotion.h"
+#include "DaphneMechanisms.h"
 
 class AActor;
 class ADistrictMode;
@@ -12,6 +13,7 @@ struct FRegiaDoors
     void Init(ADistrictMode& Mode);
     void Tick(ADistrictMode& Mode,AVisitor& Visitor,float Dt);
     bool Action(ADistrictMode& Mode,const AVisitor& Visitor);
+    bool ReviewDaphne(ADistrictMode& Mode,const AVisitor& Visitor,const FString& Label);
     FString GetHint(const ADistrictMode& Mode,const AVisitor& Visitor)const;
 
 private:
@@ -36,7 +38,10 @@ private:
         bool Clear(const ADistrictMode& Mode,const AVisitor& Visitor,float Next)const;
         void Pose(float Travel);
     };
+    FDaphneMechanisms Daphne;
+    bool bMechanismWalk=false;
     TArray<FDoor> Doors;
+    bool CanInteract(const ADistrictMode& Mode,const AVisitor& Visitor)const;
     int32 Focus(const ADistrictMode& Mode,const AVisitor& Visitor)const;
     struct FCheck;
     TSharedPtr<FCheck> Check;

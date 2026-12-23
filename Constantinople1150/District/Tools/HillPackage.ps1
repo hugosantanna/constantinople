@@ -4,12 +4,13 @@ function New-FirstHillPackageSource {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Source,
-        [Parameter(Mandatory)][string]$Destination
+        [Parameter(Mandatory)][string]$Destination,
+        [switch]$WithGalata
     )
     $ErrorActionPreference='Stop'
     # A private cook must stay outside all folders robocopy traverses.
     $target=[IO.Path]::GetFullPath($Destination).TrimEnd('\')+'\'
-    foreach($dir in 'Build','Config','Source','Binaries','Content','Art/Reference/Fonts'){
+    foreach($dir in 'Build','Config','Source','Binaries','Content','Art/Reference/Fonts','Art/Folio'){
         $tree=[IO.Path]::GetFullPath((Join-Path $Source $dir)).TrimEnd('\')+'\'
         if($target.StartsWith($tree,[StringComparison]::OrdinalIgnoreCase)){
             throw "Choose a CampaignRoot outside $tree"
@@ -26,6 +27,22 @@ function New-FirstHillPackageSource {
         if($hash -ne $item[1]){throw "Campaign input changed. Import -FirstHill before cooking. $($item[0])"}
     }
     $expected=@{FirstHill=$stamps.map}
+    if($WithGalata){
+        $bank=Join-Path $Source 'Checks/GalataWalk'
+        $north=Get-Content -LiteralPath (Join-Path $bank 'Imported.json') -Raw | ConvertFrom-Json
+        $bundle=Get-Content -LiteralPath (Join-Path $bank 'Bundle.json') -Raw | ConvertFrom-Json
+        if($north.base -ne $stamps.base -or $north.scene -ne $bundle.scene -or
+            $bundle.format -cne 'galata-1' -or (($bundle.masters.PSObject.Properties.Name|Sort-Object) -join '') -cne 'FPRSW'){
+            throw 'Both shores must use the same survey and all five accepted Galata models.'
+        }
+        foreach($record in @(
+            @('Bundle.json',$north.bundle),@('Scene/world.json',$north.scene),@('Entry.json',$bundle.entry))){
+            if((Get-FileHash -LiteralPath (Join-Path $bank $record[0]) -Algorithm SHA256).Hash -ne $record[1]){
+                throw "Galata input changed. Stage and import -GalataWalk before cooking. $($record[0])"
+            }
+        }
+        $expected['GalataWalk']=$north.map
+    }
     foreach($entry in $stamps.interiors.PSObject.Properties){
         $key=$entry.Name
         if($key -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $key"}
@@ -59,10 +76,17 @@ function New-FirstHillPackageSource {
     foreach($dir in 'Config','Source'){Copy-HillDirectory $dir}
     # Regia.Build.cs stages both variable faces and their SIL notices as UFS.
     Copy-HillDirectory 'Art/Reference/Fonts'
+    if(Test-Path -LiteralPath (Join-Path $Source 'Art/Folio') -PathType Container){
+        Copy-HillDirectory 'Art/Folio'
+    }
     Copy-HillDirectory 'Binaries' @('Regia-Win64-Shipping.*')
     # The full map and the full-size plan pages have their own distribution.
     # Exclude local, unregistered sounds from DirectoriesToAlwaysCook.
-    $omit=@('HagiaSophia.umap','PlanEN.uasset','PlanPT.uasset','PlaceEN.uasset','PlacePT.uasset','Neighbourhood.uasset')
+    $omit=@('HagiaSophia.umap')
+    if(!$WithGalata){
+        $omit+=@('GalataWalk.umap','GT_*.uasset','MI_GT_*.uasset',
+                 'PlanEN.uasset','PlanPT.uasset','PlaceEN.uasset','PlacePT.uasset','Neighbourhood.uasset')
+    }
     $registry=Join-Path (Split-Path -Parent $Source) 'SourceFiles.json'
     $sounds=@{}
     foreach($entry in (Get-Content -LiteralPath $registry -Raw | ConvertFrom-Json)){
@@ -72,6 +96,27 @@ function New-FirstHillPackageSource {
     # market_sounds.py synthesizes these nine cues during the geometry bake.
     foreach($cue in 'ClayBreak','Discovery','WaterEntry','Tap_clay','Tap_cloth','Tap_food','Tap_metal','Tap_wicker','Tap_wood'){
         $sounds[$cue]=$true
+    }
+    # palace_lyre.py generates the four Apollo cues during First Hill assembly.
+    foreach($cue in 'ApolloLow','ApolloMid','ApolloHigh','ApolloChord'){
+        $sounds[$cue]=$true
+    }
+    # east_sounds.py generates exactly these cues for the First Hill walk.
+    foreach($cue in @(
+        'LoopEastRill','LoopEastFall','LoopEastLap','EastDrop','EastDrip',
+        'EastFinch','EastThrush','EastChirp','EastTrill','EastGullA',
+        'EastGullB','EastTow','EastFender','EastRigging','EastSpall',
+        'EastSluice','EastLatch'
+    )){
+        $sounds[$cue]=$true
+    }
+    foreach($key in $sounds.Keys){
+        $record=$stamps.sounds.$key
+        $wav=Join-Path $Source "Art/Sound/$key.wav"
+        if(!$record -or !$record.asset -or !(Test-Path -LiteralPath $wav -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $wav -Algorithm SHA256).Hash -ne $record.source){
+            throw "Sound $key is missing or changed. Import -FirstHill again before cooking."
+        }
     }
     foreach($file in Get-ChildItem -LiteralPath (Join-Path $Source 'Content/Soundscapes') -Filter '*.uasset' -File){
         if(!$sounds.ContainsKey($file.BaseName)){$omit+=$file.Name}
@@ -95,5 +140,12 @@ function New-FirstHillPackageSource {
     }
     $saved=Get-ChildItem -LiteralPath (Join-Path $dest 'Content/Soundscapes') -Filter '*.uasset' -File
     if(@($saved).Count -ne $sounds.Count){throw 'Check the sound inventory before packaging.'}
+    foreach($file in $saved){
+        $key=$file.BaseName
+        if(!$sounds.ContainsKey($key) -or
+            (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $stamps.sounds.$key.asset){
+            throw "Unexpected or stale staged sound $key. Import -FirstHill again."
+        }
+    }
     Write-Host "Staged First Hill with $($sounds.Count) sound assets in $dest"
 }

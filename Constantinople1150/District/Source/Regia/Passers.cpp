@@ -59,6 +59,7 @@ int32 APassers::CastResidents(const TArray<USkeletalMesh*>& People,const FString
 {
 #if WITH_EDITOR
     Models.Reset();
+    TrialCostume=nullptr;
     for(auto* Member:People)if(Member)Models.Add(Member);
     if(Models.IsEmpty() || !FFileHelper::LoadFileToArray(Animation,*Motions) ||
         !FFileHelper::LoadFileToArray(Visits,*Routes) || !Decode())return 0;
@@ -68,6 +69,28 @@ int32 APassers::CastResidents(const TArray<USkeletalMesh*>& People,const FString
     return Count;
 #else
     return 0;
+#endif
+}
+bool APassers::CastTrial(USkeletalMesh* Coat)
+{
+#if WITH_EDITOR
+    // This additional garment has its own skin sections but shares every
+    // motion track, including the saddle, bread and moving cloth joints.
+    if(!Coat||!Models.IsValidIndex(Traveller.Costume)||!Models[Traveller.Costume])return false;
+    const auto& Original=Models[Traveller.Costume]->GetRefSkeleton();
+    const auto& Fitted=Coat->GetRefSkeleton();
+    if(Fitted.GetNum()!=Original.GetNum())return false;
+    for(int32 I=0;I<Original.GetNum();++I)
+    {
+        if(Original.GetBoneName(I)!=Fitted.GetBoneName(I)||
+           Original.GetParentIndex(I)!=Fitted.GetParentIndex(I)||
+           !Original.GetRefBonePose()[I].Equals(Fitted.GetRefBonePose()[I]))return false;
+    }
+    TrialCostume=Coat;
+    MarkPackageDirty();
+    return true;
+#else
+    return false;
 #endif
 }
 bool APassers::Decode()
@@ -94,6 +117,9 @@ bool APassers::Decode()
         Rig.Head=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("head"));
         Rig.Neck=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const auto& Bones=Models[I]->GetRefSkeleton();
+        Rig.bListeningRig=Rig.Joints==65&&Rig.Neck==43&&Rig.Head==44&&
+            Bones.FindBoneIndex(TEXT("spine_03"))==4&&Bones.FindBoneIndex(TEXT("globe_l"))==53&&
+            Bones.FindBoneIndex(TEXT("globe_r"))==55;
         Rig.Job=FRegiaRig::JobFor(Models[I]->GetName());
         Rig.BasketLoad=Bones.FindBoneIndex(TEXT("BasketLoad"));
         Rig.Drive=Bones.FindBoneIndex(TEXT("StationRoot"));
@@ -144,6 +170,11 @@ bool APassers::Decode()
         }
     }
     if(!Reader.AtEnd()||Reader.IsError()||(Token>=115076&&!HasVisitor()))return false;
+    if(HasVisitor())
+    {
+        const int32 I=Traveller.Costume;
+        Traveller.StreetMotion.Bind(Models[I]->GetRefSkeleton(),Rigs[I].Idle.Frames,.375f);
+    }
     const bool HasPack=Donkey.Bind(Models);
     bool HasDriver=false;
     FMemoryReader Map(Visits);
@@ -239,6 +270,12 @@ bool APassers::Decode()
             if(Buyer==INDEX_NONE)Buyer=I;
             N.WorkStation=4;
         }
+        const auto& Rig=Rigs[N.Costume];
+        // Standard walking adults only. Keep seats, hand props, the market,
+        // performances and authored worker cycles exactly as packed.
+        if(N.Part==EStreetRole::Standard&&!N.bSeated&&!N.Voice&&N.Expression==0&&
+           Rig.Joints==65&&Rig.Job==EStreetJob::None&&Rig.Occupation==EQuayTrade::None)
+            N.StreetMotion.Bind(Models[N.Costume]->GetRefSkeleton(),Rig.Idle.Frames,N.Rest+.173f*N.Walk);
         N.InitialHeading=N.Heading;
         N.Facing=FRotator(0.,N.Heading,0.).Vector();
         N.Next=1%Stops;
@@ -337,6 +374,7 @@ void APassers::BeginPlay()
     bStudy=FParse::Param(FCommandLine::Get(),TEXT("StudyPeople"));
     bAudit=FParse::Param(FCommandLine::Get(),TEXT("CheckCrowd"));
     StartScenic();
+    FindStableHorses();
     if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>())
     {
         Mode->Pedestrians=this;
@@ -355,7 +393,9 @@ void APassers::SpawnFigure(FNeighbour& N)
     Body->SetCastShadow(true);
     Body->SetBoundsScale(N.WorkStation==2?2.42f:1.23f);
     Body->SetWorldTransform(FTransform(FRotator(0.,N.Heading-90.,0.),N.Location,FVector(N.Scale)));
-    Body->SetSkinnedAssetAndUpdate(Models[N.Costume]);
+    // Some porters share the base rig. The local casting is player-only.
+    const bool Trial=&N==&Traveller&&TravellerLook.bRequested&&TrialCostume;
+    Body->SetSkinnedAssetAndUpdate(Trial?TrialCostume.Get():Models[N.Costume].Get());
     Body->RegisterComponent();
     // Schedule individual poses from the crowd manager. Keep components
     // registered for rendering but avoid ticking each skeleton separately.
@@ -366,6 +406,73 @@ void APassers::SpawnFigure(FNeighbour& N)
     if(N.Voice==6)Body->SetRelativeScale3D(FVector(.91,.94,1.)*N.Scale);
     N.NextPose=-1.f;
 }
+// Advance only the addressee and anyone still turning back. Keep a continuous
+// envelope when the visitor repeats a greeting or changes partners quickly.
+static void StreetReply(FNeighbour& N,const FRegiaRig& Rig,const FVector& Walker,bool Answer,float Dt)
+{
+    auto& L=N.Listening;
+    if(Answer)
+    {
+        const FVector To=Walker-N.Location;
+        const float Gap=To.Size2D();
+        const float Turn=FMath::FindDeltaAngleDegrees(N.Heading,float(To.Rotation().Yaw));
+        const float Aim=FMath::Clamp(Turn,-104.f,104.f);
+        const float Pitch=FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(
+            float(To.Z)+80.f-156.f*N.Scale,FMath::Max(48.f,Gap))),-12.f,17.f);
+        // Leave a blind spot behind the shoulders. A walker can keep moving.
+        const float Interest=(1.f-FMath::SmoothStep(124.f,158.f,FMath::Abs(Turn)))*
+                             (1.f-FMath::SmoothStep(316.f,536.f,Gap));
+        L.Yaw=L.Interest>.001f?FMath::FInterpConstantTo(L.Yaw,Aim,Dt,202.f):Aim;
+        L.Pitch=L.Interest>.001f?FMath::FInterpConstantTo(L.Pitch,Pitch,Dt,68.f):Pitch;
+        L.Interest=L.Rise>0.f?FMath::FInterpConstantTo(L.Interest,Interest,Dt,3.2f):Interest;
+    }
+    L.Rise=FMath::Clamp(L.Rise+(Answer?Dt:-.88f*Dt),0.f,.57f);
+    if(L.Rise<=0.f){L={};return;}
+    L.Age+=Dt;
+    if(N.Home.Resident())L.Clock=FMath::Frac(L.Clock+Dt*N.Motion/Rig.Talk.Duration);
+}
+
+static void StreetAttention(const FNeighbour& N,TArray<FTransform>& Local)
+{
+    const auto& L=N.Listening;
+    const float Head=L.Interest*FMath::SmoothStep(.035f,.515f,L.Rise);
+    const float Shoulders=L.Interest*FMath::SmoothStep(.115f,.57f,L.Rise);
+    // Split the weight shift over a standing witness's spine. Household
+    // residents already turn in Routine and keep their own reach.
+    const auto Rotate=[&](int32 Index,float Yaw,float Pitch,float Bank=0.f)
+    {
+        auto& Joint=Local[Index];
+        const FQuat Q=FRotator(-Bank,Yaw,-Pitch).Quaternion();
+        Joint.SetRotation((Q*Joint.GetRotation()).GetNormalized());
+    };
+    if(N.Voice)
+    {
+        const float Turn=FMath::Clamp(L.Yaw*.355f,-35.f,35.f)*Shoulders;
+        const float Lean=Shoulders*(1.35f+.55f*FMath::Sin(L.Age*1.94f+N.Voice));
+        Rotate(2,.20f*Turn,-.26f*Lean,.018f*Turn);
+        Rotate(3,.38f*Turn,-.40f*Lean,.021f*Turn);
+        Rotate(4,.42f*Turn,-.34f*Lean,.010f*Turn);
+    }
+    // Measure the existing animated glance relative to the chest. The
+    // shoulders catch up after the eyes, without adding two full turns.
+    FQuat Chest=Local[0].GetRotation();
+    for(int32 I=1;I<=4;++I)Chest*=Local[I].GetRotation();
+    const FVector Face=(Local[43].GetRotation()*Local[44].GetRotation()).RotateVector(FVector::RightVector);
+    const FVector Goal=Chest.UnrotateVector(FRotator(L.Pitch,90.f+L.Yaw,0.).Vector());
+    const auto Angles=[](const FVector& D){return FVector(D.Y,-D.X,D.Z).Rotation();};
+    const FRotator From=Angles(Face),To=Angles(Goal);
+    const float Limit=N.Voice?54.f:40.f;
+    const float Yaw=(FMath::Clamp(float(To.Yaw)*.94f,-Limit,Limit)-float(From.Yaw))*.94f*Head;
+    const float Nod=FMath::SmoothStep(.19f,.39f,L.Age)*(1.f-FMath::SmoothStep(.39f,.77f,L.Age));
+    const float Pitch=(FMath::Clamp(float(To.Pitch-From.Pitch)*.77f,-17.f,17.f)-3.f*Nod)*Head;
+    Rotate(43,.43f*Yaw,.44f*Pitch);
+    Rotate(44,.57f*Yaw,.56f*Pitch);
+    const float Eyes=L.Interest*FMath::SmoothStep(0.f,.13f,L.Rise);
+    const float Glance=FMath::Clamp(float(To.Yaw-From.Yaw)-Yaw,-7.f,7.f)*Eyes;
+    Rotate(53,Glance,0.f);
+    Rotate(55,Glance,0.f);
+}
+
 void APassers::Pose(FNeighbour& N,float Distance)
 {
     auto* Body=N.Body.Get();
@@ -375,7 +482,10 @@ void APassers::Pose(FNeighbour& N,float Distance)
     const FRegiaTrack& Rest=N.Expression==1?Rig.Talk:Rig.Idle;
     const float Alpha=N.WalkAlpha;
     const auto& H=N.Home;
-    const auto& Job=(H.Speaking>0.f||H.Task>=5)?Rig.Talk:(H.Task==2?Rig.Work:Rig.Fetch);
+    const auto& Job=H.Task>=5?Rig.Talk:(H.Task==2?Rig.Work:Rig.Fetch);
+    const float Gesture=N.Voice?FMath::SmoothStep(0.f,1.f,H.Blend):H.Blend;
+    const float Answer=H.Resident()?FMath::SmoothStep(0.f,.405f,N.Listening.Rise)*(1.f-Alpha):0.f;
+    const bool ShowWork=H.Blend>.001f&&Alpha<.999f&&H.Resident()&&H.Task!=1&&Answer<.999f;
     const FVector3f Food=Rig.Ripeness!=INDEX_NONE?Rest.At(N.Rest,Rig.Joints,Rig.Ripeness).GetTranslation()*.1f:FVector3f::OneVector;
     for(int32 I=0;I<Rig.Joints;++I)
     {
@@ -383,13 +493,14 @@ void APassers::Pose(FNeighbour& N,float Distance)
         if(Alpha>.999f)Local=Rig.Walk.At(N.Walk,Rig.Joints,I);
         else if(Alpha<.001f)Local=Rest.At(N.Rest,Rig.Joints,I);
         else Local.Blend(Rest.At(N.Rest,Rig.Joints,I),Rig.Walk.At(N.Walk,Rig.Joints,I),Alpha);
-        if(H.Blend>.001f&&Alpha<.999f&&H.Resident()&&(H.Task!=1||H.Speaking>0.f))
+        if(ShowWork)
         {
             const auto Working=Job.At(H.Clock,Rig.Joints,I);
             Local.BlendWith(Working,H.Blend*(1.f-Alpha));
         }
+        if(Answer>.001f)Local.BlendWith(Rig.Talk.At(N.Listening.Clock,Rig.Joints,I),Answer);
         if((N.Voice||N.Debater())&&H.Blend>.001f&&N.Expression==0&&!N.bSeated)
-            Local.BlendWith(Rig.Talk.At(H.Clock,Rig.Joints,I),H.Blend);
+            Local.BlendWith(Rig.Talk.At(H.Clock,Rig.Joints,I),Gesture);
         if(I==Rig.AgoraJaw)Local.AddToTranslation(FVector3f(0.f,-.105f,-.394f)*N.Jaw);
         // Ease into the shorter stride on bends. The pelvis is joint 1,
         // legs follow Head, and the eight cloth folds are last on both rigs.
@@ -426,9 +537,20 @@ void APassers::Pose(FNeighbour& N,float Distance)
             auto* District=GetWorld()->GetAuthGameMode<ADistrictMode>();
             if(District&&District->Trade.HideStock())Local.SetScale3D(FVector3f(.0001f));
         }
-        if(I==Rig.BasketLoad&&!N.bLoaded)Local.SetScale3D(FVector3f(.0001f));
+        // The shared Wayfarer rig carries a trade prop for the player.
+        // A street actor never carries that prop in its resting bind pose.
+        if(I==Rig.Held||(I==Rig.BasketLoad&&!N.bLoaded))Local.SetScale3D(FVector3f(.0001f));
         Body->BoneSpaceTransforms[I]=FTransform(Local);
     }
+    if(!bStudy&&N.StreetMotion.Ready()&&!N.bTorchBearer&&!N.bExtended&&Distance<1190.f)
+    {
+        const float Weight=(1.f-FMath::SmoothStep(620.f,1190.f,Distance))*
+            (1.f-FMath::SmoothStep(.01f,.61f,FMath::Max(H.Blend,Answer)));
+        N.StreetMotion.Pose(Body->BoneSpaceTransforms,Body->GetComponentTransform(),Time,N.Heading,
+                            N.Walk,Alpha,0.f,Weight);
+    }
+    else N.StreetMotion.Reset();
+    if(N.Listening.Rise>0.f&&N.Listening.Interest>.001f)StreetAttention(N,Body->BoneSpaceTransforms);
     if(N.bTorchBearer)
     {
         const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
@@ -567,8 +689,9 @@ bool APassers::CheckShifts(const ADistrictMode& Mode,bool NightWalk) const
     }
     if(NightWalk)return Night==4&&Driver+Wine+Fruit+Fish==0;
     const auto& W=Mode.Celestial.Week;
+    // Separate runs supply the monastery and the fruit court on gathering days.
     return Night==0&&Driver==int(W.FreshCatch())&&Wine==2*int(W.WineBoat())&&
-           Fruit==int(W.Gathering())&&Fish==4*int(W.ShoreCrew());
+           Fruit==2*int(W.Gathering())&&Fish==4*int(W.ShoreCrew());
 }
 
 FString APassers::MotionReport() const
@@ -649,7 +772,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
     {
         auto& H=N.Home;
         H.Speaking=Evening?0.f:FMath::Max(0.f,H.Speaking-Dt);
-        H.Blend=FMath::FInterpConstantTo(H.Blend,H.Speaking>0.f?1.f:0.f,Dt,3.5f);
+        H.Blend=FMath::FInterpConstantTo(H.Blend,H.Speaking>0.f?1.f:0.f,Dt,2.3f);
         if(!N.bSeated)
             H.Clock=FMath::Frac(H.Clock+Dt*N.Motion/Rig.Talk.Duration);
     }
@@ -664,7 +787,10 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
         const float Turn=FMath::FindDeltaAngleDegrees(N.Heading,float(Toward.Rotation().Yaw));
         const float Interest=FMath::Clamp((515.f-Dist)/190.f,0.f,1.f)*FMath::Clamp((101.f-FMath::Abs(Turn))/39.f,0.f,1.f);
         N.LookTime+=Dt;
-        if(Interest>.01f&&(N.Home.Speaking>0.f||FMath::Fmod(N.LookTime,8.721f)<(N.Expression?1.04f:2.37f)))
+        // The new gaze follows its own envelope. Retain the ordinary
+        // glance beneath it so a second greeting cannot jerk the head.
+        const bool Hold=N.Home.Speaking>0.f&&(!Rig.bListeningRig||N.bSeated);
+        if(Interest>.01f&&(Hold||FMath::Fmod(N.LookTime,8.721f)<(N.Expression?1.04f:2.37f)))
         {
             const float Limit=N.bSeated?10.f:47.f;
             const double Height=N.bSeated?124.:156.;
@@ -970,10 +1096,11 @@ void APassers::Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt
     const bool Resting=N.Pause>.48f||AtHome||GreetingNow;
     if(!Resting&&H.Speaking<=0.f)H.bIndoors=false;
     if(!Resting&&!H.bEvening&&N.Pause<=0.f)H.Task=0;
-    const bool Busy=Resting&&(GreetingNow||H.Task>=2);
+    // Keep the work phase running underneath the greeting and its release.
+    const bool Busy=Resting&&H.Task>=2;
     H.Blend=FMath::FInterpConstantTo(H.Blend,Busy?1.f:0.f,Dt,2.56f);
     const auto& Rig=Rigs[N.Costume];
-    const auto& Clip=(GreetingNow||H.Task>=5)?Rig.Talk:(H.Task==2?Rig.Work:Rig.Fetch);
+    const auto& Clip=H.Task>=5?Rig.Talk:(H.Task==2?Rig.Work:Rig.Fetch);
     H.Clock=FMath::Frac(H.Clock+Dt*N.Motion/Clip.Duration);
     if(GreetingNow||AtHome||N.Pause>.48f)
     {
@@ -1089,14 +1216,14 @@ bool APassers::Greet(bool Pad,FName* Identity)
         const auto* J=Mode->Journal.Get();
         for(bool PT:{false,true})
             (PT?ReplyPT:ReplyEN)=StreetLife::Reply(N,Rigs[N.Costume],Focus,Visit,PT,Mode->bNight,
-                J?J->Stage:0,J?J->Path:0,Mode->Chapter?Mode->Chapter->State.Choice:0);
+                J?J->Stage:0,J?J->Path:0,Mode->Chapter?Mode->Chapter->State.Choice:0,Mode->IsFirstHill());
     }
     // Only these rigs use household talk animation. A porter, runner or
     // moving bread customer answers in motion on their own clock.
     if(N.Voice||N.Home.Resident())
     {
         N.Home.Speaking=ReplyTime;
-        N.Home.Clock=0.f;
+        if(N.Voice&&N.Home.Blend<.001f)N.Home.Clock=0.f;
         N.NextPose=-1.f;
     }
     return true;
@@ -1122,7 +1249,7 @@ bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
     else
     {
         const auto& Rig=Rigs[N.Costume];
-        Label=StreetLife::Name(N,Rig,PT);
+        Label=StreetLife::Name(N,Rig,PT,Mode->IsFirstHill());
         if(Talking)Answer=PT?ReplyPT:ReplyEN;
     }
     return true;
@@ -1180,6 +1307,7 @@ void APassers::Tick(float Dt)
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);
     if(!Frozen)Time+=Dt;
+    if(!StableHorses.IsEmpty())TickStableHorses(Eye);
     if(Active)Market(Mode,Walker,Dt);
     if(Active)SquarePlay(Walker,Evening,Dt);
     if(Mode)StreetScene(Mode,Eye,Active?Dt:0.f);
@@ -1189,6 +1317,7 @@ void APassers::Tick(float Dt)
         const FVector Aim=(Mode->bFlying?Mode->FlyFacing:PC->GetControlRotation()).Vector();
         ExtendFlight(Eye,Aim,Fov,Evening);
     }
+    const FNeighbour* Listener=Neighbours.IsValidIndex(Speaker)?&Neighbours[Speaker]:nullptr;
     int32 VisibleCount=0,LitCount=0,LocalHomes=0,LocalLane=0,LocalVault=0;
     for(auto& N:Neighbours)
     {
@@ -1225,6 +1354,13 @@ void APassers::Tick(float Dt)
             }
         }
         else if(Active&&N.Expression<3)Move(N,Walker,Evening,FMath::Min(.098f,Dt));
+        if(Active&&(&N==Listener||N.Listening.Rise>0.f))
+        {
+            const auto& Rig=Rigs[N.Costume];
+            if((N.Voice||N.StreetMotion.Ready())&&N.Part==EStreetRole::Standard&&!N.bSeated&&
+               !N.bTorchBearer&&!N.WorkStation&&Rig.bListeningRig)
+                StreetReply(N,Rig,Walker,&N==Listener,FMath::Min(Dt,.098f));
+        }
         N.LastHeel=FMath::FloorToInt(2.f*N.Walk);
         const float Range=FVector::Dist(Eye,N.Location);
         if(!Aerial)N.bExtended=false;

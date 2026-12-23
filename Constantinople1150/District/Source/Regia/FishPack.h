@@ -12,6 +12,7 @@ namespace RegiaPack { struct Riding; }
 struct FFishPack
 {
     bool Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models,bool bRiding=false);
+    bool BindHorse(USkeletalMesh* Horse);
     void Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,float DriverScale,
               const FVector& PackFeet,float PackYaw,bool bLoaded,bool bVisible,
               float Dt,float RangeCm=0.f,const RegiaPack::Riding* Tack=nullptr);

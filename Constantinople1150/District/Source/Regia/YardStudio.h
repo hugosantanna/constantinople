@@ -27,16 +27,33 @@ struct FYardReview
     float Fraction=0,PoseDt=0,FlashTime=0;
     FString Message,StudyFile;
 
+    // Review-only state. Do not write UI state, recorded events or a camera
+    // transform into the study preset or the player's yard profile.
+    struct FContact
+    {
+        int32 Frame=0,Actor=0;
+        FName Kind;
+        float Damage=0;
+    };
+    TArray<FContact> Contacts;
+    bool ExitRequested=false,FileError=false;
+    int32 Hover=INDEX_NONE,Drag=INDEX_NONE;
+    FVector2D LastPointer{-1.,-1.},WalkPointer{-1.,-1.};
+    float ViewAspect=16.f/9.f;
+
     void Start(const FYard& Live);
     void Defaults();
     void Seek(int32 To);
     void Cycle(int32 Row,int32 Steps);
     void Swap();
     void Aim(float Aspect);
+    bool Camera(FMinimalViewInfo& Out)const;
+    void NextContact();
+    void IronInput(APlayerController& PC,bool Fast);
     void Tick(APlayerController& PC,float Dt,float Aspect,bool Background);
     void Draw(AHUD& HUD,UCanvas& Surface)const;
     void Render(APassers& Cast,FYard& Live);
-    FString Describe(int32 Row)const;
+    FString Describe(int32 Row,bool Alternate=false)const;
     FString Export()const;
     bool Read(const FString& Json);
     void File(bool Saving);

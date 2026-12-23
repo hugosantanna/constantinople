@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Waterfront resident · Constantinople 1150</title>
+<style>
+:root{--bg:#151514;--panel:#222220;--line:#393734;--text:#efece4;--quiet:#b5afa5;--accent:#ecbd8f;--dark:#14130f;--muted:#817d73;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background-color:var(--bg);font-size:15px}
+*{box-sizing:border-box}
+body{margin:0;padding:0 max(14px,3.4vw);min-width:296px}
+button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;text-decoration:none}button{padding:0;border:none;background:none}
+h1,h2,p,figure{margin:0}button:focus-visible,input:focus-visible,a:focus-visible,#stage:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:hover,a:hover{color:var(--accent)}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:19px 0;gap:1rem}
+main,header,footer{max-width:1536px;margin-inline:auto}
+.wordmark{display:flex;align-items:center;gap:.8rem}
+.crest{width:30px;height:35px;color:var(--accent)}
+.title{font:normal 19px/1.2 Georgia,serif;letter-spacing:.025em}
+.kicker,small,.count,.source,.index,footer{font:500 11.5px/1.45 "Cascadia Mono",Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.kicker{color:var(--accent)}.count,small{color:var(--quiet)}
+nav{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}
+nav button{padding:.6rem 1rem;color:var(--quiet);border:1px solid transparent;border-radius:5px;font-size:.95rem}
+nav [aria-pressed=true]{border-color:#51483d;background:#302a24;color:var(--accent)}
+main{padding:24px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,32%);gap:max(24px,3.1vw);align-items:start}
+#stage{position:relative;overflow:hidden;border-radius:6px;border:1px solid var(--line);isolation:isolate;background:#201f1c;user-select:none;outline-offset:2px;touch-action:pan-y;display:grid;place-items:center}
+#stage.wipe,#stage.magnified{touch-action:none}
+#stage.wipe{cursor:ew-resize}#stage.magnified{cursor:grab}#stage.magnified:active{cursor:grabbing}
+#frame{position:relative;width:100%;max-width:min(68.2vh,1010px);aspect-ratio:3/4;overflow:hidden}
+#modelpane{position:absolute;inset:0;overflow:hidden}
+#stage #frame.paired{max-width:min(128vh,100%);aspect-ratio:3/2}
+#stage:fullscreen #frame.paired{width:min(100vw,150vh);max-width:none}
+#frame.paired #modelpane{inset:0 0 0 calc(50% + 2px)}
+#frame.paired #mask{inset:0 calc(50% + 2px) 0 0;clip-path:none}
+#frame.district{aspect-ratio:16/9;max-width:none}
+#thumbs.district{grid-template-columns:repeat(2,minmax(0,1fr))}
+#thumbs.district img{aspect-ratio:16/9}
+#stage:fullscreen #frame.district{width:min(100vw,177.7778vh);max-width:none}
+#model,#ref,#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:top left;pointer-events:none;max-width:none}
+#mask{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 calc(100% - var(--pos)) 0 0);pointer-events:none}
+#divider{position:absolute;left:var(--pos);top:0;bottom:0;width:1px;background-color:rgba(255,250,235,.88);box-shadow:0 0 6px #0006;pointer-events:none}
+#divider b{position:absolute;display:grid;place-items:center;top:53%;left:0;transform:translate(-50%,-50%);border:1px solid #fffbeb87;background:#211c17b8;border-radius:40px;width:34px;height:34px;color:white;font:normal 13px/1 system-ui}
+.source{position:absolute;top:12px;padding:.36rem .63rem;color:#fff8ef;background:#18150fcc;font-size:10px;border-radius:3px;pointer-events:none}
+#left{left:12px}#right{right:12px}
+video{position:absolute;inset:0;width:100%;height:100%;background:#13120e;object-fit:contain}
+.tools{display:flex;align-items:center;gap:.65rem;margin-top:13px}
+.icon{width:36px;height:36px;display:grid;place-items:center;border-radius:5px;border:1px solid var(--line);font-size:18px}
+.tools .bar{flex:1}.tools input{width:100%;vertical-align:middle}
+input[type=range]{accent-color:var(--accent);cursor:pointer}
+.zoom{display:flex;gap:2px;align-items:center;background:var(--panel);border-radius:6px;padding:3px}
+.zoom button{padding:.35rem .63rem;font-size:13px;color:var(--quiet);border-radius:4px}
+.zoom button[aria-pressed=true]{background:#443b31;color:var(--accent)}
+#transport{display:flex;align-items:center;justify-content:space-evenly;gap:8px;flex:1}
+#transport .step{display:flex;align-items:center;gap:9px}
+#transport output{font:12px/1.3 Consolas,monospace;color:var(--quiet);font-variant-numeric:tabular-nums}
+#transport .icon{font-size:14px}
+aside{display:flex;flex-direction:column;gap:21px;padding-top:5px}
+.eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:normal clamp(26px,2.7vw,45px)/1.07 Georgia,serif;letter-spacing:-.02em;margin:.4em 0 .37em}
+#description{font-size:14px;line-height:1.53;color:var(--quiet);max-width:46ch}
+h2{font-size:13px;font-weight:550;line-height:1.4}
+#thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#thumbs.short{grid-template-columns:repeat(4,minmax(0,1fr))}
+#thumbs button{min-width:0;position:relative;display:grid;gap:6px;text-align:left;align-content:start}
+#thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;opacity:.72;display:block;background:#29261f;border:1px solid #ffffff16}
+#thumbs button:hover img,#thumbs button[aria-pressed=true] img{opacity:1}
+#thumbs button[aria-pressed=true] img{outline:2px solid var(--accent);outline-offset:1px}
+#thumbs span{color:var(--quiet);font-size:11.7px;line-height:1.18;overflow-wrap:anywhere}
+#thumbs button[aria-pressed=true] span{color:var(--accent)}
+.group{display:grid;gap:.8rem;border-top:1px solid var(--line);padding-top:18px}
+.switch{display:flex;background:var(--panel);padding:4px;border-radius:6px;gap:4px;flex-wrap:wrap}
+.switch button{flex:1;border-radius:4px;padding:.58rem .45rem;color:var(--quiet);font-size:14px}
+.switch [aria-pressed=true]{color:var(--dark);background:#e4cdb2}
+.caption{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+#help,details{color:var(--quiet);font-size:13px;line-height:1.58}
+details{border-top:1px solid var(--line);padding-top:1.05rem}
+summary{cursor:pointer;color:var(--text);font-weight:550;font-size:13px}
+details p{padding-top:.8rem}
+a.action{font-size:13px;color:var(--accent);padding:.45rem 0;border-bottom:1px solid #ebbe8f77}
+footer{color:var(--quiet);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0 21px;border-top:1px solid var(--line);font-size:10.8px;flex-wrap:wrap}
+kbd{color:#d6d0c7;border:1px solid #4c4842;border-radius:4px;padding:2px 6px;text-transform:none}
+:fullscreen{display:grid;place-content:center;width:100vw;background:#0f0f0e}#stage:fullscreen #frame{width:min(100vw,75vh);max-width:min(100vw,75vh)}
+@media(min-width:1000px) and (max-height:820px){header{padding:12px 0}main{padding-top:15px}#frame{max-width:61vh}aside{gap:15px}h1{font-size:30px}}
+@media(max-width:890px){header{padding:15px 0 12px;flex-wrap:wrap;justify-content:center;gap:12px}.title{font-size:17px}.crest{width:24px;height:27px}nav{gap:1px}nav button{padding:.46rem .62rem;font-size:13.5px}
+main{grid-template-columns:1fr;max-width:665px;padding-top:14px;gap:16px}#frame{max-width: min(65vh,640px)}
+aside{gap:15px}aside>.intro{order:3}#compare{order:2}#views{order:1}#open,#keys{order:4}
+#thumbs{gap:8px}.group{padding-top:12px}#description{max-width:100%}.icon{height:32px;width:32px}
+.tools{gap:.44rem}.zoom button{padding:.3rem .44rem}h1{font-size:29px}.source{font-size:9px}}
+@media(max-width:440px){.status{display:none}.tools .bar{min-width:52px}nav button{padding:.42rem .47rem}#thumbs span{font-size:10.8px}}
+@media(max-width:460px){header #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px}#tabs button{min-height:34px}.status{display:none}}
+@media(min-width:891px){main>section:first-child{position:sticky;top:14px}
+  #stage:not(:fullscreen) #frame:not(.district):not(.paired){max-width:clamp(300px,75vh - 130px,1010px)}}
+@media(min-width:540px){.tools.movie .bar{display:none}}
+@media(max-width:539px){.tools.movie{flex-wrap:wrap}#transport{order:1;flex-basis:100%;justify-content:space-between}}
+@media(max-width:890px){
+  #compare{order:1}#views{order:2}
+  #thumbs,#thumbs.short,#thumbs.district{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(19.5%,112px);overflow-x:auto;padding:4px 3px 9px;scroll-snap-type:x proximity;scrollbar-color:var(--line) transparent}
+  #thumbs.district{grid-auto-columns:min(42%,176px)}
+  #thumbs button{scroll-snap-align:start}
+  #help{margin-top:7px}
+}
+@media(max-width:460px){
+  #thumbs,#thumbs.short{grid-auto-columns:22%}
+  #stage #left,#stage #right{font-size:8px;letter-spacing:.06em;top:5px;padding:.24rem .38rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wordmark"><svg class="crest" viewBox="0 0 34 42" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 40V20C2 12 7 7 17 2c10 5 15 10 15 18v20H2Z"/><path d="M7 40V21a10 10 0 0 1 20 0v19M3 24h28M12 40V29h10v11M17 12V2"/></svg>
+  <span class="title">Constantinople 1150</span></div>
+  <nav id="tabs" aria-label="Gallery sections"></nav>
+  <small class="status">Development study</small>
+</header>
+<main>
+<section aria-label="Character viewer">
+  <figure id="stage" tabindex="0" aria-label="Portrait viewer">
+    <div id="frame" style="--pos:39%">
+      <div id="modelpane"><img id="model" draggable="false" alt="Blender render"></div>
+      <div id="mask"><img id="ref" draggable="false" alt="Synthetic portrait reference"></div>
+      <div id="divider"><b>◂ ▸</b></div>
+      <span class="source" id="left">Reference</span>
+      <span class="source" id="right">Blender</span>
+      <video id="film" controls playsinline loop muted preload="metadata" hidden></video>
+    </div>
+  </figure>
+  <div class="tools">
+    <button class="icon" id="prev" title="Previous view (left arrow)" aria-label="Previous view">←</button>
+    <button class="icon" id="next" title="Next view (right arrow)" aria-label="Next view">→</button>
+    <div class="bar"><input type="range" id="split" min="0" max="100" value="39" aria-label="Fraction of reference visible"></div>
+    <div class="zoom" id="zoom" aria-label="Magnification"></div>
+    <div id="transport" hidden>
+      <div class="step">
+        <button type="button" class="icon" id="before" title="Previous frame (,)" aria-label="Previous frame">|◂</button>
+        <output id="frameNo" aria-live="off" aria-label="Current frame"></output>
+        <button type="button" class="icon" id="after" title="Next frame (.)" aria-label="Next frame">▸|</button>
+      </div>
+      <div class="zoom" id="speed" aria-label="Playback speed"></div>
+    </div>
+    <button class="icon" id="expand" title="Full screen (F)" aria-label="Toggle full screen">⛶</button>
+  </div>
+</section>
+<aside>
+  <div class="intro">
+    <div class="eyebrow"><span class="kicker">Waterfront resident</span><span class="count" id="count"></span></div>
+    <h1 id="viewname" aria-live="polite"></h1>
+    <p id="description"></p>
+  </div>
+  <section id="compare" class="group">
+    <h2>Compare the likeness</h2>
+    <div class="switch" id="modes"></div>
+    <p id="help">Drag the dividing line or use the slider. Zoom in and drag the image to inspect a feature.</p>
+  </section>
+  <section id="views" class="group">
+    <div class="caption"><h2 id="label"></h2><small id="medium"></small></div>
+    <div id="thumbs"></div>
+  </section>
+  <div id="open" class="caption">
+    <a class="action" id="original" target="_blank" rel="noopener">Full resolution ↗</a>
+    <a class="action" id="reference" target="_blank" rel="noopener">Source portrait ↗</a>
+  </div>
+  <details id="keys">
+    <summary>Editing in Blender</summary>
+    <p>Double-click <b>Review.cmd</b> beside this file. Press <b>N</b> to show the sidebar and choose Portrait. The ten face sliders edit the mesh. Use <b>Portrait</b> for the neutral pose and <b>Reset to fitted face</b> to undo a variation.</p>
+    <p>Select a face angle, Full, Side or Back and raise <b>Reference</b> to see the source. Use the Wool, Leather and Hose sliders to adjust brightness. Switch between Form and Cycles. Choose a motion and press Space to play. Game motion adds fitted idle, walk, jog and run previews when available. Use Knuckles or Palm for an open hand. Choose a motion to return to the animated rig. Save a copy to keep your edits.</p>
+    <p>The studies depict an invented adult. His clothing, hidden anatomy and movement are interpretations. The District tab shows the playable Unreal version. Editing the Blender file does not change the installed game.</p>
+  </details>
+</aside>
+</main>
+<footer><span>Regia &nbsp; / &nbsp; Character study 01</span><span><kbd>←</kbd> <kbd>→</kbd> view &nbsp; <kbd>C</kbd> compare &nbsp; <kbd>F</kbd> full screen</span></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const sections=[
+ {title:'Likeness',label:'Matched views',medium:'Blender Cycles',
+  text:'Five fitted cameras compare one mesh with the original synthetic portraits. The window moves with each camera for these five comparisons.',
+  entries:[['ProfileLeft','Left profile'],['ThreeQuarterLeft','Left ¾'],['Front','Front'],['ThreeQuarterRight','Right ¾'],['ProfileRight','Right profile']]},
+ {title:'Details',label:'New angles',medium:'Blender Cycles',
+  text:'Views outside the reference set show the shape of the face and the individual hair curves. The back of the head is an interpretation.',
+  entries:[['Study','Portrait'],['Detail','Eyes'],['Glance','Hairline'],['Quay','Low angle'],['Reverse','Ear'],['Nape','Nape'],['Bust','Bust'],['Shoulder','Shoulder'],['SideLight','Side light'],['Clay','Sculpt']]},
+ {title:'Costume',label:'Full figure',medium:'Blender Cycles',
+  text:'The red wool and exposed linen follow the neckline in the pictures. The belt, purse, boots and proportions below the shoulders are design choices.',
+  entries:[['Full','Front'],['Dress','Turn'],['Side','Profile'],['Back','Back'],['Stitches','Collar'],['Belt','Purse'],['Hand','Hand'],['Boots','Boots']]},
+ {title:'Motion',label:'Rendered sequences',medium:'30 fps',
+  text:'The turntables use fixed lights. The idle includes two blinks. The walk repeats the same in-place cycle four times.',
+  entries:[['Orbit','Head orbit','Glance'],['Costume','Body orbit','Dress'],['Idle','Idle','Bust'],['Walk','Walk','Step']]},
+ {title:'Unreal',label:'Saved development actor',medium:'Unreal 5.9',
+  text:'Captures of the reloaded actor in an empty review world. Unreal uses its own skin, cornea, hair lighting and shadow settings.',
+  entries:[['Front','Front'],['Quarter','Turn'],['Eye','Eyes'],['Blink','Blink'],['Full','Full'],['Stride','Stride'],['Return','Return']]},
+ {title:'District',label:'In the city',medium:'Unreal 5.9',
+  text:'The playable traveller under district lighting. The helmet is hidden. Other equipment and the camera follow the game settings.',
+  entries:[['Court','Court'],['Stoa','Stoa'],['OpenStreet','Street'],['Conversation','Conversation'],['Waist','Tunic'],['Standing','Standing'],['Milion','Milion']]}
+];
+const hasBody=false;
+if(hasBody)sections[2]={
+  title:'Body',label:'Body and clothing',medium:'Blender Cycles',
+  text:'The photographs guide the cut, surface and proportions. The camera and pose differ between the reference and the fitted figure.',
+  entries:[
+    ['Full','Front',null,'Front'],['Side','Profile',null,'Side'],['Back','Back',null,'Back'],
+    ['Dress','Turn',null,'Front'],['Step','Stride',null,'Stride'],['Stitches','Neckline',null,'Sleeve'],
+    ['Sleeve','Sleeve',null,'Sleeve'],['Belt','Purse',null,'Pouch'],['Boots','Shoes',null,'Boots'],
+    ['Hand','Wrist',null,'Forearm'],['Knuckles','Knuckles',null,'Hands'],['Palm','Palm',null,'Palms']
+  ]};
+const actorDetails=false;
+if(actorDetails)sections[4].entries.push(['Back','Back'],['Belt','Purse'],['Sleeve','Sleeve'],['Hand','Hand'],['Footwear','Shoes'],['BeltStride','Pouch in motion'],['BackWalk','Walk away']);
+const hasStride=false;
+if(hasStride)sections[3].entries.push(['Run','Run · slow','Step']);
+const hasRun=false;
+if(hasRun)sections[5].entries.push(['Chase','Market run ▷','Chase']);
+const studyPaths=null;
+if(studyPaths){
+  sections.length=3;
+  for(const s of sections)s.entries=s.entries.filter(([k])=>Object.hasOwn(studyPaths,k));
+}
+let group=0,index=2,mode=1,scale=1,x=0,y=0,drag=null,position=39,speed=2;
+const film=$('film'),frame=$('frame'),stage=$('stage'),model=$('model'),ref=$('ref');
+const rates=[.25,.5,1];
+function rate(i){
+  speed=i;film.defaultPlaybackRate=film.playbackRate=rates[i];pressed($('speed'),i);
+}
+// Advance one captured sample instead of stepping over repeated video frames.
+function sampleRate(){return group===5?10:30}
+function frameCount(){
+  return Number.isFinite(film.duration)?Math.round(film.duration*sampleRate()):0;
+}
+function frameNumber(){
+  return clamp(Math.floor(film.currentTime*sampleRate()+.001),0,Math.max(0,frameCount()-1));
+}
+function clock(){
+  const total=frameCount();
+  $('frameNo').value=total?(frameNumber()+1)+' / '+total:'—';
+  $('before').disabled=!total||frameNumber()===0;
+  $('after').disabled=!total||frameNumber()===total-1;
+}
+function advance(by){
+  if(film.hidden||!frameCount())return;
+  film.pause();
+  const dest=clamp(frameNumber()+by,0,frameCount()-1);
+  // Seek just inside the frame, avoiding decoder rounding at the cut.
+  film.currentTime=(dest+.1)/sampleRate();
+  clock();
+}
+for(const event of ['loadedmetadata','seeked','timeupdate','pause','emptied'])film.addEventListener(event,clock);
+$('before').onclick=()=>advance(-1);$('after').onclick=()=>advance(1);
+function buttons(el,items,run){
+  el.replaceChildren(...items.map((s,i)=>{
+    const button=document.createElement('button');
+    button.type='button';button.textContent=s;button.addEventListener('click',()=>run(i));
+    return button;
+  }));
+}
+function pressed(el,i){[...el.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))}
+function path(key){return studyPaths?studyPaths[key]:(group===5?'District/':group===4?'UnrealViews/':'Stills/')+key+'.png'}
+function clamp(q,min,max){return Math.min(max,Math.max(min,q))}
+function transform(){
+  x=clamp(x,1-scale,0);y=clamp(y,1-scale,0);
+  model.style.transform=ref.style.transform='translate('+100*x+'%,'+100*y+'%) scale('+scale+')';
+  stage.classList.toggle('magnified',scale>1);
+  pressed($('zoom'),[1,2,3].indexOf(scale));
+}
+function magnify(level,cx=.5,cy=.5){
+  x=cx-(cx-x)*level/scale;y=cy-(cy-y)*level/scale;scale=level;transform();
+}
+function fitting(){return group===2&&hasBody}
+function comparing(){return group===0||fitting()}
+function applyMode(k){
+  mode=k;const split=group===0&&k===1;
+  frame.classList.toggle('paired',fitting()&&k===1);
+  $('mask').hidden=!comparing()||k===2;
+  $('modelpane').hidden=comparing()&&k===0;
+  $('divider').hidden=$('split').hidden=!split;
+  $('left').hidden=!comparing()||k===2;
+  $('right').hidden=!film.hidden||(comparing()&&k===0);
+  $('right').textContent=group>=4?'Unreal 5.9':'Blender';
+  frame.style.setProperty('--pos',(k===0?100:position)+'%');
+  $('split').value=position;
+  stage.classList.toggle('wipe',split);
+  pressed($('modes'),k);
+}
+function show(i){
+  const data=sections[group],entries=data.entries;
+  index=(i+entries.length)%entries.length;
+  const [key,label,poster]=entries[index],motion=!!poster;
+  film.pause();
+  if(film.hasAttribute('src')){film.removeAttribute('src');film.load()}
+  film.hidden=!motion;
+  $('transport').hidden=!motion;
+  $('transport').parentElement.classList.toggle('movie',motion);
+  if(motion){
+    film.poster=path(poster);
+    film.src=(group===5?'District/':'Motion/')+key+'.mp4';
+    film.load();rate(speed);clock();
+  }
+  $('description').textContent=motion&&group===5?
+    'From the market to an upstairs room. The camera samples the run at 10 fps between stops. Use comma and period to inspect the movement.':data.text;
+  $('original').href=motion?film.src:path(key);
+  $('original').textContent=motion?'Open video ↗':'Full resolution ↗';
+  model.hidden=motion;model.alt=data.medium+' · '+label;
+  if(!motion)model.src=path(key);
+  ref.alt=label+' · synthetic portrait';
+  $('reference').hidden=!comparing();
+  $('reference').textContent=fitting()?'Source study ↗':'Source portrait ↗';
+  if(fitting()){
+    ref.src='References/Body/'+entries[index][3]+'.png';
+    ref.alt=label+' · synthetic body reference';$('reference').href=ref.src;
+    if(key==='Hand')$('description').textContent='The grip study guides the wrist and skin. The playable tunic keeps its sleeves down and the hand here is relaxed.';
+    if(key==='Palm'||key==='Knuckles')$('description').textContent='One hand in the rig’s open rest pose. Compare the folds, nail beds and texture around the finger webs.';
+    if(key==='Step')$('description').textContent='The walking figure is a frame from the rigged cycle.'+(studyPaths?'':' Open Motion to step through the whole stride.');
+  }
+  if(group===0){ref.src='References/'+key+'.png';$('reference').href=ref.src}
+  $('viewname').textContent=label;
+  $('count').textContent=String(index+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');
+  $('zoom').hidden=motion;pressed($('thumbs'),index);
+  applyMode(mode);magnify(1);
+  const strip=$('thumbs'),active=strip.children[index];
+  if(strip.scrollWidth>strip.clientWidth){
+    const rect=active.getBoundingClientRect(),bounds=strip.getBoundingClientRect();
+    if(rect.left<bounds.left||rect.right>bounds.right)strip.scrollLeft+=rect.left-bounds.left-3;
+  }
+}
+function tab(i){
+  group=i;pressed($('tabs'),i);
+  const data=sections[group];
+  $('description').textContent=data.text;
+  $('label').textContent=data.label;
+  $('medium').textContent=data.medium;
+  $('compare').hidden=!comparing();
+  $('compare').querySelector('h2').textContent=fitting()?'Compare the fit':'Compare the likeness';
+  $('modes').children[1].textContent=fitting()?'Side by side':'Wipe';
+  $('help').textContent=fitting()?'Press C to switch views. Zoom in and drag either image to pan both together.':'Drag the dividing line or use the slider. Zoom in and drag the image to inspect a feature.';
+  mode=1;
+  $('thumbs').classList.toggle('short',[2,3,4].includes(group));
+  $('thumbs').classList.toggle('district',group===5);
+  frame.classList.toggle('district',group===5);
+  buttons($('thumbs'),data.entries.map(e=>e[1]),show);
+  Array.from($('thumbs').children).forEach((b,j)=>{
+    const [key,name,poster]=data.entries[j];
+    const img=new Image();img.alt='';img.src=path(poster||key);img.loading='lazy';
+    const span=document.createElement('span');span.textContent=name;b.replaceChildren(img,span);
+  });
+  show(i===0?Math.max(0,data.entries.findIndex(([k])=>k==='Front')):0);
+}
+function wipe(value){
+  position=clamp(Math.round(value),0,100);
+  $('split').value=position;frame.style.setProperty('--pos',position+'%');
+  $('left').hidden=position<15;$('right').hidden=position>85;
+}
+function point(e){const r=frame.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+stage.addEventListener('pointerdown',e=>{
+  if(!film.hidden||e.button!==0)return;
+  const [u,v]=point(e);
+  const onBar=group===0&&mode===1&&(scale===1||Math.abs(u-position/100)<.052);
+  if(!onBar&&scale===1)return;
+  stage.setPointerCapture(e.pointerId);
+  drag={u,v,x,y,onBar};if(onBar)wipe(u*100);
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const [u,v]=point(e);
+  if(drag.onBar)wipe(u*100);
+  else{x=drag.x+(u-drag.u)*(frame.classList.contains("paired")?2:1);y=drag.y+v-drag.v;transform()}
+});
+stage.addEventListener('lostpointercapture',()=>{drag=null});
+stage.addEventListener('dblclick',e=>{
+  if(!film.hidden)return;
+  let [u,v]=point(e);
+  if(frame.classList.contains('paired'))u=(2*u)%1;
+  magnify(scale>1?1:2,u,v);
+});
+$('split').addEventListener('input',e=>wipe(+e.target.value));
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+async function fullscreen(){
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else if(stage.requestFullscreen)await stage.requestFullscreen();
+}
+$('expand').onclick=fullscreen;
+document.addEventListener('keydown',e=>{
+  if(!film.hidden&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key===','||e.key==='.')){
+    advance(e.key===','?-1:1);e.preventDefault();return;
+  }
+  if(e.altKey||e.ctrlKey||e.metaKey||['INPUT','VIDEO'].includes(e.target.tagName))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){show(index+(e.key==='ArrowLeft'?-1:1));e.preventDefault()}
+  if(e.key.toLowerCase()==='c'&&comparing())applyMode((mode+1)%3);
+  if(e.key.toLowerCase()==='f')fullscreen();
+});
+buttons($('tabs'),sections.map(s=>s.title),tab);
+if(studyPaths)Array.from($('tabs').children).forEach((b,i)=>b.hidden=!sections[i].entries.length);
+buttons($('modes'),['Reference','Wipe','Model'],applyMode);
+buttons($('zoom'),['Fit','2×','3×'],i=>magnify(i+1));
+buttons($('speed'),rates.map(n=>n+'×'),rate);
+const requested=sections.findIndex(s=>s.entries.length&&s.title.toLowerCase()===location.hash.slice(1).toLowerCase());
+const initial=hasBody&&sections[2].entries.length?2:sections.findIndex(s=>s.entries.length);
+tab(requested>=0?requested:initial);
+</script>
+</body>
+</html>

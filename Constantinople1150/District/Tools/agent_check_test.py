@@ -66,6 +66,9 @@ class AgentCheckTests(unittest.TestCase):
         self.assertEqual(self.check("interface")["status"], "missing")
         self.assertEqual(self.check("interface-steps")["status"], "missing")
         self.assertEqual(self.check("street-text")["status"], "missing")
+        for suite in ("crypt-balance", "crypt-receipts", "crypt-progress", "daphne-receipts"):
+            with self.subTest(suite=suite):
+                self.assertEqual(self.check(suite)["status"], "missing")
         self.assertEqual(self.check("yard-receipts", "pwsh")["status"], "missing")
         self.exists.return_value = True
         self.assertEqual(self.check("yard-receipts", "pwsh")["status"], "missing")

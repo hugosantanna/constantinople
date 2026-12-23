@@ -16,7 +16,7 @@ The walking district uses original procedural architecture, animation, clothing,
 
 | Location | Open the painting |
 | --- | --- |
-| Southwest vestibule and Imperial Door | [Justinian and Constantine](District/Art/Original/Vestibule.png?raw=true) · [Emperor before Christ](District/Art/Original/RoyalLunette.png?raw=true) |
+| Southwest vestibule and Imperial Door | [Justinian and Constantine](District/Art/Original/Vestibule.png?raw=true) · [Imperial portraits](District/Art/Original/Emperors.png?raw=true) · [Portrait source notes](District/Art/Original/Prompts/Emperors.md) · [Emperor before Christ](District/Art/Original/RoyalLunette.png?raw=true) |
 | Apse and arch | [Virgin and Child](District/Art/Original/Theotokos.png?raw=true) · [Gabriel](District/Art/Original/Gabriel.png?raw=true) · [Michael](District/Art/Original/ArchangelMichael.png?raw=true) |
 | Dome and pendentives | [Christ Pantokrator](District/Art/Original/Pantokrator.png?raw=true) · [Six-winged figure](District/Art/Original/Hexapterygon.png?raw=true) |
 | Window walls | [North wall](District/Art/Original/NorthWitnesses.png?raw=true) · [Patriarchs](District/Art/Original/Patriarchs.png?raw=true) · [Alexandrian bishops](District/Art/Original/Alexandrians.png?raw=true) · [South wall](District/Art/Original/SouthWitnesses.png?raw=true) · [Southern bishops](District/Art/Original/SouthernBishops.png?raw=true) |
@@ -27,6 +27,8 @@ The walking district uses original procedural architecture, animation, clothing,
 - The [Cleveland Museum of Art](District/Art/Reference/Cleveland/manifest.txt) supplied open-access book artwork and [silk references](District/Art/Reference/Silk/manifest.txt). Vessel studies use the [Metropolitan Museum of Art open-access collection](District/Art/Reference/Vessels/manifest.txt). The individual records identify the objects and images.
 
 ## Residents, audio and type
+
+- The Bell Vault's [movement studies](MotionLab/README.md) use [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/) data. NSF EIA-0196217 funded the database. We used the [BVH conversion mirrored by una-dinosauria](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871) for reference poses in offline training. Regia ships six sets of fitted controls alongside the original character rig, weapons and choreography. The source trials are separate.
 
 - The [Mangana grove and public square](Docs/ManganaGrove.md) use original meshes, costumes, motions and procedural materials. [Grove effects](District/Tools/grove_sound.py) synthesize the door latch, footsteps, practice swords, breeze and vault ambience.
 - The two fictional speakers have [original English and Brazilian Portuguese dialogue](District/Tools/agora_voice.py). The 52 development clips were synthesized locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), using bm_george, bm_fable, pm_santa and pm_alex. The recipe verifies the model and voice file digests. The build carries the mixed speech and animation timings. Voice models, inference software and comparison imagery stay outside the package.

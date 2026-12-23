@@ -16,6 +16,7 @@ from campaign import DEST, SOURCE
 from campaign_mesh import load
 from stonework import TEXTURES, OUT
 from transfer import writeimage
+from justinian_rider import CAST, SOCKET
 
 
 def unit(x):
@@ -73,7 +74,7 @@ def paint(scene,xyz,view,light,normal,base,r,metal,ao):
     return indirect+direct*np.array([5.18,4.77,4.39],'f')
 
 
-def render(world,name,focus,eye,span,w,h,sun=(-.79,.36,.51)):
+def render(world,name,focus,eye,span,w,h,sun=(-.79,.36,.51),distance=2.):
     vertices=[]
     indices=[]
     slots=[]
@@ -92,7 +93,7 @@ def render(world,name,focus,eye,span,w,h,sun=(-.79,.36,.51)):
     right=unit(np.cross(normal,np.array([0.,0.,1.],'f')))
     up=np.cross(right,normal)
     light=unit(right*sun[0]+normal*sun[1]+up*sun[2])
-    centre=np.array(focus,'f')+normal*2.
+    centre=np.array(focus,'f')+normal*distance
     image=np.empty((h,w,3),'f')
     image[:]=[.019,.026,.034]
     for first in range(0,h,96):
@@ -121,6 +122,10 @@ def render(world,name,focus,eye,span,w,h,sun=(-.79,.36,.51)):
                 ao,r,metal=np.split(sample(recipe['armMap'],t),3,axis=1)
             else:
                 ao=r=metal=np.ones((len(idx),1),'f')
+            if recipe.get('castPatina'):
+                crust=point('rgba')[:,3:4]/255.
+                r=1.+crust*(.48/recipe['rough'])
+                metal=1.-crust*.78
             if 'normalMap' in recipe:
                 e1,e2=np.moveaxis(tri['pos'][:,1:]-tri['pos'][:,0:1],1,0)
                 s1,s2=np.moveaxis(tri['uv'][:,1:]-tri['uv'][:,0:1],1,0)
@@ -168,8 +173,10 @@ def thresholds(world):
         shots.append(render(world,[model,'FH_Fitting'+plate],(w/2.,.082,1.34),
                             (-.103,1.,.0),w+.14,714,685))
     write('CourtDoors',np.hstack(shots))
-    write('AugustaionBronze',render(world,['ImperialBronze','FH_FittingAugustaion'],
+    write('AugustaionBronze',render(world,[CAST,'FH_FittingAugustaion'],
                                    (-56.75,108.34,3.64),(0.,1.,0.),6.92,1064,598))
+    write('JustinianRider',render(world,CAST,np.array(SOCKET)+(0.,0.,3.03),
+                                  (1.,.31,.122),7.62,1056,1032,sun=(-.69,.62,.68),distance=5.))
 
 
 def guardians(world):

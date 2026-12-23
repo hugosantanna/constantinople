@@ -27,7 +27,7 @@ def mounts():
         span, depth, height, sill, arc, seconds = [float(v.rstrip('f')) for v in values.split(',')]
         assert seconds > 0. and 0. < abs(arc) < 180.
         specs[name] = (span*.01, depth*.01, height*.01, sill*.01, arc, domestic == 'true')
-    assert len(specs) == 7
+    assert len(specs) == 8
     return specs
 
 
@@ -51,6 +51,8 @@ def fixture():
     for plot in PLOTS:
         if plot.opening in ('room','home'):
             at(plot.frame(), homes[plot.finish]['door'], -.62,.076,0.,static=False,style='StreetLatch')
+    from stable_parts import PALACE, finishes, source, tack_door
+    tack_door(source(PALACE), finishes({'materials': {}}))
     return dict(actors=sw.chunks, meshes=sw.mesh_records)
 
 
@@ -58,10 +60,37 @@ def axis(degrees):
     return np.array([cos(radians(degrees)), sin(radians(degrees)), 0.])
 
 
+def check_frontages(world):
+    """The city walk must test the current district, including its eastern streets."""
+    source = Path(__file__).resolve().parents[1]/'Source/Regia/FirstHillFrontages.h'
+    native = {k: int(v) for k, v in
+              re.findall(r'constexpr\s+int\s+(\w+)\s*=\s*(\d+)\s*;', source.read_text('utf8'))}
+    types = world['eastHouseholds']['types']
+    actors = world['actors']
+    street = Counter(r[-1] for r in actors)
+    blinds, bars = (Counter(tuple(r[1:8]) for r in actors if r[-1] == tag)
+                     for tag in ('QuayBlind', 'QuayBar'))
+    assert blinds == bars and all(n == 1 for n in blinds.values()), 'Unpaired or doubled blind'
+    assert all(not r[-2] for r in actors if r[-1] in ('QuayBlind', 'QuayBar')), 'Fixed counter'
+    landing = sum(r[0] == 'FH_BoukoleonStoreBlind' and r[-1] == 'QuayBlind' for r in actors)
+    bread = sum(r[0] == 'FH_PalaceRationBlind' and r[-1] == 'QuayBlind' for r in actors)
+    expected = dict(AbbeyHomes=street['AbbeyLatch'], MonasteryCells=street['CellLatch'],
+                    TackRooms=street['TackLatch'],
+                    QuayRooms=street['StreetLatch']-types['room'], EastRooms=types['room'],
+                    QuayCounters=street['QuayBlind']-types['counter']-landing-bread,
+                    EastCounters=types['counter'], BoukoleonCounters=landing,
+                    KitchenCounters=bread)
+    assert native == expected, ('First Hill frontage counts need review', native, expected)
+    print('First Hill', 2+sum(street[t] for t in ('AbbeyLatch', 'CellLatch', 'StreetLatch', 'TackLatch')),
+          'entrances and', len(blinds), 'counter pairs')
+
+
 def audit(world):
     specs = mounts()
     moving = [r for r in world['actors'] if r[-1] in specs]
-    assert len(moving) == 27, [(r[0], r[-1]) for r in moving]
+    rooms = world.get('eastHouseholds', {}).get('types', {}).get('room', 0)
+    assert len(moving) == 28+rooms, [(r[0], r[-1]) for r in moving]
+    assert sum(r[-1]=='TackLatch' for r in moving) == 1
     assert {r[-1] for r in moving} == set(specs)
     homes = [r for r in moving if r[-1] == 'AbbeyLatch']
     assert sorted(Counter(r[0] for r in homes).values()) == [1, 1, 1, 2, 2, 2]
@@ -70,7 +99,7 @@ def audit(world):
     assert len(cells) == 6 and len({r[0] for r in cells}) == 1
     assert len({tuple(r[1:4]) for r in homes+cells}) == 15
     shops = [r for r in moving if r[-1] == 'StreetLatch']
-    assert len(shops) == 8 and len({tuple(r[1:4]) for r in homes+cells+shops}) == 23
+    assert len(shops) == 8+rooms and len({tuple(r[1:4]) for r in homes+cells+shops}) == 23+rooms
     singles, pairs = [], []
     for name, x, y, z, yaw, sx, sy, sz, limit, static, style in moving:
         rec = world['meshes'][name]
@@ -93,8 +122,9 @@ def audit(world):
             singles.append(clear)
         else:
             pairs.append((style, seam, along, clear))
-    assert len(singles) == 23 and len(pairs) == 4
-    print('Nine houses, six cells and eight workshops, minimum opening %.3f m' % min(singles))
+    assert len(singles) == 24+rooms and len(pairs) == 4
+    print('%d houses, %d cells, %d street doors (%d east) and one tack room, minimum opening %.3f m' %
+          (len(homes), len(cells), len(shops), rooms, min(singles)))
     for first, second, required in (('GeorgeNorth', 'GeorgeSouth', 3.), ('BakeLeft', 'BakeRight', 1.6)):
         (_, a, u, left), (_, b, v, right) = [r for r in pairs if r[0] in (first, second)]
         assert np.allclose(a, b, atol=.0025, rtol=0.) and u.dot(v) < -.999, (first, second, a, b)
@@ -110,6 +140,7 @@ if __name__ == '__main__':
         sw.DATA = args.scene.parent
         world = json.loads(args.scene.read_bytes())
         sw.mesh_records.update(world['meshes'])
+        check_frontages(world)
         audit(world)
     else:
         with tempfile.TemporaryDirectory(prefix='RegiaDoorCheck_') as folder:

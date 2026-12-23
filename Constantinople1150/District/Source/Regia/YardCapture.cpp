@@ -4,14 +4,18 @@
 #include "Yard.h"
 #include "Delve.h"
 #include "DelveDoor.h"
+#include "CryptResident.h"
 #include "YardHunt.h"
 #include "YardArms.h"
 #include "YardJournal.h"
 #include "YardStudio.h"
+#include "YardModels.h"
 #include "ProceduralMeshComponent.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
 #include "YardShowcase.h"
+#include "FolioTurntable.h"
+#include "InterfaceStyle.h"
 #include "ArrivalVoyage.h"
 #include "ChapterRun.h"
 #include "CampaignProof.h"
@@ -308,7 +312,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FScreenshotRequest::IsScreenshotRequested())return true;
         Acoustics->Close(FilmFolder);
         Write(TEXT("stamps.tsv"),FString::Printf(TEXT("%s\t120\t%d\n"),*Take,FilmLength));
-        if(Yard&&Yard->Vault)FilmNotes+=Yard->Vault->JointReport();
+        if(Yard&&Yard->Vault)Yard->Vault->AppendRehearsal(FilmNotes);
         Write(TEXT("result.txt"),FilmNotes+Acoustics->Report()+TEXT("complete=1\n"));
         UE_LOG(LogTemp,Display,TEXT("REGIA filmed %s frames=%d step=%d"),*Take,FilmLength,FilmStep);
         RequestEngineExit(TEXT("Yard film complete"));
@@ -323,7 +327,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||VaultTake||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
+        if(MenuTake||Duel||VaultTake||FilmShot=="TestModels"||FilmShot=="Pose"||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -344,7 +348,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
                 const FName Selected=FilmShot=="TestVault"?FName("sword"):!WeaponChoice.IsEmpty()?FName(*WeaponChoice):
                     Solo?FName("bow"):Pack?FName("froststaff"):FName("longsword");
                 Yard->Vault=MakeShared<FDelve>(*Yard);
-                Yard->Vault->Begin(Solo?EDelveMode::Solo:Pack?EDelveMode::Pack:EDelveMode::Passage,Selected);
+                // Start through the same camera preset as the playable
+                // shortcut. Later wheel and pitch inputs stay live.
+                const bool StartNear=FilmShot!="TestVault"&&FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView"));
+                Yard->Vault->Begin(Solo?EDelveMode::Solo:Pack?EDelveMode::Pack:EDelveMode::Passage,Selected,StartNear);
+                if(StartNear)FilmNotes+=FString::Printf(TEXT("vaultStartCamera yaw=%.1f zoom=%.3f\n"),
+                    Yard->View.Yaw,Yard->Vault->Read().Zoom);
             }
             FString Angle;
             if(Duel&&FParse::Value(FCommandLine::Get(),TEXT("YardView="),Angle)&&
@@ -361,7 +370,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning";
     const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
     const bool PauseTake=FilmShot=="TestPause"||FilmShot=="TestWarnings";
-    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestVaultDoor"||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||FilmShot=="TestArchive"||
+    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestVaultDoor"||FCryptResident::Film(FilmShot)||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||FilmShot=="TestArchive"||
         PauseTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(VaultTake&&Yard&&Yard->Vault)
@@ -369,12 +378,37 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Yard->Vault->Rehearse(*PC,FilmShot,FilmFrame,FilmLength,FilmNotes);
         if(Yard->Audio)Yard->Audio->Capture(FilmFrame,FilmLength,FilmFolder);
     }
+    else if(FilmShot=="TestModels"&&Yard&&Yard->Models)
+        Yard->Models->Record(*Yard,*PC,FilmFrame,FilmNotes);
+    else if(FilmShot=="Pose"&&Yard&&Yard->Models)
+    {
+        // Open the same address as the player launcher after the map's
+        // residents have joined the catalogue. Leave time for exposure.
+        auto& Desk=*Yard->Models;
+        if(FilmFrame==-100)
+        {
+            FString Address;
+            if(!FParse::Value(FCommandLine::Get(),TEXT("RegiaPose="),Address)||!Desk.OpenPose(Address))
+                FilmNotes+=TEXT("FAILED unknown model pose\n");
+        }
+        if(FilmFrame==0)
+        {
+            const bool Ready=Desk.Ready&&Desk.Posed==Desk.Frame&&!Desk.Playing&&
+                !Yard->SaveEnabled&&Yard->ProfileFile.IsEmpty()&&Yard->Arms.IsValid();
+            FilmNotes+=FString::Printf(TEXT("%s pose %s rig=%s last=%d\n"),
+                Ready?TEXT("PASS"):TEXT("FAILED"),*Desk.Code(),*Desk.Mesh,Desk.Last());
+            if(Ready&&Desk.Held()=="longsword")Yard->Arms->CheckLongsword(Desk.Side,FilmNotes);
+        }
+        if(FilmFrame>0)Desk.Seek(Desk.Frame+1);
+    }
     else if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
     else if(FilmShot=="TestVaultDoor")FDelveDoor::Rehearse(*this,*V,*PC);
+    else if(FilmShot=="TestOpening"){} // Input follows the recording gate in DistrictMode.
+    else if(FCryptResident::Film(FilmShot)&&CryptHome)CryptHome->Rehearse(*this,*V,*PC);
     else if(PauseTake){} // Input is injected before the simulation gate.
     else if(FilmShot=="TestInterface")InterfaceWalk::Rehearse(*this,*V,*PC);
     else if(FilmShot=="TestArchive")ArchiveWalk::Rehearse(*this,*V,*PC);
@@ -401,6 +435,71 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             return Shelf&&Shelf->Collection.Items().IsValidIndex(Shelf->Index)&&
                 Shelf->Collection.Items()[Shelf->Index]==Id&&Shelf->Collection.Triangles()>0;
         };
+        if(RegiaInterface::FolioActive())
+        {
+            // Feed simulated pointer buttons through the same controller.
+            // Never warp the desktop cursor during a headless rehearsal.
+            int32 SX=0,SY=0;
+            PC->GetViewportSize(SX,SY);
+            const FolioTurntable::FLayout Board(SX,SY);
+            const auto Click=[&](int32 At,int32 Action,int32 Hold=1)
+            {
+                const auto R=Board.Region(Action);
+                if(Shelf&&F==At-1)Shelf->WalkPointer=FVector2D(R.CX()*Board.Unit,R.CY()*Board.Unit);
+                Key(At,EKeys::LeftMouseButton,Hold);
+            };
+            if(F==35)
+            {
+                int32 Passed=0,Expected=0;
+                for(FIntPoint Size:{FIntPoint(800,600),FIntPoint(960,1080),FIntPoint(1024,768),
+                    FIntPoint(1280,720),FIntPoint(1440,810),FIntPoint(1920,1080),FIntPoint(2560,1080),
+                    FIntPoint(1920,1200),FIntPoint(3440,1440),FIntPoint(3840,2160),FIntPoint(1080,1920)})
+                {
+                    const FolioTurntable::FLayout A(Size.X,Size.Y);
+                    for(int32 K=0;K<FolioTurntable::Count;++K)
+                    {
+                        const auto B=A.Region(K);
+                        for(const float X:{B.X-1.f,B.X+1.f,B.CX(),B.X+B.W-1.f,B.X+B.W+1.f})
+                            for(const float Y:{B.Y-1.f,B.Y+1.f,B.CY(),B.Y+B.H-1.f,B.Y+B.H+1.f})
+                            {
+                                ++Expected;
+                                const bool Hit=A.Pick(X*A.Unit,Y*A.Unit)==K;
+                                if(Hit==B.Contains(X,Y)&&X>0&&Y>0&&X<A.W&&Y<A.H)++Passed;
+                            }
+                    }
+                }
+                FilmNotes+=FString::Printf(TEXT("gallery pointer regions %d/%d\n"),Passed,Expected);
+                Check(35,Passed==Expected,TEXT("gallery edges at eleven viewport sizes"));
+            }
+            Click(37,FolioTurntable::Detail);
+            Check(40,Shelf&&Shelf->Zoom>2.f&&Shelf->Hover==FolioTurntable::Detail,TEXT("detail at the weapon fitting"));
+            Click(41,FolioTurntable::Reset);
+            // InputKey is delivered at the start of the next player tick.
+            // Sample after that tick and before the next selection changes.
+            Check(43,Shelf&&Shelf->Zoom==1.f&&Shelf->Hover==FolioTurntable::Reset,TEXT("button resets the presentation"));
+            Click(51,FolioTurntable::Next);
+            Check(53,Piece("sword"),TEXT("click across the end of the catalogue"));
+            Click(54,FolioTurntable::Previous);
+            Check(56,Piece("boltcase"),TEXT("previous skips unearned gear"));
+            Click(78,FolioTurntable::Language);
+            Check(81,Yard&&Yard->Portuguese!=FParse::Param(FCommandLine::Get(),TEXT("YardPT")),TEXT("translated item"));
+            Click(83,FolioTurntable::Language);
+            Check(86,Yard&&Yard->Portuguese==FParse::Param(FCommandLine::Get(),TEXT("YardPT")),TEXT("restore item language"));
+            Click(113,FolioTurntable::Spin,5);
+            Check(115,Shelf&&Shelf->ButtonHeld&&Shelf->AutoTurn&&Shelf->Hover==FolioTurntable::Spin,
+                TEXT("spin owns the press before the pointer moves"));
+            if(Shelf&&(F==115||F==116))Shelf->WalkPointer=FVector2D(SX*(F==115?.4f:.6f),SY*.5f);
+            Check(117,Shelf&&Shelf->ButtonHeld&&Shelf->AutoTurn&&Shelf->Hover==INDEX_NONE&&
+                FMath::Abs(Shelf->Yaw)<10.f,TEXT("click and drag off the rail keeps spin"));
+            Click(118,FolioTurntable::Reset);
+            Key(151,EKeys::Gamepad_RightThumbstick);
+            Check(153,Shelf&&Shelf->Zoom>2.f&&Yard&&Yard->UsingPad,TEXT("controller close-up"));
+            Key(158,EKeys::F8);
+            Check(161,Piece("sword"),TEXT("reopen after controller back"));
+            Click(163,FolioTurntable::Back);
+            Check(169,!Shelf&&Yard&&Yard->Page=="menu"&&PC->bShowMouseCursor&&Yard->Fighters[0].Weapon()=="sword",
+                TEXT("pointer returns to fitted gear"));
+        }
         Key(7,EKeys::B);Key(27,EKeys::F8);
         Check(35,Yard&&!Yard->SaveEnabled&&PC->bShowMouseCursor&&Piece("sword"),TEXT("open from a fitted sword"));
         Key(43,EKeys::Left);
@@ -439,7 +538,9 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Desk.Values[FYardReview::Angle]=-74.f+48.f*FMath::SmoothStep(100.f,177.f,float(F));
         Desk.Seek(F<60?F:F<101?90:F-11);
         Desk.Playing=F<60||F>=101;
-        Desk.Aim(16.f/9.f);
+        int32 StageW=0,StageH=0;
+        PC->GetViewportSize(StageW,StageH);
+        Desk.Aim(StageW>0&&StageH>0?float(StageW)/StageH:16.f/9.f);
         if(FilmFrame==FilmLength-1)FilmNotes+=TEXT("PASS combat study\n");
     }
     else if(FilmShot=="TestPad")FYardMenu::TestPad(*PC,Yard.Get(),FilmFrame,FilmNotes);
@@ -745,6 +846,13 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FilmFrame>=0)
         {
             auto& A=G.Fighters[0];auto& B=G.Fighters[1];
+            // Sample inside the equipped segment. Passers draws after
+            // the game mode, so the switch frame still holds the axe.
+            if(FilmShot=="TestGear"&&!GUsingNullRHI&&FilmFrame%60==21&&A.Weapon()=="longsword")
+            {
+                if(G.Arms)G.Arms->CheckLongsword(0,FilmNotes);
+                else FilmNotes+=TEXT("FAILED missing gear trial arms\n");
+            }
             FilmNotes+=FString::Printf(TEXT("%d %s %s %s %.3f %.1f %s %s %.3f %.1f %.1f %s\n"),
                 FilmFrame,*G.Page.ToString(),*A.Weapon().ToString(),*A.Action.Kind.ToString(),A.Action.Progress,A.HP,
                 *B.Weapon().ToString(),*B.Action.Kind.ToString(),B.Action.Progress,B.HP,G.Range,*G.Phase.ToString());

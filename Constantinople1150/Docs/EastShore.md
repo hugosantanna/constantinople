@@ -1,0 +1,20 @@
+# The two returns of the Marmara wall
+
+The marble gate opens towards light and water. Along either side the sound of work returns. Walk west past the fighting animals, climb the broad steps, turn towards the repair scaffold and look up the line of its sling. Beyond the eastern stairs a striped canopy hides a sail loft. Follow the double course of light paving past it. A long bundle of strands runs down the lane to a reel. Look back at the palace through the windows of the first roofed tower.
+
+## Source and interpretation
+
+**B · A fortified seashore.** The southern shoreline was protected by a single line of wall with towers. The remains include palace fabric, reused structures and successive repairs. See the [survey of the Sea Walls of Constantinople](https://www.thebyzantinelegacy.com/sea-walls) and [Dominik Heher, The Harbour of the Bukoleon Palace](https://doi.org/10.11588/propylaeum.911.c12068). The modern foreshore includes extensive later fill. Drawing a defensive boundary along the modern road would substantially misplace the waterfront.
+
+**C–D · Form.** The landing, shore-facing palace galleries and paired breakwaters are discussed in [Marble at the water](PalaceShore.md). See also the separate [sculptural group](EastLion.md) and [Porphyra](EastPorphyra.md). Two short returns now frame the landing. The design borrows the repeated masonry bands, projecting towers, reused pale stone and changing wall line from the shore as a whole. It introduces seven square towers, two sheltered guard rooms and a walk at 9.77 m above the water. No tower number, position or twelfth-century elevation is claimed. The inland [guarded enclosure](EastEnclosure.md) occupies a different terrace.
+
+**D–E · People.** The sail loft, ropes, sling, stone beds, timber, canvas, supplies and working hours are original scenery. The rope walk demonstrates spacing and scale. The hand reel and rigging are at rest. The workers maintain masonry as an ordinary part of life by the sea. There is no claim of a particular attack, storm, quake or construction campaign in 1150.
+
+## Campaign implementation
+
+* [Registration](../District/Tools/marmara_site.py) interpolates the same waterline on both sides of the playable seam. It leaves the full-city terrain unchanged. The shore recedes smoothly into the old sea. The northern street, warehouse rows and route below the palace remain on their original grades.
+* [East and west defences](../District/Tools/east_seawall.py) use the same frame as the imperial stair. The exposed courses run about 323 m in total. Turn at the top of the steps through the gap in the low parapet. The eastern run has a second staircase back to the lane. Patrols walk on the sea side of the centre line.
+* [Wall repairs and rigging](../District/Tools/east_ropeyard.py) use the ordinary supply fittings, the existing rope, canvas and timber surfaces, and separate simple bodies for the climbing and handling equipment. Five sentries and eighteen workshop assignments share the existing city schedule. Night patrols retain their own routes.
+* The [lanes behind the workshops](../District/Tools/east_hawsers.py) extend two existing streets to the foot of the wall. Twenty-four trees and six benches provide a place to rest on the short stretch between the houses and the rigging work. A worker collecting line, an elder and a cord seller connect the walks to the daily life of the quarter.
+* Try **WestCurtain**, **EastCurtain**, **PharosSignal**, **TowerPatrol**, **MasonApproach**, **SailLoft**, **Ropewalk**, **ReturnToScaffold**, **MarmaraCloth** and **MarmaraRigging**. Run **MarmaraViews** and **EastNight** to inspect both ends of the wall, the tower openings, suspended block, rope beds and sheltered bench. The inspection name PharosSignal has no bearing on the historical location of a lighthouse.
+* Check that a boat can still clear the entrance, that both lookout windows show open sea and that the lower stair and working turn on each side connect to the harbour walk. Check the old waterfront in the full study separately. See the [district brief](EastGardens.md).

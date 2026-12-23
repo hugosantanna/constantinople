@@ -23,9 +23,9 @@ namespace RegiaHinge
         return V.GetActorLocation()-FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     }
 
-    static bool Paused(const ADistrictMode& M)
+    static bool Paused(const ADistrictMode& M,bool bReview=false)
     {
-        return M.bInspect||M.bFilm||M.bFreeze||M.bPhotograph||M.Yard||M.Conversation||M.bMap||
+        return (M.bInspect&&!bReview)||M.bFilm||M.bFreeze||M.bPhotograph||M.Yard||M.Conversation||M.bMap||
                M.bHelp||M.bOptions||M.Study.bOpen||M.GalataIndex>=0||M.Reading>=0||M.BelowHill();
     }
 }
@@ -40,6 +40,7 @@ void FRegiaDoors::Init(ADistrictMode& Mode)
         {TEXT("AbbeyLatch"),124.,10.7,223.,3.,110.,.92f,true},
         {TEXT("CellLatch"),124.,10.7,223.,3.,110.,1.06f,true},
         {TEXT("StreetLatch"),124.,10.7,223.,3.,110.,.97f,true},
+        {TEXT("TackLatch"),136.3,17.2,256.8,1.2,-100.,1.02f,true},
         {TEXT("GeorgeNorth"),171.,20.1,314.,0.,-90.,1.58f,false},
         {TEXT("GeorgeSouth"),171.,20.1,314.,0.,90.,1.58f,false},
         {TEXT("BakeLeft"),93.7,11.1,237.1,0.,101.,.93f,false},
@@ -50,6 +51,7 @@ void FRegiaDoors::Init(ADistrictMode& Mode)
     {
         AActor* Part=*It;
         if(Part->Tags.IsEmpty())continue;
+        Daphne.Collect(*Part);
         for(const auto& Mount:Mounts)
         {
             if(!Part->ActorHasTag(Mount.Tag))continue;
@@ -101,6 +103,7 @@ void FRegiaDoors::Init(ADistrictMode& Mode)
     const int32 Orphans=Doors.RemoveAll([](const FDoor& D){return !D.bDomestic&&D.Count!=2;});
     if(Orphans)UE_LOG(LogTemp,Warning,TEXT("REGIA %d unpaired door leaves held open"),Orphans);
     UE_LOG(LogTemp,Display,TEXT("REGIA First Hill %d interactive doors, %d leaves"),Doors.Num(),Count-Orphans);
+    Daphne.Init();
     PrepareCheck(Mode);
 }
 
@@ -150,11 +153,26 @@ bool FRegiaDoors::FDoor::Clear(const ADistrictMode& Mode,const AVisitor& V,float
     return true;
 }
 
+bool FRegiaDoors::ReviewDaphne(ADistrictMode& Mode,const AVisitor& V,const FString& Label)
+{
+    if(!Mode.bInspect)return false;
+    if(Label==TEXT("GatesClosed"))bMechanismWalk=true;
+    return bMechanismWalk&&Daphne.Review(Mode,V,Label);
+}
+
 void FRegiaDoors::Tick(ADistrictMode& Mode,AVisitor& V,float Dt)
 {
     if(Check)CheckDoors(Mode,V,Dt);
+    // Rehearse the real pressure seal and the timed response while
+    // keeping the unrelated door rehearsal and house shutters untouched.
+    if(Mode.bInspect&&bMechanismWalk)
+    {
+        if(!RegiaHinge::Paused(Mode,true))Daphne.Tick(Mode,V,Dt);
+        return;
+    }
     if(Dt<=0.f||RegiaHinge::Paused(Mode))return;
     const FVector Feet=RegiaHinge::Feet(V);
+    Daphne.Tick(Mode,V,Dt);
     const float Step=FMath::Min(Dt,.06f);
     for(auto& Door:Doors)
     {
@@ -169,10 +187,14 @@ void FRegiaDoors::Tick(ADistrictMode& Mode,AVisitor& V,float Dt)
     }
 }
 
+bool FRegiaDoors::CanInteract(const ADistrictMode& Mode,const AVisitor& V)const
+{
+    return !Mode.bFlying&&Mode.ArrivalFade<=0.f&&!Mode.Trade.Active()&&!RegiaHinge::Paused(Mode,bMechanismWalk)&&
+           !(Mode.Market.IsValid()&&Mode.Market->Holding())&&V.GetCharacterMovement()->IsMovingOnGround();
+}
+
 int32 FRegiaDoors::Focus(const ADistrictMode& Mode,const AVisitor& V)const
 {
-    if(Mode.bFlying||Mode.ArrivalFade>0.f||Mode.Trade.Active()||RegiaHinge::Paused(Mode)||
-       (Mode.Market.IsValid()&&Mode.Market->Holding())||!V.GetCharacterMovement()->IsMovingOnGround())return INDEX_NONE;
     const FVector Feet=RegiaHinge::Feet(V);
     const FVector Facing=V.GetControlRotation().Vector().GetSafeNormal2D();
     int32 Pick=INDEX_NONE;
@@ -193,6 +215,8 @@ int32 FRegiaDoors::Focus(const ADistrictMode& Mode,const AVisitor& V)const
 
 bool FRegiaDoors::Action(ADistrictMode& Mode,const AVisitor& V)
 {
+    if(!CanInteract(Mode,V))return false;
+    if(Daphne.Strike(Mode,V))return true;
     const int32 Index=Focus(Mode,V);
     if(Index==INDEX_NONE)return false;
     if(Check)RecordAction(Index);
@@ -202,8 +226,9 @@ bool FRegiaDoors::Action(ADistrictMode& Mode,const AVisitor& V)
 
 FString FRegiaDoors::GetHint(const ADistrictMode& Mode,const AVisitor& V)const
 {
+    if(!CanInteract(Mode,V))return {};
     const int32 Index=Focus(Mode,V);
-    if(Index==INDEX_NONE)return {};
+    if(Index==INDEX_NONE)return Daphne.Hint(Mode,V);
     const auto& Motion=Doors[Index].Motion;
     if(Motion.bWaiting)return Mode.bPortuguese?TEXT("Deixe a passagem livre"):TEXT("Stand clear of the door");
     if(Motion.bBarred)return Mode.bPortuguese?TEXT("Trancada até o amanhecer"):TEXT("Barred until dawn");

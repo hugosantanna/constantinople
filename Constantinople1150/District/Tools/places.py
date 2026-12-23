@@ -170,7 +170,8 @@ def pages():
     positions=placements()
     panels=[];stops=[];near=[]
     for name,u,v,z,a,x,y,h,yaw,cx,cy,w,d in positions:
-        panels.append('{'+','.join('%.6f'%t for t in (u,v,z,cx,cy,w,d))+'},')
+        # Persist the plaque key, independent of translation or sheet order.
+        panels.append('{TEXT("'+name+'"),'+','.join('%.6f'%t for t in (u,v,z,cx,cy,w,d))+'},')
         angle=degrees(atan2(1.089+z-1.71-h,hypot(u-x,v-y)))
         stops.append(stop('Sign'+name,x,y,h,angle,a,1.37,True,False))
         near.append(stop('Read'+name,x,y,h,angle,a,1.37,True,False))

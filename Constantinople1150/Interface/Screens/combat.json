@@ -1,5 +1,591 @@
 [
   {
+    "id": "daphne-stair",
+    "title": "Stairs beneath Daphne",
+    "pt": "Escada sob Dafne",
+    "purpose": "Find the way from the palace stair to the leather workshop.",
+    "open": "Use seed 1150. In the loft equip the longsword, close the chest and press J or hold RB and press D-pad up.",
+    "check": "Check the Palace of Daphne inset and its highlighted path to the workshop. The arrow turns with the camera. Remaining distance should fall as you descend.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 69
+  },
+  {
+    "id": "daphne-workshop",
+    "title": "The leather workshop",
+    "pt": "A oficina de couro",
+    "purpose": "Distinguish an invitation to descend from the ordinary palace walk.",
+    "open": "Follow the stair to the workshop. Stop when the distance changes to E or gamepad A.",
+    "check": "Look for the choice to start a descent or keep exploring. Walk past the prompt and return without starting a fight.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 624
+  },
+  {
+    "id": "daphne-winch",
+    "title": "Balance the winch",
+    "pt": "Equilibre o guincho",
+    "purpose": "Read the target and change a weight without losing track of the raised total.",
+    "open": "Use E or gamepad A at the rope drum. Move with Left and Right or the D-pad. E, Enter or gamepad A toggles a weight.",
+    "check": "Seed 1150 shows weights 3, 6 and 5 with a target of 8. Raise 3 and 6 to check the excess, lower 6, then raise 5. P switches languages without resetting the puzzle.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "DaphneSound.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 1050
+  },
+  {
+    "id": "daphne-routes",
+    "title": "Choose a route",
+    "pt": "Escolha uma rota",
+    "purpose": "Compare the two landmarks, patrol sizes and rewards offered by seed 1150.",
+    "open": "Balance the winch, then leave the initial selection on Watchers.",
+    "check": "Watchers is selected. Check Three statues, the Hollow Sentinel (Sentinela Vazia), 1 foe and the forecast of 1 iron and 2 silver. Compare the three foes at the weapon rack before confirming.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "CryptChoice.h",
+      "CryptThreats.cpp",
+      "YardHunt.cpp",
+      "CryptLoot.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 1153
+  },
+  {
+    "id": "daphne-watchers",
+    "title": "The three Watchers",
+    "pt": "Os três vigias",
+    "purpose": "Check the landmark against the clue on the sheltered path.",
+    "open": "On seed 1150 follow the west route to the three statues around the iron coffin.",
+    "check": "At the statues the action changes to Face the sentinel. Check the retreat hint. Press E or gamepad A to face the Hollow Sentinel. Taking the stairs after victory stores 1 iron and 2 silver.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneWatchers",
+    "frame": 1542
+  },
+  {
+    "id": "daphne-risk",
+    "title": "The Coffer route",
+    "pt": "A rota do cofre",
+    "purpose": "Compare the changed clue and reward for the riskier choice on a second seed.",
+    "open": "Start seed 1151 in a fresh profile. Raise the 7 and 4 weights to reach 11, then move Right to select Coffer.",
+    "check": "The bronze lock marks the Coffer. Check Hook and bow (Gancho e arco), 3 foes and the forecast of 2 iron, 4 silver and 1 amber. The sheltered route remains available.",
+    "sources": [
+      "DaphnePanel.cpp",
+      "DaphneWinch.h",
+      "DaphneVisit.cpp",
+      "CryptChoice.h",
+      "CryptThreats.cpp",
+      "CryptLoot.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 1153
+  },
+  {
+    "id": "daphne-coffer",
+    "title": "The bronze lock",
+    "pt": "A fechadura de bronze",
+    "purpose": "Trace the second choice to a different encounter entrance.",
+    "open": "Follow the south route past the weapon rack to the coffer with iron bands and a bronze lock.",
+    "check": "At the bronze lock the action changes to Face the patrol. The retreat hint remains available. Confirm that Hook and bow opens with three foes and that Tab names the Coffer in the first room.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneTrail.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 1622
+  },
+  {
+    "id": "daphne-landing",
+    "title": "Back at the workshop",
+    "pt": "De volta à oficina",
+    "purpose": "Find the way home after securing the satchel.",
+    "open": "After the Coffer fight, take the stairs and leave the result screen with F or gamepad Y.",
+    "check": "Check the safe workshop landing. The prompt offers a new descent and J for the home chest. The route panel and combat HUD have closed.",
+    "sources": [
+      "DaphneVisit.cpp",
+      "DaphneInset.inl",
+      "Guide.cpp",
+      "CryptResident.cpp",
+      "DelveExpedition.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 1998
+  },
+  {
+    "id": "daphne-deposit",
+    "title": "The palace deposit",
+    "pt": "O depósito do palácio",
+    "purpose": "Compare the Coffer reward with the receipt upstairs.",
+    "open": "Use J at the safe workshop landing, then open the chest with I or D-pad up.",
+    "check": "The longsword is still equipped. Check one safe return and zero bells. Last deposit and Stored both show the Coffer reward of 2 iron, 4 silver and 1 amber.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptStore.cpp",
+      "CryptResident.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2059
+  },
+  {
+    "id": "daphne-forge-bell",
+    "title": "A guardian’s bell for the Staff of rime",
+    "pt": "Um sino de guardião para o Bastão de geada",
+    "purpose": "A guardian bell in the home chest allows the first forging of either enchanted weapon. The bell stays in the chest.",
+    "open": "From the longsword, press Up or D-pad up twice to select the Staff of rime. Try F or gamepad Y once.",
+    "check": "The staff costs 2 iron, 3 silver and 1 amber. The chest can cover the price but holds no bell. Check the disabled Need a bell or Falta um sino action. Stored still shows 2 iron, 4 silver and 1 amber, and the longsword stays equipped.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptLoot.cpp",
+      "CryptStore.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2100
+  },
+  {
+    "id": "daphne-home-controls",
+    "title": "Travel shortcuts at home",
+    "pt": "Atalhos de viagem em casa",
+    "purpose": "Find both routes from the loft after the Coffer deposit.",
+    "open": "Close the home chest. Press Esc or Menu and choose Key guide.",
+    "check": "The guide shows the home chest and both shortcuts. Bell Vault uses Y or View then RB. Daphne uses J or RB held with D-pad up. Check that the guide has switched back from combat to city controls.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "DaphneVisit.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2149
+  },
+  {
+    "id": "daphne-home-quit",
+    "title": "What quitting saves",
+    "pt": "O que fica salvo ao sair",
+    "purpose": "Check what the resident keeps and what resets on quitting.",
+    "open": "Go back from the key guide and choose Quit game in the loft. Stop at the confirmation.",
+    "check": "Cancel has initial focus. The chest, weapon and upgrades stay saved. The workshop winch resets. Cancel and resume, then check that the same deposit is still in the chest.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "CryptStore.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": "DaphneCoffer",
+    "frame": 2189
+  },
+  {
+    "id": "expedition-loft",
+    "title": "The chest in the loft",
+    "pt": "O baú no sótão",
+    "purpose": "Locate the resident’s equipment and an optional way to reach the vault.",
+    "open": "Start First Hill with -Expedition in a fresh review profile.",
+    "check": "Read the chest control, the Y shortcut and the equipped weapon together. Approach the chest to use E or gamepad A. Leave the loft to follow the street guide.",
+    "sources": [
+      "CryptResident.cpp",
+      "DelveDoor.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp",
+      "CryptRoute.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 2
+  },
+  {
+    "id": "expedition-chest",
+    "title": "An empty home chest",
+    "pt": "Baú de casa vazio",
+    "purpose": "Compare the starting weapon with the equipment available to unlock.",
+    "open": "At the loft, press I to open the chest.",
+    "check": "The equipped sword has a shield. The longsword is available and the remaining rows show locks. Read the cost and shortage alongside the empty stores.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptResident.cpp",
+      "CryptLoot.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 12
+  },
+  {
+    "id": "expedition-equipped",
+    "title": "The longsword for this descent",
+    "pt": "A espada longa para a descida",
+    "purpose": "Tell which weapon will go into the crypt.",
+    "open": "Select the second weapon with Down and equip it with Enter.",
+    "check": "The equipped mark follows the longsword. Check its rank, missed-swing recovery and upgrade cost. Equipping spends no iron.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptRun.cpp",
+      "CryptLoot.cpp",
+      "CryptStore.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 29
+  },
+  {
+    "id": "expedition-approach",
+    "title": "The last turn",
+    "pt": "A última curva",
+    "purpose": "Find the crypt entrance after the shortcut.",
+    "open": "Close the chest and press Y. Follow the arrow along the underground gallery.",
+    "check": "The arrow and remaining walking distance lead toward the door before the short-range action appears.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptRoute.cpp",
+      "DelveDoor.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 77
+  },
+  {
+    "id": "expedition-door",
+    "title": "The expedition threshold",
+    "pt": "Entrada da expedição",
+    "purpose": "Check the last voluntary step before entering the vault.",
+    "open": "Close the chest, press Y and walk from the landing to the crypt door.",
+    "check": "E and gamepad A replace the distance at the door. The prompt describes the equipped weapon. Walk back to restore the bearing.",
+    "sources": [
+      "DelveDoor.cpp",
+      "CryptResident.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 125
+  },
+  {
+    "id": "expedition-brief",
+    "title": "The cost of a descent",
+    "pt": "O risco da descida",
+    "purpose": "Identify the first foe and what survives a defeat before committing.",
+    "open": "Enter with E and stop at the briefing.",
+    "check": "The first room names the Hollow Sentinel. Check the empty satchel, flasks, longsword, spells and return rule. The practice arrows and mode switch are absent.",
+    "sources": [
+      "DelveHUD.cpp",
+      "CryptHUD.inl",
+      "DelveStage.cpp",
+      "CryptThreats.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 133
+  },
+  {
+    "id": "expedition-map",
+    "title": "Inside the first chamber",
+    "pt": "Na primeira sala",
+    "purpose": "Read the room and see what lies beyond the sealed doors.",
+    "open": "At the briefing, open the map with Tab or D-pad down.",
+    "check": "Find the player, enemy, solid cover and both routes. Check that doors stay sealed before the fight. The map pauses the room.",
+    "sources": [
+      "CryptMap.cpp",
+      "DelveStage.cpp",
+      "CryptLayout.cpp",
+      "CryptLoot.cpp",
+      "CryptThreats.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 140
+  },
+  {
+    "id": "expedition-display",
+    "title": "Expedition display settings",
+    "pt": "Ajustes visuais da expedição",
+    "purpose": "Distinguish the display controls from settings reserved for practice.",
+    "open": "Try Right and Tab at the briefing. Open F2 or press L3.",
+    "check": "Practice settings are labelled and skipped by focus. The HUD and camera remain adjustable. Back restores the same weapon and encounter.",
+    "sources": [
+      "DelveTuning.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 144
+  },
+  {
+    "id": "expedition-pause",
+    "title": "Pause in the Bell Vault",
+    "pt": "Pausa na cripta do sino",
+    "purpose": "Identify the current location and the way back home.",
+    "open": "Leave display settings with Esc. Press Esc again or press Menu.",
+    "check": "The vault name and Return home fit. Resume has initial focus. During a live descent, inspect the loss warning and cancel before returning to combat.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 158
+  },
+  {
+    "id": "expedition-fight",
+    "title": "The Hollow Sentinel",
+    "pt": "A Sentinela Vazia",
+    "purpose": "Read the first opponent and the expedition’s resources without losing sight of the fight.",
+    "open": "Resume the briefing and press F, Enter or gamepad Y to begin.",
+    "check": "Check the floor, room, remaining enemy, satchel and healing controls. The upper panels leave the weapon and first attack warning visible.",
+    "sources": [
+      "DelveHUD.cpp",
+      "CryptHUD.inl",
+      "DelveMarks.cpp",
+      "CryptThreats.cpp",
+      "DelveStage.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 220
+  },
+  {
+    "id": "expedition-offer",
+    "title": "A satchel at risk",
+    "pt": "A bolsa em risco",
+    "purpose": "Distinguish this room’s reward from the total at stake.",
+    "open": "After defeating the Sentinel, stop short of the three exits.",
+    "check": "Each card shows a single amount for that door. Compare each fight, health change, boss weapon and material reward with the map. All three symbols match the marks in the hall. Only a nearby exit can be used.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "Delve.cpp",
+      "CryptLoot.cpp",
+      "CryptHall.inl",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 244
+  },
+  {
+    "id": "expedition-routes",
+    "title": "Choose the next fight",
+    "pt": "Escolha a próxima luta",
+    "purpose": "Compare projected health, enemies and rewards without spending or collecting anything.",
+    "open": "Clear a room, then press Tab or D-pad down before walking to an exit.",
+    "check": "The map shows the three open exits. Compare the coffer and bell forecasts with the satchel. Close the map and take the coffer to check its promise.",
+    "sources": [
+      "CryptMap.cpp",
+      "DelveStage.cpp",
+      "CryptLayout.cpp",
+      "CryptLoot.cpp",
+      "CryptThreats.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 251
+  },
+  {
+    "id": "expedition-coffer",
+    "title": "A harder route",
+    "pt": "Um caminho mais difícil",
+    "purpose": "Weigh extra treasure against a tougher fight without healing.",
+    "open": "Approach the coffer in the centre of the hall.",
+    "check": "Only the coffer shows an active command. Compare its risk with the bell’s healing and the safe return at the stairs. Check F or gamepad Y before using it.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "DelveExpedition.cpp",
+      "CryptLayout.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 331
+  },
+  {
+    "id": "expedition-boss",
+    "title": "The first guardian",
+    "pt": "A primeira guardiã",
+    "purpose": "Recognise a guardian fight and the loot brought from earlier rooms.",
+    "open": "Use the coffer and clear any intervening room to meet the Bell Keeper.",
+    "check": "The guardian’s name, health and warning remain legible with the room counter on the last room of the floor. The satchel still lists the finds from earlier fights.",
+    "sources": [
+      "DelveHUD.cpp",
+      "CryptHUD.inl",
+      "CryptThreats.cpp",
+      "DelveMarks.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 395
+  },
+  {
+    "id": "expedition-prize",
+    "title": "The guardian’s weapon",
+    "pt": "A arma do guardião",
+    "purpose": "Distinguish a weapon in the satchel from a permanent addition to the home chest.",
+    "open": "Defeat the guardian in the treasure room. Stop before taking another door.",
+    "check": "The weapon matches the coffer forecast. Read the instruction to take the stairs and the exact health gain at the bell. The fourth satchel row stays clear of the banner. Continuing puts the weapon at risk.",
+    "sources": [
+      "CryptHUD.inl",
+      "CryptLoot.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 624
+  },
+  {
+    "id": "expedition-stairs",
+    "title": "The way home",
+    "pt": "O caminho de casa",
+    "purpose": "Check the consequences before storing the satchel.",
+    "open": "After defeating the Keeper, ring the bell. Win the first fight on floor two and walk to the left stairs.",
+    "check": "The stairs alone offer the return action. Read the second floor, the bell trophy and the at-risk materials before pressing F or gamepad Y.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "DelveExpedition.cpp",
+      "CryptLoot.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 810
+  },
+  {
+    "id": "expedition-stored",
+    "title": "Saved at the stairs",
+    "pt": "Tesouros guardados",
+    "purpose": "Verify what was committed to the home chest.",
+    "open": "Use the stairs after clearing a room on floor two.",
+    "check": "The result reports the entire satchel as stored. Compare it with the previous total. The main action returns home. A failed save must keep the exit choice open for a retry.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "CryptRun.cpp",
+      "CryptStore.cpp",
+      "DelveExpedition.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 831
+  },
+  {
+    "id": "expedition-forge",
+    "title": "Before the first improvement",
+    "pt": "Antes da primeira melhoria",
+    "purpose": "Preview the cost against the deposited stock.",
+    "open": "Return upstairs and open the home chest with I.",
+    "check": "Find the new weapon from the coffer. The longsword remains equipped. Check the trophy, deposit and one-iron price before improving it.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptChest.cpp",
+      "CryptLoot.cpp",
+      "CryptRun.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 884
+  },
+  {
+    "id": "expedition-improved",
+    "title": "A fitted longsword",
+    "pt": "Espada longa aprimorada",
+    "purpose": "Check the first improvement and the updated balance.",
+    "open": "Use F or gamepad Y once with the longsword selected in the chest.",
+    "check": "The longsword reaches rank two. Stored iron falls by one. Compare the next improvement and the earlier deposit with the new balance.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptResident.cpp",
+      "CryptRun.cpp",
+      "CryptStore.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 921
+  },
+  {
+    "id": "expedition-homecoming",
+    "title": "Back beside the chest",
+    "pt": "De volta ao baú",
+    "purpose": "See how the interaction changes near the physical chest.",
+    "open": "Close the weapon rack and walk toward the upstairs chest after the first return.",
+    "check": "The E and gamepad A prompt appears beside the chest. Reopen it and confirm the weapon stayed equipped. The bed has a separate action.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptChest.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 984
+  },
+  {
+    "id": "expedition-reload",
+    "title": "The saved chest on gamepad",
+    "pt": "O baú salvo no controle",
+    "purpose": "Check continuity in a second process before risking a new satchel.",
+    "open": "Run TestExpeditionLoad with the saved result of TestExpedition and use D-pad up in the loft.",
+    "check": "The rank-two longsword is equipped. Look for the newly unlocked weapon and one trophy. Compare the best floor, receipt and remaining materials.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptStore.cpp",
+      "CryptResident.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpeditionLoad",
+    "frame": 12
+  },
+  {
+    "id": "expedition-fallen",
+    "title": "The lost satchel",
+    "pt": "A bolsa perdida",
+    "purpose": "Separate the last wounds and the lost finds from the equipment kept at home.",
+    "open": "On the second descent win one fight, ring the bell and allow the next enemy to strike you down.",
+    "check": "The result names the lost finds and protects the home chest. Check the last blows and the Return home control together in a narrow window.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpeditionLoad",
+    "frame": 745
+  },
+  {
+    "id": "expedition-protected",
+    "title": "Home after a defeat",
+    "pt": "De volta após a derrota",
+    "purpose": "Compare the protected chest with its contents before the second descent.",
+    "open": "Return home after the defeat and open the chest again.",
+    "check": "The fitted longsword, trophy, last deposit and material counts match the start of this second run. The lost satchel adds nothing.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptResident.cpp",
+      "CryptStore.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpeditionLoad",
+    "frame": 833
+  },
+  {
     "id": "vault-loft",
     "title": "Vines Lane loft",
     "pt": "Sótão da Rua das Videiras",
@@ -129,12 +715,13 @@
     "pt": "Ajustes de combate",
     "purpose": "Change the timing and impact of an attack, then resume the same run.",
     "open": "Return to Passage with Tab. Press F2 or L3. Increase attack speed once.",
-    "check": "The selected row reads 105%. Switch Combat HUD to Detailed and Duel camera to Player independently. Reset with R, then resume. No enemy should move while this panel is open.",
+    "check": "The selected row reads 105%. Try Soft and Off for Weapon trails, then restore Full. Switch to Detailed and cycle the four cameras while combat stays frozen. Reset with R and resume. These changes last for this visit.",
     "sources": [
       "DelveTuning.cpp",
       "DelveStage.cpp",
       "Delve.cpp",
-      "PauseMenu.cpp"
+      "PauseMenu.cpp",
+      "DelveSweep.cpp"
     ],
     "shot": "TestVault",
     "frame": 58
@@ -145,7 +732,7 @@
     "pt": "Vários alvos em um golpe",
     "purpose": "Read damage over moving bodies and a warning on the floor.",
     "open": "In Passage, press F. Take the longsword into the first two hounds and swing through them.",
-    "check": "Watch the trail follow the weapon tip. Numbers should rise and separate around the resident. Check the next floor warning in Compact and Detailed, then try critical and incoming numbers in F2.",
+    "check": "Follow the bright leading edge through both hounds. The two damage numbers must separate around the resident without covering the next warning. Compare Full, Soft and Off in F2. With trails off, check that basic sparks, damage and floor warnings remain. A heavy hit on Full also throws a short spray along the blade.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
@@ -153,10 +740,12 @@
       "DelveTrail.cpp",
       "YardArms.cpp",
       "DelveStrike.cpp",
-      "DelvePlayer.cpp"
+      "DelvePlayer.cpp",
+      "DelveSweep.cpp",
+      "YardSwing.inl"
     ],
     "shot": "TestVault",
-    "frame": 97
+    "frame": 91
   },
   {
     "id": "vault-return-cut",
@@ -171,10 +760,12 @@
       "DelveFX.cpp",
       "YardHound.cpp",
       "YardPose.cpp",
-      "DelveStrike.cpp"
+      "DelveStrike.cpp",
+      "DelveSweep.cpp",
+      "YardSwing.inl"
     ],
     "shot": "TestVault",
-    "frame": 106
+    "frame": 110
   },
   {
     "id": "vault-finish",
@@ -182,34 +773,36 @@
     "pt": "O terceiro golpe",
     "purpose": "Distinguish a finishing strike and a stagger from a guard break.",
     "open": "Hold attack for a third cut as the sentinel and ferryman come into reach.",
-    "check": "The blade drops from above. Both targets have their own critical number. Only the one that loses balance should show the stagger cue.",
+    "check": "The blade drops from above. Both targets have gold damage numbers. Only the first critical in the sweep has stars. Check the stagger reaction on the foe that loses balance.",
     "sources": [
       "DelveMarks.cpp",
       "DelveFX.cpp",
       "DelveStrike.cpp",
       "DelveStride.h",
-      "YardPose.cpp"
+      "YardPose.cpp",
+      "DelveSweep.cpp",
+      "YardSwing.inl",
+      "YardCreature.h"
     ],
     "shot": "TestVault",
-    "frame": 127
+    "frame": 134
   },
   {
-    "id": "vault-guard",
-    "title": "Guarding against a thrust",
-    "pt": "Defesa contra uma estocada",
-    "purpose": "Recognise chip damage when a guard holds.",
-    "open": "Face the ferryman and hold Q or LT as the point comes in.",
-    "check": "Check the guard cue, stamina spent and smaller health loss. A successful guard should leave the player standing and ready for the next threat.",
+    "id": "vault-parry",
+    "title": "A moment to parry",
+    "pt": "O instante de aparar",
+    "purpose": "Time the guard against an incoming arrow in a crowd.",
+    "open": "Stay in the archer’s line after the third cut. Wait for Q or LT to appear beside the resident.",
+    "check": "The gold shield fills before the green key appears. The lower guard binding should agree. Parry in a separate run. Wait for Release before lowering guard. The green ring switches to a strike when you can answer.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
-      "DelveFX.cpp",
       "DelveEnemies.cpp",
       "DelvePlayer.cpp",
-      "YardFerryman.cpp"
+      "DelveView.h"
     ],
     "shot": "TestVault",
-    "frame": 172
+    "frame": 163
   },
   {
     "id": "vault-extraction",
@@ -225,22 +818,25 @@
       "DelveMarks.cpp"
     ],
     "shot": "TestVault",
-    "frame": 313
+    "frame": 319
   },
   {
     "id": "vault-evade",
-    "title": "Leaving the storm",
-    "pt": "Saindo da tempestade",
-    "purpose": "Follow the landing and the remaining danger at a low camera angle.",
-    "open": "Press F or Y at the bell. Steer out of the Keeper’s marked area and press Space or A to evade.",
-    "check": "Watch the resident clear the ring while the marked area stays fixed. Both feet settle before the next strike. The evade indicator should cool down separately from stamina.",
+    "title": "Rolling out of the storm",
+    "pt": "Rolamento para sair da tempestade",
+    "purpose": "Read the full shoulder roll against an active floor warning at low pitch.",
+    "open": "Press F or Y at the bell. Steer away from the marked ground and press Space or A to roll.",
+    "check": "Watch the resident tuck over one shoulder while the marked area stays fixed. The Roll indicator and stamina recover separately. Tap an attack on the rising half. The first swing should wait for the landing.",
     "sources": [
       "DelvePlayer.cpp",
       "DelveStride.h",
       "DelveMotion.cpp",
       "DelveFX.cpp",
       "DelveHUD.cpp",
-      "YardPose.cpp"
+      "YardPose.cpp",
+      "DelveTumble.inl",
+      "YardArms.cpp",
+      "DelveSound.cpp"
     ],
     "shot": "TestVault",
     "frame": 386
@@ -251,7 +847,7 @@
     "pt": "A Guardiã do Sino",
     "purpose": "Fight the Keeper without losing track of the remaining stake.",
     "open": "Switch to the steep view with C or R3 as the Keeper closes in.",
-    "check": "The boss health bar replaces the foe count. Check for a clear gap between the bar and the combat labels below it.",
+    "check": "The bell and the remaining health should read clearly below the boss bar. Check for a gap between the bar and the floating damage.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
@@ -261,14 +857,34 @@
       "DelveEnemies.cpp"
     ],
     "shot": "TestVault",
-    "frame": 425
+    "frame": 428
+  },
+  {
+    "id": "vault-guard",
+    "title": "Bracing for the Keeper’s slam",
+    "pt": "Defesa contra a pancada da Guardiã",
+    "purpose": "Recognise chip damage when a guard holds.",
+    "open": "Face the Keeper and hold Q or LT early as she lifts the bell overhead.",
+    "check": "The guard takes stamina and lets some damage through. Check the crossing weapons, the small health loss and the start of the echo warning after the slam.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveEnemies.cpp",
+      "DelvePlayer.cpp",
+      "YardKeeper.cpp",
+      "YardPose.cpp",
+      "DelveStage.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 542
   },
   {
     "id": "vault-echo",
     "title": "The second toll",
     "pt": "Segundo toque",
     "purpose": "Identify the safe centre and the far side of the ring while the Keeper prepares a second attack.",
-    "open": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll.",
+    "open": "At half health, let the Keeper complete the slam. Step into the centre before the second toll.",
     "check": "The blue edge encloses clear floor. The red rim and outward arrows show danger. The cue must disappear on an interruption and the footprint must only flash in danger.",
     "sources": [
       "DelveHUD.cpp",
@@ -278,7 +894,7 @@
       "DelveSound.cpp"
     ],
     "shot": "TestVault",
-    "frame": 482
+    "frame": 563
   },
   {
     "id": "vault-outcome",
@@ -333,7 +949,7 @@
       "DelveEnemies.cpp"
     ],
     "shot": "VaultPack",
-    "frame": 96
+    "frame": 208
   },
   {
     "id": "vault-shatter",
@@ -351,7 +967,7 @@
       "DelveFX.cpp"
     ],
     "shot": "VaultPack",
-    "frame": 111
+    "frame": 225
   },
   {
     "id": "vault-bow",
@@ -359,7 +975,7 @@
     "pt": "Arco contra a Guardiã",
     "purpose": "Track a single moving opponent at range.",
     "open": "Choose Solo, select the bow and begin. Move across the Keeper’s line while firing.",
-    "check": "Check the Keeper’s head below the boss bar and both fighters’ feet while strafing. Compare Player and Both fighters in F2, then compare an arrow with the heavy volley.",
+    "check": "Check the Keeper’s head below the boss bar and both fighters’ feet while strafing. In F2 try Player, Adaptive and both diagonals. Move up-screen with W and aim at the Keeper with mouse and stick. Compare an arrow with the heavy volley.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
@@ -585,7 +1201,7 @@
     "pt": "Selo conquistado e pista",
     "purpose": "Revisit a defeated quarry to read the clue revealed by its seal.",
     "open": "Win a solo hunt → Esc → select the defeated quarry",
-    "check": "The expanded ribbon fits the earned seal and clue above the launch controls.",
+    "check": "The earned seal and clue stay readable beside the quarry. The launch action and camera hints stay clear.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -988,7 +1604,7 @@
     "pt": "Orientação para a prova do Nó azul",
     "purpose": "Explain which training modes advance Leon’s trial.",
     "open": "During Leon’s trial, B → 4 → Target → F → I → Esc",
-    "check": "The gold guidance line names Duel and Drill and fits between the statistics and footer.",
+    "check": "The trial hint names Duel and Drill. Check that it clears the combat statistics and action hints.",
     "sources": [
       "Yard.cpp",
       "YardHUD.cpp",
@@ -1052,7 +1668,7 @@
     "pt": "Queda na igreja",
     "purpose": "Offer another attempt at the encounter or a return to the street.",
     "open": "At Saint Thekla’s, enter with E → advance with Enter → let the attendants defeat you",
-    "check": "The bell emblem, fall message, highlighted retry button and street shortcut fit inside the gold frame.",
+    "check": "The player can see where they fell. The restart action is highlighted and the shortcut back to the street is distinct.",
     "sources": [
       "ChapterRun.cpp",
       "CryptHUD.cpp",
@@ -1123,5 +1739,179 @@
     ],
     "shot": "TestLoadout",
     "frame": 684
+  },
+  {
+    "id": "models-hero",
+    "title": "Fighter and timeline",
+    "pt": "Personagem e linha do tempo",
+    "purpose": "Review a single combatant on the real game clock.",
+    "open": "Launch the model review and select Warden → Vault cleave.",
+    "check": "Check that the sword, grip and feet stay visible and the frame ID is readable. Step across the first contact and back.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModels.cpp",
+      "DelvePlayer.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 7
+  },
+  {
+    "id": "models-grip",
+    "title": "Weapon in hand",
+    "pt": "Arma na mão",
+    "purpose": "Inspect the hand and hilt under load.",
+    "open": "Warden → Double-edged sword → Heavy strike → F",
+    "check": "Check that the close view follows the haft during the cut and the marker does not jump when paused.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsStage.cpp",
+      "YardPose.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 331
+  },
+  {
+    "id": "models-hands",
+    "title": "Both hands on the grip",
+    "pt": "Duas mãos na empunhadura",
+    "purpose": "Check the spacing between the palms on a two-handed weapon.",
+    "open": "Warden → Longsword → Heavy strike. Pause and press F until Both hands appears.",
+    "check": "Keep both hands between the header and timeline. Compare the knuckles below the guard and the rear hand above the pommel. Cycle to the full view without changing the frame.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsControl.cpp",
+      "YardModelsStage.cpp",
+      "YardModelsWalk.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 351
+  },
+  {
+    "id": "models-catalogue",
+    "title": "Equipment from a take",
+    "pt": "Itens durante a análise",
+    "purpose": "Compare the equipped weapon with its isolated geometry.",
+    "open": "Choose Breaker, pause Advance, then press F8.",
+    "check": "The turntable opens on the longsword. Cycle to the next weapon and press Back. The earlier character, grip camera and frame should return.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollectionDraw.cpp",
+      "YardModelsControl.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 554
+  },
+  {
+    "id": "models-cast",
+    "title": "Cast selection",
+    "pt": "Escolha de modelo",
+    "purpose": "Switch between class kits, Leon, quarry, guardians, the crypt dead and residents.",
+    "open": "Open the cast using Tab or the actor’s name.",
+    "check": "The current row and hovered row remain distinct. Paging updates the targets. Back closes the list without changing the selected actor.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsUI.h",
+      "YardModelsControl.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 574
+  },
+  {
+    "id": "models-boss",
+    "title": "Keeper’s second toll",
+    "pt": "Segundo toque da Guardiã",
+    "purpose": "Inspect an actual expedition follow-up on the Keeper rig.",
+    "open": "Bell Keeper → Double toll",
+    "check": "The cast is listed under the crypt boss. Check the two contact marks and the swing of the bell on the second.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "DelveEnemies.cpp",
+      "CryptThreats.cpp",
+      "YardKeeper.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 247
+  },
+  {
+    "id": "models-awake",
+    "title": "Awakened guardian",
+    "pt": "Guardião desperto",
+    "purpose": "Compare the Porphyry Lion before and after its plates lift.",
+    "open": "Choose Porphyry Lion II → Heavy strike.",
+    "check": "The phase label and ID distinguish this rig state from the first. Check the plates, claws and floor clearance at contact.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardHunt.cpp",
+      "YardLion.cpp",
+      "YardModelsStage.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 199
+  },
+  {
+    "id": "models-rise",
+    "title": "Crypt dead rising",
+    "pt": "Morto da cripta se erguendo",
+    "purpose": "Review one of the three undercroft skins rising from the floor.",
+    "open": "Crypt dead 01 → Rise",
+    "check": "Check that the head, shoulders and shroud stay clear of the timeline. Rewind to compare with the dormant pose.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "CryptMotion.cpp",
+      "CryptDead.cpp",
+      "YardCreature.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 211
+  },
+  {
+    "id": "models-roll",
+    "title": "Vault roll",
+    "pt": "Rolamento da cripta",
+    "purpose": "Check the rolling body, weapon and footwork from the side.",
+    "open": "Breaker → Vault roll → orbit to the side",
+    "check": "Compare the tuck, blade clearance and landing at one-eighth speed. Stop the motion and rotate the camera without changing the frame ID.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "DelvePlayer.cpp",
+      "YardPose.cpp",
+      "DelveTumble.inl"
+    ],
+    "shot": "TestModels",
+    "frame": 463
+  },
+  {
+    "id": "models-resident",
+    "title": "City actor tracks",
+    "pt": "Animações dos moradores",
+    "purpose": "Sample a resident’s cooked track independently of the street.",
+    "open": "Open the cast and choose a city role. Select Talk where available.",
+    "check": "Check the role, track and frame on the selected map. When a role is absent the rehearsal names the actual available replacement.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "Passers.cpp",
+      "YardModelsStage.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 295
+  },
+  {
+    "id": "models-quit",
+    "title": "Leave the gallery",
+    "pt": "Sair da galeria",
+    "purpose": "Close the separate review without changing a resident’s profile.",
+    "open": "Escape on the model stage",
+    "check": "The exit prompt starts on Stay. Back returns to the same take.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsControl.cpp",
+      "YardModelsWalk.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 592
   }
 ]

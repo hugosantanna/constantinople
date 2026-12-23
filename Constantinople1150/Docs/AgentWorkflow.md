@@ -32,6 +32,7 @@ The offline comparison uses the last fetched remote heads. It includes local tra
 | --- | --- | --- |
 | Dialogue and quest text | `Develop.cmd CheckStoryText` and `python -B -X utf8 Constantinople1150/District/Tools/street_textcheck.py --transcript` | Play both conversations, leave without accepting, switch language and return. |
 | Build and tooling | `Develop.cmd AgentCheck` | Read the list of suites and skips. These are offline fixtures and source checks. |
+| Procedural expeditions | `Develop.cmd AgentCheck` runs the crypt balance, save, guardian and palace receipt fixtures | [Repeat the paired combat trials](CryptExpedition.md#measure-a-balance-change), then [walk the packaged palace routes](DaphnePlaytest.md#verify-a-development-build) with disposable residents. |
 | World placement | Look up the row and generating recipe, then run the relevant geometry check | Revisit the approach and the obstruction in Unreal. |
 | Combat, pause and progress | Run the package suite below | Inspect HUD, cursor interaction, animations, inventory focus, audio and the two endings on rendered runs. |
 | Shared C++ types | Compile Editor and Shipping after the final header edit | Run `python -B -X utf8 Constantinople1150/District/Tools/check_regia_layout.py --target both`. Verify the actual archived executable too. |
@@ -66,6 +67,23 @@ CheckChapter runs the native evaluation, pause, valley clock, chapter and two co
 [Yard.ps1](../District/Tools/Yard.ps1) records `District/Checks/Yard/<group>/<shot>/run.json` after preflight. It records the renderer, input choices, duration, binary and result digests, checked image count and the first failing step. A crash or interruption can leave a pending record. A rejected preflight can leave no record. A passed receipt covers only its listed tests. Inspect result.txt and the images themselves. The adjacent Regia.log and arguments.txt can contain local paths. Keep them local.
 
 Package.ps1 emits Windows/RegiaBuild.json only when the same Git revision has a clean District tree and source manifest before and after packaging. A verified stamp matches the inner shipping executable to its recorded SHA-256. It does not certify ignored art, the cook, or the provenance of a copied stamp. The runner's own checkout is recorded separately. Never infer the source revision of a copied build from the branch you happen to be on.
+
+## Retire the First Hill cook after a packaged check
+
+A clean First Hill package with a fresh label records a pending CookReceipt.json beside Windows. Package.ps1 fingerprints its private staging project and binds it to the stamped shipping executable. By default the first successful PackagedTest.ps1 or PackagedRide.ps1 run releases that staging space. For a release that needs several checks, name them at packaging time.
+
+~~~powershell
+$tools = '.\Constantinople1150\District\Tools'
+$base = Join-Path $PWD 'Work\Packages'
+& "$tools\Package.ps1" -FirstHill -CampaignRoot $base -Label Hill01 -CookRoutes CheckDoors,RideHome
+$windows = Join-Path $base 'Hill01\Windows'
+& "$tools\PackagedTest.ps1" -Folder $windows -Route CheckDoors -GroundOnly -Mute -Label Hill01Doors
+& "$tools\PackagedRide.ps1" -Folder $windows -Route RideHome -Label Hill01Ride
+~~~
+
+Only Hill01-Cook is eligible. Windows, the shared shader cache, source project, saves and other releases stay in place. The receipt keeps the revision, shipping and cook digests, file count, logical bytes and successful route result hashes. It covers only the named checks. An unstamped package, a failed check, a changed tree or a link needs review. Leave older unregistered cooks alone until reviewed. Never reuse a failed label.
+
+Run District/Tools/CookReceiptTest.ps1 to check this behavior with tiny temporary files, without Unreal.
 
 ## Inspect the scene without changing it
 

@@ -1,0 +1,266 @@
+{
+ "Bay": {
+  "root_world_offset_m": [
+   0.0,
+   0,
+   0
+  ],
+  "triangles": {
+   "Bay_Body": 54750,
+   "Bay_Ear_L": 884,
+   "Bay_Eye_L": 600,
+   "Bay_Lashes_L": 322,
+   "Bay_Ear_R": 884,
+   "Bay_Eye_R": 600,
+   "Bay_Lashes_R": 322,
+   "Bay_Mane": 9994,
+   "Bay_Forelock": 2048,
+   "Bay_Tail": 7468,
+   "Bay_Whiskers": 224,
+   "Bay_Fetlock_Hair": 880,
+   "Bay_Halter_Leather": 2440,
+   "Bay_Halter_Stitching": 1824,
+   "Bay_Halter_Gilt": 1640
+  },
+  "triangles_total": 84880,
+  "pivots_local_m": {
+   "withers": [
+    0.0,
+    0.4,
+    1.533
+   ],
+   "neck_base": [
+    0.0,
+    0.6,
+    1.36
+   ],
+   "poll": [
+    -0.0544,
+    1.1372,
+    1.85
+   ],
+   "ear_root_L": [
+    -0.1134,
+    1.1732,
+    1.868
+   ],
+   "ear_root_R": [
+    -0.004,
+    1.1847,
+    1.868
+   ],
+   "eye_centre_L": [
+    -0.1524,
+    1.2278,
+    1.7289
+   ],
+   "eye_centre_R": [
+    0.0227,
+    1.2462,
+    1.7289
+   ],
+   "jaw_hinge": [
+    -0.0558,
+    1.151,
+    1.7134
+   ],
+   "tail_dock": [
+    0.0,
+    -0.745,
+    1.462
+   ],
+   "tail_mid": [
+    -0.0048,
+    -0.938,
+    0.85
+   ]
+  },
+  "bounds_local_m": [
+   [
+    -0.2975,
+    -1.0335,
+    0.0
+   ],
+   [
+    0.2975,
+    1.5037,
+    2.0055
+   ]
+  ],
+  "materials_linear_rgb": {
+   "M_Bay_Coat": [
+    0.0994,
+    0.0323,
+    0.0179
+   ],
+   "M_Bay_Hoof": [
+    0.0967,
+    0.0678,
+    0.0439
+   ],
+   "M_Bay_Hair": [
+    0.016,
+    0.0123,
+    0.0116
+   ],
+   "M_Bay_Eye_Wet": [
+    0.013,
+    0.0065,
+    0.0044
+   ],
+   "M_Bay_Lash": [
+    0.0103,
+    0.0075,
+    0.007
+   ],
+   "M_Bay_Halter_Leather": [
+    0.0685,
+    0.0222,
+    0.0103
+   ],
+   "M_Bay_Halter_Linen": [
+    0.491,
+    0.3515,
+    0.1812
+   ],
+   "M_Bay_Halter_Gilt": [
+    0.552,
+    0.2874,
+    0.0482
+   ]
+  },
+  "skin_nonmanifold_edges": 0
+ },
+ "Grey": {
+  "root_world_offset_m": [
+   2.0,
+   0,
+   0
+  ],
+  "triangles": {
+   "Grey_Body": 54750,
+   "Grey_Ear_L": 884,
+   "Grey_Eye_L": 600,
+   "Grey_Lashes_L": 322,
+   "Grey_Ear_R": 884,
+   "Grey_Eye_R": 600,
+   "Grey_Lashes_R": 322,
+   "Grey_Mane": 9994,
+   "Grey_Forelock": 2048,
+   "Grey_Tail": 7468,
+   "Grey_Whiskers": 224,
+   "Grey_Fetlock_Hair": 880,
+   "Grey_Halter_Leather": 2440,
+   "Grey_Halter_Stitching": 1824,
+   "Grey_Halter_Gilt": 1640
+  },
+  "triangles_total": 84880,
+  "pivots_local_m": {
+   "withers": [
+    0.0,
+    0.396,
+    1.5177
+   ],
+   "neck_base": [
+    0.0,
+    0.594,
+    1.3464
+   ],
+   "poll": [
+    0.0476,
+    1.1582,
+    1.7997
+   ],
+   "ear_root_L": [
+    -0.0029,
+    1.2054,
+    1.8149
+   ],
+   "ear_root_R": [
+    0.1056,
+    1.1959,
+    1.8149
+   ],
+   "eye_centre_L": [
+    -0.0312,
+    1.2573,
+    1.6739
+   ],
+   "eye_centre_R": [
+    0.1424,
+    1.2421,
+    1.6739
+   ],
+   "jaw_hinge": [
+    0.0481,
+    1.1637,
+    1.6639
+   ],
+   "tail_dock": [
+    0.0,
+    -0.7376,
+    1.4474
+   ],
+   "tail_mid": [
+    0.006,
+    -0.9286,
+    0.8415
+   ]
+  },
+  "bounds_local_m": [
+   [
+    -0.2945,
+    -1.0203,
+    0.0
+   ],
+   [
+    0.2945,
+    1.4954,
+    1.9592
+   ]
+  ],
+  "materials_linear_rgb": {
+   "M_Grey_Coat": [
+    0.2185,
+    0.1955,
+    0.1743
+   ],
+   "M_Grey_Hoof": [
+    0.0969,
+    0.068,
+    0.044
+   ],
+   "M_Grey_Hair": [
+    0.1683,
+    0.159,
+    0.159
+   ],
+   "M_Grey_Eye_Wet": [
+    0.013,
+    0.0065,
+    0.0044
+   ],
+   "M_Grey_Lash": [
+    0.0802,
+    0.0723,
+    0.0704
+   ],
+   "M_Grey_Halter_Leather": [
+    0.0685,
+    0.0222,
+    0.0103
+   ],
+   "M_Grey_Halter_Linen": [
+    0.491,
+    0.3515,
+    0.1812
+   ],
+   "M_Grey_Halter_Gilt": [
+    0.552,
+    0.2874,
+    0.0482
+   ]
+  },
+  "skin_nonmanifold_edges": 0
+ }
+}

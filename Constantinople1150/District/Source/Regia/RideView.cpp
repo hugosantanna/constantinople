@@ -1,4 +1,5 @@
 #include "Riding.h"
+#include "CityPrompt.h"
 #include "DistrictMode.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Camera/CameraTypes.h"
@@ -42,11 +43,12 @@ FVector FRide::Fold(FVector P,int32 Index) const
     const int32 Row=Index/13;
     if(Row<6||SeatKey<.32f)return P;
     const double Strength=RideEase((SeatKey-.32f)*2.2f)*RideEase((Row-5)*.51f);
-    const double Centre=FMath::Clamp((33.-FMath::Abs(P.X))*.067,0.,1.);
-    const double Back=FMath::Clamp((P.Z-113.)*.08,0.,1.);
-    const double Outside=-20.-Centre*11.-FMath::Clamp((148.-P.Z)*.33,0.,11.);
+    const double Lift=Galata()?40.:0.;
+    const double Centre=FMath::Clamp(((Galata()?38.:33.)-FMath::Abs(P.X))*.067,0.,1.);
+    const double Back=FMath::Clamp((P.Z-113.-Lift)*.08,0.,1.);
+    const double Outside=-20.-Centre*11.-FMath::Clamp((148.+Lift-P.Z)*.33,0.,11.);
     if(P.Y>Outside)P.Y=FMath::Lerp(P.Y,Outside,Strength*Back);
-    const double Height=109.-FMath::Max(0.,-P.Y-44.)*.63-FMath::Square(P.X)*.018;
+    const double Height=109.+Lift-FMath::Max(0.,-P.Y-44.)*.63-FMath::Square(P.X)*.018;
     if(P.Z<Height)P.Z=FMath::Lerp(P.Z,Height,Strength*Centre);
     return P;
 }
@@ -78,16 +80,16 @@ void FRide::Look(ADistrictMode& M,APlayerController& PC,float Dt)
     }
     const bool Mounting=State!=EPart::Ride;
     const double About=Mounting?Side*48.*(1.-RideEase(SeatKey)):0.;
-    const double Door=Complete&&!Trial&&Arrival>0.f?
+    const double Door=Complete&&!Trial&&!Galata()&&Arrival>0.f?
         FMath::FindDeltaAngleDegrees(Yaw,(Data.Door-Foot).Rotation().Yaw)*.64:0.;
     const double Goal=Yaw+Orbit+About+Door;
     CameraYaw+=FMath::FindDeltaAngleDegrees(CameraYaw,Goal)*FMath::Min(1.,Dt*(Mounting?4.1:6.8));
     const double Lift=FMath::Clamp(Speed/451.,0.,1.);
     const FRotator Frame(-10.-Lift*2.2+Pitch,CameraYaw,0.);
     const FVector Right=FRotator(0.,CameraYaw+90.,0.).Vector();
-    const FVector Anchor=FMath::Lerp(Foot,V->Feet,.47)+FVector(0.,0.,145.+13.*SeatKey);
+    const FVector Anchor=FMath::Lerp(Foot,V->Feet,.47)+FVector(0.,0.,Galata()?165.+38.*SeatKey:145.+13.*SeatKey);
     const FVector Pivot=Anchor+Right*(Mounting?16.:37.);
-    const float Reach=float(312.+96.*SeatKey+Lift*51.);
+    const float Reach=float((Galata()?362.:312.)+96.*SeatKey+Lift*51.);
     const FVector Wish=Pivot-Frame.Vector()*Reach;
     FHitResult Hit;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(RidingCamera),false,V);
@@ -136,19 +138,32 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
         if(!Free)return false;
         if(Obstruction>0.f)
             Info=Text(TEXT("Leave room beside the saddle"),TEXT("Deixe espaço ao lado da sela"));
-        else if(Complete&&Instruction>0.f)
+        else if(WelcomeHome>0.f)
+        {
+            Place=Text(TEXT("Vines Lane  ·  The bakery"),TEXT("Rua das Vinhas  ·  A padaria"));
+            Info=SaveBlocked?
+                Text(TEXT("Could not save. Leave the doorway and return to retry."),
+                     TEXT("Falha ao salvar. Afaste-se da entrada e volte para tentar de novo.")):
+                Text(TEXT("Your room and chest are upstairs."),TEXT("Seu quarto e seu baú ficam no andar de cima."));
+        }
+        else if(Complete&&!Galata()&&Instruction>0.f)
             Place=Trial?Text(TEXT("Hippodrome  ·  Finish"),TEXT("Hipódromo  ·  Chegada")):
                         Text(TEXT("Home  ·  The bakery"),TEXT("Casa  ·  A padaria"));
         else if(Ready)
         {
-            Place=Text(TEXT("Saddled donkey"),TEXT("Jumento selado"));
+            Place=Galata()?Text(TEXT("Bay horse"),TEXT("Cavalo castanho")):
+                Text(TEXT("Saddled donkey"),TEXT("Jumento selado"));
             Info=Text(TEXT("E / A   Mount"),TEXT("E / A   Montar"));
-            if(Following&&!Trial)Info+=Text(TEXT(" and ride home"),TEXT(" e ir para casa"));
+            if(Following&&!Trial&&!Galata())Info+=Text(TEXT(" and ride home"),TEXT(" e ir para casa"));
         }
         else if(FromQuay&&Following&&Instruction>0.f)
         {
-            Place=Text(TEXT("The ride home"),TEXT("A caminho de casa"));
-            Info=Text(TEXT("Approach the grey donkey"),TEXT("Aproxime-se do jumento cinzento"));
+            Place=FirstCrossing?Text(TEXT("The family bakery"),TEXT("A padaria da família")):
+                Text(TEXT("The ride home"),TEXT("A caminho de casa"));
+            Info=FirstCrossing?
+                Text(TEXT("Follow the gold dots on the map or ride the grey donkey"),
+                     TEXT("Siga os pontos dourados no mapa ou monte no jumento cinzento")):
+                Text(TEXT("Approach the grey donkey"),TEXT("Aproxime-se do jumento cinzento"));
         }
         else return false;
     }
@@ -160,13 +175,15 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
         {
             Place=Trial?Text(TEXT("Hippodrome  ·  Finish"),TEXT("Hipódromo  ·  Chegada")):
                         Text(TEXT("Home  ·  The bakery"),TEXT("Casa  ·  A padaria"));
+            if(Galata())Place=Text(TEXT("Galata quay"),TEXT("Cais de Gálata"));
             Info=Use+Text(TEXT("   Dismount"),TEXT("   Desmontar"));
         }
         else
         {
             if(Following)
             {
-                Place=Trial?Text(TEXT("Hippodrome"),TEXT("Hipódromo")):Text(TEXT("The bakery"),TEXT("A padaria"));
+                Place=Galata()?Text(TEXT("Galata quay"),TEXT("Cais de Gálata")):
+                      Trial?Text(TEXT("Hippodrome"),TEXT("Hipódromo")):Text(TEXT("The bakery"),TEXT("A padaria"));
                 Place+=FString::Printf(TEXT("   ·   %d m"),FMath::CeilToInt32((Course().Length()-Progress)*.01));
             }
             if(Instruction>0.f||Speed<1.)
@@ -180,7 +197,13 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
                         Text(TEXT("   Steer    "),TEXT("   Virar    "));
                 else if(Following||(!Complete&&Instruction>0.f))
                     Info+=Follow+Text(TEXT("   Follow road    "),TEXT("   Seguir rota    "));
-                Info+=Trot+Text(TEXT("   Trot    "),TEXT("   Trotar    "))+Use+
+                if(Galata())
+                {
+                    if(!Cruise)Info=Pad?Text(TEXT("Stick   Steer    RB   Walk    "),TEXT("Analógico   Guiar    RB   Andar    ")):
+                        Text(TEXT("WASD   Ride    Ctrl   Walk    "),TEXT("WASD   Cavalgar    Ctrl   Andar    "));
+                    if(!Cruise)Info+=Follow+Text(TEXT("   To quay    "),TEXT("   Até o cais    "));
+                }
+                Info+=Trot+(Galata()?Text(TEXT("   Canter    "),TEXT("   Galope    ")):Text(TEXT("   Trot    "),TEXT("   Trotar    ")))+Use+
                     Text(TEXT("   Dismount"),TEXT("   Desmontar"));
             }
         }
@@ -191,6 +214,38 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
     if(Unit<=0.f)return Driving();
     auto* Font=GEngine->GetMediumFont();
     if(!Font)return Driving();
+    if(RegiaYardUI::Folio::Iron())
+    {
+        using namespace RegiaYardUI;
+        const float K=FMath::Min(Canvas.SizeY/880.f,Canvas.SizeX/1130.f);
+        if(K<=0)return Driving();
+        FPaint P(Hud,Canvas,K,0,0);
+        P.UseGuideType();
+        const float Mid=Canvas.SizeX/(2*K),Bottom=Canvas.SizeY/K;
+        const bool Route=State==EPart::Ride&&Following&&Course().Length()>0;
+        if(!Place.IsEmpty())
+        {
+            const float Width=FMath::Clamp(P.Measure(Place,26)+58,325.f,542.f);
+            RegiaStreetUI::Strip(P,Mid-Width*.5f,32,Width,Route?70.f:58.f);
+            P.Mid(Place,Mid,61,26,Ivory,Width-28);
+            if(Route)
+            {
+                const float Done=FMath::Clamp(float(Progress/Course().Length()),0.f,1.f);
+                P.Rect(Mid-Width*.5f+16,91,Width-32,3,Edge);
+                P.Rect(Mid-Width*.5f+16,91,(Width-32)*Done,3,Gold);
+            }
+        }
+        if(!Info.IsEmpty())
+        {
+            const bool Blocked=Obstruction>0.f&&!OnBoat();
+            const float Width=FMath::Clamp(P.Measure(Info,22)+48,266.f,991.f);
+            const float Base=Bottom-(Driving()?82.f:169.f);
+            RegiaStreetUI::Strip(P,Mid-Width*.5f,Base-27,Width,54);
+            P.Mid(Info,Mid,Base,22,Blocked?Down:Ivory,Width-28);
+        }
+        P.Flush();
+        return Driving();
+    }
     auto Band=[&](const FString& Line,float Bottom,float Size,bool Accent)
     {
         if(Line.IsEmpty())return;
@@ -205,5 +260,5 @@ bool FRide::Draw(const ADistrictMode& M,ADistrictHUD& Hud,UCanvas& Canvas) const
     };
     Band(Place,Info.IsEmpty()?53.f:100.f,1.29f,true);
     Band(Info,53.f,1.2f,false);
-    return Driving();
+    return Driving()||(State==EPart::Foot&&WelcomeHome>0.f);
 }

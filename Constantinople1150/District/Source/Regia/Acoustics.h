@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "EastSounds.h"
 #include "Acoustics.generated.h"
 
 class USoundWave;
@@ -13,7 +14,7 @@ struct FRegiaEmitter
     FName Name;
     FVector Location;
     float Range=0,BaseGain=0,Pitch=1,Next=0;
-    bool bRepeat=false,bDay=false,bBasin=false;
+    bool bRepeat=false,bDay=false,bBasin=false,bDaphne=false;
     TWeakObjectPtr<UAudioComponent> Voice;
 };
 
@@ -30,16 +31,20 @@ public:
     void Hoof(const FVector& P,int32 Leg,float Trot,int32 Count);
     void Other(const FVector& Location,int32 Index);
     void Work(FName Cue,const FVector& Location,float Volume);
+    void Temple(FName Cue,const FVector& Location,float Volume);
     UAudioComponent* Say(FName Cue,const FVector& Location);
     void Windlass(FName Cue,float Gain,float Pitch);
     void DiscoverPlace();
     void Close(const FString& Folder);
     FString Report() const;
+    bool HasTempleCues() const;
     int32 Count() const {return Sounds.Num();}
     bool IsEnabled() const {return bActive;}
     int32 WaterImpacts() const {return SplashCount;}
     int32 Discoveries() const {return DiscoveryCount;}
 private:
+    friend struct FEastSounds;
+    FEastSounds East;
     UPROPERTY() TObjectPtr<ADistrictMode> Mode;
     UPROPERTY() TMap<FName,TObjectPtr<USoundWave>> Sounds;
     UPROPERTY() TObjectPtr<USoundAttenuation> Near;

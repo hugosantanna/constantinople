@@ -1,0 +1,57 @@
+{
+ "v1_all_m2": 1739.69,
+ "v2_zone_m2": 39766.84,
+ "overlap_m2": 1739.69,
+ "new_m2": 38027.14,
+ "seeded_points": 98060,
+ "old_and_new": 4223,
+ "counts": {
+  "grass": 37637,
+  "straw": 29224,
+  "thyme": 16778,
+  "clover": 6035,
+  "scrub": 322,
+  "worn": 1772,
+  "edge": 1427,
+  "leaf": 2125,
+  "fern": 2740
+ },
+ "shots": {
+  "Tight": {
+   "full_0_100_m2": 3207.62,
+   "old_m2": 113.69,
+   "all_grass_m2": 3102.87,
+   "displaced_m2": 104.74
+  },
+  "Road192": {
+   "full_0_100_m2": 5885.14,
+   "old_m2": 581.3,
+   "all_grass_m2": 5885.14,
+   "displaced_m2": 0.0
+  },
+  "Road386": {
+   "full_0_100_m2": 6160.82,
+   "old_m2": 179.08,
+   "all_grass_m2": 6019.06,
+   "displaced_m2": 141.75
+  },
+  "Road389": {
+   "full_0_100_m2": 5911.09,
+   "old_m2": 185.27,
+   "all_grass_m2": 5767.43,
+   "displaced_m2": 143.65
+  },
+  "Road405": {
+   "full_0_100_m2": 5871.7,
+   "old_m2": 15.87,
+   "all_grass_m2": 5728.05,
+   "displaced_m2": 143.65
+  },
+  "Road430": {
+   "full_0_100_m2": 5872.9,
+   "old_m2": 0.0,
+   "all_grass_m2": 5819.49,
+   "displaced_m2": 53.41
+  }
+ }
+}

@@ -1,0 +1,11 @@
+code,name,source,part,appearance,box_x,box_y,crest_x,crest_y,h_top,h_min,box_x_m,box_y_m,yaw_box_deg,pitch_box_deg,range_m
+01,Column of the Goths,Landmark_Goths,shaft,D,3.89806,-823.91553,3.89806,-823.91553,47.45349,25.74323,15.1471,15.1471,9.9568,2.0739,1229.24
+02,Hagia Eirene,Landmark_Eirene,two domes,C,-27.32873,-178.80941,-7.5226,-179.9443,71.53,33.053,83.552,40.7557,36.022,2.6928,1458.35
+03,Hagia Sophia,GreatDome,dome and shoulders,B/D,0.0,0.0,0.0,0.0,96.36015,74.422,39.4078,39.4078,40.6569,3.3608,1590.81
+04,Justinian,ImperialBronze,rider and column,D,-56.75,104.72,-56.75,104.72,77.72588,33.856,13.701,13.701,44.7775,2.6428,1620.17
+05,Carceres,Landmark_Carceres,masked upper lip only,D,-176.02496,312.54916,-176.02496,312.54916,62.375,32.65,109.3251,219.7936,52.6159,2.005,1697.76
+06,Column of Constantine,Landmark_Constantine,bare porphyry shaft,D,-640.63468,386.97141,-640.63468,386.97141,88.22629,51.45574,102.788,102.788,68.309,3.1866,1531.9
+07,Taurus,Landmark_Taurus,partly screened column,D,-1284.48736,657.11163,-1284.48736,657.11163,86.8658,50.6,25.6959,25.6959,92.6255,2.834,1695.35
+08,Valens,Landmark_Valens,five turns,C,-2112.86402,429.73469,-2112.86402,429.73469,60.965,31.11196,965.1577,39.4768,121.7141,1.9282,1723.55
+09,Pantokrator,Landmark_Pantokrator,paired churches,C,-2301.6228,3.9542,-2292.28358,16.1028,52.54612,27.61,67.9873,67.2694,136.459,1.8812,1510.31
+10,Holy Apostles,Landmark_Apostles,five domes,D,-2831.85547,352.32454,-2822.02289,350.50219,101.40761,60.61114,135.375,110.5434,139.4821,2.6374,2137.62

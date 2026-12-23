@@ -42,6 +42,12 @@ if "%MODE%"=="7" (
 )
 rem Without a forcing flag Regia checks the saved passenger before opening the skiff.
 if "%MODE%"=="8" set "SLOT=SecondVoyage"
+rem The optional second argument selects a development variant.
+rem --check accepts the variant as argument three for a non-launching probe.
+if /i "%~2"=="--iron" set "FLAGS=%FLAGS% -RegiaIron"
+if /i "%~2"=="--folio" set "FLAGS=%FLAGS% -RegiaFolio"
+if /i "%~2"=="--check" if /i "%~3"=="--iron" set "FLAGS=%FLAGS% -RegiaIron"
+if /i "%~2"=="--check" if /i "%~3"=="--folio" set "FLAGS=%FLAGS% -RegiaFolio"
 if /i "%~2"=="--check" (
     echo mode=%MODE% profile=%SLOT% flags=%FLAGS%
     exit /b 0

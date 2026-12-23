@@ -6,6 +6,7 @@ from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import struct
 import subprocess
 import tempfile
@@ -16,6 +17,7 @@ import zlib
 
 import atlas
 import catalogue as cat
+import daphne
 import map_scope
 import publish
 import rehearsal as rec
@@ -61,7 +63,8 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("GalataShow" in system["walks"], not hill)
             self.assertEqual("TrackViews" in system["walks"], hill)
             self.assertEqual("Steps-first-hill" in system["shots"], hill)
-            encounters = {"TestVaultDoor", "TestVault", "VaultPack", "VaultSolo"}
+            encounters = {"TestVaultDoor", "TestVault", "VaultPack", "VaultSolo",
+                          "TestExpedition", "TestExpeditionLoad"}
             self.assertEqual(encounters.intersection(system["shots"]), encounters if hill else set())
             self.assertEqual(encounters.intersection(system["fixtures"]), encounters if hill else set())
             self.assertEqual("vault-loft" in books[label], hill)
@@ -69,11 +72,40 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("vault-keeper" in books[label], hill)
             self.assertEqual("vault-echo" in books[label], hill)
             self.assertEqual("vault-current" in books[label], hill)
-            for screen in ("vault-return-cut", "vault-finish", "vault-guard", "vault-evade", "vault-shatter"):
+            self.assertEqual("first-hill-expedition" in {j["id"] for j in system["journeys"]}, hill)
+            self.assertEqual("first-hill-daphne" in {j["id"] for j in system["journeys"]}, hill)
+            self.assertEqual(set(daphne.STOPS).intersection(books[label]), set(daphne.STOPS) if hill else set())
+            if hill:
+                tours = {j["id"]: [books[label][s["screen"]] for s in j["steps"]] for j in system["journeys"]}
+                self.assertEqual([r["id"] for r in tours["first-hill-daphne"]], list(daphne.STOPS))
+                palace = cat.plan(system, tours["first-hill-daphne"])
+                self.assertEqual([(j["shot"], j["frames"], len(j["samples"])) for j in palace],
+                                 [("DaphneWatchers", 2700, 5), ("DaphneCoffer", 2700, 7)])
+                self.assertEqual([j["native"] for j in palace], ["TestExpedition", "TestExpedition"])
+                self.assertEqual([j["flags"] for j in palace],
+                                 [["-DaphneSeed", "1150"], ["-DaphneSeed", "1151", "-DaphneRisk"]])
+                self.assertGreater(palace[-1]["samples"][-1], 2160)
+                self.assertEqual([(j["shot"], j["frames"]) for j in cat.plan(system, tours["first-hill-expedition"])],
+                                 [("TestExpedition", 2160), ("TestExpeditionLoad", 2160)])
+            for screen in ("expedition-chest", "expedition-map", "expedition-offer", "expedition-routes",
+                           "expedition-reload", "expedition-protected"):
+                self.assertEqual(screen in books[label], hill)
+            for screen in ("vault-return-cut", "vault-finish", "vault-guard", "vault-parry", "vault-evade", "vault-shatter"):
                 self.assertEqual(screen in books[label], hill)
             self.assertEqual("campaign-unlocked" in books[label], not hill)
             self.assertEqual("knot-first-hill-ledger" in books[label], hill)
-            self.assertEqual(sum(r["area"] == "options" for r in cards), 15)
+            self.assertEqual("MilionEntry" in system["walks"], hill)
+            for screen, stop in (("city-milion-welcome", "Mese"), ("pause-milion-key-guide", "Augustaion")):
+                self.assertEqual(screen in books[label], hill)
+                if hill:
+                    self.assertEqual(books[label][screen]["stop"],
+                                     {"route": "MilionEntry", "en": stop, "pt-BR": stop})
+            options = {r["id"] for r in cards if r["area"] == "options"}
+            arrivals = {"opening-mangana", "pause-milion-key-guide"}
+            self.assertEqual(options & arrivals, arrivals if hill else set())
+            self.assertEqual(len(options - arrivals), 15)
+            if hill:
+                self.assertIsNone(books[label]["opening-mangana"]["shot"])
             self.assertEqual({r["shot"] for r in cards if r["shot"]}, set(system["shots"]))
             for job in cat.plan(system, cards):
                 self.assertLess(max(job["samples"]), job["frames"])
@@ -239,7 +271,7 @@ class AtlasFixture(unittest.TestCase):
 
     def cli(self, *args, ok=True):
         out, err = StringIO(), StringIO()
-        system = dict(deepcopy(SYSTEM), journeys=[])
+        system = dict(deepcopy(SYSTEM), journeys=deepcopy(getattr(self, "trips", [])))
         with patch.object(atlas, "catalogue", return_value=(system, deepcopy(self.rows), self.styles)), \
              patch.object(atlas, "HERE", self.root), \
              patch.multiple(publish, WORK=self.work, TAKES=self.library, DISTRICT=self.root / "District"), \
@@ -248,9 +280,9 @@ class AtlasFixture(unittest.TestCase):
         self.assertEqual(status, 0 if ok else 1, out.getvalue() + err.getvalue())
         return out.getvalue()
 
-    def yard_run(self, group="take", lang="en", frames=(12, 42), *, legacy=False):
-        base = self.yard / group / "TestPause"
-        folder = base / "Saved/DistrictReview/Yard" / group / "TestPause"
+    def yard_run(self, group="take", lang="en", frames=(12, 42), *, legacy=False, shot="TestPause"):
+        base = self.yard / group / shot
+        folder = base / "Saved/DistrictReview/Yard" / group / shot
         folder.mkdir(parents=True)
         samples = "_".join(map(str, frames))
         result = folder / "result.txt"
@@ -259,7 +291,7 @@ class AtlasFixture(unittest.TestCase):
         hashes = {}
         for frame in frames:
             data = png(frame % 256)
-            (folder / f"TestPause_{frame:05d}.png").write_bytes(data)
+            (folder / f"{shot}_{frame:05d}.png").write_bytes(data)
             hashes[str(frame)] = sha256(data).hexdigest()
         evidence = dict(result_sha256=cat.digest(result), images_checked=len(frames), failed_lines=0,
                         result=result.relative_to(base).as_posix(), pass_lines=1)
@@ -268,7 +300,7 @@ class AtlasFixture(unittest.TestCase):
         request = dict(style=self.style["wire"], samples=samples, frames=576, width=1600, height=900,
                        view="Player", step=1, fps=30, clean=False, system_font=False, logic_only=False,
                        meet_at_well=False, night=False, arrival=False, district_walk=False, mix=False)
-        run = dict(group=group, shot="TestPause", language=lang, schema=1, status="passed", exit_code=0,
+        run = dict(group=group, shot=shot, language=lang, schema=1, status="passed", exit_code=0,
                    renderer="offscreen", target="packaged", request=request, build=deepcopy(self.stamp),
                    finished_utc=TIME, evidence=evidence)
         path = base / "run.json"
@@ -305,7 +337,163 @@ class AtlasFixture(unittest.TestCase):
         return rec.inspect_walk(base, "walk-" + lang, job, self.style, lang)
 
 
+class DaphneTests(AtlasFixture):
+    def visit(self, shot):
+        seed, risk, room = daphne.ROUTES[shot]
+        # Synthetic observation times only. No checkout frame is inferred from this fixture.
+        events = ("palace stair", "walked down to workshop", "winch unlatched", "winch balanced",
+                  "route selected", "landmark on foot", "palace briefing and patrol", "banked at stairs",
+                  "safe workshop landing", "workshop chest saved")
+        lines = ["UI map v1 FirstHill", f"daphne seed={seed} rich={int(risk)} retreat=0 load=0"]
+        lines += [f"PASS {i * 50} crypt {event}" for i, event in enumerate(events, 1)]
+        if shot == "DaphneCoffer":
+            # Replay the home menu delays relative to the synthetic deposit at 500.
+            lines += ["PASS 541 crypt guardian bell required at forge", "PASS 590 crypt home travel controls",
+                      "PASS 630 crypt home quit confirmation", "PASS 661 crypt ready to leave again"]
+        lines += [f"daphne landmark 300 room={room}", "PASS expedition walk"]
+        plan = daphne.propose(shot, [*lines, "complete=1"])
+        path, result, run = self.yard_run(shot, frames=plan["samples"], shot="TestExpedition")
+        result.write_text("\n".join(lines) + "\n" + result.read_text("utf-8-sig"), encoding="utf-8-sig")
+        run["build"]["level"] = "FirstHill"
+        run["request"].update(daphne_seed=seed, daphne_risk=risk, daphne_retreat=False,
+                              expedition_walk=False, frames=2700)
+        run["evidence"]["result_sha256"] = cat.digest(result)
+        cat.save(path, run)
+        return path, result, run, {str(frame): key for key, frame in plan["candidates"].items()}
+
+    def test_coffer_home_pages_follow_the_deposit_and_close_before_resuming(self):
+        shot = "DaphneCoffer"
+        _, result, run, screens = self.visit(shot)
+        lines = result.read_text("utf-8-sig").splitlines()
+        meta = dict(shot=shot, daphne=daphne.verify(shot, run["request"], lines))
+        for key, at, end in (("daphne-forge-bell", 541, 9), ("daphne-home-controls", 590, 12),
+                             ("daphne-home-quit", 630, 12)):
+            self.assertEqual(screens[str(at + 3)], key)
+            for offset in range(-1, end + 2):
+                self.assertEqual(daphne.matches(meta, key, at + offset), 0 <= offset <= end)
+        for marker, previous in ((541, 500), (590, 541), (630, 590), (661, 630)):
+            missing = [line for line in lines if not line.startswith(f"PASS {marker} ")]
+            early = [line.replace(f"PASS {marker} ", f"PASS {previous - 1} ") for line in lines]
+            for altered in (missing, early):
+                with self.subTest(marker=marker), self.assertRaises(ValueError):
+                    daphne.propose(shot, altered)
+
+    def test_palace_receipts_are_distinct_from_each_other_and_the_bell_vault(self):
+        system = dict(level="FirstHill", shots=dict.fromkeys(daphne.ROUTES, 2700), daphne={})
+        for shot in daphne.ROUTES:
+            _, _, run, assignments = self.visit(shot)
+            system["daphne"][shot] = assignments
+            with self.assertRaises(ValueError):
+                rec.inspect(shot, "TestExpedition", self.style, "en", self.yard)
+            expected = dict(samples=sorted(map(int, assignments)), size=SIZE, binary=BINARY, commit=REV)
+            with self.assertRaises(ValueError):
+                rec.inspect(shot, shot, self.style, "en", self.yard, expected=dict(expected, binary="0" * 64))
+            self.assertEqual(rec.record(shot, shot, self.style, "en", yard=self.yard, library=self.library,
+                                        expected=expected, screens=assignments), len(assignments))
+        def images():
+            return rec.collect(system, self.styles, [self.library], SIZE, revision=REV, binary=BINARY)
+        self.assertEqual(len(images()), len(daphne.STOPS))
+        self.assertEqual({k[2] for k in images()}, set(daphne.ROUTES))
+        self.assertEqual({k[2] for k in images() if k[3] == 294}, set(daphne.ROUTES))
+        path = self.library / "DaphneCoffer/DaphneCoffer/take.json"
+        meta = cat.read(path)
+        meta["daphne"]["ticks"]["daphne-coffer"] += 40
+        cat.save(path, meta)
+        self.assertNotIn(("regia", "en", "DaphneCoffer", 294), images())
+        meta["daphne"]["risk"] = False
+        cat.save(path, meta)
+        self.assertEqual({k[2] for k in images()}, {"DaphneWatchers"})
+
+    def test_assigning_palace_cards_preserves_both_map_plans(self):
+        read = cat.read
+        cards = read(cat.HERE / "Screens/combat.json")
+        by_id = {row["id"]: row for row in cards}
+        for shot in daphne.ROUTES:
+            _, _, _, screens = self.visit(shot)
+            for frame, screen in screens.items():
+                by_id[screen].update(shot=shot, frame=int(frame))
+        with patch.object(cat, "read", side_effect=lambda file: cards if file.name == "combat.json" else read(file)):
+            template, rows, _ = cat.catalogue()
+            for level in ("HagiaSophia", "FirstHill"):
+                system = deepcopy(template)
+                selected = map_scope.apply(system, rows, read(cat.HERE / "maps.json"), level)
+                shots = {job["shot"] for job in cat.plan(system, selected)}
+                planned = set(daphne.ROUTES) if level == "FirstHill" else set()
+                self.assertEqual(shots.intersection(daphne.ROUTES), planned)
+                self.assertEqual(set(system["daphne"]), planned)
+            by_id["daphne-winch"]["shot"] = "TestExpedition"
+            with self.assertRaisesRegex(ValueError, "Wrong palace route"):
+                cat.catalogue()
+
+    def test_guard_against_unrelated_or_shifted_native_proof(self):
+        shot = "DaphneWatchers"
+        path, result, run, screens = self.visit(shot)
+        def inspect():
+            rec.inspect(shot, shot, self.style, "en", self.yard)
+        for change in (dict(daphne_seed=1151), dict(daphne_risk=True), dict(daphne_retreat=True),
+                       dict(expedition_walk=True), dict(daphne_risk=0), dict(fps=60)):
+            cat.save(path, dict(run, request=dict(run["request"], **change)))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                inspect()
+        cat.save(path, run)
+        with self.assertRaisesRegex(ValueError, "native timing"):
+            rec.record(shot, shot, self.style, "en", yard=self.yard, library=self.library,
+                       screens=dict(screens, **{"294": "daphne-winch"}))
+        original = result.read_text("utf-8-sig")
+        for old, new in (("room=3", "room=7"), ("rich=0", "rich=1"), ("load=0", "load=1"),
+                         ("winch balanced", "other"), ("PASS 300", "PASS 250"), ("PASS expedition walk", "")):
+            result.write_text(original.replace(old, new), encoding="utf-8-sig")
+            run["evidence"]["result_sha256"] = cat.digest(result)
+            cat.save(path, run)
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                inspect()
+
+    def test_palace_commands_have_independent_groups_and_resume_keys(self):
+        system = dict(shots=dict.fromkeys(daphne.ROUTES, 2700), daphne={})
+        system["shots"]["TestExpedition"] = 2160
+        rows = [dict(SCREEN, shot="TestExpedition")]
+        for shot in daphne.ROUTES:
+            _, _, _, screens = self.visit(shot)
+            system["daphne"][shot] = screens
+            rows.extend(dict(SCREEN, id=key, shot=shot, frame=int(frame)) for frame, key in screens.items())
+        jobs = cat.plan(system, rows)
+        stamp = dict(self.stamp, schema=1, level="FirstHill")
+        cat.save(self.root / "RegiaBuild.json", stamp)
+        args = SimpleNamespace(windows=self.root, level="FirstHill", variant=["regia"], lang=["pt-BR"],
+                               size=SIZE, resume=False, keep_going=False)
+        with patch.object(rec, "os") as host, patch.object(rec, "shell", return_value="pwsh"), \
+             patch.object(rec, "pack"), patch.object(rec, "digest", return_value=BINARY), \
+             patch.object(rec.subprocess, "run") as run, redirect_stdout(StringIO()), \
+             patch.object(rec, "record", side_effect=lambda *a, **kw: len(kw["expected"]["samples"])):
+            host.name = "nt"
+            run.return_value.returncode = 0
+            rec.capture(jobs, args, self.styles)
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(len({cmd[cmd.index("-Group") + 1] for cmd in commands}), 3)
+            for cmd in commands:
+                self.assertTrue({"-Portuguese", "-FirstHill"} <= set(cmd))
+                self.assertEqual(cmd[cmd.index("-Shot") + 1], "TestExpedition")
+            self.assertNotIn("-DaphneSeed", commands[0])
+            self.assertEqual([cmd[cmd.index("-Frames") + 1] for cmd in commands], ["2160", "2700", "2700"])
+            for cmd, seed in zip(commands[1:], ("1150", "1151")):
+                self.assertEqual(cmd[cmd.index("-DaphneSeed") + 1], seed)
+                self.assertEqual("-DaphneRisk" in cmd, seed == "1151")
+            args.resume = stamp, {("regia", "pt-BR", "DaphneWatchers", n) for n in jobs[1]["samples"]}
+            self.assertEqual(rec.pending_jobs(jobs, args, stamp, "regia", "pt-BR"), [jobs[0], jobs[2]])
+
+
 class CommandTests(AtlasFixture):
+    def test_register_redirected_yard_checks_the_original_receipt(self):
+        _, result, _ = self.yard_run()
+        args = ["register", "take", "--yard-root", str(self.yard), "--variant", "regia",
+                "--lang", "en", "--shot", "TestPause"]
+        with patch.object(rec, "store_take", return_value=2) as store:
+            self.assertIn("Verified 2 images", self.cli(*args))
+            self.assertEqual(set(store.call_args.args[1]), {12, 42})
+            result.write_text("changed", encoding="utf-8")
+            self.cli(*args, ok=False)
+            store.assert_called_once()
+
     def test_check_and_plan_reports(self):
         report = json.loads(self.cli("check", "--json"))
         self.assertTrue(report["ok"])
@@ -374,6 +562,65 @@ class CommandTests(AtlasFixture):
                                    "-Width": "1600", "-Height": "900", "-Shot": "TestPause"}.items():
                     self.assertEqual(args[args.index(key) + 1], value)
                 self.assertEqual("-Portuguese" in args, lang == "pt-BR")
+
+    def test_expedition_preview_uses_a_fresh_first_hill_profile(self):
+        args = ["play", "--windows", str(self.root), "--entry", "expedition", "--lang", "pt-BR"]
+        with patch.object(rec, "os") as host, patch.object(rec, "WORK", self.work), \
+             patch.object(rec, "pack", return_value="Regia.exe"), patch.object(rec.subprocess, "Popen") as launch:
+            host.name = "nt"
+            cat.save(self.root / "RegiaBuild.json", self.stamp)
+            self.cli(*args, ok=False)
+            launch.assert_not_called()
+            cat.save(self.root / "RegiaBuild.json", dict(self.stamp, level="FirstHill"))
+            self.cli(*args)
+            cmd = launch.call_args.args[0]
+            self.assertTrue({"-ManganaHome", "-Expedition", "-NoYardSave", "-DistrictWalk", "-PT"} <= set(cmd))
+            profile = next(Path(arg.split("=", 1)[1]) for arg in cmd if arg.startswith("-UserDir="))
+            self.assertEqual(profile.parent, self.work / "Profiles")
+            self.assertTrue(profile.is_dir())
+
+    def test_expedition_reload_needs_a_passed_walk_in_the_same_group(self):
+        system = dict(shots={"TestExpedition": 2000, "TestExpeditionLoad": 2160})
+        rows = [dict(SCREEN, id="load", shot="TestExpeditionLoad"), dict(SCREEN, shot="TestExpedition")]
+        both = cat.plan(system, rows)
+        self.assertEqual([job["shot"] for job in both], ["TestExpedition", "TestExpeditionLoad"])
+        first, load = cat.plan(system, rows, ids=["load"])
+        self.assertEqual(first, dict(shot="TestExpedition", frames=2000, samples=[], logic_only=True))
+        stamp = dict(self.stamp, schema=1, level="FirstHill")
+        cat.save(self.root / "RegiaBuild.json", stamp)
+        args = SimpleNamespace(windows=self.root, level="FirstHill", variant=["regia"], lang=["pt-BR"],
+                               size=SIZE, resume=False, keep_going=False)
+        with patch.object(rec, "os") as host, patch.object(rec, "shell", return_value="pwsh"), \
+             patch.object(rec, "pack"), patch.object(rec, "digest", return_value=BINARY), \
+             patch.object(rec.subprocess, "run") as run, patch.object(rec, "record", return_value=1) as record, \
+             redirect_stdout(StringIO()):
+            host.name = "nt"
+            self.assertEqual(rec.pending_jobs(both, args, stamp, "regia", "pt-BR"), both)
+            seen = {("regia", "pt-BR", "TestExpedition", 12)}
+            args.resume = stamp, seen
+            self.assertEqual(rec.pending_jobs(both, args, stamp, "regia", "pt-BR"), [first, load])
+            run.return_value.returncode = 0
+            rec.capture([first, load], args, self.styles)
+            seed, reload = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(seed[seed.index("-Group")+1], reload[reload.index("-Group")+1])
+            self.assertTrue({"-FirstHill", "-LogicOnly", "-Portuguese", "TestExpedition"} <= set(seed))
+            self.assertNotIn("-Samples", seed)
+            self.assertTrue({"-FirstHill", "-Portuguese", "-Samples", "12", "TestExpeditionLoad"} <= set(reload))
+            self.assertNotIn("-LogicOnly", reload)
+            record.assert_called_once()
+            self.assertEqual(record.call_args.args[1], "TestExpeditionLoad")
+            seen.add(("regia", "pt-BR", "TestExpeditionLoad", 12))
+            self.assertEqual(rec.pending_jobs([first, load], args, stamp, "regia", "pt-BR"), [])
+            seen.clear()
+            run.reset_mock()
+            run.return_value.returncode = 1
+            args.keep_going = True
+            cat.save(self.yard / "group/TestExpedition/run.json", dict(status="failed"))
+            with patch.object(rec, "YARD", self.yard), patch.object(rec, "label", return_value="group"), \
+                 redirect_stderr(StringIO()), self.assertRaisesRegex(ValueError, "group/TestExpedition"):
+                rec.capture([first, load], args, self.styles)
+            run.assert_called_once()
+            record.assert_called_once()
 
     def bake(self, route, labels):
         marks = [[label, 1, 2, 3, 0., 0., .8, True, False] for label in labels]
@@ -686,6 +933,18 @@ class ExportTests(AtlasFixture):
         views = report["rows"][0]["views"]
         self.assertEqual(len(views), 8)
         self.assertEqual(len({entry["png"] for entry in views.values()}), 4)
+
+    def test_journey_gallery_in_play_order(self):
+        ids = [self.rows[i]["id"] for i in (2, 0)]
+        trip = dict(id="loft", title="Loft", purpose="Inspect equipment.",
+                    steps=[dict(screen=key, action="Look.") for key in ids])
+        self.trips = [dict(trip, id="elsewhere"), trip]
+        self.cli("build", "--journey", "outside", "--png", ok=False)
+        self.cli("build", "--journey", "loft", "--png")
+        report = cat.read(self.work / "Review/review.json")
+        self.assertEqual(report["system"]["journeys"], [trip])
+        self.assertEqual([row["id"] for row in report["rows"]], ids)
+        self.assertEqual(report["expected"], 1)
 
     def test_refuse_reserved_foreign_and_incomplete_editions(self):
         notes = self.work / "Other/index.html"

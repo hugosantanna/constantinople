@@ -32,11 +32,13 @@ bool FRide::Advance(FVector Goal,double Angle)
     // solid. Stop on the last safe pose before any of the hooves leaves it.
     for(double X:{-1.,1.})for(double Y:{-1.,1.})
     {
-        FVector Toe=Goal+Front*(X*53.)+Across*(Y*24.);
+        FVector Toe=Goal+Front*(X*(Galata()?69.:53.))+Across*(Y*24.);
         if(!Surface(Toe,27.)||FMath::Abs(Toe.Z-Goal.Z)>24.)return false;
     }
     struct FBody {double X,H;float Radius,Half;};
-    const FBody Parts[]={{0.,121.,44.f,101.f},{62.,97.,32.f,76.f},{-39.,80.,31.f,54.f}};
+    const FBody Parts[]={{0.,Galata()?144.:121.,44.f,Galata()?124.f:101.f},
+        {Galata()?104.:62.,Galata()?132.:97.,32.f,Galata()?81.f:76.f},
+        {Galata()?-54.:-39.,Galata()?99.:80.,33.f,Galata()?67.f:54.f}};
     for(const auto& P:Parts)
     {
         const FVector Above(0.,0.,P.H);
@@ -137,8 +139,9 @@ void FRide::Drive(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
     if(Forward<=.1)Reining=false;
     const bool Finish=Reining||(Following&&Progress>=Road.Length()-.5);
     const double Demand=Brake||Finish?0.:Cruise?1.:FMath::Max(0.,Forward);
-    const double Desired=Fast?519.:Following?324.:209.;
-    const double Goal=Traffic(M,Demand*(Following?FMath::Min(Desired,Road.Limit(Progress)):Desired),Dt);
+    const bool Walk=Galata()&&(Held(EKeys::LeftControl)||Held(EKeys::Gamepad_RightShoulder));
+    const double Desired=Galata()?(Walk?164.:Fast?718.:367.):(Fast?519.:Following?324.:209.);
+    const double Goal=Traffic(M,Demand*(Following?FMath::Min(Desired,Road.Limit(Progress,Galata()?718.:519.)):Desired),Dt);
     // Substeps keep ledge checks deterministic at slower frame rates.
     const int32 Steps=FMath::Max(1,FMath::CeilToInt(Dt*60.f));
     const double Part=Dt/Steps;
@@ -194,7 +197,7 @@ void FRide::Drive(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
             Speed=0.;
             Arrival=8.f;
             Instruction=0.f;
-            UE_LOG(LogTemp,Display,TEXT("REGIA ride reached %s after %.3f s"),Trial?TEXT("GateLane"):TEXT("bakery"),Age);
+            UE_LOG(LogTemp,Display,TEXT("REGIA ride reached %s after %.3f s"),Galata()?TEXT("Galata quay"):Trial?TEXT("GateLane"):TEXT("bakery"),Age);
             break;
         }
     }

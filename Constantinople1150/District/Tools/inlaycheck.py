@@ -53,6 +53,49 @@ def apse_measure(tri):
         ('Child nimbus',294,279,55.5,.565),('Footrest front',249,846,198,2.34)]:
         check(label,locate(x+r,y)[2]-locate(x-r,y)[2],size)
 
+def portrait_area(key,record,materials):
+    """Check the actual material assignment, joins and projected features."""
+    import donors
+    import donor_glass as dg
+    recipe=materials[dg.MATERIAL]
+    assert [recipe[k] for k in ('colorMap','normalMap','armMap','mosaic')]==[
+        'DonorGlass_C','DonorGlass_N','DonorGlass_M','Panel_Emperors_C']
+    v,tri=mesh(key,dg.MATERIAL,record)
+    assert (v['rgba'][:,3]==255).all()
+    assert np.allclose(v['normal'],[0.,1.,0.])
+    assert np.allclose(v['uv'],v['detail'],atol=.000002)
+    assert (v['detail']>0).all() and (v['detail']<1).all()
+    assert abs(v['pos'][:,1]-31.429).max()<.00002
+    top=donors.BASE_V+donors.BASE/donors.HEIGHT_ART
+    parts=dg.layout(donors.WIDTH_ART,donors.HEIGHT_ART,top)
+    # Each author's eye line points towards the centre of the panel.
+    # Count the area of each cut independently, including its neckline.
+    total=0.
+    for i,(shape,xy,uv) in enumerate(parts):
+        cells=tri[(tri['detail'][:,:,0].mean(axis=1)>.5)==i]
+        assert ((cells['detail'][:,:,0]>.5)==i).all()
+        corners=cells['pos'].astype('f8')[:,:,[0,2]]+[43.2705,0.]
+        delta=corners[:,1:]-corners[:,0:1]
+        signed=np.linalg.det(delta)
+        assert (signed>0).all() and abs(.5*sum(signed)-shape.area)<.00001
+        # Invert the colour map at both pupils, cross, gem, lips and jaw.
+        controls=([(485,408),(631,418),(545,112),(543,223),(544,581),(510,675)],
+                  [(1141,436),(1282,417),(1237,120),(1237,228),(1244,583),(1276,667)])
+        poses=[]
+        for target in controls[i]:
+            face=cells['detail'].astype('f8')*dg.STUDY_SIZE
+            axes=face[:,1:]-face[:,0:1]
+            weight=np.einsum('ij,ijk->ik',target-face[:,0],np.linalg.inv(axes))
+            weights=np.column_stack([1.-weight.sum(axis=1),weight])
+            inside=(weights>=-.000001).all(axis=1)
+            assert inside.any(),(i,target)
+            poses.append((corners[inside][0]*weights[inside][0,:,None]).sum(0))
+        angle=np.degrees(np.arctan2(*(poses[1]-poses[0])[::-1]))
+        assert abs(angle-(-19.6,24.1)[i])<1.,(i,angle)
+        total+=.5*sum(signed)
+        print(('Justinian','Constantine')[i],len(cells),'triangles, eye line %.2f degrees'%angle)
+    return total
+
 def audit(key,source,record,materials):
     mat='Panel_'+source
     recipe=materials[mat].copy()
@@ -102,13 +145,16 @@ def audit(key,source,record,materials):
     ink=v['detail'][:,1]<0
     if key=='SouthPorch':
         # Incised capitals are a separate pigment in the same surface.
-        # The -1 sentinel is constant within each letter triangle.
+        # The -1 letters and -2 red border have their own constant UV1.
         import donors
-        text=tri['detail'][:,:,1]<0
-        assert np.all(text==text[:,:1]) and text.any() and not text.all()
-        assert np.all(v['detail'][ink]==[.5,-1.]) and np.all(tint[ink]==255)
-        assert abs(max(x)-min(x)-2.*(donors.R-donors.MARGIN))<.0001
-        assert abs(max(z)-min(z)-donors.HEIGHT+2*donors.MARGIN)<.0001
+        text=tri['detail'][:,:,1]==-1.
+        rim=tri['detail'][:,:,1]==-2.
+        for segment in (text,rim):
+            assert np.all(segment==segment[:,:1]) and segment.any()
+        assert np.array_equal(text|rim,tri['detail'][:,:,1]<0.)
+        assert np.all(v['detail'][ink,0]==.5) and np.all(tint[ink]==255)
+        assert abs(max(x)-min(x)-2.*donors.R)<.0001
+        assert abs(max(z)-min(z)-donors.HEIGHT)<.0001
     else:assert not ink.any()
     assert (v['detail'][~ink]>0).all() and (v['detail'][~ink]<1).all()
     # Verify winding, near-unit normals, and a nonsingular physical UV
@@ -131,11 +177,13 @@ def audit(key,source,record,materials):
     for channel in ('uv','normal'):
         assert np.allclose(v[channel],reference[channel],atol=1.e-4),(key,channel)
     if key=='SouthPorch':
-        expected=donors.lunette(donors.R-donors.MARGIN,donors.BASE+donors.MARGIN).area
-        assert abs(.5*norm.sum()-expected)<.0002
+        inside=donors.lunette(donors.R-donors.MARGIN,donors.BASE+donors.MARGIN).area
+        expected=donors.lunette(donors.R,donors.BASE).area
+        assert abs(.5*norm[rim[:,0]].sum()-(expected-inside))<.0001
+        assert abs(.5*norm.sum()+portrait_area(key,record,materials)-expected)<.0002
         assert abs(.5*norm[text[:,0]].sum()-donors.titles().area)<.0001
         # The four green ground bands deliberately differ in RGB.
-        pair=np.column_stack((points,ink))
+        pair=np.column_stack((points,ink,v['detail'][:,1]==-2.))
         _,first,indices=np.unique(pair,axis=0,return_index=True,return_inverse=True)
         reference=v[first[indices.ravel()]]
         assert np.array_equal(tint,reference['rgba'][:,3])

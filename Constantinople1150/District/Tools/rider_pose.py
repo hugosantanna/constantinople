@@ -89,14 +89,19 @@ FAR_HAND=path([
     (.805,-.091,.181,1.364),(1.,-HAND[0],*HAND[1:])])
 
 
-def stirrup(p,s,g,side,phase):
+# Each mount has its own hand, boot and pelvis tracks. Keep the original
+# keys as the default so the bakery and Hippodrome use their original fit.
+DONKEY=(HIPS,NEAR,FAR,NEAR_HAND,FAR_HAND)
+
+
+def stirrup(p,s,g,side,phase,fit=DONKEY):
     foot,calf,thigh='foot'+s,'calf'+s,'thigh'+s
     key=p.rig.joint
     U=key(calf)-key(thigh)
     L=key(foot)-key(calf)
     hip=p.pos(thigh)
     near=side==g
-    x,y,z,turn,tip=(NEAR if near else FAR)(phase)
+    x,y,z,turn,tip=fit[1 if near else 2](phase)
     ankle=V((side*x,y,z))
     turn*=side
     # The far knee opens at the hip to clear the back of the seat.
@@ -129,20 +134,20 @@ def tunic(p,side,t):
                V([0.,-.041,.007])*ease((t-.361)/.297))
 
 
-def pose(h,side,t):
+def pose(h,side,t,fit=DONKEY):
     p=Pose(h)
     p.errors=[]
     p.targets={}
-    x,y,z,twist,lean,roll=HIPS(t)
+    x,y,z,twist,lean,roll=fit[0](t)
     mid=V([side*x,y,z])
     p.bone('pelvis',angle(twist*side)@angle(-lean*.17,'X')@angle(roll*side,'Y'),
            mid-h.joint('pelvis'))
     for j,gain in enumerate([.25,.26,.32]):
         p.bone(f'spine_0{j+1}',angle(-lean*gain,'X'))
     for s,g in LR:
-        stirrup(p,s,g,side,t)
+        stirrup(p,s,g,side,t,fit)
         p.bone('clavicle'+s,angle(g*(9.+.246*lean))@angle(g*2.7,'Y'))
-        at=(NEAR_HAND if g==side else FAR_HAND)(t)
+        at=fit[3 if g==side else 4](t)
         at[0]*=side
         grip=ease((t-.651)/.293)
         wrist=angle(twist*side)@V([-.272*g,.59+.18*grip,-.81+.19*grip])
@@ -152,5 +157,5 @@ def pose(h,side,t):
     return p.solve()
 
 
-def frames(h,side,count=51):
-    return np.stack([pose(h,side,t).local()[h.indices] for t in np.linspace(0.,1.,count)])
+def frames(h,side,count=51,fit=DONKEY):
+    return np.stack([pose(h,side,t,fit).local()[h.indices] for t in np.linspace(0.,1.,count)])

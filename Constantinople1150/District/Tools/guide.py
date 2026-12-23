@@ -88,10 +88,27 @@ def stops():
         ('Sea terrace','Terraço sobre o mar','Terrace','Upper',-5.,17,(73,-4)),
         ('Lane by the well','Rua do poço','WellLane','Arrival',-4.5,117.,(-175.62,159.87)),
         ('Mangana landing','Cais de Mangana','ManganaWalk','Cargo',-4.,-12.8,shore(0.,52.73))]
+def folio_stops():
+    """The live index and the printed city plates share names and key order."""
+    import json
+    from campaign_area import AREA
+    from east_guide import WALK
+    def literal(s):
+        return 'TEXT(' + json.dumps(s, ensure_ascii=False) + ')'
+    lines=['// Generated from Tools/guide.py',
+           'static constexpr const TCHAR* Names[][2]={']
+    for en, pt, *_ in stops():
+        lines.append('    {'+literal(en)+','+literal(pt)+'},')
+    lines += ['};','static_assert(UE_ARRAY_COUNT(Names)==PlaceCount);',
+              f'static constexpr const TCHAR* SurveyArea=TEXT("{AREA/10_000:g} ha");',
+              f'static constexpr uint32 EasternWalk=0x{WALK[1:]};']
+    return ('\n'.join(lines)+'\n').encode('utf8')
+
 def digit(i):return '1234567890B'[i]
 def charts():
     # Make the native navigation choices and test trip from one set of
     # validated destinations. The marker shows the point of interest.
+    writebytes(ROOT/'Source'/'Regia'/'FolioStops.inl',folio_stops())
     table=[];trip=[]
     for en,pt,key,label,pitch,yaw,xy in stops():
         pos=stopby(key,label)[1:4]

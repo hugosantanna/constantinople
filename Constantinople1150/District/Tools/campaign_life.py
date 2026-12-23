@@ -233,6 +233,10 @@ class Streets:
                             continue
                         if len(self.houses.query(sub.buffer(.88),predicate='intersects')):
                             continue
+                        # The side lane meets the porters' crossing, then the quay.
+                        # Turn short of the through traffic at both ends of the watch.
+                        if key==PORT and points[-1]==(406.,-244.) and j==count-1:
+                            sub=substring(sub,5.4,-1.2 if sign>0 else sub.length)
                         guard=(key!=CLOSE and n%6==1)
                         torch=guard and n%12==1
                         person='Clerk' if torch else 'GardenGuard' if guard else (
@@ -286,6 +290,20 @@ def build(world,homes,areas):
     mangana_home.build(mangana_home.site(),street)
     import quay_street
     world['harbourStreet']=quay_street.build(world,street)
+    import fig_lane
+    world['figCourt']=fig_lane.build(street)
+    # Append before Activity.json and the fishing cast remap. Both the
+    # inspection record and the packed roster then keep identical indices.
+    import palace_life
+    palace=palace_life.add(world,street.visits.visits,street.torches)
+    street.records.extend(palace['residents'])
+    # New workers follow the established household indices and precede
+    # the single inspection export and final remap of the fishing cast.
+    import boukoleon_supplies, east_water
+    boukoleon_supplies.add(street)
+    east_water.build(world,street)
+    import east_gardens
+    east_gardens.populate(world,street)
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),

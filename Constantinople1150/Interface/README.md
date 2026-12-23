@@ -6,6 +6,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 | --- | --- |
 | Review the whole game | Open `index.html` in an extracted review ZIP. From the repository root use `.\Develop.cmd Interface` for the full city or `.\Develop.cmd Interface -Map first-hill` for First Hill. |
 | Follow one player interaction | Start in **Journeys**. Use [journeys.json](journeys.json) for the ordered steps and hand a named route to another contributor. |
+| Inspect a character in motion | Open [Model review](../Docs/ModelReview.md). Use **Tab** for the cast, **M** for motions and **F** for hand or head detail. Compare the `model-review` journey. |
 | Inspect a weapon or garment | Open **Equipment gallery**, choose a slot and select a model. Turn it with **[** and **]**. |
 | Propose different colours and rules | Choose a base in **Design system**, then open **Palette workshop**. Download the JSON to keep the proposal. |
 | See every panel, how it opens and what to test | Browse [Screens](Screens) by task. Use the stable screen ID in a review or a change request. |
@@ -15,9 +16,25 @@ Use this directory to design, implement and compare the interface of [Constantin
 | Hand a task to another agent | Use **Copy handoff** on a screen or send a [scoped source book](#give-an-agent-the-implementation). Claude can start at [CLAUDE.md](CLAUDE.md). |
 | Understand the evidence | Read [Rehearsals](Rehearsals/README.md), [the agent workflow](../Docs/AgentWorkflow.md) and [the chapter checks](../Docs/BellBelow.md#testing-in-unreal). |
 
+## Start an Iron playtest
+
+Follow the [Windows playtest](../Docs/IronPlaytest.md) for the tested revisions, screenshots to inspect, known issues and commands for both maps. Read the [Iron design rules](Design.md#iron-development-direction) and [reference studies](References.md#iron-study). Launch from a new development package. Keep the profile paths separate from existing playtests.
+
+| Goal | From the relevant package root |
+| --- | --- |
+| Begin at home on First Hill | `CryptExpedition.cmd -Iron -Opening -Profiles ".\Checks\ResidentIron"` |
+| Inspect a fighter and change equipment | `Play-Development.cmd -Mode Training -Iron -Profiles ".\Checks\YardIron"` |
+| Open a model at impact | `Play-Development.cmd -Mode Models -Iron -Pose "warden/axe/heavy #118" -Profiles ".\Checks\StudyIron"` |
+| Open the 44-object turntable | `Play-Development.cmd -Mode Gallery -Iron -Profiles ".\Checks\StudyIron"` |
+| Open the archived full city campaign | From the Hagia Sophia package run `Play-Development.cmd ".\Checks\CampaignIron" --iron`. Use **1** for arrival or **2** for the street. |
+
+For an Iron atlas pass choose `--variant iron`. The first screen of the Iron launcher has its own [native rehearsal](Implementation.md#resident-start). Omit the style argument on a standard playtest to see Regia. Use `-Folio` in the First Hill launcher or `--folio` after the full city profile path for the illustrated variant.
+
 ## Choose the world the player sees
 
 First Hill residents start at Vines Lane. Open **Journeys → From Vines Lane to the Bell Vault** for the [combat prototype](../Docs/BellVault.md). Use `python -B atlas.py plan --map first-hill --journey first-hill-vault` to list the frames. The review combines separate captures of the house route, passage, solo fight and crowd.
+
+Open **Journeys → A descent from Vines Lane** for [saved expeditions](../Docs/CryptExpedition.md). Equip a longsword upstairs, collect your first finds and take the stairs back home. The second run reopens the improved chest and checks what survives a defeat. Both runs use isolated test profiles.
 
 For the archived campaign, **Full city** covers the voyage, bakery case and Upper Lykos campaign. **First Hill** covers the shared arrival and local case through the verdict, reward and return to the street. Its street plan, landmarks, journal shortcuts, pause warnings and end of the case have separate checks. The Mangana crypt walk is distinct from the campaign in the Upper Lykos Valley.
 
@@ -153,6 +170,38 @@ python -B ..\..\Work\Interface\VaultReview\verify.py
 ```
 
 Keep FFmpeg on PATH for the portable edition. The 54 images at 1600 × 900 fit in a single bilingual book as WebP previews. The lossless PNG edition of this route exceeded the book limit. To inspect fine edges, build a separate gallery with `--png` and a fresh edition name. The original captures remain available in both cases.
+
+### Review the expedition and its saved chest
+
+Use a First Hill development package with expeditions enabled. Set `$windows` to its Windows folder. The interactive preview starts in the loft with a fresh profile. Close it before starting the capture.
+
+```powershell
+python -B atlas.py play --windows $windows --map first-hill --entry expedition
+python -B atlas.py plan --map first-hill --journey first-hill-expedition
+python -B atlas.py capture --windows $windows --map first-hill --journey first-hill-expedition --lang en pt-BR --resume
+python -B atlas.py build --map first-hill --journey first-hill-expedition --edition CryptGallery --strict --zip --source
+python -B sourcebook.py --map first-hill --journey first-hill-expedition --out ExpeditionReview --zip
+```
+
+Each style and language gets its own group. `TestExpedition` saves the chest and improves the longsword. `TestExpeditionLoad` opens a copy of both save slots from that successful run. A reload-only selection or a partial resume prepares the chest without rendering if the first run needs no new images. A complete resume skips both runs. The gallery opens from **Work/Interface/CryptGallery/index.html**. Choose **Journeys → A descent from Vines Lane**. The arrow keys step through the trip. The source book also works without images. Use **--commit** with the package revision to exclude older screenshots from a gallery.
+
+### Compare the two Daphne paths
+
+Open **Journeys → Two paths beneath Daphne** in the First Hill review. On seed 1150, follow the three statues west to the Hollow Sentinel for 1 iron and 2 silver. A second visitor on seed 1151 goes south to the Coffer and faces Hook and bow. Check that the upstairs receipt matches the forecast of 2 iron, 4 silver and 1 amber.
+
+Select the Staff of rime. A first forging needs a guardian bell stored at home. The bell stays in the chest. With no bell, check that the materials remain untouched. The last two screens show the city travel shortcuts and explain what persists after quitting.
+
+Set `$windows` to the Windows folder of a stamped First Hill package. These [two captures](Implementation.md#first-hill) take 2700 ticks each. Use a fresh edition name for each gallery.
+
+```powershell
+python -B atlas.py plan --map first-hill --journey first-hill-daphne
+python -B atlas.py capture --map first-hill --journey first-hill-daphne --windows $windows --lang en pt-BR --resume
+$build = Get-Content -Raw -LiteralPath (Join-Path $windows RegiaBuild.json) | ConvertFrom-Json
+python -B atlas.py build --map first-hill --journey first-hill-daphne --commit $build.git_commit --edition DaphneGallery --strict --zip --source
+python -B sourcebook.py --map first-hill --journey first-hill-daphne --out DaphneReview --zip
+```
+
+Open `Work/Interface/DaphneGallery/index.html` offline. The 12 cards cover the winch, both landmarks, the workshop return, the deposit and the resident’s controls. The [source book](sourcebook.py) can also be built independently of the images.
 
 ## Combine independent reviews
 

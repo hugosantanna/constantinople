@@ -20,7 +20,7 @@
     "pt": "O escrivão do cais",
     "purpose": "Ask the passenger to supply the missing name in the register.",
     "open": "Press Space aboard the skiff or let it dock.",
-    "check": "The clerk’s face stays clear above the question and the gold answer button.",
+    "check": "The question and focused answer stay readable below the clerk’s face.",
     "sources": [
       "ArrivalDraw.cpp",
       "Arrival.cpp",
@@ -320,7 +320,7 @@
     "pt": "Qual nome fica no livro?",
     "purpose": "Compare Leon’s personal cost with Anna’s collection and the two seal rewards.",
     "open": "After showing Leon’s seal, leave with Esc and open J.",
-    "check": "Each seal sits beside its own effect and only the selected verdict has a lit border.",
+    "check": "Each verdict names its reward and effects. The two choices remain distinct and only one is selected.",
     "sources": [
       "YardJournalDraw.cpp",
       "YardJournalText.cpp",
@@ -335,7 +335,7 @@
     "pt": "Confirmar a decisão",
     "purpose": "Give the player a chance to reconsider before closing the bakery case.",
     "open": "In the verdict use Left or Right and press Enter once.",
-    "check": "The selected card stays lit while the footer changes to cancel and seal the choice.",
+    "check": "The selected verdict stays highlighted. The player can still cancel or confirm the choice.",
     "sources": [
       "YardJournalDraw.cpp",
       "YardJournalText.cpp",
@@ -350,7 +350,7 @@
     "pt": "O desfecho da padaria",
     "purpose": "Record the settlement and explain where to equip the earned seal.",
     "open": "After previewing a verdict, press Enter again.",
-    "check": "The five steps are checked and the seal on the cover matches the stated reward.",
+    "check": "All five steps are complete. The verdict, seal name and equipped benefit agree.",
     "sources": [
       "YardJournalDraw.cpp",
       "YardJournalText.cpp",
@@ -442,7 +442,7 @@
     "pt": "Busca pelos nomes roubados",
     "purpose": "Show how to reopen the crypt from the street while the search is unfinished.",
     "open": "After the verdict, press Tab, Down, T and Tab again.",
-    "check": "The blue side quest heading, valley destination and Tab shortcut fit together.",
+    "check": "The optional objective names the three missing people as a group. Its heading, valley destination and Tab shortcut remain distinct from the main objective.",
     "sources": [
       "StoryHUD.cpp",
       "StoryGuide.cpp",
@@ -472,7 +472,7 @@
     "pt": "A estrada até Santa Tecla",
     "purpose": "Show the church entrance and the player’s facing along the valley road.",
     "open": "Press M at the start of the valley walk.",
-    "check": "A gold route connects the player to the door between four houses and the legend fits.",
+    "check": "Follow the marked line from the player to the church door. Four houses frame the path and the legend clears the floor plan.",
     "sources": [
       "ChapterMap.cpp",
       "ChapterRun.cpp",
@@ -519,7 +519,7 @@
     "pt": "A carroça sumida",
     "purpose": "Connect the bakery verdict to the boy’s account of the missing grain.",
     "open": "Press E at Saint Thekla’s door and wait for the boy to speak.",
-    "check": "The chapter title, speaker and full account fit above the gold continue button.",
+    "check": "The speaker, account and chapter heading fit above the action to hear the boy.",
     "sources": [
       "CryptHUD.cpp",
       "ChapterStory.cpp",
@@ -643,7 +643,7 @@
     "pt": "Uma ficha de trigo",
     "purpose": "Compare feeding the queue with giving the watch the evidence.",
     "open": "Defeat the bell keeper, then use Left or Right to inspect the two options.",
-    "check": "Each card shows two consequences and the gold outline matches the selected answer.",
+    "check": "Each choice shows two consequences. The highlighted answer is the one about to be confirmed.",
     "sources": [
       "CryptHUD.cpp",
       "ChapterStory.cpp",

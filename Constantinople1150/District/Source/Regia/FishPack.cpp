@@ -58,6 +58,20 @@ bool FFishPack::Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models,bool bRidin
     return false;
 }
 
+bool FFishPack::BindHorse(USkeletalMesh* Horse)
+{
+    if(!Horse||!Horse->GetName().StartsWith(TEXT("P_GT_RidingHorse_")))return false;
+    const FReferenceSkeleton& Bones=Horse->GetRefSkeleton();
+    if(!RegiaPack::ValidRig(Bones))return false;
+    if(Body.IsValid())Body->DestroyComponent();
+    *this=FFishPack{};
+    Asset=Horse;
+    Motion.bHorse=true;
+    for(int32 I=0;I<RegiaPack::Points;++I)
+        Motion.Bind[I]=RegiaPack::Vector(Bones.GetRefBonePose()[I].GetTranslation());
+    return true;
+}
+
 void FFishPack::Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,float DriverScale,
                      const FVector& PackFeet,float PackYaw,bool bLoaded,bool bVisible,
                      float Dt,float RangeCm,const RegiaPack::Riding* Tack)
@@ -116,6 +130,7 @@ void FFishPack::Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,flo
     Mesh->UpdateLODStatus();
     if(Mesh->BoneSpaceTransforms.Num()!=RegiaPack::Points)return;
     Motion.Trot=Tack?Tack->Trot:0.;
+    Motion.Canter=Tack?Tack->Canter:0.;
     const FVector Hand=Tack?
         PackFeet+Facing.RotateVector(FVector(29.+Tack->TurnInput*48.,202.,112.)):
         DriverFeet+FRotator(0.,DriverYaw-90.,0.).RotateVector(

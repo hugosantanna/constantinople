@@ -1,5 +1,159 @@
 [
   {
+    "id": "first-hill-daphne",
+    "title": "Two paths beneath Daphne",
+    "purpose": "Follow the palace stair to a winch. Compare the sheltered Watchers path on seed 1150 with the Coffer patrol on seed 1151 and see what reaches the home chest.",
+    "steps": [
+      {
+        "screen": "daphne-stair",
+        "action": "Start seed 1150 in the loft. Equip the longsword, press J and follow the stair down."
+      },
+      {
+        "screen": "daphne-workshop",
+        "action": "At the workshop, read the invitation. Press E or gamepad A, then follow the guide to the rope drum."
+      },
+      {
+        "screen": "daphne-winch",
+        "action": "Open the winch. Raise the weights marked 3 and 5 to reach the target of 8."
+      },
+      {
+        "screen": "daphne-routes",
+        "action": "Choose Watchers. Check the Hollow Sentinel and the forecast of 1 iron and 2 silver before confirming."
+      },
+      {
+        "screen": "daphne-watchers",
+        "action": "Follow the west route to the three statues. Check the option to retreat, then press E to face the sentinel."
+      },
+      {
+        "screen": "daphne-risk",
+        "action": "Start seed 1151. Raise 7 and 4 to reach 11. Select Coffer and check the Hook and bow patrol and its reward."
+      },
+      {
+        "screen": "daphne-coffer",
+        "action": "Follow the south route to the bronze lock. Defeat the three foes and take the stairs to secure the finds."
+      },
+      {
+        "screen": "daphne-landing",
+        "action": "Leave the result screen. Look for the home shortcut on the safe workshop landing."
+      },
+      {
+        "screen": "daphne-deposit",
+        "action": "Return with J. Check that the chest received 2 iron, 4 silver and 1 amber from the Coffer fight."
+      },
+      {
+        "screen": "daphne-forge-bell",
+        "action": "Move up twice to the Staff of rime. The first forging requires a guardian bell. Try F and check that the materials stay in the chest."
+      },
+      {
+        "screen": "daphne-home-controls",
+        "action": "Close the chest and pause at home. In the key guide, compare the keyboard and controller shortcuts for Bell Vault and Daphne."
+      },
+      {
+        "screen": "daphne-home-quit",
+        "action": "Go back and choose Quit game. Read what carries over, then cancel and resume in the loft."
+      }
+    ]
+  },
+  {
+    "id": "first-hill-expedition",
+    "title": "A descent from Vines Lane",
+    "purpose": "Follow the longsword from the upstairs chest to a successful return. Reopen the saved chest in a second run and compare what survives a defeat.",
+    "steps": [
+      {
+        "screen": "expedition-loft",
+        "action": "Start an expedition at home. Find the chest prompt beside the travel shortcut."
+      },
+      {
+        "screen": "expedition-chest",
+        "action": "Press I in the loft. Check the sword, the locked weapons and the empty stores."
+      },
+      {
+        "screen": "expedition-equipped",
+        "action": "Move down to the longsword and press Enter. Check the equipped mark before closing the chest."
+      },
+      {
+        "screen": "expedition-approach",
+        "action": "Press Y and follow the arrow to the entrance."
+      },
+      {
+        "screen": "expedition-door",
+        "action": "Walk up to the door until E or gamepad A appears."
+      },
+      {
+        "screen": "expedition-brief",
+        "action": "Enter the vault. Read what you stand to lose and how to keep your finds."
+      },
+      {
+        "screen": "expedition-map",
+        "action": "Press Tab. Locate the Sentinel on the paused map and check that the exits are sealed."
+      },
+      {
+        "screen": "expedition-display",
+        "action": "Open F2 from the map and check which display settings are available."
+      },
+      {
+        "screen": "expedition-pause",
+        "action": "Close the settings with Esc. Press Esc again to pause and find the way home."
+      },
+      {
+        "screen": "expedition-fight",
+        "action": "Resume, then press F to fight the Hollow Sentinel. Check your footing and the room count."
+      },
+      {
+        "screen": "expedition-offer",
+        "action": "Defeat the Sentinel. Compare the room reward with the satchel and the three ways onward."
+      },
+      {
+        "screen": "expedition-routes",
+        "action": "Open the map again. Review the two fights, forecast rewards and healing before choosing."
+      },
+      {
+        "screen": "expedition-coffer",
+        "action": "Approach the central coffer. Check the harder fight and the cost in healing before continuing."
+      },
+      {
+        "screen": "expedition-boss",
+        "action": "Use the coffer. Fight through the remaining rooms of the first floor to face its guardian."
+      },
+      {
+        "screen": "expedition-prize",
+        "action": "Match the weapon in the satchel to the coffer preview. Notice it still needs to be brought home."
+      },
+      {
+        "screen": "expedition-stairs",
+        "action": "Ring the bell after the guardian falls. Clear the first room on floor two and approach the stairs."
+      },
+      {
+        "screen": "expedition-stored",
+        "action": "Take the stairs and compare the deposited finds with the satchel you carried."
+      },
+      {
+        "screen": "expedition-forge",
+        "action": "Return home with F. Open the chest and compare the longsword upgrade with the stored materials."
+      },
+      {
+        "screen": "expedition-improved",
+        "action": "Press F once in the chest to improve the longsword. Check the new rank and the iron balance."
+      },
+      {
+        "screen": "expedition-homecoming",
+        "action": "Close the rack and walk up to the chest. Reopen it with E or gamepad A."
+      },
+      {
+        "screen": "expedition-reload",
+        "action": "Start the second take from the saved chest. Use D-pad up to inspect the weapon and trophy."
+      },
+      {
+        "screen": "expedition-fallen",
+        "action": "Clear one room, ring the bell and let the next enemy defeat you."
+      },
+      {
+        "screen": "expedition-protected",
+        "action": "Return home and reopen the chest. Compare its contents with the start of this second descent."
+      }
+    ]
+  },
+  {
     "id": "first-hill-vault",
     "title": "From Vines Lane to the Bell Vault",
     "purpose": "Review the practice room from the resident’s point of view. Compare several independent runs, then return home.",
@@ -53,8 +207,8 @@
         "action": "Hold attack for a third cut as the sentinel and ferryman come into reach."
       },
       {
-        "screen": "vault-guard",
-        "action": "Face the ferryman and hold Q or LT as the point comes in."
+        "screen": "vault-parry",
+        "action": "Stay in the archer’s line after the third cut. Wait for Q or LT to appear beside the resident."
       },
       {
         "screen": "vault-extraction",
@@ -62,15 +216,19 @@
       },
       {
         "screen": "vault-evade",
-        "action": "Press F or Y at the bell. Steer out of the Keeper’s marked area and press Space or A to evade."
+        "action": "Press F or Y at the bell. Steer away from the marked ground and press Space or A to roll."
       },
       {
         "screen": "vault-keeper",
         "action": "Switch to the steep view with C or R3 as the Keeper closes in."
       },
       {
+        "screen": "vault-guard",
+        "action": "Face the Keeper and hold Q or LT early as she lifts the bell overhead."
+      },
+      {
         "screen": "vault-echo",
-        "action": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll."
+        "action": "At half health, let the Keeper complete the slam. Step into the centre before the second toll."
       },
       {
         "screen": "vault-outcome",
@@ -857,6 +1015,53 @@
       {
         "screen": "city-crypt-resurface",
         "action": "Cycle L back to morning. Return to the crossing and climb both flights. Walk out until the surface map and grove name return."
+      }
+    ]
+  },
+  {
+    "id": "model-review",
+    "title": "From a fitted weapon to a boss attack",
+    "purpose": "Compare meshes, grips, motion and contact on an isolated 120 Hz clock.",
+    "steps": [
+      {
+        "screen": "models-hero",
+        "action": "Start the isolated review and pause the Warden’s cleave near its first contact."
+      },
+      {
+        "screen": "models-grip",
+        "action": "Switch to Heavy strike and press F. Step forward and back over the release."
+      },
+      {
+        "screen": "models-catalogue",
+        "action": "Select Breaker and the advance clip. Pause it, then use F8 to compare the longsword and mace."
+      },
+      {
+        "screen": "models-cast",
+        "action": "Back out to the original pose and press Tab. Select a different actor using the focus row."
+      },
+      {
+        "screen": "models-boss",
+        "action": "Select the Keeper’s Double toll. Move the playhead to the second marker."
+      },
+      {
+        "screen": "models-awake",
+        "action": "Choose Porphyry Lion II and check the lifted plates against the ordinary Lion."
+      },
+      {
+        "screen": "models-rise",
+        "action": "Choose a crypt dead skin and follow the transition from floor to standing."
+      },
+      {
+        "screen": "models-roll",
+        "action": "Return to Breaker with the longsword. Pick Vault roll and orbit to a side view."
+      },
+      {
+        "screen": "models-resident",
+        "action": "Choose a city actor and examine the available tracks. Record the displayed ID."
+      },
+      {
+        "screen": "models-quit",
+        "action": "Press Escape and cancel once. Open the prompt again to exit the isolated review."
       }
     ]
   }

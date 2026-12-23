@@ -81,6 +81,9 @@ namespace YardForge
         void Apply(UProceduralMeshComponent& Mesh,bool UpdateSpring=false);
     };
 
+    // Geometry-only pass. Material instances and scene components stay on
+    // the game thread, so the same mesh can supply small inventory views.
+    void Shape(FBench& B,FName Id);
     void Shield(FBench& Work,FName Id);
     void Spring(FBench& Work,FName Id,double Draw);
     void LauncherStock(FBench& Work,FName Id);

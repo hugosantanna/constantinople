@@ -2,6 +2,8 @@
 
 Follow [the checkout rules](../../AGENTS.md), [Unreal guidance](../AGENTS.md) and [the agent workflow](../Docs/AgentWorkflow.md). Start with [README](README.md) for the human review, [Design](Design.md) for the system and [Implementation](Implementation.md) for the native code.
 
+Before making design decisions, use `opengame-gui` to search for matching screens and inspect examples with `get_screen`. Follow [the reference and privacy guide](References.md) and record which interaction you adapted.
+
 ## Agree on a small assignment
 
 1. From the repository root run `git status --short --branch` and `.\Develop.cmd Sync -Worktrees`. Start a fresh branch and worktree at the agreed revision. Record your branch, variant ID, screen IDs, native files, input method and what the user should see. Coordinate shared headers, artwork recipes, fonts, focus routing and save changes.
@@ -18,6 +20,7 @@ Follow [the checkout rules](../../AGENTS.md), [Unreal guidance](../AGENTS.md) an
 - For a visual handoff, add `--review ..\..\Work\Interface\Review\review.json --variant regia --lang en pt-BR` to a scoped [source book](sourcebook.py) command. Use the edition and styles you actually verified. Include the resulting `ILLUSTRATIONS.md` and `SHA256SUMS` with the book.
 
 - Trace the interaction across [journeys](journeys.json). Use `python -B atlas.py plan --journey first-landing` with the appropriate ID, then `capture` and `walk` for the two types of shots. A scoped `sourcebook.py --journey first-landing` follows the player's order. Use the original linked files for edits.
+- For [Daphne](Implementation.md#first-hill), plan `--map first-hill --journey first-hill-daphne`. Capture both seeds in separate groups. Use the atlas names `DaphneWatchers` and `DaphneCoffer` for registration. Compare each forecast with the patrol and reward, then check the Coffer deposit, missing bell, travel guide and cancelled quit.
 - When two reviewers work on the same frame, combine their original exports with [feedback.py](feedback.py) before assigning the fix. Check stale images, changed instructions and conflicting votes with a human.
 - Run `.\Develop.cmd AgentCheck -Json` at the root. In this folder use `python -B atlas.py plan --area story` with your area. Record the affected screens and adjacent states in both languages. Include a narrow view when text or focus changes, and a wide view for anchoring.
 - Inspect the same state side by side. Include the game revision, variant and its digest, language, viewport, controls used, expected and observed behaviour, remaining gaps and evidence location. Check a real pointer and controller before claiming either feels right. Keep captures, build products and private review notes in ignored local storage.

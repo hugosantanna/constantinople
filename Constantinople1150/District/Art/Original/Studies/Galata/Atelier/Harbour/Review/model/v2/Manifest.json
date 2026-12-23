@@ -1,0 +1,278 @@
+{
+ "geometry_sha256": "52481b929961d0f1e877ee5a285f76ac113733c47bff93b8f879001fbf63b686",
+ "blender": "5.3.1",
+ "classes": {
+  "guide": 108,
+  "master and export": 723,
+  "moving leaf": 94,
+  "collision": 1403,
+  "stand-in, not for export": 294
+ },
+ "budgets": {
+  "export_total": {
+   "objects": 817,
+   "placed_triangles": 1181874,
+   "unique_triangles": 972616,
+   "material_sections": 1287
+  },
+  "HB_Buildings": {
+   "objects": 69,
+   "placed_triangles": 595936,
+   "unique_triangles": 595936,
+   "material_sections": 173
+  },
+  "HB_Ground": {
+   "objects": 12,
+   "placed_triangles": 262530,
+   "unique_triangles": 262530,
+   "material_sections": 28
+  },
+  "HB_Berth": {
+   "objects": 5,
+   "placed_triangles": 12246,
+   "unique_triangles": 12246,
+   "material_sections": 7
+  },
+  "HB_Props": {
+   "objects": 632,
+   "placed_triangles": 246654,
+   "unique_triangles": 65650,
+   "material_sections": 881
+  },
+  "HB_Boats": {
+   "objects": 5,
+   "placed_triangles": 32984,
+   "unique_triangles": 32984,
+   "material_sections": 10
+  },
+  "HB_MovingLeaves": {
+   "objects": 94,
+   "placed_triangles": 31524,
+   "unique_triangles": 3270,
+   "material_sections": 188
+  },
+  "HB_Guides": {
+   "objects": 0,
+   "placed_triangles": 0,
+   "unique_triangles": 0,
+   "material_sections": 0
+  },
+  "HB_M1": {
+   "objects": 6,
+   "placed_triangles": 61403,
+   "unique_triangles": 61403,
+   "material_sections": 18
+  },
+  "HB_M2": {
+   "objects": 5,
+   "placed_triangles": 33319,
+   "unique_triangles": 33319,
+   "material_sections": 14
+  },
+  "HB_M3": {
+   "objects": 5,
+   "placed_triangles": 28667,
+   "unique_triangles": 28667,
+   "material_sections": 14
+  },
+  "HB_M4": {
+   "objects": 5,
+   "placed_triangles": 37766,
+   "unique_triangles": 37766,
+   "material_sections": 13
+  },
+  "HB_W1": {
+   "objects": 5,
+   "placed_triangles": 45288,
+   "unique_triangles": 45288,
+   "material_sections": 14
+  },
+  "HB_W2": {
+   "objects": 5,
+   "placed_triangles": 28556,
+   "unique_triangles": 28556,
+   "material_sections": 12
+  },
+  "HB_W3": {
+   "objects": 5,
+   "placed_triangles": 41563,
+   "unique_triangles": 41563,
+   "material_sections": 13
+  },
+  "HB_W4": {
+   "objects": 5,
+   "placed_triangles": 30790,
+   "unique_triangles": 30790,
+   "material_sections": 12
+  },
+  "HB_B1": {
+   "objects": 4,
+   "placed_triangles": 62598,
+   "unique_triangles": 62598,
+   "material_sections": 5
+  },
+  "HB_B2": {
+   "objects": 5,
+   "placed_triangles": 48789,
+   "unique_triangles": 48789,
+   "material_sections": 13
+  },
+  "HB_B3": {
+   "objects": 5,
+   "placed_triangles": 43241,
+   "unique_triangles": 43241,
+   "material_sections": 14
+  },
+  "HB_S1": {
+   "objects": 5,
+   "placed_triangles": 56573,
+   "unique_triangles": 56573,
+   "material_sections": 13
+  },
+  "HB_S2": {
+   "objects": 4,
+   "placed_triangles": 42250,
+   "unique_triangles": 42250,
+   "material_sections": 5
+  },
+  "HB_T1": {
+   "objects": 5,
+   "placed_triangles": 35133,
+   "unique_triangles": 35133,
+   "material_sections": 13
+  },
+  "backdrop_stand_in": {
+   "objects": 294,
+   "placed_triangles": 1879657,
+   "unique_triangles": 892742,
+   "material_sections": 414
+  }
+ },
+ "top_meshes": [
+  [
+   337158,
+   "BACKDROP_ExistingGround",
+   1
+  ],
+  [
+   76700,
+   "HB_Ground_JoiningBank",
+   1
+  ],
+  [
+   58902,
+   "HB_B1_RoofTiles",
+   1
+  ],
+  [
+   56591,
+   "BACKDROP_RetainedHouse3",
+   2
+  ],
+  [
+   56065,
+   "HB_Ground_QuayPaving",
+   1
+  ],
+  [
+   52008,
+   "BACKDROP_RetainedHouse9",
+   1
+  ],
+  [
+   48661,
+   "BACKDROP_RetainedHouse4",
+   2
+  ],
+  [
+   47724,
+   "BACKDROP_RetainedHouse8",
+   1
+  ],
+  [
+   46601,
+   "BACKDROP_RetainedHouse7",
+   2
+  ],
+  [
+   46099,
+   "HB_S1_RoofTiles",
+   1
+  ],
+  [
+   44982,
+   "BACKDROP_RetainedHouse10",
+   1
+  ],
+  [
+   43211,
+   "BACKDROP_RetainedHouse5",
+   3
+  ],
+  [
+   42893,
+   "BACKDROP_RetainedHouse2",
+   1
+  ],
+  [
+   42232,
+   "BACKDROP_RetainedHouse0",
+   1
+  ],
+  [
+   41062,
+   "BACKDROP_RetainedHouse11",
+   1
+  ],
+  [
+   40420,
+   "HB_M1_RoofTiles",
+   1
+  ],
+  [
+   38952,
+   "HB_B2_RoofTiles",
+   1
+  ],
+  [
+   37439,
+   "HB_Ground_Yards",
+   1
+  ],
+  [
+   36334,
+   "BACKDROP_RetainedHouse1",
+   3
+  ],
+  [
+   35794,
+   "HB_S2_RoofTiles",
+   1
+  ],
+  [
+   35699,
+   "HB_W1_RoofTiles",
+   1
+  ],
+  [
+   33800,
+   "HB_B3_RoofTiles",
+   1
+  ],
+  [
+   32399,
+   "HB_W3_RoofTiles",
+   1
+  ],
+  [
+   31517,
+   "HB_Ground_PackLane",
+   1
+  ],
+  [
+   28562,
+   "HB_T1_RoofTiles",
+   1
+  ]
+ ]
+}

@@ -1,12 +1,15 @@
 #include "DistrictMode.h"
 #include "HillInterior.h"
+#include "PauseMenu.h"
 #include "Yard.h"
 #include "Riding.h"
 #include "Passers.h"
 #include "StreetKit.h"
+#include "WaterfrontSkin.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -68,6 +71,47 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Out.Rotation=R;
     Out.Location=Eye;
     if(!Crowd||!Crowd->HasVisitor())return;
+    if(Mode->bInspect&&Mode->ReviewDirectory().EndsWith(TEXT("/TravellerStudy"))&&bShoulder)
+    {
+        // A fixed lens in the Tribunal. The route turns the actor in the
+        // same light, then widens the view to the clasp, hem and boots.
+        const bool Full=Out.FOV>64.f;
+        const bool Coat=Out.FOV>37.f;
+        const FVector Aim=Feet+FVector(3.,0.,Full?85.:Coat?137.:155.);
+        const double Reach=Full?278.:Coat?154.:149.;
+        Out.Location=Aim+FRotator(0.,4.,0.).Vector()*Reach+FVector(0.,0.,Full?41.:5.);
+        Out.Rotation=(Aim-Out.Location).Rotation();
+        Arm=float(Reach);
+        bBody=true;
+        bResetCamera=false;
+        Crowd->ShowTraveller(true);
+        return;
+    }
+    if(Mode->bInspect&&Mode->ReviewDirectory().EndsWith(TEXT("/TravellerStreet"))&&bShoulder)
+    {
+        // Review the same face at a longer focal length in direct morning
+        // light, then step to conversational distance and back to the hem.
+        const bool Full=Out.FOV>51.f;
+        const bool Talk=Out.FOV>42.f&&!Full;
+        const bool Waist=Out.FOV>28.f&&!Talk&&!Full;
+        const double Reach=Full?389.:Talk?138.:Waist?271.:245.;
+        const double Height=Full?86.:Talk?142.:Waist?132.:Out.FOV>21.f?149.:155.;
+        const auto Facing=FRotator(0.,Yaw,0.).Vector();
+        const FVector Aim=Feet+Facing*(Full?1.:7.)+FVector(0.,0.,Height);
+        Out.Location=Aim+FRotator(0.,7.,0.).Vector()*Reach+FVector(0.,0.,Full?53.:Talk?16.:Waist?24.:4.);
+        Out.Rotation=(Aim-Out.Location).Rotation();
+        auto& Lens=Out.PostProcessSettings;
+        Lens.bOverride_DepthOfFieldFstop=true;
+        Lens.DepthOfFieldFstop=Full?5.6f:Talk?3.5f:Waist?4.5f:8.f;
+        Lens.bOverride_DepthOfFieldFocalDistance=true;
+        Lens.DepthOfFieldFocalDistance=float(Reach-6.);
+        Out.PostProcessBlendWeight=1.f;
+        Arm=float(Reach);
+        bBody=true;
+        bResetCamera=false;
+        Crowd->ShowTraveller(true);
+        return;
+    }
     // One continuous sweep covers the shoulder offset as well as the
     // extension. The proxy never sits behind a wall, even on a turn.
     const FRotator Flat(0.,R.Yaw,0.);
@@ -249,6 +293,17 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
             bBody=true;
         }
     }
+    // Frame the resident beyond the title column without moving the
+    // camera through a wall or changing the player's aim or field of view.
+    if(Mode->PauseMenu&&Mode->PauseMenu->Open&&Mode->PauseMenu->View.Opening&&Far&&!Near)
+    {
+        int32 Width=0,Height=0;
+        if(auto* Local=Cast<APlayerController>(GetController()))Local->GetViewportSize(Width,Height);
+        // The action column occupies more of a portrait viewport. Shift
+        // the optical centre further so the shoulders clear the choices.
+        const double Aspect=Height>0?double(Width)/Height:16./9.;
+        Out.OffCenterProjectionOffset.X=-.64-FMath::Clamp((1.4-Aspect)*.92,0.,.48);
+    }
     // The torch and the bread can keep the arms visible in eye view.
     // Cull the loose pieces on the same frame that the lens comes close.
     Crowd->ShowTraveller(bBody||Crowd->TorchInHand(),Far&&!Near&&T.Grip<=.01f);
@@ -297,11 +352,13 @@ float APassers::WalkingStride() const
 void APassers::ShowTraveller(bool Show,bool OutfitView)
 {
     if(StreetKit&&(!Show||!OutfitView))StreetKit->Hide();
+    if(!Show&&Traveller.Portrait.IsValid())RemovePortrait(Traveller);
     if(auto* Body=Traveller.Body.Get())
     {
         if(bVisitorVisible!=Show)
         {
             Body->SetVisibility(Show);
+            UWaterfrontSkin::Show(*Body,Show);
             if(TravellerBounce)TravellerBounce->SetVisibility(Show);
         }
         bVisitorVisible=Show;
@@ -316,9 +373,26 @@ void APassers::BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(!TravellerBounce)return;
     const FVector X=FRotator(0.,Pawn->Yaw,0.).Vector();
     const FVector Y=FVector::CrossProduct(FVector::UpVector,X);
-    const FVector Where=Pawn->Feet-X*148.-Y*66.+FVector(0.,0.,161.);
+    FVector Where=Pawn->Feet-X*148.-Y*66.+FVector(0.,0.,161.);
+    double Front=0.;
+    if(TravellerLook.bRequested)
+    {
+        // The fill stays on the camera side during an orbit. Keep the
+        // radius fixed so it cannot cross the face and flash on a turn.
+        const auto* PC=Cast<APlayerController>(Pawn->GetController());
+        if(PC&&PC->PlayerCameraManager)
+        {
+            const auto Eye=(PC->PlayerCameraManager->GetCameraLocation()-Pawn->Feet).GetSafeNormal2D();
+            if(!Eye.IsNearlyZero())
+            {
+                const auto Side=FVector::CrossProduct(FVector::UpVector,Eye);
+                Where=Pawn->Feet+Eye*148.+Side*66.+FVector(0.,0.,161.);
+                Front=FMath::Max(0.,FVector::DotProduct(Eye,X));
+            }
+        }
+    }
     const float Day=Mode->LightValue(FLightStudy::Energy);
-    const float Target=Mode->bNight?.093f:FMath::Clamp(Day*.106f,.14f,4.5f);
+    const float Target=Mode->bNight?.093f:FMath::Clamp(Day*float(.106+.042*Front),.14f,4.5f);
     BouncePower=FMath::FInterpTo(BouncePower,Target,Dt,5.8f);
     TravellerBounce->SetWorldLocation(Where);
     TravellerBounce->SetIntensity(BouncePower);
@@ -332,13 +406,14 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
     if(Mode->Ride&&Mode->Ride->OnBoat())
     {
+        Traveller.StreetMotion.Reset();
         Wool.ready=false;
         Extinguish(Traveller);
         ShowTraveller(false);
         return;
     }
     const bool Seated=Mode->Ride&&Mode->Ride->InSaddle();
-    const bool Lit=!Seated&&TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
+    const bool Lit=!Seated&&TorchMesh&&Mode->WantsTorch()&&!Mode->AerialCrowd()&&!Held&&!Carry&&
         Mode->RelicView<=.05f&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
     const bool ViewingStones=Lit&&Mode->RoomVisit&&Mode->RoomVisit->AtCarving(*Pawn);
     TorchAside=Lit?FMath::FInterpConstantTo(TorchAside,ViewingStones?1.f:0.f,Dt,2.95f):0.f;
@@ -367,7 +442,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
             TravellerBounce->SetAttenuationRadius(339.f);
             TravellerBounce->SetSourceRadius(57.f);
             TravellerBounce->SetSoftSourceRadius(92.f);
-            TravellerBounce->SetSpecularScale(.057f);
+            TravellerBounce->SetSpecularScale(TravellerLook.bRequested?.162f:.057f);
             TravellerBounce->SetIndirectLightingIntensity(0.f);
             TravellerBounce->SetVolumetricScatteringIntensity(0.f);
             TravellerBounce->SetLightColor(FLinearColor(.824f,.894f,1.f),false);
@@ -448,6 +523,18 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         if(I==Rig.Neck&&T.Grip>.79f)Pose.SetScale3D(FVector3f(.0001f));
         Figure->BoneSpaceTransforms[I]=FTransform(Pose);
     }
+    if(!Seated&&!bStudy&&Pawn->bShoulder&&Pawn->bBody&&!Pawn->bFocus&&!Mode->bFlying&&!Lit&&!Carry&&!Held&&
+       !T.Active()&&T.Close<=0.f&&T.Grip<=0.f&&T.Engage<=0.f&&Pawn->GetCharacterMovement()->IsMovingOnGround())
+    {
+        const auto Aim=Pawn->GetControlRotation().GetNormalized();
+        const float Delta=FMath::FindDeltaAngleDegrees(Pawn->Yaw,float(Aim.Yaw));
+        const float Attend=1.f-FMath::SmoothStep(76.f,132.f,FMath::Abs(Delta));
+        const float Look=FMath::Clamp(Delta,-55.f,55.f)*Attend;
+        const float Pitch=FMath::Clamp(float(Aim.Pitch),-29.f,25.f)*Attend;
+        Traveller.StreetMotion.Pose(Figure->BoneSpaceTransforms,Carrier,Time,Pawn->Yaw,
+                                   Pawn->Gait,Pawn->Walking,Pawn->Running,1.f,Look,Pitch);
+    }
+    else Traveller.StreetMotion.Reset();
     if(Carry)PoseCarry(Figure,Rig,Carrier,Pawn,Held);
     if(Lit)
     {
@@ -460,6 +547,19 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Seated)Mode->Ride->Seat(*Figure);
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
+    const bool bFreeHand=!Seated&&!Lit&&!Held&&!Carry&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
+    UWaterfrontSkin::Fit(*Figure,Seated?0.f:Pawn->Walking*(1.f-T.Engage),bFreeHand);
+    if(TravellerLook.bRequested)
+    {
+        // Eye view can keep both arms active. Honour the same neck cull
+        // used by the torch and meal poses, including camera transitions.
+        const bool Head=bVisitorVisible&&Figure->BoneSpaceTransforms.IsValidIndex(Rig.Neck)&&
+            Figure->BoneSpaceTransforms[Rig.Neck].GetScale3D().Z>.5;
+        const float Range=Mode->bFlying?float(FVector::Dist(Mode->FlyEye,Figure->GetSocketLocation(TEXT("head")))):
+            Pawn->Arm;
+        PortraitRange(Traveller,Head,Range,Range);
+        if(Traveller.Portrait.IsValid())PosePortrait(Traveller);
+    }
     // Read the final pose, including the visitor's carry and torch adjustments.
     // A normal walk with no selected identity keeps the original silhouette.
     if(Mode->StreetGear.IsEmpty())

@@ -1,5 +1,6 @@
 #include "Riding.h"
 #include "DistrictMode.h"
+#include "CryptResident.h"
 #include "Acoustics.h"
 #include "HarbourWater.h"
 #include "Passers.h"
@@ -36,17 +37,30 @@ bool FRide::Begin(ADistrictMode& M,AVisitor& V,APlayerController& PC,bool AtPier
     APassers* Cast=M.Pedestrians.Get();
     if(!Cast||!Cast->HasVisitor()||!Cast->Models.IsValidIndex(Cast->Traveller.Costume))return false;
     auto* Model=Cast->Models[Cast->Traveller.Costume].Get();
-    if(!Model||!Data.Decode(Cast->RidingData,Model->GetRefSkeleton())||!Animal.Bind(Cast->Models,true))
-        return false;
+    if(!Model||!Data.Decode(Cast->RidingData,Model->GetRefSkeleton()))return false;
+    if(Data.bHorse)
+    {
+        if(AtPier||AtArena||!M.GetWorld()->GetMapName().EndsWith(TEXT("GalataWalk"))||
+           !Animal.BindHorse(Cast->GalataHorse.Get()))return false;
+    }
+    else if(M.GetWorld()->GetMapName().EndsWith(TEXT("GalataWalk"))||
+            !Animal.Bind(Cast->Models,true))return false;
     Rider=&V;
     Trial=AtArena;
     FromQuay=AtPier;
+    FirstCrossing=FromQuay&&M.CryptHome&&M.CryptHome->Run&&M.CryptHome->Run->Read().Revision==0;
     Following=AtPier||AtArena;
-    Progress=AtPier?Data.Mount:0.;
-    Foot=Following?Course().At(Progress):Data.Stall;
-    Yaw=Following?Course().Heading(Progress):Data.StallYaw;
+    const bool Woods=Galata()&&FParse::Param(FCommandLine::Get(),TEXT("GalataWoods"));
+    Progress=Woods?475.:(AtPier||Galata())?Data.Mount:0.;
+    Foot=Following||Galata()?Course().At(Progress):Data.Stall;
+    Yaw=Following||Galata()?Course().Heading(Progress):Data.StallYaw;
     if(!Surface(Foot))return false;
-    if(Following)
+    if(Galata())
+    {
+        if(!ReturnToHorse(M,V,PC))return false;
+        M.Intro=M.HourNotice=0.f;
+    }
+    else if(Following)
     {
         const FVector Base=AtPier?FArrivalVoyage::Landing():Foot-RegiaRide::Ahead(Yaw)*169.+RegiaRide::SideVector(Yaw)*81.;
         if(!SetDown(M,V,PC,Base,Yaw))return false;
@@ -63,7 +77,7 @@ bool FRide::Begin(ADistrictMode& M,AVisitor& V,APlayerController& PC,bool AtPier
     for(auto& Slot:Space)
     {
         auto* Shell=NewObject<UCapsuleComponent>(Cast);
-        Shell->InitCapsuleSize(33.f,54.f);
+        Shell->InitCapsuleSize(Galata()?36.f:33.f,Galata()?66.f:54.f);
         Shell->SetGenerateOverlapEvents(false);
         Shell->SetCanEverAffectNavigation(false);
         Shell->SetCollisionObjectType(ECC_WorldDynamic);
@@ -77,9 +91,26 @@ bool FRide::Begin(ADistrictMode& M,AVisitor& V,APlayerController& PC,bool AtPier
     Update(M,V,0.f);
     PrepareTest(M);
     UE_LOG(LogTemp,Display,TEXT("REGIA riding %s, home %.2f m, arena %.2f m, joints %d"),
-        Trial?TEXT("Hippodrome"):AtPier?TEXT("landing"):TEXT("stable"),
-        Data.Home.Length()*.01,Data.Trial.Length()*.01,Data.Indices.Num());
+        Galata()?TEXT("Galata bay horse"):Trial?TEXT("Hippodrome"):AtPier?TEXT("landing"):TEXT("stable"),
+        Data.Home.Length()*.01,Galata()?0.:Data.Trial.Length()*.01,Data.Indices.Num());
     return true;
+}
+
+bool FRide::ReturnToHorse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
+{
+    if(!Galata()||Driving())return false;
+    // Spawn in reach of the stirrup, with the horse just right of centre.
+    // R returns a pedestrian to the parked horse without moving the horse.
+    for(const double Back:{151.,75.,0.})for(const double Sign:{1.,-1.})
+    {
+        const FVector P=Foot-RegiaRide::Ahead(Yaw)*Back+RegiaRide::SideVector(Yaw)*(Sign*94.);
+        if(SetDown(M,V,PC,P,Yaw+Sign*(Back>100.?12.:Back>0.?34.:71.)))
+        {
+            Instruction=6.f;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool FRide::SetDown(ADistrictMode& M,AVisitor& V,APlayerController& PC,const FVector& Point,double Facing)
@@ -106,7 +137,7 @@ bool FRide::StepAside(ADistrictMode& M,AVisitor& V,bool Boarding)
 {
     using namespace RegiaRide;
     const FVector Left=SideVector(Yaw);
-    const FVector Wanted=Boarding?V.Feet-Foot:Complete&&!Trial?Data.Door-Foot:Left*Side;
+    const FVector Wanted=Boarding?V.Feet-Foot:Complete&&!Trial&&!Galata()?Data.Door-Foot:Left*Side;
     const int Preferred=(Wanted|Left)>=0.?1:-1;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(RideAside),false,&V);
     for(int Sign:{Preferred,-Preferred})
@@ -122,7 +153,7 @@ bool FRide::StepAside(ADistrictMode& M,AVisitor& V,bool Boarding)
             FCollisionShape::MakeCapsule(29.f,83.f),Query))continue;
         if(Boarding&&World->SweepTestByChannel(V.Feet+H,Safe+H,FQuat::Identity,ECC_Visibility,
             FCollisionShape::MakeCapsule(26.f,68.f),Query))continue;
-        const FVector Behind=Foot-Ahead(Yaw)*52.+FVector(0.,0.,138.);
+        const FVector Behind=Foot-Ahead(Yaw)*(Galata()?74.:52.)+FVector(0.,0.,Galata()?177.:138.);
         if(World->SweepTestByChannel(Behind+Left*54.,Behind-Left*54.,FQuat::Identity,ECC_Visibility,
             FCollisionShape::MakeSphere(27.f),Query))continue;
         Side=Sign;
@@ -164,7 +195,7 @@ void FRide::Stand(ADistrictMode& M,AVisitor& V,APlayerController& PC)
 {
     V.bShoulder=WasShoulder;
     V.bBody=WasBody;
-    const double Angle=Complete&&!Trial?(Data.Door-Step).Rotation().Yaw:Yaw-48.*Side;
+    const double Angle=Complete&&!Trial&&!Galata()?(Data.Door-Step).Rotation().Yaw:Yaw-48.*Side;
     M.Go(&V,&PC,Step+FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),
          FRotator(-9.,Angle,0.));
     V.SetActorEnableCollision(true);
@@ -207,7 +238,7 @@ void FRide::Transition(ADistrictMode& M,AVisitor& V,APlayerController& PC,float 
         State=EPart::Ride;
         Age=0.f;
         Instruction=7.f;
-        Cruise=Following&&!Complete&&!Trial;
+        Cruise=Following&&!Complete&&!Trial&&!Galata();
     }
     if(!Up&&Phase<=0.f)Stand(M,V,PC);
 }
@@ -221,6 +252,7 @@ bool FRide::Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
     Obstruction=FMath::Max(0.f,Obstruction-Dt);
     Instruction=FMath::Max(0.f,Instruction-Dt);
     Arrival=FMath::Max(0.f,Arrival-Dt);
+    WelcomeHome=FMath::Max(0.f,WelcomeHome-Dt);
     if(Driving()&&PC.WasInputKeyJustPressed(EKeys::F12))M.Photograph();
     const bool Pad=PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
     const bool Use=Pad||PC.WasInputKeyJustPressed(EKeys::E);
@@ -250,6 +282,20 @@ bool FRide::Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
     if(State==EPart::Foot)
     {
         Free=Allowed(M,V);
+        // Reach the street door on foot or enter the loft. Riding past the
+        // building, flying overhead and quitting at sea never spend the arrival.
+        if(FirstCrossing&&M.CryptHome&&M.CryptHome->Run&&Free)
+        {
+            const bool Here=(FMath::Abs(Data.Door.Z-V.Feet.Z)<90.&&
+                FVector::DistSquared2D(Data.Door,V.Feet)<465.*465.)||FCryptResident::AtHome(V);
+            if(Here&&!AtBakery)
+            {
+                SaveBlocked=!M.CryptHome->Run->ArriveHome();
+                WelcomeHome=SaveBlocked?7.f:5.f;
+                FirstCrossing=SaveBlocked;
+            }
+            AtBakery=Here;
+        }
         Ready=Free&&FMath::Abs(V.Feet.Z-Foot.Z)<57.&&FVector::DistSquared2D(V.Feet,Foot)<235.*235.;
         if(!Ready||!Use)
         {
@@ -293,12 +339,15 @@ void FRide::Update(ADistrictMode& M,AVisitor& V,float Dt)
     const bool Solid=Range<1700.f&&!InSaddle()&&Visible;
     for(int32 I=0;I<2;++I)if(auto* Shell=Space[I].Get())
     {
-        if(Solid)Shell->SetWorldLocation(Foot+RegiaRide::Ahead(Yaw)*(I?31.:-31.)+FVector(0.,0.,69.));
+        if(Solid)Shell->SetWorldLocation(Foot+RegiaRide::Ahead(Yaw)*
+            (Galata()?(I?48.:-44.):(I?31.:-31.))+FVector(0.,0.,Galata()?96.:69.));
         const auto Mode=Solid?ECollisionEnabled::QueryOnly:ECollisionEnabled::NoCollision;
         if(Shell->GetCollisionEnabled()!=Mode)Shell->SetCollisionEnabled(Mode);
     }
     Tack.Hands=RegiaRide::Ease((SeatKey-.7f)/.3f);
-    Tack.Trot=FMath::FInterpConstantTo(Tack.Trot,FMath::Clamp((Speed-188.)/130.,0.,1.),Dt,2.2);
+    const double TrotGoal=Galata()?(Speed-208.)/148.:(Speed-188.)/130.;
+    Tack.Trot=FMath::FInterpConstantTo(Tack.Trot,FMath::Clamp(TrotGoal,0.,1.),Dt,2.2);
+    if(Galata())Tack.Canter=FMath::FInterpConstantTo(Tack.Canter,FMath::Clamp((Speed-475.)/188.,0.,1.),Dt,1.95);
     const auto& Motion=Animal.Pose();
     bool Air[4];
     for(int I=0;I<4;++I)Air[I]=Motion.bMoving&&!Motion.Feet[I].bLocked;

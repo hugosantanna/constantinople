@@ -10,7 +10,7 @@ namespace RegiaDelveSound
 {
 enum EVoice : uint8
 {
-    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Current,Ice,Count
+    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Current,Ice,Preparation,Count
 };
 
 struct FSlot
@@ -69,6 +69,9 @@ struct FDirector
     FBody Hero,Bodies[8],Retired[8];
     FSlot Slots[Count];
     FName LastMagic;
+    FName Stroke;
+    int32 Beat=INDEX_NONE;
+    float Draw=-1.f,StrokeAt=-1.f;
     int32 Seen=INDEX_NONE;
     EDelvePhase Phase=EDelvePhase::Ready;
     float Previous=-1.f,Time=0.f,Credit=3.f,Transient=0.f,LastCast=-5.f;
@@ -153,7 +156,77 @@ struct FDirector
         if(Slots[Warning].Event.Actor==Id)Slots[Warning].Priority=0;
     }
 
-    void Handle(const FDelvePulse& P,float Age)
+    FName Rhythm(bool Heavy)const
+    {
+        if(Heavy)return "vault_heavy";
+        if(Beat==FDelveStride::Reverse)return "vault_reverse";
+        return Beat==FDelveStride::Finish?"vault_finish":"vault_open";
+    }
+
+    // Follow the accepted pose, never the button. A frozen clock can show
+    // the same pose on many audio ticks. Consume starts even while muted.
+    void Gesture(const FYardFighter& H,const FDelveView& V,bool Audible,FBatch& Out)
+    {
+        const auto& A=H.Action;
+        Beat=V.Footwork.Beat;
+        const bool Heavy=A.Kind=="heavy";
+        const bool Ahead=V.Phase==EDelvePhase::Fight&&H.HP>0.f&&!A.Fired&&
+            (Heavy||A.Kind=="light")&&!Bow(H.Weapon())&&
+            FMath::IsFinite(A.Contact)&&A.Elapsed>=0.f&&A.Elapsed<A.Contact;
+        const bool Start=Ahead&&(Draw<0.f||A.Elapsed<Draw);
+        if(!Ahead||Start)
+        {
+            if(Audible&&Draw>=0.f)Out.Interrupted.AddUnique(0);
+            Slots[Preparation].Priority=0;
+        }
+        Draw=Ahead?A.Elapsed:-1.f;
+        if(!Audible||!Start||A.Contact-A.Elapsed<.04f)return;
+        FYardEvent E;
+        E.Kind="wind";E.Actor=0;E.Target=0;E.Weapon=Hero.Weapon;E.Action=A.Kind;
+        E.Resource=Rhythm(Heavy);
+        // For a preparation, Duration is the whole draw and Contact is
+        // what remains. The mixer can enter midway through that gesture.
+        E.Seed=Seen;E.Clock=V.Clock;E.Contact=A.Contact-A.Elapsed;E.Duration=A.Contact;
+        if(!A.Heading.ContainsNaN())E.Pan=.24f*float(FVector::DotProduct(A.Heading,Right));
+        Queue(Preparation,E,62,0.f,.049f);
+    }
+
+    // The room keeps its visual pulses after the door opens. Require the
+    // transition as well as the receipt so a rebuilt stage cannot re-award
+    // a bag, or announce a bank when a write failed. A new hall starts on
+    // a fresh clock and director. Never occupy the Keeper's bell slot.
+    void Expedition(const FDelvePulse& P,const FDelveView& V,float Dt)
+    {
+        if(V.Help||V.SaveFailed)return;
+        FYardEvent E;
+        E.Target=0;E.Seed=P.Serial;E.Clock=P.Time;
+        if(P.Kind=="iron")
+        {
+            if(Phase!=EDelvePhase::Fight||V.Phase!=EDelvePhase::Offer||V.Found.Iron<=0)return;
+            E.Kind="crypt_pack";
+            if(V.Found.Trophies>0)E.Resource="trophy";
+            else if(V.Found.Amber>0)E.Resource="amber";
+            // The final guardian's shell, bell or stone hits at 0.61,
+            // 0.9 and 1.18 s. Settle its trophy after the last of these.
+            const float Delay=V.Found.Trophies>0&&Slots[Fall].Priority?1.28f:.24f;
+            Slots[Iron]=FSlot{}; // A fast clear can beat the entry cooldown.
+            Queue(Iron,E,29,Delay,Delay+.3f);
+        }
+        else if(P.Kind=="escape")
+        {
+            if(Phase!=EDelvePhase::Offer||V.Phase!=EDelvePhase::Won)return;
+            E.Kind="crypt_bank";
+            Queue(End,E,109,0.f,.32f);
+        }
+        else if(Phase==EDelvePhase::Ready&&V.Phase==EDelvePhase::Fight&&
+            P.Time==0.f&&V.Clock<=Dt+.001f&&(V.Room.Index>0||V.Room.Depth>1))
+        {
+            E.Kind=V.Room.Treasure?"crypt_coffer":"crypt_bell";
+            Queue(Iron,E,47,0.f,.09f);
+        }
+    }
+
+    void Handle(const FDelvePulse& P,float Age,const FYardAction& Pose)
     {
         const auto K=P.Kind,T=P.Type;
         auto E=Describe(P);
@@ -203,16 +276,38 @@ struct FDirector
         }
         if(Contact)
         {
-            const bool Defence=K=="guard"||K=="parry"||K=="break";
-            E.Kind=K=="guard"?"block":Defence?K:FName("impact");
+            // A lethal cut has a kill in place of the separate break
+            // event. Let its first impact own the board crack. On a
+            // surviving target both requests share one outgoing slot.
+            const bool Through=P.BrokeGuard&&P.Actor==0&&P.Time==StrokeAt&&!Stroke.IsNone();
+            const bool Defence=Through||K=="guard"||K=="parry"||K=="break";
+            E.Kind=Through?"break":K=="guard"?"block":Defence?K:FName("impact");
             E.Critical=K=="crit";
+            // A cleave has one body and one recovery, even if it sweeps
+            // through several opponents. Misses keep the empty air stroke.
+            if(P.Actor==0&&P.Target>0&&P.Time==StrokeAt&&!Stroke.IsNone())
+            {
+                E.Resource=Stroke;
+                E.Action=Stroke=="vault_heavy"?"heavy":"light";
+                E.Duration=Pose.Duration;E.Contact=Pose.Contact;
+            }
+            else if(Defence&&P.Actor>0&&P.Target==0&&!Bow(E.Weapon)&&!Bow(Hero.Weapon)&&
+                    (T=="cut"||T=="crush"||T=="pierce"))
+            {
+                const bool Wood=Hero.Weapon=="spear"||Hero.Weapon=="staff"||Hero.Weapon=="froststaff";
+                E.Resource=Wood&&E.Shield.IsNone()?"vault_haft":"vault_guard";
+                if(P.InterruptedStroke=="heavy")E.Action="heavy";
+            }
+            auto& Air=Slots[Motion];
+            if(!E.Resource.IsNone()&&Air.Event.Actor==P.Actor&&Air.Event.Clock==P.Time)
+                Air.Priority=0;
             if(!Defence)
             {
                 E.Spell=Magic(T);
                 if(T=="shock"&&(E.Creature=="keeper"||
                    (LastMagic=="storm"&&P.Actor==0&&Time-LastCast<1.27f)))E.Spell="storm";
             }
-            const int32 Rank=K=="parry"?112:K=="break"?108:E.Critical?97:K=="guard"?89:84;
+            const int32 Rank=K=="parry"?112:E.Kind=="break"?108:E.Critical?97:K=="guard"?89:84;
             Queue(P.Target==0?Incoming:Outgoing,E,Rank+(P.Target==0?8:0));
             return;
         }
@@ -235,6 +330,13 @@ struct FDirector
         if(K=="swing")
         {
             E.Kind="swing";
+            if(P.Actor==0&&!Bow(E.Weapon))
+            {
+                StrokeAt=P.Time;
+                Stroke=Rhythm(P.Amount>=2.f);
+                E.Resource=Stroke;E.Action=P.Amount>=2.f?"heavy":"light";
+                E.Duration=Pose.Duration;E.Contact=Pose.Contact;
+            }
             Queue(Motion,E,P.Actor==0?64:49,0.f,.059f);
             return;
         }
@@ -242,7 +344,16 @@ struct FDirector
         {
             E.Kind=K=="dodge"?"dodge":"miss";
             E.Spell=Magic(T);
-            if(K=="dodge")E.Material="stone";
+            if(K=="dodge"&&P.Actor==0)
+            {
+                E.Resource="vault_roll";E.Action="dodge";
+                const bool Rolling=Pose.Kind=="dodge"&&Pose.Duration>0.f;
+                E.Duration=Rolling?Pose.Duration:FDelveStride::EvadeTime;
+                E.Contact=E.Duration-(Rolling?Pose.Elapsed:Age);
+                if(!P.Direction.ContainsNaN())
+                    E.Pan=.61f*float(FVector::DotProduct(P.Direction.GetSafeNormal2D(),Right));
+            }
+            else if(K=="dodge")E.Material="stone";
             Queue(Evasion,E,K=="dodge"?82:75,0.f,.075f);
             return;
         }
@@ -255,7 +366,22 @@ struct FDirector
         if(K=="shot"&&Bow(T))
         {
             E.Kind="fire";E.Weapon=T;
+            if(P.Actor==0)
+            {
+                // A hit or reload can replace the firing pose before this tick.
+                // All five fan pulses share one string and one BowShot slot.
+                E.Resource=P.ShotKind;
+                E.Action=P.ShotKind.IsNone()?"light":"heavy";
+            }
             Queue(BowShot,E,P.Actor==0?79:73,0.f,.076f);
+            return;
+        }
+        if(K=="flare")
+        {
+            // One bloom just behind the sword impact. Secondary bodies
+            // contribute their ordinary quieter contacts to the same mix.
+            E.Kind="cast";E.Spell="flame";E.Action="cast";E.Damage=0.f;
+            Queue(Spell,E,71,.047f,.16f);
             return;
         }
         if(K=="cast"||K=="shot"||K=="heal")
@@ -300,7 +426,7 @@ struct FDirector
         // Independent cooldowns let a perfect parry cut through ordinary
         // hits. Share one transient window across the two sides so even
         // simultaneous blows resolve as two impacts, never a clipped pair.
-        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f,.36f,.139f};
+        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f,.36f,.139f,.075f};
         static_assert(UE_ARRAY_COUNT(Interval)==Count);
         for(int32 I=0;I<Count;++I)
             if(Slots[I].Until<Time)Slots[I].Priority=0;
@@ -328,13 +454,20 @@ struct FDirector
             if(Best==INDEX_NONE)break;
             auto& S=Slots[Best];
             S.Priority=0;
-            if(Best==Warning)
+            if(Best==Warning||Best==Preparation||S.Event.Resource=="vault_roll")
             {
                 S.Event.Contact-=Time-S.Due;
-                if(S.Event.Contact<.075f)continue;
-                S.Event.Duration=S.Event.Contact+.31f;
+                if(S.Event.Contact<(Best==Warning?.075f:.04f))continue;
+                if(Best==Warning)S.Event.Duration=S.Event.Contact+.31f;
             }
             if(Best==Incoming||Best==Outgoing||Best==Floor)Transient=Time+.029f;
+            // A cleave can select different bodies for the audible hit
+            // and the fall. Only the same hound on this stroke overlaps.
+            auto& Drop=Slots[Fall];
+            if(Best==Outgoing&&S.Event.Kind=="impact"&&!S.Event.Resource.IsNone()&&
+               S.Event.VictimCreature=="hound"&&Drop.Priority&&
+               Drop.Event.Actor==S.Event.Target&&Drop.Event.Clock==S.Event.Clock)
+                Drop.Event.Resource="vault_hound_fall";
             S.Ready=Time+Interval[Best];Credit-=1.f;
             Batch.Events[Batch.Num++]=S.Event;
         }
@@ -346,13 +479,18 @@ struct FDirector
         if(!FMath::IsFinite(V.Clock))return Result;
         if(Previous>=0.f&&V.Clock<Previous-.001f)*this=FDirector{};
         const bool Combat=V.Phase==EDelvePhase::Fight;
-        // Continue the short tail during a stopped result screen.
-        const float Elapsed=Previous<0.f?0.f:FMath::Max(V.Clock-Previous,Combat?0.f:Dt);
+        // On the expedition offer use presentation time alone. Taking
+        // the larger of it and each quantized simulation step would play
+        // the bag early above 120 Hz, on top of the last hit.
+        const bool Offer=V.Expedition&&V.Phase==EDelvePhase::Offer;
+        const float Elapsed=Previous<0.f?0.f:Offer?Dt:FMath::Max(V.Clock-Previous,Combat?0.f:Dt);
         Time+=Elapsed;
         Previous=V.Clock;
         Credit=FMath::Min(3.f,Credit+Elapsed*13.f);
         const bool Audible=Game.Sound&&Game.Active()&&Game.Page!="pause";
         if(Audible)Read(Game,V);
+        Gesture(Game.Fighters[0],V,Audible,Result);
+        Stroke=NAME_None;
         for(const auto& P:V.Pulses)
         {
             if(P.Serial<=Seen)continue;
@@ -363,9 +501,12 @@ struct FDirector
             const float Age=FMath::Max(0.f,V.Clock-P.Time);
             if(Age<=.181f)
             {
+                if(P.Kind=="flare"||P.Kind=="arc"||P.Kind=="landing")Stroke=NAME_None;
                 if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger"||P.Kind=="ice")
                     Result.Interrupted.AddUnique(P.Target);
-                Handle(P,Age);
+                if(V.Expedition&&P.Actor==0&&(P.Kind=="iron"||P.Kind=="escape"||P.Kind=="ring"))
+                    Expedition(P,V,Dt);
+                else Handle(P,Age,Game.Fighters[0].Action);
             }
         }
         if(!Audible)
@@ -378,9 +519,12 @@ struct FDirector
             return Result;
         }
         if(!Combat)Slots[Warning].Priority=0;
+        if(V.Expedition&&Slots[Iron].Priority&&(V.Help||V.Phase!=EDelvePhase::Offer)&&
+            Slots[Iron].Event.Kind=="crypt_pack")
+            Slots[Iron].Priority=0;
         if(V.Phase!=Phase)
         {
-            if(V.Phase==EDelvePhase::Won)Finish(true,Seen);
+            if(V.Phase==EDelvePhase::Won&&!V.Expedition)Finish(true,Seen);
             if(V.Phase==EDelvePhase::Fallen)Finish(false,Seen);
         }
         Phase=V.Phase;
@@ -539,6 +683,33 @@ bool FDelveSound::Verify(FString& Report)
         Check(Batch.Num==1&&Batch.Events[0].Kind==Expected&&Dry(Batch.Events[0]));
     };
     One("shot","crossbow","fire");
+    auto Loose=[&](FName Weapon,FName Kind,int32 Arrows)
+    {
+        Next(.45f);
+        Hero.Action.Kind=Kind.IsNone()?"heavy":"stagger";
+        for(int32 I=0;I<Arrows;++I)
+        {
+            Add("shot",Weapon,0,21,31.f);
+            V.Pulses.Last().ShotKind=Kind;
+        }
+        const auto Batch=Next(.01f);
+        const auto& Shot=Batch.Events[0];
+        Check(Batch.Num==1&&Shot.Kind=="fire"&&Shot.Weapon==Weapon&&Shot.Resource==Kind&&
+              Shot.Action==(Kind.IsNone()?"light":"heavy")&&Dry(Shot)&&Next(.11f).Num==0);
+        if(!Kind.IsNone())
+        {
+            // Identical seed, pose and gain. The technique must change the sound.
+            auto Plain=Shot;Plain.Resource=NAME_None;
+            TArray<int16> A,B;
+            Check(FYardAudio::Render(Shot,3,A)&&FYardAudio::Render(Plain,3,B)&&
+                  A.Num()==B.Num()&&A!=B);
+        }
+    };
+    Loose("bow","volley",5);
+    Loose("longbow","piercing",1);
+    Loose("crossbow","breach",1);
+    Loose("bow",NAME_None,1);
+    Hero.Action.Kind=NAME_None;
     One("heal","red","drink");
     One("cast","ward","cast");
     One("ring",NAME_None,"cast");
@@ -547,7 +718,15 @@ bool FDelveSound::Verify(FString& Report)
     Check(Next(.012f).Num==0);
     Out=Next(.08f);
     Check(Out.Num==1&&Out.Events[0].Kind=="rill"&&Dry(Out.Events[0])&&Next(.08f).Num==0);
-    One("dodge",NAME_None,"dodge");
+    Next(.4f);
+    Hero.Action.Kind="dodge";Hero.Action.Duration=FDelveStride::EvadeTime;Hero.Action.Elapsed=.026f;
+    Add("dodge","recover",0,0);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="dodge"&&Out.Events[0].Resource=="vault_roll"&&
+          Out.Events[0].Material=="mail"&&Out.Events[0].Shield=="buckler"&&
+          FMath::Abs(Out.Events[0].Contact-(Hero.Action.Duration-.026f))<.0001f&&
+          Dry(Out.Events[0])&&Next(0.f).Num==0);
+    Hero.Action=FYardAction{};
     Next(.4f);Add("tell","cut",21,0,.42f);Add("hit","shock",0,21,21);Add("stagger","shock",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Spell=="spark"&&
@@ -566,9 +745,86 @@ bool FDelveSound::Verify(FString& Report)
     Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame");
+    Next(.35f);Add("flare","fire",0,21);Add("cinder","fire",0,22);Add("cinder","fire",0,23);
+    Out=Next(.01f);Check(Out.Num==0);
+    Out=Next(.05f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame"&&Dry(Out.Events[0]));
     Next(.35f);Add("cast","mend",0,0);Add("heal","mend",0,0);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="heal");
+
+    // Replay a held pose, a full cleave, a cancelled counter and a
+    // clean miss. A parried attacker can already be in stagger.
+    Next(.41f);
+    Hero.HP=100.f;
+    auto& Pose=Hero.Action;
+    Pose.Kind="light";Pose.Contact=.145f;Pose.Duration=.38f;Pose.Elapsed=.017f;
+    V.Footwork.Beat=FDelveStride::Reverse;
+    Out=Next(.017f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="wind"&&Out.Events[0].Resource=="vault_reverse"&&
+        FMath::Abs(Out.Events[0].Contact-.128f)<.0001f&&Dry(Out.Events[0]));
+    Check(Next(0.f).Num==0&&Next(0.f).Num==0);
+    Pose.Elapsed=.15f;Pose.Fired=true;
+    Add("swing","cut",0,0,1);
+    for(int32 I=0;I<8;++I)Add("hit","cut",0,21+I,26.f-I);
+    Out=Next(.134f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Resource=="vault_reverse"&&
+          Dry(Out.Events[0])&&Next(0.f).Num==0);
+    Next(.4f);
+    Pose.Kind="heavy";Pose.Contact=.28f;Pose.Elapsed=.011f;Pose.Fired=false;
+    V.Footwork.Beat=FDelveStride::Heavy;
+    Out=Next(.011f);
+    Check(Out.Num==1&&Out.Events[0].Resource=="vault_heavy"&&Dry(Out.Events[0]));
+    Pose.Kind="stagger";
+    Out=Next(.018f);
+    Check(Out.Num==0&&Out.Interrupted.Contains(0));
+    Next(.44f);
+    Add("swing","cut",0,0,2);
+    Out=Next(.012f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="swing"&&Out.Events[0].Action=="heavy"&&Dry(Out.Events[0]));
+    Next(.4f);Add("swing","crush",23,0,2);Add("parry","crush",23,0);
+    V.Pulses.Last().InterruptedStroke="heavy";
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="parry"&&Out.Events[0].Resource=="vault_guard"&&
+        Out.Events[0].Action=="heavy"&&Dry(Out.Events[0]));
+    Pose=FYardAction{};V.Footwork.Beat=INDEX_NONE;
+    Hero.Gear.Add("weapon","staff");Hero.Gear.Add("shield",NAME_None);
+    Next(.4f);Add("guard","cut",23,0,5.f);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Resource=="vault_haft"&&Dry(Out.Events[0]));
+    Hero.Gear.Add("weapon","longbow");
+    Next(.4f);Add("guard","cut",23,0,5.f);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Resource.IsNone());
+    Hero.Gear.Add("weapon","axe");Hero.Gear.Add("shield","buckler");
+    Foes[0].Creature=Foes[1].Creature="hound";
+    for(int32 Victim:{21,22})
+    {
+        Next(.41f);Add("swing","cut",0,0,2);
+        Add("hit","cut",0,21,30);Add("kill","cut",0,21,30);
+        if(Victim==22)Add("crit","cut",0,22,49);
+        Out=Next(.01f);
+        Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Target==Victim);
+        Out=Next(.06f);
+        const auto& Drop=Out.Events[0];
+        Check(Out.Num==1&&Drop.Kind=="down"&&Drop.Actor==21&&
+            (Drop.Resource=="vault_hound_fall")==(Victim==21)&&Dry(Drop));
+    }
+    Foes[2].Gear.Add("shield","roundshield");
+    V.Footwork.Beat=FDelveStride::Finish;
+    for(bool Lethal:{false,true})
+    {
+        Next(.41f);Add("swing","cut",0,0,1);
+        Add("crit","cut",0,23,7);
+        V.Pulses.Last().BrokeGuard=true;
+        Add(Lethal?"kill":"break","cut",0,23,Lethal?7.f:0.f);
+        Out=Next(.01f);
+        const auto& Crack=Out.Events[0];
+        Check(Out.Num==1&&Crack.Kind=="break"&&Crack.Target==23&&Crack.Shield=="roundshield"&&
+              Crack.Damage==7.f&&Crack.Resource=="vault_finish"&&Dry(Crack));
+        Out=Next(.06f);
+        Check(Lethal?(Out.Num==1&&Out.Events[0].Kind=="down"&&Out.Events[0].Actor==23):Out.Num==0);
+    }
     Next(.35f);
     Game.Sound=false;
     Add("hit","pierce",21,0,40.f);
@@ -583,6 +839,59 @@ bool FDelveSound::Verify(FString& Report)
     Add("escape",NAME_None,0,0);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="learn"&&Next(.44f).Num==0);
+
+    // Expedition receipts are one-shot, even with retained pulses. The
+    // entrance bell does not reserve the enemy's warning or attack slot.
+    V.Expedition=true;
+    auto Hall=[&](bool Treasure)
+    {
+        Logic=FDirector{};V.Pulses.Reset();V.Clock=0.f;V.Phase=EDelvePhase::Fight;
+        V.Room.Index=1;V.Room.Treasure=Treasure;
+        Add("ring",NAME_None,0,0);
+        if(!Treasure)Add("heal","rest",0,0,16.f);
+        return Next(.016f);
+    };
+    for(bool Treasure:{false,true})
+    {
+        Out=Hall(Treasure);
+        Check(Out.Num==1&&Out.Events[0].Kind==(Treasure?"crypt_coffer":"crypt_bell")&&Dry(Out.Events[0]));
+        Check(Next(0.f).Num==0&&Next(.02f).Num==0&&FDirector{}.Step(Game,V,.02f).Num==0);
+        Add("ring",NAME_None,28,0);
+        Out=Next(.01f);
+        Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Creature=="keeper");
+        Next(.42f);
+        V.Found.Iron=2;V.Found.Amber=1;V.Found.Trophies=Treasure?0:1;
+        V.Phase=EDelvePhase::Offer;Add("iron",NAME_None,0,0,2.f);
+        Check(Next(.01f).Num==0&&Next(.21f).Num==0);
+        Out=Next(.045f);
+        const auto& Bag=Out.Events[0];
+        Check(Out.Num==1&&Bag.Kind=="crypt_pack"&&Bag.Resource==(Treasure?"amber":"trophy")&&Dry(Bag));
+        Check(Next(.4f).Num==0&&FDirector{}.Step(Game,V,.01f).Num==0);
+        V.SaveFailed=true;Check(Next(.01f).Num==0);
+        V.SaveFailed=false;V.Phase=EDelvePhase::Won;Add("escape",NAME_None,0,0);
+        Out=Next(.01f);
+        Check(Out.Num==1&&Out.Events[0].Kind=="crypt_bank"&&Dry(Out.Events[0]));
+        Check(Next(.01f).Num==0&&FDirector{}.Step(Game,V,.01f).Num==0);
+    }
+    // With a live guardian fall, the trophy follows the last shell
+    // impact. Let the original visual pulse expire before that cue.
+    Hall(false);Next(.36f);
+    V.Found.Trophies=1;V.Phase=EDelvePhase::Offer;
+    Add("kill","cut",0,28);Add("iron",NAME_None,0,0,2.f);
+    Check(Next(.01f).Num==0);
+    Out=Next(.09f);Check(Out.Num==1&&Out.Events[0].Kind=="down");
+    V.Pulses.Reset();
+    for(int32 I=0;I<5;++I)Check(Next(.23f).Num==0);
+    Out=Next(.06f);Check(Out.Num==1&&Out.Events[0].Kind=="crypt_pack");
+    Game.Page="pause";Check(Hall(false).Num==0);
+    Game.Page="arena";Check(Next(.01f).Num==0);
+    V.Phase=EDelvePhase::Offer;Add("iron",NAME_None,0,0,2.f);
+    Check(Next(.01f).Num==0);
+    V.Help=true;Check(Next(.28f).Num==0);
+    V.Help=false;Check(Next(.01f).Num==0);
+    Game.Sound=false;V.Phase=EDelvePhase::Won;Add("escape",NAME_None,0,0);
+    Check(Next(.01f).Num==0);
+    Game.Sound=true;Check(Next(.01f).Num==0);
     Check(Game.Events.IsEmpty()&&Game.Sound&&Game.Serial==0);
     Report.Appendf(TEXT("Vault audio checks=%d peak=%d passed=%d\n"),Checks,Peak,int32(OK));
     return OK;

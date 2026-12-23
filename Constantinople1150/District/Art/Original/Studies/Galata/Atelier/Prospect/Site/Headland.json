@@ -1,0 +1,44 @@
+{
+ "eye": [
+  -1206.8273873,
+  -1036.4584,
+  -31.26
+ ],
+ "yaw": 10.0,
+ "hfov": 51.0,
+ "width": 2304,
+ "height": 768,
+ "horizon": 384.0,
+ "full_height_at_16_9": 1296.0,
+ "focal": 2415.218226149577,
+ "landmark_pixels": {
+  "Sykai": {
+   "pixels": 40511,
+   "xmin": 560,
+   "xmax": 2303,
+   "top": 309,
+   "bottom": 408,
+   "pitch": 1.7374
+  },
+  "Landmark_Eirene": {
+   "pixels": 934,
+   "xmin": 2262,
+   "xmax": 2303,
+   "top": 262,
+   "bottom": 306,
+   "pitch": 2.6
+  },
+  "Landmark_Goths": {
+   "pixels": 95,
+   "xmin": 1148,
+   "xmax": 1152,
+   "top": 296,
+   "bottom": 325,
+   "pitch": 2.0748
+  }
+ },
+ "world_sha": "d30d64c0ad62105af8b83b31f09c18239066390ba01dcb752d2db6768a3d9727",
+ "distance_limits": true,
+ "triangles": 15849394,
+ "placements": 1936
+}

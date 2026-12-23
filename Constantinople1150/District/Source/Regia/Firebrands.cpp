@@ -75,6 +75,13 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
         Shoulder=Shoulder*Local[I];
     auto* Brand=N.Brand.Get();
     auto* Flame=N.Firelight.Get();
+    // At the player's face the flame can be less than half a metre
+    // away. A finite radial profile keeps the skin below clipping.
+    // Match the ordinary 11.8 cd lamp at 2 and 4 m on the road.
+    const bool Fitted=Player&&TravellerLook.bRequested;
+    // Without that portrait the visitor carries the two lights described
+    // at the top of this file, in place of the 11.8 cd lamp.
+    const bool Paired=Player&&!Fitted;
     if(!Brand||!Flame)
     {
         Brand=NewObject<UStaticMeshComponent>(this);
@@ -93,23 +100,29 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
         Flame->SetupAttachment(Brand);
         Flame->SetRelativeLocation(FVector(0.,2.7,42.));
         Flame->SetCastShadows(Player);
-        Flame->SetIntensityUnits(ELightUnits::Candelas);
+        if(Fitted)
+        {
+            Flame->SetUseInverseSquaredFalloff(false);
+            Flame->SetIntensityUnits(ELightUnits::Unitless);
+            Flame->SetLightFalloffExponent(7.091f);
+        }
+        else Flame->SetIntensityUnits(ELightUnits::Candelas);
         Flame->SetTemperature(2120.f);
         Flame->SetUseTemperature(true);
-        Flame->SetSourceRadius(Player?4.f:6.3f); // A wider flame leaves grain along the shadows it casts.
+        Flame->SetSourceRadius(Paired?4.f:6.3f); // A wider flame leaves grain along the shadows it casts.
         Flame->SetSoftSourceRadius(12.f);
-        Flame->SetAttenuationRadius(Player?RegiaTorch::WideReach:642.f);
+        Flame->SetAttenuationRadius(Paired?RegiaTorch::WideReach:Player?819.f:642.f);
         Flame->SetSpecularScale(.36f);
         Flame->SetVolumetricScatteringIntensity(.21f);
         Flame->SetIndirectLightingIntensity(.47f);
-        if(Player)
+        if(Paired)
         {
             Flame->SetUseInverseSquaredFalloff(false);
             Flame->SetLightFalloffExponent(RegiaTorch::WideFall);
         }
         Flame->RegisterComponent();
         N.Firelight=Flame;
-        if(Player)
+        if(Paired)
         {
             auto* Glow=NewObject<UPointLightComponent>(this);
             Glow->SetMobility(EComponentMobility::Movable);
@@ -207,7 +220,7 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
     Brand->SetRelativeTransform(FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Pole),Centre));
     const float T=Time+.0031f*N.Location.X+.011f*N.Location.Y;
     const float Bright=1.f+.079f*FMath::Sin(14.21f*T)+.057f*FMath::Sin(5.31f*T)+.031f*FMath::Sin(21.61f*T);
-    Flame->SetIntensity((Player?RegiaTorch::Strength*RegiaTorch::Wide:8.6f)*Bright);
+    Flame->SetIntensity((Paired?RegiaTorch::Strength*RegiaTorch::Wide:Fitted?4.53f:8.6f)*Bright);
     for(USceneComponent* Part:Flame->GetAttachChildren())
         if(auto* Glow=Cast<UPointLightComponent>(Part))Glow->SetIntensity(RegiaTorch::Strength*RegiaTorch::Near*Bright);
     if(Player&&bAudit)

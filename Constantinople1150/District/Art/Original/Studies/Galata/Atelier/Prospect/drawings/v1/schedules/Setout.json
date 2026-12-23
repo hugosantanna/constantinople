@@ -1,0 +1,20 @@
+{
+  "issue": "Working harbour B, 2D study 1",
+  "units": "metres and degrees",
+  "water_game_Z": -34.2,
+  "XYH_origin_game": [0, 0, -34.2],
+  "blender_metres_from_scheduled_XYH": ["X", "-Y", "H"],
+  "jetty_game_XYZ": [-1206.8273873217336, -1036.4583998343203, -31.26],
+  "jetty_blender": [-1206.8273873217336, 1036.4583998343203, 2.94],
+  "view": {"yaw_game":51, "pitch":0, "horizontal_fov":66, "full":[2400,1350], "centre_crop":[2400,960]},
+  "stationing": {"landing_half_chord":18, "wall_half_chord":27, "U":"toward decreasing S","V":"inland","H":"above game sea"},
+  "apron": {"top_H":3.55,"bottom_H":-1.2,"front_V":-2.0,"standard_back_V":14.4,"U2_D1_back_V":12.25},
+  "stage": {"top_H":1.35,"thickness":0.24,"front_V":-8.6,"back_V":-2,"end_inset_U":0.35,"post_V":-7.97,"pile_width":0.22,"post_top_H":2.21,"chosen_post_top_H":4.47,"toe_H":-1.2},
+  "stair": {"width":2.4,"low_V":-5.85,"high_V":-2,"low_H":1.35,"high_H":3.55,"risers":12,"treads":11,"going":0.35},
+  "shed": {"floor_H":3.55,"outline_projection":0.28,"clear_door_height":2.52,"door_alignment":"seaward centre"},
+  "gate": {"width":10.8,"depth":9,"crown_H":14.52,"threshold_H":3.55,"opening_width":3.8,"spring_H":6.4,"arch_radius":1.9,"apex_H":8.3,"recess":"closed in shadow"},
+  "ordinary_tower":{"width":7.8,"depth":6.7,"crown":"per Towers.csv"},
+  "curtain":{"depth":2.58,"base_H":-1.2,"runs_S":[[560,4795],[4936,5530]]},
+  "lamp":{"post_wick_H":4.92,"gate_wick_H":8.94,"gate_offset_seaward":4.58,"day_on":[],"night_hero":["L01","L02","L03","L04","L05","L06","L07","L08","L09"],"night_other":["L10","L11","L12","L13"],"reserve_off":["L14","L15"]},
+  "status":"Scenic dimensions and existing game coordinates. No year-1150 survey."
+}

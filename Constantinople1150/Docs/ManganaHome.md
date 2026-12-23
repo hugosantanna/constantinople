@@ -1,12 +1,14 @@
 # Vines Lane · ManganaHome
 
-The player lives above a working bakery on Vines Lane in Mangana. The bed allows rest. The chest is scenery. The shop door opens onto the way to St George. The original Mese bakery and boat case keep their own locations.
+The player lives above a working bakery on Vines Lane in Mangana. The bed allows rest. In [Crypt Expedition](CryptExpedition.md) the upstairs chest holds secured treasure and weapons. The shop door opens onto the way to St George. The original Mese bakery and boat case keep their own locations.
 
 ## Entrances and saves
 
 Launch the First Hill executable normally, or use -ManganaHome, to enter the loft. R returns to the loft while exploring. The resident profile uses Saved/ManganaHome. There is no story journal, mandatory boat arrival or spectral street patrol. Residents go home and shutters close at night. Use an explicit -GroveNight for the old haunted street study.
 
-Follow [the walking route](StGeorge.md#getting-there) or press **Y** to reach the undercroft. **E** or gamepad **A** at the vault door opens [Bell Vault practice](BellVault.md). **B** on the keyboard leaves you where you entered. **Y** reverses the earlier shortcut. The practice kit and iron stay in the room. At the bed, **E** or gamepad **A** advances the [street week](StreetWeek.md) by one day.
+Use **CryptExpedition.cmd** for persistent loot. Press **I** upstairs to change gear. This mode opens the generated dungeon at the same threshold and takes you home after extraction or defeat. Its chest is stored separately from the street preferences.
+
+For ordinary practice, follow [the walking route](StGeorge.md#getting-there) or press **Y** to reach the undercroft. **E** or gamepad **A** at the vault door opens [Bell Vault practice](BellVault.md). **B** on the keyboard leaves you where you entered. **Y** reverses the earlier shortcut. The practice kit and iron stay in the room. At the bed, **E** or gamepad **A** advances the [street week](StreetWeek.md) by one day.
 
 The archived menu uses -Arrival to begin a case and -DistrictWalk alone to continue a case in its own FirstHill profile. Its temporary daylight tours use -DistrictWalk -NoYardSave. -BellVault still opens the combat prototype directly.
 

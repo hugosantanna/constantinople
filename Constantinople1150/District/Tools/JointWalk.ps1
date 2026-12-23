@@ -4,11 +4,14 @@
 param(
     [string]$Windows,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Joint'+(Get-Date -Format 'yyyyMMddHHmmss')),
-    [ValidateSet('All','Palace','North','City','Shore','Quay')][string]$Suite='All',
-    [switch]$ListOnly
+    [ValidateSet('All','Palace','North','City','Shore','Quay','FirstHill','FirstHillLinks','Galata')][string]$Suite='All',
+    [switch]$ListOnly,
+    [string]$RouteFolder
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
+if(!$RouteFolder){$RouteFolder=Join-Path $root 'Saved/DistrictReview'}
+$RouteFolder=(Resolve-Path -LiteralPath $RouteFolder).Path
 $sets=[ordered]@{
     Palace=@('GateCrossing','GateLamps','Senate','Council','Chalke','Enclosure','EnclosureDusk',
              'Embassy','Garden','Porters','Audience')
@@ -30,10 +33,28 @@ $continuous=$sets.Palace + @('HeadlandWalk','HeadlandDusk','HeadlandTurn','InnWa
                              'Moorings','Boarding')
 # Compare the recorded palace lenses separately from the connected walks.
 $sets.Palace+='PalaceFlight'
+# The comparison tower and moving chain are in the full city. The
+# First Hill skyline has a static fort. Keep its GalataRoad sightline.
+# Never infer a suite from a missing actor or a failed walk.
+$comparison=@('GalataShow','GalataChain')
+$hillWalks=@('FirstHillToSea','FromBoukoleon','DaphneThreshold','DaphneCircuit','DaphneDusk',
+             'ChurchStair','GuardRound','KitchenDescent')
+if($Suite -eq 'FirstHill'){
+    $sets.Shore=@($sets.Shore | Where-Object {$_ -notin $comparison})
+    $sets['EastGardens']=$hillWalks+@('SluiceWalk','ShoreHours')
+    $continuous+=$hillWalks
+}elseif($Suite -eq 'FirstHillLinks'){
+    # Run first_hill_links.py after baking the district and campaign.
+    $continuous=@('HomeWalk','HomeDusk','StableWalk','GeorgeWalk','HomeToMilion','MilionToHome',
+                  'MilionToSea','SeaToMilion','PalaceRoundTrip','BasilicaApproach','Racecourse')
+    $sets=[ordered]@{FirstHillLinks=$continuous}
+}elseif($Suite -eq 'Galata'){
+    $sets=[ordered]@{Galata=@('GalataShow','GalataRoad','GalataChain')}
+}
 $plan=foreach($name in $sets.Keys){
-    if($Suite -ne 'All' -and $name -ne $Suite){continue}
+    if($Suite -notin 'All','FirstHill' -and $name -ne $Suite){continue}
     foreach($route in $sets[$name]){
-        $path=Join-Path $root "Saved/DistrictReview/$route.json"
+        $path=Join-Path $RouteFolder "$route.json"
         $poses=(Get-Content -LiteralPath $path -Raw -Encoding UTF8|ConvertFrom-Json).stops
         if(!$poses.Count -or !$poses[0][7]){throw "Missing first placement for $route"}
         $placements=0
@@ -49,6 +70,12 @@ $plan=foreach($name in $sets.Keys){
         }
         if($route -in $continuous -and ($placements -ne 1 -or $metres -le 0)){
             throw "$route must be one connected walk"
+        }
+        if($route -in 'FirstHillToSea','FromBoukoleon'){
+            $dusk=$route -eq 'FromBoukoleon'
+            if($metres -lt 1100 -or @($poses | Where-Object {$_[8] -ne $dusk}).Count){
+                throw "Check the distance and hour of $route"
+            }
         }
         if($route -in 'GateCrossing','GateLamps','HeadlandWalk','HeadlandDusk','HeadlandTurn','ManganaWalk','ManganaDusk'){
             if($poses[0][1] -ne $poses[-1][1] -or $poses[0][2] -ne $poses[-1][2]){
@@ -147,6 +174,13 @@ if($ListOnly){$plan;return}
 if(!$Windows){throw 'Pass -Windows with the distribution directory, or use -ListOnly.'}
 $folder=(Resolve-Path -LiteralPath $Windows).Path
 $game=Join-Path $folder 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
+if($Suite -in 'FirstHill','FirstHillLinks','Galata'){
+    $stamp=Get-Content -LiteralPath "$folder/RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    $expected=if($Suite -eq 'Galata'){'HagiaSophia'}else{'FirstHill'}
+    if($stamp.level -cne $expected -or $stamp.shipping_sha256 -ne (Get-FileHash -LiteralPath $game).Hash){
+        throw "Use a verified $expected game for -Suite $Suite"
+    }
+}
 $paks=Join-Path $folder 'Regia/Content/Paks'
 function Get-DistrictPackageHashes {
     # UE's staged maps and models can change without relinking the exe.
@@ -176,8 +210,8 @@ foreach($entry in $plan){
     try{
         $launchError=$null
         try{
-            & "$PSScriptRoot/PackagedTest.ps1" -Folder $folder -Label $Group -Route $route `
-                -GroundOnly -CheckCrowd -Fps 30 -Direct -Shoulder:($route -eq 'EnclosureDusk')|Out-Host
+            & "$PSScriptRoot/PackagedTest.ps1" -Folder $folder -Label $Group -Route $route -RouteFolder $RouteFolder `
+                -GroundOnly -CheckCrowd -Fps 30 -Direct -Shoulder:($route -in 'EnclosureDusk','FirstHillToSea')|Out-Host
         }catch{
             if(!(Test-Path -LiteralPath $log)){throw}
             $launchError=$_.Exception.Message
@@ -189,6 +223,7 @@ foreach($entry in $plan){
             if($line -match '^([A-Za-z0-9]+)=(.*)$'){$data[$Matches[1]]=$Matches[2].Trim()}
         }
         foreach($key in 'comment','stops','metres','maxFloorErrorCm','maxAirborneSec','contactFrames',
+                        'firstHill','footfalls','greetingChecks','hillShutters','hillPeakShut','hillReopened','hillRemainingShut',
                         'peakResidents','shortestArmCm','orders','portraitGaps','grabs','throws','drops',
                         'pushes','smashes','peakPieces','pieces','carryMissCm','thirdPerson','waits',
                         'movingActors','nearestSolidCm','longestStallSec','auditSamples',
@@ -204,6 +239,31 @@ foreach($entry in $plan){
         }
         if($data.passed -ne '1' -or [int]$data.stops -ne $entry.expectedSteps){
             throw "Expected $($entry.expectedSteps) steps, received $($data.stops)"
+        }
+        if($Suite -in 'FirstHill','FirstHillLinks' -and $data.firstHill -ne '1'){throw 'Missing First Hill map'}
+        if($Suite -eq 'FirstHillLinks'){
+            if([double]$data.metres -lt .94*$entry.plannedMetres){throw 'Walk ended short of the planned distance'}
+            if($route -in 'HomeWalk','HomeDusk' -and
+               ($data.homeSpawn -ne '1' -or $data.homeReturn -ne '1' -or $data.homeWorkers -ne '3' -or $data.residentSpectres -ne '0')){
+                throw 'Check the loft, shop and quiet return home'
+            }
+        }
+        if($route -eq 'WellGreetings' -and [int]$data.greetingChecks -ne $entry.expectedSteps){
+            throw 'Incomplete well conversations'
+        }
+        if($route -in $hillWalks){
+            if([int]$data.footfalls -le 0 -or [double]$data.metres -lt .85*$entry.plannedMetres -or
+               $data.contactFrames -ne '0' -or $data.portraitGaps -ne '0' -or
+               !$data.maxAirborneSec -or [double]$data.maxAirborneSec -ne 0 -or
+               !$data.maxFloorErrorCm -or [double]$data.maxFloorErrorCm -gt 15){
+                throw "Inspect the ground and residents on $route"
+            }
+            if($route -eq 'FirstHillToSea' -and $data.thirdPerson -ne '1'){throw 'Missing shoulder camera to the sea'}
+            if($route -eq 'FromBoukoleon' -and $data.thirdPerson -ne '0'){throw 'Missing eye-level return'}
+        }
+        if($route -eq 'ShoreHours' -and ([int]$data.hillShutters -le 0 -or $data.hillPeakShut -ne $data.hillShutters -or
+           $data.hillReopened -ne $data.hillShutters -or $data.hillRemainingShut -ne '0')){
+            throw 'Incomplete closing and reopening round'
         }
         if($route -eq 'AreaRun' -and $data.areaTitles -ne '2'){
             throw 'Expect two distinct discovery notices at Mangana and the gardens'

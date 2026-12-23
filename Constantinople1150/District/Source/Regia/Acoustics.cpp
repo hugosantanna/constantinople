@@ -13,6 +13,15 @@
 namespace
 {
     const TCHAR* StepsByStone[]={TEXT("Road"),TEXT("StepStone"),TEXT("Nave"),TEXT("WoodStep")};
+    struct FApolloSound
+    {
+        const TCHAR* Key;
+        bool bChord;
+    };
+    constexpr FApolloSound ApolloSounds[]={
+        {TEXT("ApolloLow"),false},{TEXT("ApolloMid"),false},
+        {TEXT("ApolloHigh"),false},{TEXT("ApolloChord"),true}
+    };
     float InBox(const FVector& P,double X1,double X2,double Y1,double Y2,float Blur)
     {
         const float D=FMath::Min(FMath::Min(float(P.X)-X1,X2-float(P.X)),FMath::Min(float(P.Y)-Y1,Y2-float(P.Y)));
@@ -44,6 +53,13 @@ USoundWave* URegiaAcoustics::Wave(const FName& Key) const
 {
     if(const auto* Sound=Sounds.Find(Key))return Sound->Get();
     return nullptr;
+}
+
+bool URegiaAcoustics::HasTempleCues() const
+{
+    for(const auto& Note:ApolloSounds)
+        if(!Wave(FName(Note.Key)))return false;
+    return true;
 }
 
 USoundAttenuation* URegiaAcoustics::Attenuate(float Inner,float Falloff)
@@ -96,7 +112,14 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     }
     for(const auto* Name:{TEXT("GroveLatch"),TEXT("GroveTread"),TEXT("GroveStaves"),
          TEXT("LoopGroveVault"),TEXT("LoopGroveWind")})Read(Name);
-    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=129"),Sounds.Num());
+    int32 Expected=129;
+    if(Owner->IsFirstHill())
+    {
+        for(const auto& Note:ApolloSounds)Read(Note.Key);
+        Expected+=int32(UE_ARRAY_COUNT(ApolloSounds));
+        Expected+=East.Open(Read);
+    }
+    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=%d"),Sounds.Num(),Expected);
     bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
     bRecord=Capture&&bActive;
     if(!bActive)return;
@@ -123,6 +146,18 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
         // The upper end is recognisable in the dark by the water spout.
         // Work and conversation follow daylight. Keep a listener in the
         // gateway out of earshot of the trades on the second incline.
+        Place(TEXT("LoopSpout"),FVector(-46.,222.,.98),16.f,.263f,false,true,0.f,.94f);
+        Place(TEXT("LoopVoices0"),FVector(-41.,211.18,1.17),17.f,.161f,true,true,0.f,1.03f);
+        Place(TEXT("LoopVoices1"),FVector(-69.,215.31,1.17),15.f,.132f,true,true,0.f,.93f);
+        // The water hall and the sanctuary share ground coordinates with
+        // working courts. None of these loops may bleed into the gardens.
+        for(const FVector& Centre:{FVector(-66.,320.,-8.37),FVector(-27.,338.,-8.13),FVector(15.,314.,-16.41)})
+        {
+            Place(TEXT("LoopGroveVault"),Centre,26.f,.207f,false,true,0.f,.82f);
+            Sources.Last().bDaphne=true;
+        }
+        Place(TEXT("LoopSpout"),FVector(-29.452,327.48,-9.4),12.f,.143f,false,true,0.f,.71f);
+        Sources.Last().bDaphne=true;
         Place(TEXT("LoopSpout"),FVector(344.885,-358.308,-24.690),12.f,.203f,false,true,0.f,1.075f);
         Place(TEXT("LoopVoices1"),FVector(390.2,-367.5,-26.7),16.f,.128f,true,true,0.f,.954f);
         Place(TEXT("Clink"),FVector(390.2,-367.5,-26.7),11.f,.108f,true,false,2.37f,1.056f);
@@ -213,6 +248,9 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
     const float Underground=InBox(P,211.,237.,-123.,-85.,2.f)*
         FMath::SmoothStep(12.4f,16.f,float(-P.Z));
     Interior=FMath::Max(Interior,Underground);
+    const float Daphne=Mode->IsFirstHill()?InBox(P,-84.,41.,301.,372.,1.6f)*
+        FMath::SmoothStep(1.5f,5.2f,float(-P.Z)):0.f;
+    Interior=FMath::Max(Interior,Daphne);
     const float Y=FMath::Abs(R.Y);
     if(Y>7.7&&Y<20.)
         Interior=FMath::Max(Interior,FMath::Max(InBox(R,-88.,-57.6,-20.,20.,1.34f),InBox(R,-52.,-22.,-20.,20.,1.34f))*FMath::SmoothStep(7.9f,10.88f,Y));
@@ -233,16 +271,17 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
         if(IsValid(Beds[J]))Beds[J]->SetVolumeMultiplier(FMath::Max(.0001f,Level[J]));
     }
     int32 Active=0;
+    if(Mode->IsFirstHill())Active+=East.Listen(*this,P,Mix,Reservoir||Daphne>.12f);
     for(auto& Site:Sources)
     {
         const float D=FVector::Dist(Listener,Site.Location);
         const bool Voices=Site.Name==TEXT("LoopVoices0")||Site.Name==TEXT("LoopVoices1");
-        const bool Daylight=Site.bBasin==Reservoir&&(!Site.bDay||Day>.036f);
+        const bool Daylight=Site.bBasin==Reservoir&&(!Site.bDay||Day>.036f)&&(!Site.bDaphne||Daphne>.002f);
         // The bakery's own loops carry only a few steps. No wall stands
         // between them and a listener in the shop.
         const bool Shop=Site.Name==TEXT("LoopOven")||Site.Name==TEXT("LoopPortico")||Site.Name==TEXT("LoopLoaves");
         const float Enclosure=(Shop||Site.Name==TEXT("Shuttle")||Site.Name==TEXT("Clink"))?1.f:1.f-Interior*(Voices?.87f:.76f);
-        const float Shelter=Site.Name==TEXT("LoopGroveVault")?Underground:
+        const float Shelter=Site.bDaphne?Daphne:Site.Name==TEXT("LoopGroveVault")?Underground:
             Site.Name==TEXT("LoopGroveWind")?(.5f+.5f*(1.f-Day))*(1.f-Underground):Enclosure;
         const float Volume=Site.BaseGain*(Site.bBasin?1.f:Shelter)*(Site.bDay?Day:1.f);
         // Register a source only within earshot. The outer margin allows
@@ -348,6 +387,23 @@ void URegiaAcoustics::Work(FName Cue,const FVector& Location,float Volume)
             if(bRecord)SplashAudit+=FString::Printf(TEXT("splash.%d=%.5f,%.5f,%.1f\n"),SplashCount,Time,Pitch,Range);
         }
         ++Events;
+    }
+}
+void URegiaAcoustics::Temple(FName Cue,const FVector& Location,float Volume)
+{
+    if(!bActive||!Mode||!Mode->IsFirstHill()||!FMath::IsFinite(Volume)||Volume<=0.f)return;
+    // Preserve the intervals and the 1.240 s gate beat in ApolloChord.
+    // A bowl sounds at the player's hand. The lyre carries across the vault.
+    for(const auto& Note:ApolloSounds)
+    {
+        if(Cue!=FName(Note.Key))continue;
+        if(auto* Sound=Wave(Cue))
+        {
+            auto* Curve=Note.bChord?Skyline.Get():Lane.Get();
+            UGameplayStatics::PlaySoundAtLocation(Mode,Sound,Location,Volume,1.f,0.f,Curve);
+            ++Events;
+        }
+        return;
     }
 }
 void URegiaAcoustics::DiscoverPlace()

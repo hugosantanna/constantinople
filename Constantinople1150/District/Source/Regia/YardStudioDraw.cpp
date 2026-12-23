@@ -1,11 +1,13 @@
 #include "YardStudio.h"
 #include "YardHunt.h"
 #include "YardMenuPaint.h"
+#include "IronStudio.h"
+#include "Folio.h"
 
-FString FYardReview::Describe(int32 Row)const
+FString FYardReview::Describe(int32 Row,bool Alternate)const
 {
     const bool PT=Test.Portuguese;
-    const int32 V=FMath::RoundToInt(Values[Row]);
+    const int32 V=FMath::RoundToInt((Alternate?Compare:Values)[Row]);
     if(Row==Move)
     {
         if(V>=5)return Test.Spells.FindChecked(Base.Spells[V-5]).Name(PT);
@@ -30,10 +32,13 @@ FString FYardReview::Describe(int32 Row)const
     return FString::Printf(TEXT("%d%%"),V);
 }
 
+#include "IronStudio.inl"
+
 void FYardReview::Draw(AHUD& HUD,UCanvas& C)const
 {
     using namespace RegiaYardUI;
     if(!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||C.SizeX<=0||C.SizeY<=0)return;
+    if(Folio::Iron()){IronStudio::Draw(*this,HUD,C);return;}
     const float K=FMath::Min(C.SizeY/900.f,C.SizeX/1240.f);
     const float W=C.SizeX/K,H=C.SizeY/K;
     FPaint P(HUD,C,K,0,0);

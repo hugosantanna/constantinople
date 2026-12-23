@@ -1,11 +1,14 @@
 #include "PauseMenu.h"
+#include "InterfaceStyle.h"
 #include "Delve.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
+#include "CryptResident.h"
 #include "DistrictMode.h"
 #include "YardJournal.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "InputCoreTypes.h"
 
 namespace RegiaPause
@@ -59,6 +62,8 @@ void FRegiaPause::Commit(ADistrictMode& Mode)
     if(!Dirty)return;
     View.SaveError=!Mode.SavePreferences();
     Dirty=View.SaveError;
+    View.Pending=false;
+    View.Saved=!Dirty;
 }
 
 void FRegiaPause::Change(ADistrictMode& Mode,AVisitor& Visitor,int32 Delta,float Fraction)
@@ -90,7 +95,7 @@ void FRegiaPause::Change(ADistrictMode& Mode,AVisitor& Visitor,int32 Delta,float
     if(!Changed)return;
     if(Before.Values[RegiaGuide::Volume]!=Pref.Values[RegiaGuide::Volume]||
        Before.Values[RegiaGuide::Lens]!=Pref.Values[RegiaGuide::Lens])Mode.ApplyPreferences(&Visitor);
-    Dirty=true;
+    Dirty=true;View.Pending=Dragging;View.Saved=false;
     Pull(Mode);
     if(!Dragging)Commit(Mode);
 }
@@ -99,13 +104,14 @@ void FRegiaPause::Navigate(int32 Move)
 {
     const int32 Rows=RegiaPause::Rows(View.Page);
     do View.Row=(View.Row+Move+Rows)%Rows;
-    while(Move!=0&&View.Page==0&&View.Row==3&&!View.CanLeave);
+    while(Move!=0&&View.Page==0&&View.Row==3&&!View.CanLeave&&!View.Opening);
 }
 
 void FRegiaPause::Close(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC,bool Leave)
 {
     Commit(Mode);
     if(PausedWorld&&PC.IsPaused()&&!PC.SetPause(false))return;
+    if(View.Opening&&PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
     PausedWorld=Open=Dragging=false;
     AwaitRelease=true;
     RegiaPause::Cursor(PC,PreviousCursor);
@@ -135,7 +141,9 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     }
     if(!Open)
     {
-        if((!Esc&&!Menu)||Mode.bInBackground)return false;
+        const bool Opening=StartAtHome;
+        if(Mode.bInBackground)return StartAtHome;
+        if(!Esc&&!Menu&&!Opening)return false;
         if(Esc&&Mode.Yard&&Mode.Yard->Vault&&Mode.Yard->Vault->CloseOverlay())
         {
             AwaitRelease=true;PC.FlushPressedKeys();
@@ -151,16 +159,39 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
            (Mode.Yard&&(Mode.Yard->Gallery||Mode.Yard->Review||Mode.Yard->Page!="arena"))))
             return false;
         View=FRegiaPauseView{};
+        View.SaveError=Dirty;
         View.Pad=Menu;View.PT=Mode.Yard?Mode.Yard->Portuguese:Mode.bPortuguese;
+        View.MilionWalk=Mode.IsMilionWalk()&&!Mode.Yard&&!Mode.BelowHill();
         if(Mode.Yard&&!Landing)Mode.Yard->Input[0]=FYardIntent{};
         if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
         View.Chapter=InChapter;
         View.FirstHill=Mode.IsFirstHill();View.Cistern=Mode.BelowHill();
+        View.SetChest(Mode.CryptHome.IsValid()&&!Mode.Yard&&!View.Cistern,
+            Mode.CryptHome&&Mode.CryptHome->Run.IsValid());
+        if(Mode.Yard&&Mode.Yard->Vault)
+        {
+            const auto& State=Mode.Yard->Vault->Read();
+            View.Expedition=State.Expedition;
+            View.Palace=State.Pack.PalaceSeed!=0;
+            View.Banked=State.Phase==EDelvePhase::Won;
+        }
         View.CanLeave=InChapter||(!Landing&&Mode.Yard.IsValid());
-        if(Landing)View.Scene=View.PT?TEXT("Porto de Mangana"):TEXT("Mangana Harbour");
+        StartAtHome=false;
+        View.Opening=Opening;
+        if(Opening&&View.HasChest)
+        {
+            const auto& Resident=Mode.CryptHome->Run->Read();
+            View.HomeWeapon=Resident.Equipped;
+            View.HomeRank=Resident.Ranks[Resident.Equipped];
+            View.BestFloor=Resident.BestFloor;
+            View.Returns=Resident.Returns;
+        }
+        if(Opening)View.Scene=View.PT?TEXT("Sob Dafne"):TEXT("Beneath Daphne");
+        else if(Landing)View.Scene=View.PT?TEXT("Porto de Mangana"):TEXT("Mangana Harbour");
         else if(InChapter&&Mode.Chapter->Outside)View.Scene=View.PT?TEXT("Alto vale do Lico"):TEXT("Upper Lykos Valley");
         else if(InChapter&&Mode.Chapter->Under)View.Scene=View.PT?TEXT("Cripta de Santa Tecla"):TEXT("Saint Thekla’s crypt");
         else if(InChapter)View.Scene=View.PT?TEXT("Santa Tecla"):TEXT("Saint Thekla’s");
+        else if(View.Palace)View.Scene=View.PT?TEXT("Sob Dafne"):TEXT("Beneath Daphne");
         else if(Mode.Yard&&Mode.Yard->Vault)View.Scene=View.PT?TEXT("A cripta do sino"):TEXT("The Bell Vault");
         else if(Mode.Yard)View.Scene=View.PT?TEXT("Pátio de Bronze"):TEXT("The Bronze Yard");
         else if(View.Cistern)View.Scene=View.PT?TEXT("Cisterna da Basílica"):TEXT("Basilica Cistern");
@@ -186,7 +217,15 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     const int32 Wheel=int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown));
     const bool Click=Press(EKeys::LeftMouseButton);
     float X=0,Y=0,Part=-1.f;
-    const bool HasMouse=PC.GetMousePosition(X,Y);
+    const bool Replaying=Mode.bFilm&&Mode.FilmShot=="TestOpening";
+    bool HasMouse=!Replaying&&PC.GetMousePosition(X,Y);
+    if(Replaying&&WalkButton!=INDEX_NONE)
+    {
+        int32 SX=0,SY=0;
+        PC.GetViewportSize(SX,SY);
+        const auto Target=View.ButtonPoint(SX,SY,WalkButton);
+        X=Target.X;Y=Target.Y;HasMouse=true;
+    }
     const bool Moved=HasMouse&&LastMouse.X>=0.&&FVector2D::DistSquared(LastMouse,FVector2D(X,Y))>1.;
     if(HasMouse)LastMouse=FVector2D(X,Y);
     if(PadBack||PadAccept||PadX||PadY||Menu)View.Pad=true;
@@ -200,7 +239,8 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     };
     if(Esc||PadBack||Menu||Press(EKeys::RightMouseButton))
     {
-        if(View.Page==0)Close(Mode,Visitor,PC);
+        if(View.Page==0&&View.Opening)Page(3);
+        else if(View.Page==0)Close(Mode,Visitor,PC);
         else Page(0,View.Page==3?4:View.Page==4?3:View.Page);
         return true;
     }
@@ -215,6 +255,17 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         }
         else if(W>0&&H>0)Change(Mode,Visitor,0,View.FractionForDrag(W,H,X,DragRow));
         return true;
+    }
+    if(RegiaInterface::FolioActive()&&View.Page==1)
+    {
+        const bool Shoulder=Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_RightShoulder);
+        if(Shoulder||Press(EKeys::Tab))
+        {
+            View.Pad=Shoulder;
+            if(PC.bShowMouseCursor==Shoulder)RegiaPause::Cursor(PC,!Shoulder);
+            View.Row=View.Row<3?3:0;
+            return true;
+        }
     }
     if(Hit!=INDEX_NONE&&(Click||Moved||Wheel)&&!View.Pad)View.Row=Hit;
     if(Vertical)Navigate(Vertical>0?1:-1);
@@ -232,6 +283,14 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     {
         Dragging=true;DragRow=View.Row;
         Change(Mode,Visitor,0,Part);
+        return true;
+    }
+    if(View.Opening&&View.Page==0&&(Press(EKeys::P)||
+        (View.Row==3&&(Enter||PadAccept||(Click&&Hit==3)))))
+    {
+        Mode.bPortuguese=View.PT=!View.PT;
+        View.Scene=View.PT?TEXT("Sob Dafne"):TEXT("Beneath Daphne");
+        if(!Mode.bFilm){Dirty=true;Commit(Mode);}
         return true;
     }
     if(!(Enter||PadAccept||(Click&&Hit!=INDEX_NONE)))return true;
@@ -260,8 +319,14 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
 
 bool FRegiaPause::Verify(FString& Notes)
 {
-    bool OK=true;
+    bool OK=FRegiaPauseView::VerifyTargets(Notes);
     FRegiaPause Test;
+    for(bool Resident:{false,true})for(bool Available:{false,true})
+    {
+        Test.View.SetChest(Resident,Available);
+        OK&=Test.View.HasChest==(Resident&&Available)&&Test.View.ChestUnavailable==(Resident&&!Available);
+    }
+    Test.View.SetChest(false,false);
     Test.Navigate(-1);OK&=Test.View.Row==4;
     Test.Navigate(-1);OK&=Test.View.Row==2;
     Test.Navigate(1);OK&=Test.View.Row==4;

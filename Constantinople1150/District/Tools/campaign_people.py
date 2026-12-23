@@ -51,6 +51,8 @@ def residents(source,world,additional,watch):
 
 
 def scenery(source,world):
+    from fig_routes import key,redirected,circuits
+    changes=circuits()
     meta=world['scenicPopulation']
     raw=(source/meta['file']).read_bytes()
     tag,n=struct.unpack_from('<ii',raw)
@@ -65,11 +67,19 @@ def scenery(source,world):
         end=i+20+12*points+20*count
         coords=np.frombuffer(raw,'<f4',points*3,i+20).reshape(-1,3)*.01
         if contains_xy(inner,*coords[:,:2].T).all():
-            rows.append(raw[i:end])
+            row=raw[i:end]
+            name=key(coords)
+            if name:
+                line=changes.pop(name)
+                assert contains_xy(inner,*np.asarray(line)[:,:2].T).all()
+                row=redirected(row,name,line)
+            rows.append(row)
             total+=count
             night+=sum(struct.unpack_from('<i',raw,j+4)[0]&1 for j in range(end-20*count,end,20))
         i=end
     assert i==len(raw) and rows
+    if changes:
+        raise ValueError('Review new scenic circuit boundaries near Mangana: '+str(sorted(changes)))
     payload=struct.pack('<ii',tag,len(rows))+b''.join(rows)
     sw.writebytes(sw.DATA/meta['file'],payload)
     world['scenicPopulation']=dict(meta,sha256=hashlib.sha256(payload).hexdigest(),

@@ -53,10 +53,22 @@ def check_inputs(controller, art, files):
         'PadNext||Press(EKeys::Down))Choose(Game,Index+1)', 'PadPrev||Press(EKeys::Up))Choose(Game,Index-1)',
         'IsInputKeyDown(EKeys::Right)', 'IsInputKeyDown(EKeys::Left)', 'Button==9?', 'Button==10?'):
         check(signature in update, f'Review arrival input {signature}')
-    keys = re.findall(r'Action\((\d+),[^;]+?Pad\?TEXT\("(\w+)"\):(?:TEXT|QUAY)\("(\w+)"', art)
-    for index, pad, keyboard in [('6','A','Enter'), ('7','B','R'), ('8','A','Space'), ('11','Y','K')]:
-        actual = [(p, k) for i, p, k in keys if i == index]
-        check(actual == [(pad, keyboard)] * (3 if index == '6' else 1), f'Review keycaps on button {index}')
+    # Verify each actual branch. A missing binding in one version must not
+    # be hidden by a second copy of the same binding elsewhere.
+    enter = ('6', 'A', 'Enter')
+    skip = ('8', 'A', 'Space')
+    actions = (
+        ('Voyage', 'QuayExchange', [skip, skip]),
+        ('QuayExchange', 'IronCalling', [enter]),
+        ('Registry', 'Testimony', [enter]),
+        ('Conversation', 'LeafFrame', [enter, enter]),
+        ('Controls', 'Choose', [('7', 'B', 'R'), ('11', 'Y', 'K'), enter]),
+    )
+    buttons = re.compile(r'Action\((\d+),[^;]+?Pad\?TEXT\("(\w+)"\):(?:TEXT|QUAY)\("(\w+)"')
+    for view, following, expected in actions:
+        region = between(art, 'void '+view+'(', 'void '+following+'(')
+        check(buttons.findall(region) == expected, f'Review keycaps in {view}')
+    check(len(buttons.findall(art)) == sum(len(a) for _, _, a in actions), 'Unreviewed arrival action')
     check(re.search(r'if\s*\(Existing\)\s*Action\(11,', art), 'Keep gear must be replay only')
     check('Keep=Existing&&KeepGear' in compact(controller), 'Check replay guard')
     check('Hot(D<0?9:10,' in art and 'Hot(I,' in art, 'Check turn and class hit targets')
@@ -117,7 +129,25 @@ def audit(files):
     calling, updown = strings(PAIR, between(art,'void List(', 'void Choice('))
     details = strings(PAIR, between(art,'void Choice(', 'void LineMarker('))
     check(updown == ('Up / Down','Cima / Baixo'), 'Check selection keys')
-    voyage = strings(PAIR, between(art,'void Voyage(', 'void Conversation('))
+    sailing = strings(PAIR, between(art, 'void Voyage(', 'void QuayExchange('))
+    voyage = sailing[4:]
+    check(len(voyage) == 4 and sailing[:4] == voyage, 'Check both crossing titles and skip prompts')
+    iron = strings(PAIR, between(art, 'void QuayExchange(', 'void IronCalling('))
+    folio = strings(PAIR, between(art, 'void Registry(', 'void Testimony('))
+    check(len(iron) == len(folio) == 10 and iron[1:] == folio[1:], 'Check the alternative clerk dialogues')
+    check(iron[1:3] == [reminder, note] and iron[5:] == [replay, fresh, question, welcome, answer],
+          'Check the alternative arrival greeting, question and response')
+    check(all(t.upper() == s and f.endswith(s) for t, s, f in zip(iron[0], speaker, folio[0])),
+          'Check the clerk’s name on the quay')
+    check(all('RB + L3' in line and line.count('L3') == 2 for line in iron[3]) and
+          all(line.startswith('J ') and ' B ' in line for line in iron[4]), 'Check alternative post-landing shortcuts')
+    choices = strings(PAIR, between(art, 'void IronCalling(', 'void Registry('))
+    paper = strings(PAIR, between(art, 'void Testimony(', 'void Conversation('))
+    check(len(choices) == 8 and len(paper) == 6 and choices[1] == updown and
+          choices[2:6] == paper[1:5] == details[1:5] and choices[7] == paper[5],
+          'Check both alternative class cards and the replay warning')
+    check(tuple(t.upper() for t in paper[0]) == choices[6] and paper[0] == details[0],
+          'Check the selected reply')
     check(voyage[-2] == ('Space','Espaço'), 'Review the skip key in both languages')
     check(all(k in line for pair,k in [(pad,'RB + L3'),(keyboard,' J '),(keyboard,' B ')] for line in pair),
           'Check the post-landing shortcuts')
@@ -147,6 +177,11 @@ def audit(files):
         add('choose',key,pair)
     for key,pair in zip(('reply','hp','stamina','armour','spells','replay-warning'),details,strict=True):
         add('choose',key,pair)
+    for key, pair in (('clerk', iron[0]), ('post-pad', iron[3]), ('post-keys', iron[4]),
+                      ('title', choices[0]), ('answer', choices[6])):
+        add('iron', key, pair)
+    add('folio', 'clerk', folio[0])
+    add('iron-folio', 'replay-warning', paper[5])
     thoughts = {key:(english,portuguese) for key,portuguese,english in notes}
     seen = set()
     for name, entry in zip(names, entries, strict=True):

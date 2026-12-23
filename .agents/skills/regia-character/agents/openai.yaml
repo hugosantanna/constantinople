@@ -1,0 +1,4 @@
+interface:
+  display_name: "Regia Character Studio"
+  short_description: "Fit and test a Constantinople resident in Blender and Unreal"
+  default_prompt: "Use $regia-character to fit this resident to the approved references and verify the playable body in Regia."

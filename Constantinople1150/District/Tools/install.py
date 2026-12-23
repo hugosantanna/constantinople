@@ -23,6 +23,16 @@ data=root/'Art'/'Scene'
 first_hill=os.environ.get('REGIA_FIRST_HILL')=='1'
 layout=root/'Checks'/'Campaign'/'Scene' if first_hill else data
 world=json.loads((layout/'world.json').read_text(encoding='utf8'))
+galata_walk=os.environ.get('REGIA_GALATA_WALK')=='1'
+shared_sources={}
+shared_textures={}
+if galata_walk:
+    if first_hill:
+        raise ValueError('The Galata walking test requires the full-city scene')
+    from galata_walk import overlay, LEVEL, ENTRY, sha, write
+    bank = root / ENTRY.parent
+    receipt = sha(bank / 'Bundle.json')
+    shared_sources,shared_textures=overlay(world,root)
 if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
     raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
 rooms={}
@@ -43,6 +53,7 @@ cache=json.loads(memo.read_text(encoding='utf8')) if memo.exists() else {}
 MESHES=os.environ.get('REGIA_REIMPORT_MESHES')=='1'
 SURFACES=os.environ.get('REGIA_REIMPORT_SURFACES')=='1'
 target='/Game/OldCity/FirstHill' if first_hill else '/Game/OldCity/HagiaSophia'
+if galata_walk:target=LEVEL
 matfolder='/Game/Minerals/'
 texfolder='/Game/Surfaces/'
 meshfolder='/Game/Architecture/'
@@ -67,13 +78,25 @@ def asset(source,dest):
 def stamp(source):
     return str(source.stat().st_mtime_ns)+'_'+str(source.stat().st_size)
 info('building '+str(len(models))+' models')
+def sound_hash(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+# Keep the actual imported bytes paired with the source. A re-synthesised
+# sound can have the same name, byte length and timestamp as an earlier take.
+sound_records={}
 for f in sorted((root/'Art'/'Sound').glob('*.wav')):
     key='/Game/Soundscapes/'+f.stem
-    if cache.get(key)==stamp(f) and lib.does_asset_exist(key):continue
-    wave=asset(f,'/Game/Soundscapes')
-    if f.stem.startswith('Air') or f.stem.startswith('Loop'):wave.set_editor_property('looping',True)
-    save(wave)
-    cache[key]=stamp(f)
+    dest=root/'Content'/'Soundscapes'/(f.stem+'.uasset')
+    source_hash=sound_hash(f)
+    record=dict(source=source_hash,asset=sound_hash(dest) if dest.is_file() else None)
+    if not record['asset'] or cache.get(key)!=record or not lib.does_asset_exist(key):
+        wave=asset(f,'/Game/Soundscapes')
+        if f.stem.startswith('Air') or f.stem.startswith('Loop'):wave.set_editor_property('looping',True)
+        save(wave)
+        req(sound_hash(f)==source_hash,'Sound changed during import: '+f.name)
+        record['asset']=sound_hash(dest)
+        cache[key]=record
+    sound_records[f.stem]=record
 savecache()
 guide_files=sorted((root/'Art'/'Guide').glob('*.png'))
 if first_hill:
@@ -97,7 +120,7 @@ textures={}
 def texture(name,kind):
     if name in textures:return textures[name]
     ident=texfolder+name
-    path=root/'Art'/'Textures'/(name+'.png')
+    path=shared_textures.get(name,root/'Art'/'Textures'/(name+'.png'))
     x,y,pinned,version=addressing(name,kind)
     sig=stamp(path)+'_'+kind+version
     if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):
@@ -128,6 +151,9 @@ for recipe in world['materials'].values():
     if recipe.get('fine'):
         for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
     if recipe.get('weathered'):texture('Mottling','Masks')
+    if recipe.get('laneWear'):
+        from street_material import prepare as prepare_ground
+        prepare_ground(texture,recipe['laneWear'])
     if recipe.get('patina'):
         texture(recipe['growth'],'Masks')
         texture('MossFace_N','Normal')
@@ -136,6 +162,7 @@ for recipe in world['materials'].values():
         texture(recipe['marine']['distance'],'Masks')
         if recipe['marine'].get('outer'):texture(recipe['marine']['outer'],'Masks')
     if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
+    if recipe.get('stableInk'):texture(recipe['stableInk'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
         texture('Visage_M','Masks')
@@ -235,6 +262,7 @@ def makeparent(label,r):
     metal=scalar('Metallic',0.)
     normal=None
     glass=r.get('colorMap')=='Smalt_C'
+    offering=r.get('mosaic')=='Panel_Vestibule_C'
     texUV=expr('TextureCoordinate',0,u_tiling=2.034,v_tiling=2.034) if glass else None
     if r.get('colorMap'):
         color=sample('Color','Albedo',r['colorMap'],texUV)
@@ -259,10 +287,24 @@ def makeparent(label,r):
             base,rough,normal=make_water(globals(),r,base,rough,normal,v)
     if r.get('armMap'):
         mask=sample('Masks','Properties',r['armMap'],texUV)
-        plug((mask,'R'),'AMBIENT_OCCLUSION')
+        if not offering and not r.get('laneWear'):plug((mask,'R'),'AMBIENT_OCCLUSION')
         rough=mul((mask,'G'),rough)
         metal=mul((mask,'B'),metal)
-    if r.get('mosaic'):
+    if r.get('stableInk'):
+        # Flat painted marks share the relief of the wood and lime behind
+        # them. The figure has its own colour, aged by the underlying grain.
+        coords=expr('TextureCoordinate',0,coordinate_index=1)
+        ink=sample('Color','StableInk',r['stableInk'],coords)
+        wear=op('Saturate',add(.73,mul((color,'R'),.49,4),5),col=6)
+        mix=expr('LinearInterpolate',7)
+        wire(base,mix,'A')
+        wire(mul(ink,v,4),mix,'B')
+        wire(mul((ink,'A'),wear,6),mix,'Alpha')
+        base=mix
+    if offering:
+        import donor_field
+        base,normal,rough,metal=donor_field.build(globals(),r,v)
+    elif r.get('mosaic'):
         # The image only changes pigment on the glass. One continuous
         # normal, dirt response and gloss cross the entire lining.
         coords=expr('TextureCoordinate',0,coordinate_index=1)
@@ -429,6 +471,15 @@ def makeparent(label,r):
     if r.get('patina'):
         from water_material import growth
         base,rough,normal=growth(globals(),r,base,rough,normal)
+    if r.get('laneWear'):
+        from street_material import build as make_ground
+        base,rough,normal,ground_ao=make_ground(globals(),r['laneWear'],base,rough,normal,(mask,'R'))
+        plug(ground_ao,'AMBIENT_OCCLUSION')
+    if r.get('castPatina'):
+        # The new Justinian uses vertex albedo. Its alpha is oxidised
+        # coverage, from polished alloy to a rough, porous crust.
+        rough=add(rough,mul((v,'A'),.48,4),5)
+        metal=add(metal,mul((v,'A'),-.78,4),5)
     if normal:plug(normal,'NORMAL')
     plug(rough,'ROUGHNESS')
     plug(metal,'METALLIC')
@@ -472,12 +523,25 @@ def use(name,r):
         if lettering(r):
             label+='_Bishop01'
             sig+='-bishop01'
+    if r.get('colorMap')=='DonorGlass_C':
+        # UV0 follows the small, individually sloped cuts in this plate.
+        # Unlike the repeating ground it must be sampled at unit scale.
+        label+='_PortraitGlass01'
+        sig+='-portraitglass01'
+    if r.get('mosaic')=='Panel_Vestibule_C':
+        import donor_field
+        variant=donor_field.signature()
+        label+='_Offering'+variant
+        sig+='-offering'+variant
     if r.get('marine'):
         label+='_Strait03'
         sig+='-strait03'
     if r.get('patina'):
         label+='_Littoral01'+r['patina']
         sig+='-littoral01'
+    if r.get('castPatina'):
+        label+='_CastPatina01'
+        sig+='-cast-patina01'
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
@@ -492,6 +556,9 @@ def use(name,r):
     if r.get('mosaic'):
         label+='_Mosaic02'
         sig+='-coverage02'
+    if r.get('stableInk'):
+        label+='_StableInk01'
+        sig+='-stableink01'
     if r.get('drawing'):
         label+='_Survey02'
         sig+='-survey02'
@@ -510,12 +577,18 @@ def use(name,r):
         label+='_Haze'+mese_haze.REVISION
         sig+='-haze'+mese_haze.REVISION
     if r.get('roadway'):label+='_SurfaceWater03'
+    if r.get('laneWear'):
+        from street_material import signature as ground_signature
+        variant=ground_signature(r['laneWear'])
+        label+='_Street'+variant
+        sig+='-street'+variant
     if label not in parents:parents[label]=makeparent(label,r)
     mi=lookup(key)
     if mi and cache.get(key)==sig and not SURFACES:return mi
     if not mi:mi=factory.create_asset('MI_'+name,matfolder.rstrip('/'),u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew())
     edit.set_material_instance_parent(mi,parents[label])
-    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay')]:
+    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay'),
+                        ('stableInk','StableInk')]:
         if field in r:req(edit.set_material_instance_texture_parameter_value(mi,title,textures[r[field]]),title)
     req(edit.set_material_instance_vector_parameter_value(mi,'Pigment',C(*r['color'],1.)),'pigment')
     if r.get('thin'):req(edit.set_material_instance_scalar_parameter_value(mi,'Clarity',float(r.get('opacity',.34))),'clarity')
@@ -529,6 +602,8 @@ def use(name,r):
 for name,r in world['materials'].items():materials[name]=use(name,r)
 savecache()
 info('ready '+str(len(materials))+' materials in '+str(len(parents))+' families')
+from vault_outline import install as install_vault_outline
+install_vault_outline(globals())
 meshes={}
 pending=[]
 def commit():
@@ -538,15 +613,28 @@ def commit():
         save(mesh)
         cache[path]=sig
     pending.clear();savecache()
+# Cold starts can show the coarsest Nanite page for several seconds. Keep
+# the arch and its order legible before the first stream. The arrival and
+# loft share a smaller budget. All other pieces retain engine defaults.
+opening_kb={'Milion':2048,'MilionOrder':128,'Augustaion':512,'FH_Justinian':512,
+            'TimberPier':512,'FH_ManganaHome':512,'FH_ManganaFittings':256}
+if first_hill:
+    for key in opening_kb:
+        req(key in models and models[key]['nanite'],'First Hill opening mesh '+key)
+    info('opening mesh targets '+str(sum(opening_kb.values()))+' KiB')
 for name,r in models.items():
     path=meshfolder+name
     obj=lookup(path)
     # Version 04 supplies the tangent basis and keeps an undamaged fallback mesh.
-    sig='04'+r['hash']
+    resident=opening_kb.get(name,0) if r['nanite'] else 0
+    sig='04'+r['hash']+(f':root{resident}' if resident else '')
     if not obj or MESHES or cache.get(path)!=sig:
         hulls=r.get('convex',[])
         points=[V(*point) for hull in hulls for point in hull]
-        obj=u.CityFabric.import_piece(name,str((layout if name.startswith('FH_') else data)/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
+        origin=shared_sources.get(name,(layout if name.startswith('FH_') else data)/(name+'.regia'))
+        obj=u.CityFabric.import_piece(name,str(origin),
+                                      [materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],
+                                      points,[len(h) for h in hulls],resident)
         req(obj,'import '+name)
         pending.append((path,obj,sig))
         if len(pending)>=8:commit()
@@ -554,27 +642,43 @@ for name,r in models.items():
 commit()
 info('all static meshes ready')
 people=[]
-for rec in world.get('people',[]):
+trial=world.get('trialCostume') if os.environ.get('REGIA_TRIAL_COSTUME')=='1' else None
+horse=world.get('riding',{}).get('horse') if galata_walk else None
+if galata_walk:
+    req(horse and horse['key']=='GT_RidingHorse' and horse['bones']==49,'Missing the Galata bay')
+    req(sha(bank/'Scene/GT_RidingHorse.person')==world['riding']['model_sha256'],'Stale horse')
+for rec in world.get('people',[])+([trial] if trial else [])+([horse] if horse else []):
     key=rec['key']
     name='P_'+key+'_'+rec['hash'][:12]+'_01'
     obj=lookup('/Game/People/'+name)
     if not obj:
         info('resident '+key)
-        obj=u.CityFabric.import_resident(name,str((layout if key.startswith('FH_') else data)/(key+'.person')),[materials[k] for k in rec['materials']])
+        directory=bank/'Scene' if rec is horse else (layout if key.startswith('FH_') else data)
+        obj=u.CityFabric.import_resident(name,str(directory/(key+'.person')),[materials[k] for k in rec['materials']])
         req(obj,'import skeletal '+key)
         u.CityFabric.finish_construction()
         rig=obj.get_editor_property('skeleton')
         req(rig,'skeleton '+key)
         save(rig)
         save(obj)
-    people.append(obj)
+    if rec is horse:horse_mesh=obj
+    elif rec is trial:trial_mesh=obj
+    else:people.append(obj)
 if people:info('resident assets ready '+str(len(people)))
 
 def prepare_level(target):
     if lib.does_asset_exist(target):
         req(level.load_level(target),'load study')
         prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
-        if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
+        if prior:
+            req(actors.destroy_actors(prior),'remove previous generated actors')
+            if first_hill and target=='/Game/OldCity/FirstHill':
+                # This import may finish in one editor tick. Let the old
+                # city components go before assembling the replacement.
+                prior.clear()
+                u.CityFabric.finish_construction()
+                u.collect_garbage()
+                info('released previous First Hill component references')
     else:
         req(level.new_level(target),'new level')
 def tag(a,name,extra=''):
@@ -662,17 +766,23 @@ for name,part in rooms.items():
     req(level.save_current_level(),'save interior '+name)
     info('interior saved '+name)
 prepare_level(target)
+ride_ready=False
 if people:
     ensemble=spawn(u.Passers,'Inhabitants')
     motions=world.get('motions','Motions.regiaanim')
     count=ensemble.cast_residents(people,str((layout if motions.startswith('FH_') else data)/motions),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if trial:req(ensemble.cast_trial(trial_mesh),'traveller costume mismatch')
     if world.get('riding',{}).get('enabled'):
         riding=world['riding']
-        path=layout/riding['file']
+        if galata_walk:
+            ensemble.set_editor_property('galata_horse',horse_mesh)
+            req(ensemble.get_editor_property('galata_horse')==horse_mesh,'Galata horse binding')
+        path=(bank/'Scene' if galata_walk else layout)/riding['file']
         req(hashlib.sha256(path.read_bytes()).hexdigest()==riding['sha256'],'stale riding data')
         req(ensemble.cast_riding(str(path)),'riding data mismatch')
-        info('fitted riding donkey, bakery and arena routes')
+        ride_ready=True
+        info('Galata bay horse and pack road' if galata_walk else 'fitted riding donkey, bakery and arena routes')
     if world.get('scenicPopulation'):
         scenic=world['scenicPopulation']
         courses=layout/scenic['file']
@@ -746,13 +856,20 @@ spawn(u.PlayerStart,'Arrival',position,R(pitch=0.,yaw=world['aim'][1],roll=0))
 u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(V(*position)+V(0,0,75),pose)
 u.CityFabric.finish_construction()
 req(level.save_current_level(),'save map')
+if galata_walk:
+    req(ride_ready and horse, 'Missing Galata riding layer')
+    req(receipt == sha(bank / 'Bundle.json'), 'Galata changed during import')
+    write(bank / 'Imported.json', dict(map=sha(root / 'Content/OldCity/GalataWalk.umap'),
+                                      bundle=receipt, base=sha(data / 'world.json'), horse=horse['hash'],
+                                      scene=sha(bank / 'Scene/world.json')))
 if first_hill:
     def checksum(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()
     metadata=dict(map=checksum(root/'Content'/'OldCity'/'FirstHill.umap'),
+                  riding=ride_ready,
                   scene=checksum(layout/'world.json'),base=world['campaign']['source'],
                   interiors={k:dict(map=checksum(root/'Content'/'OldCity'/(k+'.umap')),
                                     scene=checksum(layout/(k+'.json'))) for k in rooms},
-                  guide={f.stem:checksum(f) for f in pages})
+                  guide={f.stem:checksum(f) for f in pages},sounds=sound_records)
     (layout.parent/'Imported.json').write_text(json.dumps(metadata,indent=1),encoding='utf8')
 info('level saved '+target)

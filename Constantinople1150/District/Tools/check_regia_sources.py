@@ -107,11 +107,15 @@ def inspect_target(project: Path, target: str) -> int:
     # The layout reader also supports archived responses from other machines.
     # A live build must never substitute a same-named object from this checkout.
     encoding = "utf-16" if link.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
-    expected = folder.resolve().as_posix().casefold()
+    # UBT names the lexical checkout path when Intermediate is a junction
+    # onto a build volume. Only the two exact spellings for this directory
+    # are local. Never follow paths supplied by a linker response.
+    physical = folder.resolve()
+    expected = {physical.as_posix().casefold(), folder.absolute().as_posix().casefold()}
     suffix = "/" + TARGETS[target][0].casefold()
     for line in link.decode(encoding).splitlines():
         directory, _, name = line.strip().strip('"').replace("\\", "/").rpartition("/")
-        if name in names and ("/" + directory.casefold()).endswith(suffix) and directory.casefold() != expected:
+        if name in names and ("/" + directory.casefold()).endswith(suffix) and directory.casefold() not in expected:
             raise EvidenceError(f"foreign Regia link path for {name}")
     objects = [folder / name for name in names]
     sources = source_hashes(project)
@@ -137,7 +141,7 @@ def inspect_target(project: Path, target: str) -> int:
             covered.update(local)
         except (ValueError, struct.error) as error:
             raise EvidenceError(f"{path.name} - {error}") from error
-    if (any(path.stat().st_mtime_ns != stamp for path, stamp in stamps.items())
+    if (folder.resolve() != physical or any(path.stat().st_mtime_ns != stamp for path, stamp in stamps.items())
             or link != read_bounded(response, 8 * MIB) or sources != source_hashes(project)):
         raise EvidenceError("inputs changed during inspection, retry after the build")
     missing = sorted(name for name in sources.keys() - covered if name.endswith(".cpp"))

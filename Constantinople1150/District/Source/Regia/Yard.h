@@ -18,6 +18,7 @@ struct FYardAudio;
 struct FYardEffects;
 struct FYardReview;
 struct FYardShowcase;
+struct FYardModels;
 struct FDelve;
 
 // Native yard data. World distances, reaches and speeds use Unreal centimetres.
@@ -32,6 +33,7 @@ struct FYardItem
     FString Name(bool Portuguese)const{return Portuguese?PT:EN;}
     FString Description(bool Portuguese)const{return Portuguese?DetailPT:DetailEN;}
     bool PlainArmour()const{return Family=="armor"&&DetailEN.IsEmpty()&&DetailPT.IsEmpty();}
+    float ManaOnHit()const{return Magic<=0.f?0.f:Id=="froststaff"?9.f:8.f;}
 };
 struct FYardTalent : FYardItem
 {
@@ -78,6 +80,9 @@ struct FYardAction
 };
 struct FYardFighter : FYardProfile
 {
+    // Shared by the actual guard and its equipment comparison. GuardDelay
+    // still suppresses the window when the player repeatedly taps guard.
+    static float ParrySeconds(FName Item){return Item=="buckler"?.236f:Item=="kite"?.148f:.18f;}
     FName Creature;
     FName ChapterSkin;
     int32 Side=0;
@@ -115,6 +120,9 @@ struct FYardShot
     FName Weapon,Spell,Kind;
     FVector Position=FVector::ZeroVector,Velocity=FVector::ZeroVector;
     float Age=0,Power=1,Radius=6,Distance=0,Gravity=0;
+    // A piercing shaft can leave two living bodies behind it. Keep the
+    // ids on the projectile so simultaneous arrows remain independent.
+    TArray<int32,TInlineAllocator<2>> Passed;
 };
 
 struct FYardIntent
@@ -239,4 +247,5 @@ struct FYard
     TSharedPtr<FYardShowcase> Gallery;
     TSharedPtr<FDelve> Vault;
     FName GalleryRequest;
+    TSharedPtr<FYardModels> Models;
 };

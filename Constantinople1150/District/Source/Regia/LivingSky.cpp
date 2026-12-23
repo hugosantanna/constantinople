@@ -65,7 +65,22 @@ void FLivingSky::Show(bool Visible)
         Dome->GetOwner()->SetActorHiddenInGame(!bActive);
         Dome->SetVisibility(bActive);
     }
-    if(!bActive&&Lunar.IsValid())Lunar->SetVisibility(false);
+    if(!bActive&&Lunar.IsValid())
+    {
+        Lunar->SetVisibility(false);
+        Lunar->SetForwardShadingPriority(0);
+    }
+    if(Mist.IsValid())
+    {
+        // The district fog actor sits at -3 m. Place a thin second layer
+        // at the harbour datum (-34.2 m) and leave the immediate street
+        // clear. Restore the original desk defaults on leaving the cycle.
+        Mist->SetStartDistance(bActive?2200.f:0.f);
+        Mist->SetFogMaxOpacity(bActive?.982f:.77f);
+        Mist->SetSecondFogHeightOffset(bActive?-3120.f:0.f);
+        Mist->SetSecondFogHeightFalloff(bActive?.355f:.2f);
+        if(!bActive)Mist->SetSecondFogDensity(0.f);
+    }
 }
 
 const TCHAR* FLivingSky::Weekday(int Ahead)const
@@ -113,19 +128,34 @@ FString FLivingSky::Caption(bool PT,bool Hold)const
     else if(T<755.)Phase=PT?TEXT("Anoitecer"):TEXT("Dusk");
     else if(T<1020.)Phase=PT?TEXT("Noite"):TEXT("Evening");
     else Phase=PT?TEXT("Madrugada"):TEXT("Late night");
-    if(Hold)Phase+=PT?TEXT("   ·   Tempo pausado"):TEXT("   ·   Time paused");
-    else Phase+=PT?TEXT("   ·   Ciclo ativo"):TEXT("   ·   Day and night cycle");
-    return Phase+FString::Printf(TEXT("   ·   U   %dx"),Speed());
+    // Share the temporary time notice and flight readout. Keep the active
+    // phase visible even during the day when the Moon can be below the sea.
+    static const TCHAR* const EN[]={TEXT("New moon"),TEXT("Waxing crescent"),TEXT("First quarter"),
+        TEXT("Waxing gibbous"),TEXT("Full moon"),TEXT("Waning gibbous"),TEXT("Last quarter"),TEXT("Waning crescent")};
+    static const TCHAR* const BR[]={TEXT("Lua nova"),TEXT("Lua crescente"),TEXT("Quarto crescente"),
+        TEXT("Gibosa crescente"),TEXT("Lua cheia"),TEXT("Gibosa minguante"),TEXT("Quarto minguante"),TEXT("Lua minguante")};
+    const TCHAR* Moon=(PT?BR:EN)[Frame.PhaseIndex()];
+    if(Frame.Eclipse>0.f&&Frame.Moon.Altitude>0.)
+        Moon=Frame.Totality()?(PT?TEXT("Eclipse lunar total"):TEXT("Total lunar eclipse")):
+                               (PT?TEXT("Eclipse lunar"):TEXT("Lunar eclipse"));
+    const TCHAR* State=Hold?(PT?TEXT("Tempo pausado"):TEXT("Time paused")):(PT?TEXT("Ciclo ativo"):TEXT("Day and night cycle"));
+    return FString::Printf(TEXT("%s  ·  %s  ·  %s  ·  U %dx"),*Phase,Moon,State,Speed());
 }
 
 void ADistrictMode::StartSky()
 {
     int32 Day;
     if(FParse::Value(FCommandLine::Get(),TEXT("Weekday="),Day))Celestial.Week.Restore(Day);
+    if(Test==TEXT("SkyEclipse"))Celestial.Week.RestoreMoon(RegiaSky::EclipseDay);
+    if(FParse::Value(FCommandLine::Get(),TEXT("LunarDay="),Day))Celestial.Week.RestoreMoon(Day);
     if(bFilm)return; // The chapter's frame-locked lighting has its own clock.
     // Historical comparison routes retain their fixed lighting. Test the
     // grove under the same sun and moon as the playable district.
-    const bool DynamicReview=Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm")||IsGroveReview();
+    double FilmAt=0.;
+    const bool LiveFilm=bInspect&&(Test==TEXT("WalkFilm")||Test==TEXT("StreetFilm")||Test==TEXT("QuayFilm"))&&
+        FParse::Value(FCommandLine::Get(),TEXT("SkySeconds="),FilmAt)&&FilmAt>=0.&&FilmAt<RegiaSky::Period;
+    const bool DynamicReview=LiveFilm||Test==TEXT("SkyCycle")||Test==TEXT("SkyEclipse")||
+        Test==TEXT("SkyFilm")||Test==TEXT("SkyReel")||IsGroveReview();
     if(bInspect?!DynamicReview:FParse::Param(FCommandLine::Get(),TEXT("FixedSky")))return;
     int32 Preset;
     if(!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("LightStudy="),Preset))return;
@@ -134,7 +164,7 @@ void ADistrictMode::StartSky()
         UE_LOG(LogTemp,Warning,TEXT("REGIA sky rig incomplete, retaining the original lighting"));
         return;
     }
-    double Initial=RegiaSky::Morning;
+    double Initial=LiveFilm?FilmAt:RegiaSky::Morning;
     if(!bInspect)
     {
         double Saved=0.;
@@ -143,8 +173,8 @@ void ADistrictMode::StartSky()
         bHoldTime=FParse::Param(FCommandLine::Get(),TEXT("HoldSky"));
     }
     SeekSky(Initial);
-    UE_LOG(LogTemp,Display,TEXT("REGIA living sky enabled, %.0f seconds per cycle, opening %.4f, held %d"),
-           RegiaSky::Period,Initial,int32(bHoldTime));
+    UE_LOG(LogTemp,Display,TEXT("REGIA living sky enabled, %.0f seconds per cycle, opening %.4f, held %d, lunar day %d"),
+           RegiaSky::Period,Initial,int32(bHoldTime),Celestial.Week.LunarDay);
 }
 
 void ADistrictMode::ChangeSkySpeed()
@@ -167,7 +197,7 @@ void ADistrictMode::SeekSky(double Seconds,bool Jump)
 {
     if(!Celestial.bActive)return;
     if(!Jump&&Celestial.Week.CrossDawn(Seconds)&&!bInspect)HourNotice=4.f;
-    Celestial.Frame=RegiaSky::Sample(Seconds);
+    Celestial.Frame=Celestial.Week.At(Seconds);
     Celestial.Pending=0.;
     const auto& F=Celestial.Frame;
     const bool Change=Jump||F.Dark!=bNight||F.Quiet!=bLateNight;
@@ -196,10 +226,11 @@ void ADistrictMode::IlluminateSky()
     const FRotator LunarRay(-F.Moon.Altitude,F.Moon.Yaw+180.,0.);
     const float Noon=float(RegiaSky::Ease(23.,58.,F.Sun.Altitude));
     const float Gold=float(1.-RegiaSky::Ease(0.,23.,F.Sun.Altitude));
+    const float SourceAngle=Study.Read(S::Width,false)*(1.f+.1f*Gold-.19f*Noon);
     if(F.SunGain>0.f)
     {
         Sun->SetWorldRotation(SolarRay);
-        Sun->SetLightSourceAngle(Study.Read(S::Width,false)*(1.f+.1f*Gold-.19f*Noon));
+        Sun->SetLightSourceAngle(SourceAngle);
         Sun->SetTemperature(FMath::Clamp(Study.Read(S::Heat,false)+465.f*Noon-675.f*Gold,3100.f,13000.f));
         Sun->SetLightColor(FLinearColor::White,false);
         Sun->SetIndirectLightingIntensity(Study.Read(S::Bounce,false));
@@ -214,20 +245,28 @@ void ADistrictMode::IlluminateSky()
         Moon->SetVolumetricScatteringIntensity(Study.Read(S::Beams,true));
         Moon->SetIndirectLightingIntensity(Study.Read(S::Bounce,true));
     }
-    Moon->SetIntensity(Study.Read(S::Energy,true)*F.MoonGain);
+    Moon->SetIntensity(Study.Read(S::Energy,true)*F.MoonGain*F.MoonDim);
     Moon->SetVisibility(F.MoonGain>0.f);
+    // Glass and water can use one forward light. Leave twilight to the
+    // sun, then let the moon take over when the sun no longer contributes.
+    Moon->SetForwardShadingPriority(F.SunGain<=0.f&&F.MoonGain>0.f?2:0);
 
     auto* SkyLight=Celestial.Fill.Get();
     const auto Tint=FMath::Lerp(FLinearColor(1.f,.92f,.82f),FLinearColor(.63f,.805f,1.f),LightValue(S::SkyCool));
     SkyLight->SetLightColor(Tint);
-    SkyLight->SetIntensity(LightValue(S::Sky));
+    const float NightFill=1.f-.18f*F.Stars*(1.f-F.MoonGain*F.MoonDim);
+    SkyLight->SetIntensity(LightValue(S::Sky)*NightFill);
     auto* Fog=Celestial.Mist.Get();
     // A short apricot afterglow over the water, fading earlier than the
     // last clouds. The church's fixed lamps retain the existing grades.
     const float Haze=float(RegiaSky::Ease(-6.,14.,F.Sun.Altitude));
-    const auto Air=FMath::Lerp(FLinearColor(.0013f,.0022f,.0057f),FLinearColor(.202f,.284f,.353f),Haze);
-    Fog->SetFogInscatteringColor(Air+FLinearColor(.037f,.010f,.004f,0.f)*F.Twilight);
-    Fog->SetFogDensity(LightValue(S::Haze)*.001f*(1.f+.15f*F.Twilight));
+    const auto DayAir=FMath::Lerp(FLinearColor(.202f,.284f,.353f),FLinearColor(.237f,.335f,.416f),Noon);
+    const auto Air=FMath::Lerp(FLinearColor(.0013f,.0022f,.0057f),DayAir,Haze);
+    const auto Apricot=FLinearColor(.037f+.064f*Haze,.013f+.021f*Haze,.004f,0.f);
+    Fog->SetFogInscatteringColor(Air+Apricot*F.Twilight);
+    const float Density=LightValue(S::Haze)*.001f;
+    Fog->SetFogDensity(Density*(1.f+.15f*F.Twilight));
+    Fog->SetSecondFogDensity(Density*(.58f+.111f*Gold+.08f*F.Twilight));
     Fog->SetVolumetricFogExtinctionScale(LightValue(S::Air));
     auto* Surface=Celestial.Material.Get();
     const auto Direction=[](const FRotator& Ray)
@@ -235,10 +274,15 @@ void ADistrictMode::IlluminateSky()
         const FVector D=-Ray.Vector();
         return FLinearColor(float(D.X),float(D.Y),float(D.Z));
     };
-    Surface->SetVectorParameterValue(TEXT("SolarDisc"),Direction(SolarRay));
+    // Only the atmosphere's apparent solar diameter changes. Preserve the
+    // original light desk and daytime shadow softness on the buildings.
+    auto SolarDirection=Direction(SolarRay);
+    SolarDirection.A=SourceAngle*1.28f;
+    Surface->SetVectorParameterValue(TEXT("SolarDisc"),SolarDirection);
+    // A waning moon can still be visible when its directional light is off.
     Surface->SetVectorParameterValue(TEXT("LunarDisc"),Direction(LunarRay));
-    Surface->SetVectorParameterValue(TEXT("EveningLight"),FLinearColor(F.Twilight,F.Dusk,F.Stars));
+    Surface->SetVectorParameterValue(TEXT("EveningLight"),FLinearColor(F.Twilight,F.Dusk,F.StarRadiance(),F.MoonDim));
     Surface->SetVectorParameterValue(TEXT("CelestialTurn"),FLinearColor(
-        float(std::sin(F.HourAngle)),float(std::cos(F.HourAngle)),float(F.Seconds/RegiaSky::Period)));
+        float(std::sin(F.HourAngle)),float(std::cos(F.HourAngle)),float(F.Seconds/RegiaSky::Period),F.Eclipse));
     Study.bPending=true;
 }

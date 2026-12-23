@@ -1,0 +1,332 @@
+{
+ "source_hashes": {
+  "drawings/v1/03-Descent.svg": "bd92f6232b4edee4b83e1c47bca4fa0780a1682abd45df6ed38c7fb249e7e0a6",
+  "drawings/v1/profile.py": "5a76cca5540fa7cc94d063e2bda8452b409d818ea56bca4efe4d66785e01859b",
+  "drawings/v1/pen.py": "5934a572919bc240b66d154bc4dcb46cf11acbe591bb2135023fb2df944fcadb",
+  "drawings/v1/approach.py": "f8b4f6095535161d05bdf714420d738d2d3b15562214101ed488bec0485dc494",
+  "drawings/v1/Checks.json": "438fff367a01a216f57cf2cc59a249449f2dafe175b11a81bfb7989608ed5a0d",
+  "drawings/v1/schedules/Curtain.csv": "151b802ae6efb4cc51bb85befc26ac17cf05251244b77a2ddd6440c0a1dc076a",
+  "drawings/v1/schedules/Towers.csv": "1ad4a2dab19f7d4d352280d0e566631a8f531e1e632702aa9eb802c1594e1f0e",
+  "drawings/v1/schedules/Roofs.json": "d8765b884bb1d83e6679d19f48641f1247397ecde87e96c7f5677e860c541cd0",
+  "Site/Barrier.json": "367e44c42cb79ae498764f35f58058057fc64c5b854d2dd173f5721caea39192",
+  "Site/Bank.csv": "773174a6777a98d9d92a0b4adee39be15366a223129b5eaf7e9f7363c44ba989",
+  "Site/Eyes.json": "915a91e8af7d161e6d05ce0633860fc154c70520761d15f7e3ff4ccc788dbb08"
+ },
+ "station_interval": 141.0,
+ "end_chord": 141.39286,
+ "reservation": "This is a station interval. Preserve the six returns and tower within it.",
+ "seams": {
+  "existing": 160,
+  "existing_roots": 2,
+  "initial_components": 3,
+  "corrected_components": 1,
+  "corrected_interior_holes": 0,
+  "lap_areas_m2": [
+   [
+    "West",
+    0.5807998,
+    0.5807999
+   ],
+   [
+    "East",
+    0.5808001,
+    0.5808
+   ]
+  ],
+  "min_existing_toe_cover": 2.44813,
+  "min_existing_free_crown": 6.45,
+  "min_exposed_solid_H": 8.168,
+  "tower_return_union": "Polygon",
+  "old_root_gap": 141.191259
+ },
+ "clearances_m": {
+  "K-W": {
+   "beam_centreline": 54.37714,
+   "fixed_or_moving_actors": 53.744,
+   "moving_guide_buffer": 630.60682,
+   "reserve_lap_area": 0.8433,
+   "nearest_plot": 112.56454
+  },
+  "K-E": {
+   "beam_centreline": 54.37713,
+   "fixed_or_moving_actors": 53.68133,
+   "moving_guide_buffer": 649.77852,
+   "reserve_lap_area": 0.8433,
+   "nearest_plot": 80.62692
+  }
+ },
+ "sightlines": {
+  "SurveyReveal": {
+   "intervals_deg": {
+    "Watch+six": [
+     28.2939824,
+     33.0570307
+    ],
+    "West": [
+     33.7121449,
+     173.640932
+    ],
+    "East": [
+     14.2591528,
+     27.8294819
+    ],
+    "K-W": [
+     33.0447512,
+     33.7350755
+    ],
+    "K-E": [
+     27.7893445,
+     28.3152435
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.4645005,
+    0.6551142
+   ],
+   "corrected_end_overlaps_deg": [
+    0.0401374,
+    0.0212611,
+    0.0122795,
+    0.0229306
+   ]
+  },
+  "Jetty": {
+   "intervals_deg": {
+    "Watch+six": [
+     12.8451934,
+     20.7278626
+    ],
+    "West": [
+     21.4819679,
+     182.3400552
+    ],
+    "East": [
+     -2.7638916,
+     12.6526176
+    ],
+    "K-W": [
+     20.6734081,
+     21.5602193
+    ],
+    "K-E": [
+     12.5471511,
+     12.893449
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.1925758,
+    0.7541053
+   ],
+   "corrected_end_overlaps_deg": [
+    0.1054665,
+    0.0482556,
+    0.0544545,
+    0.0782514
+   ]
+  },
+  "East": {
+   "intervals_deg": {
+    "Watch+six": [
+     15.1999407,
+     23.1657066
+    ],
+    "West": [
+     23.9992219,
+     181.7937191
+    ],
+    "East": [
+     -1.2176181,
+     14.9150158
+    ],
+    "K-W": [
+     23.118896,
+     24.0698135
+    ],
+    "K-E": [
+     14.8144094,
+     15.2411973
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.2849249,
+    0.8335153
+   ],
+   "corrected_end_overlaps_deg": [
+    0.1006064,
+    0.0412566,
+    0.0468106,
+    0.0705916
+   ]
+  },
+  "West": {
+   "intervals_deg": {
+    "Watch+six": [
+     12.9882767,
+     20.7258878
+    ],
+    "West": [
+     21.4652572,
+     182.2559113
+    ],
+    "East": [
+     -2.4606084,
+     12.7936877
+    ],
+    "K-W": [
+     20.6724573,
+     21.5420406
+    ],
+    "K-E": [
+     12.6904183,
+     13.0352191
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.194589,
+    0.7393694
+   ],
+   "corrected_end_overlaps_deg": [
+    0.1032694,
+    0.0469424,
+    0.0534305,
+    0.0767834
+   ]
+  },
+  "Saddle": {
+   "intervals_deg": {
+    "Watch+six": [
+     21.6644974,
+     28.6121779
+    ],
+    "West": [
+     29.4699268,
+     179.5220337
+    ],
+    "East": [
+     4.9074269,
+     21.1979157
+    ],
+    "K-W": [
+     28.5870485,
+     29.5155198
+    ],
+    "K-E": [
+     21.1240771,
+     21.6826083
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.4665817,
+    0.8577489
+   ],
+   "corrected_end_overlaps_deg": [
+    0.0738386,
+    0.0181109,
+    0.0251294,
+    0.045593
+   ]
+  },
+  "Step": {
+   "intervals_deg": {
+    "Watch+six": [
+     15.310047,
+     22.6924266
+    ],
+    "West": [
+     23.4492636,
+     181.505882
+    ],
+    "East": [
+     -0.2729472,
+     15.0410633
+    ],
+    "K-W": [
+     22.6476521,
+     23.5161393
+    ],
+    "K-E": [
+     14.9477916,
+     15.3480045
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.2689837,
+    0.756837
+   ],
+   "corrected_end_overlaps_deg": [
+    0.0932717,
+    0.0379575,
+    0.0447745,
+    0.0668757
+   ]
+  },
+  "SurveyGlimpse": {
+   "intervals_deg": {
+    "Watch+six": [
+     27.395256,
+     31.8301592
+    ],
+    "West": [
+     32.4223925,
+     172.8472648
+    ],
+    "East": [
+     14.342476,
+     26.9798005
+    ],
+    "K-W": [
+     31.8199308,
+     32.4460037
+    ],
+    "K-E": [
+     26.9410575,
+     27.4134279
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.4154555,
+    0.5922333
+   ],
+   "corrected_end_overlaps_deg": [
+    0.038743,
+    0.0181719,
+    0.0102284,
+    0.0236112
+   ]
+  },
+  "SurveyRidge": {
+   "intervals_deg": {
+    "Watch+six": [
+     27.2965828,
+     32.757506
+    ],
+    "West": [
+     33.5051482,
+     175.7951393
+    ],
+    "East": [
+     11.8968989,
+     26.7892713
+    ],
+    "K-W": [
+     32.7440907,
+     33.5319376
+    ],
+    "K-E": [
+     26.7413533,
+     27.3187651
+    ]
+   },
+   "unrepaired_gaps_deg": [
+    0.5073115,
+    0.7476422
+   ],
+   "corrected_end_overlaps_deg": [
+    0.047918,
+    0.0221823,
+    0.0134153,
+    0.0267894
+   ]
+  }
+ }
+}

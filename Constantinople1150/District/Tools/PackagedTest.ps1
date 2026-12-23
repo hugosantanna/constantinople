@@ -9,10 +9,13 @@ param(
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
-    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
+    [switch]$GalataWalk,
+    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,[switch]$ShowKeyGuide,
     [switch]$SimpleCrowd,[switch]$StreamPortraits,[switch]$Shoulder,
     [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
     [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof,
+    [ValidateRange(0,1199)][int]$SkySeconds,
+    [ValidateRange(0,353)][int]$LunarDay,
     [switch]$RecordLight,[string]$LightProfile
 )
 $ErrorActionPreference='Stop'
@@ -27,6 +30,19 @@ if($LightProfile){
 $activity=Get-DistrictEditorState
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
+    if($ShowKeyGuide){
+        if($Route -ne 'MilionEntry' -or $ShowOptions -or $ShowHelp -or $ShowMap -or $ShowSources){
+            throw 'Preview the key guide on MilionEntry with the other panels closed.'
+        }
+        $ShowUI=$true
+    }
+    $filmSky=$PSBoundParameters.ContainsKey('SkySeconds')
+    $dateSky=$PSBoundParameters.ContainsKey('LunarDay')
+    if($filmSky -and ($Route -notin 'WalkFilm','StreetFilm','QuayFilm' -or $LightProfile -or $RecordLight -or $GroundOnly)){
+        throw 'SkySeconds is for a rendered live-sky walk or street take without a lighting desk preset.'
+    }
+    if($dateSky -and !$filmSky -and $Route -notin 'SkyReel','SkyCycle','SkyEclipse','SkyFilm'){throw 'Choose a live sky take for LunarDay.'}
+    if($Route -eq 'SkyReel' -and ($QuietView -or $LiveTiming -or $GroundOnly -or $Fps -ne 30)){throw 'SkyReel needs a rendered 30 Hz fixed clock.'}
     if($GroundOnly -and ($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions -or $LiveTiming)){throw 'Ground checks produce no rendered images or timing profile.'}
     if($CaptureMix -and ($Mute -or $LiveTiming)){throw 'Audio review requires a fixed timestep and the audio mixer.'}
     if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){throw 'Another render or editor is active.'}
@@ -79,10 +95,26 @@ try {
         $flags+='-ReplayLight'
     }elseif($RecordLight){$flags+='-RecordLight'}
     if($LiveTiming){ $flags+=@('-novsync','-ProfileWalk') }elseif($QuietView){$flags+='-corelimit=4'}else{ $flags+=@('-UseFixedTimeStep',"-fps=$Fps") }
+    if($filmSky){$flags+="-SkySeconds=$SkySeconds"}
+    if($dateSky){$flags+="-LunarDay=$LunarDay"}
     if($BackgroundFilm){$flags+=@('-BackgroundFilm','-corelimit=4')}
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
-    $flags+=@(Get-DistrictEntryOptions -Route $Route)
+    if($GalataWalk){
+        if($Route -notmatch '^Galata(Foot|Ground|Grove|Ridge|Market|Twilight|Entry|Ride|Overview|Verge)(Views)?$'){
+            throw 'Choose an explicit Galata walking route for the north bank.'
+        }
+        $flags+=@('-GalataWalk','-DistrictWalk','-NoYardSave')
+    }else{
+        $flags+=@(Get-DistrictEntryOptions -Route $Route)
+    }
+    # The four temporary visits must finish their startup record before
+    # the test exits. An old record from a previous run never matches.
+    $ticket=$null
+    if($flags -like '-PalaceVisit=*'){
+        $ticket=[Guid]::NewGuid().ToString('N')
+        $flags+=@('-FirstHill',"-PalaceBoot=$ticket")
+    }
     if($CheckCrowd){$flags+='-CheckCrowd'}
     if($Shoulder){$flags+='-Shoulder'}
     if($SimpleCrowd){$flags+='-SimpleCrowd'}
@@ -93,6 +125,7 @@ try {
     if($Portuguese){$flags+='-PT'}
     if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$flags+='-PreviewUI'}
     if($ShowOptions){$flags+='-PreviewOptions'}
+    if($ShowKeyGuide){$flags+='-PreviewKeyGuide'}
     if($ShowMap){$flags+='-PreviewMap'}
     if($ShowHelp){$flags+='-PreviewHelp'}
     if($ShowSources){$flags+='-PreviewSources'}
@@ -103,13 +136,21 @@ try {
     $p.Refresh()
     $time=(Get-Date)-$start
     $record=Get-Item -LiteralPath $output -ErrorAction SilentlyContinue
+    if($ticket){
+        $pulse=Join-Path $test 'Saved\PalaceStart.txt'
+        if(!(Test-Path -LiteralPath $pulse) -or [IO.File]::ReadAllText($pulse) -cne "$ticket 6"){
+            throw "The game did not finish its startup card for $Route"
+        }
+    }
     $meta=[ordered]@{exe=$game;started=$start.ToString('s');seconds=$time.TotalSeconds;exit=$p.ExitCode;options=$flags}
     $meta | ConvertTo-Json | Set-Content -LiteralPath "$test\$Route-launch.json" -Encoding UTF8
     if(!$record -or $record.LastWriteTime -lt $start){throw "No result from this run, exit $($p.ExitCode). Check $target and Windows game logs."}
     $data=Get-Content -LiteralPath $output -Raw
     Write-Output $data
     Write-Output "Wall time $time. Exit $($p.ExitCode)."
-    if($p.ExitCode -ne 0 -or $data -notmatch '(?m)^passed=1'){throw 'Walk did not complete'}
+    if($p.ExitCode -ne 0 -or $data -notmatch '(?m)^passed=1\r?$'){throw 'Walk did not complete'}
+    if($filmSky -and $data -notmatch '(?m)^filmSky=\d'){throw 'The game did not run the live sky.'}
+    if($Route -eq 'SkyReel' -and $data -notmatch '(?m)^skyShots=[1-9]'){throw 'Missing film sky receipt.'}
     if($RecordLight -or $LightProfile){
         $applied=Get-Item -LiteralPath "$target\$Route\AppliedLight.json" -ErrorAction SilentlyContinue
         if(!$applied -or $applied.LastWriteTime -lt $start){throw 'The game did not confirm the lighting. Check the package version.'}
@@ -133,4 +174,7 @@ try {
         python -X utf8 Tools/measure.py $Route "$target\$Route\frames.csv"
         if($LASTEXITCODE){throw 'Unable to read frame times'}
     }
+    . "$PSScriptRoot/CookReceipt.ps1"
+    try {Complete-RegiaCook -Windows $root -Route $Route -Started $start -Result $record.FullName -ExitCode $p.ExitCode}
+    catch {Write-Warning "Check the private cook and its receipt. $_"}
 } finally { Pop-Location }

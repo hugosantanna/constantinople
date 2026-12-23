@@ -123,9 +123,13 @@ def build():
     from mangana_finishes import register as abbey_materials
     report['abbeyFinishes']=abbey_materials(world)
     report['remap']=instances(world)
+    import east_households
+    report['eastThresholds']=east_households.prepare(world)
     report['houseBlocks']=blockers(world)
     from campaign_streets import streets
     extra,watch=streets(world)
+    import upper_palace
+    report['upperPalace']=upper_palace.build(world,SOURCE.parent/'Sound')
     from campaign_walk import build as routes
     routes()
     from metal_stock import register as metals
@@ -136,23 +140,42 @@ def build():
     report['scenery']=scenery(SOURCE,world)
     import shore_fishing
     report['fishing']=shore_fishing.install(world,SOURCE)
+    # Keep the two donkey models adjacent to the household suffix.
+    import stable_horses
+    report['stallHorses']=stable_horses.install(world)
     import riding
     report['riding']=riding.install(world,SOURCE)
+    import traveller_trial
+    report['traveller']=traveller_trial.build(world,SOURCE)
     import shore_pack
     report['pack']=shore_pack.install(world)
     report['residents']['sha256']=report['fishing']['visitsSha256']
     from guardians import hall
     report['guardians']=hall(world,SOURCE)
     from civic_relief import fittings,finishes
+    import justinian_rider
+    report['justinian']=justinian_rider.build(world,SOURCE)
     report['fittings']=fittings(world)
+    import first_hill_garden, first_hill_horizon, west_coast
+    report['garden']=first_hill_garden.build(world)
+    report['horizon']=first_hill_horizon.build(world)
+    report['westCoast']=west_coast.build(world)
+    import stable_parts
+    report['stables']=stable_parts.build(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
     report['houseFinishes']=dress(world)
+    from first_hill_fronts import build as street_fronts
+    report['streetFronts']=street_fronts(world)
+    from first_hill_yards import build as workyards
+    report['workyards']=workyards(world)
     from historic_masonry import register as masonry
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
     report['civicFinishes']=finishes(world)
+    from street_patina import install as road_wear
+    report['streetWear']=road_wear(world)
     from western_doors import doors
     changes,report['westLeaves']=doors(world)
     sw.emit(DEST.parent/'WestLeaves.json',changes)
@@ -169,6 +192,10 @@ def build():
     assert hashlib.sha256(path.read_bytes()).hexdigest()==stamp
     from campaign_guide import build as guide
     guide(world)
+    from street_review import views as street_views
+    street_views()
+    from stable_views import views as stable_views
+    sw.inspection('StableStudies',stable_views())
     sw.emit(DEST/'world.json',world)
     sw.emit(DEST.parent/'Cut.json',report)
     print(json.dumps(report,ensure_ascii=False,indent=1))

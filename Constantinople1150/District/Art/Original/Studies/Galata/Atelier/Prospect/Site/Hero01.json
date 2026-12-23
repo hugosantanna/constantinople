@@ -1,0 +1,68 @@
+{
+ "eye": [
+  -1206.8273873,
+  -1036.4584,
+  -31.26
+ ],
+ "yaw": 51.0,
+ "hfov": 66.0,
+ "width": 4096,
+ "height": 555,
+ "horizon": 442,
+ "full_height_at_16_9": 2304.0,
+ "focal": 3153.6434458922654,
+ "landmark_pixels": {
+  "DomeTransitions": {
+   "pixels": 134,
+   "xmin": 1471,
+   "xmax": 1518,
+   "top": 296,
+   "bottom": 325,
+   "pitch": 2.5986
+  },
+  "GreatDome": {
+   "pixels": 1816,
+   "xmin": 1432,
+   "xmax": 1512,
+   "top": 254,
+   "bottom": 297,
+   "pitch": 3.3474
+  },
+  "Sykai": {
+   "pixels": 158951,
+   "xmin": 0,
+   "xmax": 4095,
+   "top": 330,
+   "bottom": 490,
+   "pitch": 1.7022
+  },
+  "Landmark_Carceres": {
+   "pixels": 23,
+   "xmin": 1956,
+   "xmax": 1965,
+   "top": 342,
+   "bottom": 345,
+   "pitch": 1.8064
+  },
+  "Landmark_Eirene": {
+   "pixels": 3780,
+   "xmin": 1125,
+   "xmax": 1287,
+   "top": 290,
+   "bottom": 356,
+   "pitch": 2.6509
+  },
+  "Landmark_Constantine": {
+   "pixels": 228,
+   "xmin": 3025,
+   "xmax": 3035,
+   "top": 258,
+   "bottom": 291,
+   "pitch": 3.1811
+  }
+ },
+ "world_sha": "d30d64c0ad62105af8b83b31f09c18239066390ba01dcb752d2db6768a3d9727",
+ "distance_limits": true,
+ "triangles": 75224672,
+ "placements": 6982
+}

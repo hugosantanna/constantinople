@@ -1,0 +1,573 @@
+{
+ "trees": {
+  "OAK_Veteran_A": {
+   "kind": "oak",
+   "nominal_height_m": 12.8,
+   "nominal_crown_radius_m": 6.5,
+   "nominal_bole_m": 0.89,
+   "measured_top_m": 12.759,
+   "measured_leaf_base_m": 4.774,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    468748,
+    23544,
+    5418
+   ],
+   "placed": 1,
+   "collision": "UCX_OAK_Veteran_A_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "OAK_Broad_B": {
+   "kind": "oak",
+   "nominal_height_m": 13.9,
+   "nominal_crown_radius_m": 6.9,
+   "nominal_bole_m": 0.8,
+   "measured_top_m": 13.663,
+   "measured_leaf_base_m": 6.257,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    441055,
+    21596,
+    5067
+   ],
+   "placed": 75,
+   "collision": "UCX_OAK_Broad_B_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "OAK_Tall_C": {
+   "kind": "oak",
+   "nominal_height_m": 14.9,
+   "nominal_crown_radius_m": 6.7,
+   "nominal_bole_m": 0.9,
+   "measured_top_m": 14.472,
+   "measured_leaf_base_m": 7.135,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    431032,
+    21988,
+    5053
+   ],
+   "placed": 60,
+   "collision": "UCX_OAK_Tall_C_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "OAK_Young_D": {
+   "kind": "oak",
+   "nominal_height_m": 11.6,
+   "nominal_crown_radius_m": 5.0,
+   "nominal_bole_m": 0.6,
+   "measured_top_m": 11.346,
+   "measured_leaf_base_m": 4.237,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    231370,
+    11900,
+    2663
+   ],
+   "placed": 256,
+   "collision": "UCX_OAK_Young_D_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "OAK_Leaning_E": {
+   "kind": "oak",
+   "nominal_height_m": 13.0,
+   "nominal_crown_radius_m": 7.2,
+   "nominal_bole_m": 0.72,
+   "measured_top_m": 12.534,
+   "measured_leaf_base_m": 5.363,
+   "lean_offset_m": [
+    0.6,
+    0
+   ],
+   "tris": [
+    455700,
+    22283,
+    5201
+   ],
+   "placed": 39,
+   "collision": "UCX_OAK_Leaning_E_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "OAK_Threshold_O008": {
+   "kind": "oak",
+   "nominal_height_m": 14.8,
+   "nominal_crown_radius_m": 7.0,
+   "nominal_bole_m": 0.82,
+   "measured_top_m": 14.544,
+   "measured_leaf_base_m": 8.225,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    367292,
+    19045,
+    4153
+   ],
+   "placed": 1,
+   "collision": "UCX_OAK_Threshold_O008_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "HORNBEAM_Fluted_A": {
+   "kind": "hornbeam",
+   "nominal_height_m": 10.35,
+   "nominal_crown_radius_m": 5.6,
+   "nominal_bole_m": 0.44,
+   "measured_top_m": 10.273,
+   "measured_leaf_base_m": 5.761,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    155512,
+    12009,
+    2813
+   ],
+   "placed": 28,
+   "collision": "UCX_HORNBEAM_Fluted_A_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "HORNBEAM_Layered_B": {
+   "kind": "hornbeam",
+   "nominal_height_m": 12.4,
+   "nominal_crown_radius_m": 6.2,
+   "nominal_bole_m": 0.45,
+   "measured_top_m": 12.32,
+   "measured_leaf_base_m": 6.746,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    192707,
+    14838,
+    3435
+   ],
+   "placed": 13,
+   "collision": "UCX_HORNBEAM_Layered_B_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "HORNBEAM_LowFork_C": {
+   "kind": "hornbeam",
+   "nominal_height_m": 11.6,
+   "nominal_crown_radius_m": 5.8,
+   "nominal_bole_m": 0.48,
+   "measured_top_m": 11.0,
+   "measured_leaf_base_m": 5.321,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    189286,
+    14355,
+    3431
+   ],
+   "placed": 112,
+   "collision": "UCX_HORNBEAM_LowFork_C_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "HORNBEAM_Young_D": {
+   "kind": "hornbeam",
+   "nominal_height_m": 10.6,
+   "nominal_crown_radius_m": 4.8,
+   "nominal_bole_m": 0.34,
+   "measured_top_m": 10.436,
+   "measured_leaf_base_m": 4.824,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    123200,
+    9426,
+    2137
+   ],
+   "placed": 256,
+   "collision": "UCX_HORNBEAM_Young_D_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "HORNBEAM_High_E": {
+   "kind": "hornbeam",
+   "nominal_height_m": 13.7,
+   "nominal_crown_radius_m": 6.9,
+   "nominal_bole_m": 0.46,
+   "measured_top_m": 13.458,
+   "measured_leaf_base_m": 7.032,
+   "lean_offset_m": [
+    0.45,
+    0
+   ],
+   "tris": [
+    252547,
+    18440,
+    4409
+   ],
+   "placed": 24,
+   "collision": "UCX_HORNBEAM_High_E_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "HORNBEAM_Threshold_H008": {
+   "kind": "hornbeam",
+   "nominal_height_m": 13.4,
+   "nominal_crown_radius_m": 6.65,
+   "nominal_bole_m": 0.55,
+   "measured_top_m": 13.256,
+   "measured_leaf_base_m": 8.316,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    202548,
+    15622,
+    3565
+   ],
+   "placed": 1,
+   "collision": "UCX_HORNBEAM_Threshold_H008_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "STOOL_Spreading_A": {
+   "kind": "stool",
+   "nominal_height_m": 4.45,
+   "nominal_crown_radius_m": 2.18,
+   "nominal_bole_m": 0.16,
+   "measured_top_m": 3.948,
+   "measured_leaf_base_m": 0.507,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    100024,
+    8043,
+    1928
+   ],
+   "placed": 14,
+   "collision": "UCX_STOOL_Spreading_A_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "STOOL_TallRods_B": {
+   "kind": "stool",
+   "nominal_height_m": 5.5,
+   "nominal_crown_radius_m": 2.65,
+   "nominal_bole_m": 0.16,
+   "measured_top_m": 5.453,
+   "measured_leaf_base_m": 0.502,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    135607,
+    11294,
+    2664
+   ],
+   "placed": 1,
+   "collision": "UCX_STOOL_TallRods_B_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "STOOL_YoungCut_C": {
+   "kind": "stool",
+   "nominal_height_m": 3.15,
+   "nominal_crown_radius_m": 1.65,
+   "nominal_bole_m": 0.16,
+   "measured_top_m": 2.901,
+   "measured_leaf_base_m": 0.504,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    57655,
+    4756,
+    1013
+   ],
+   "placed": 300,
+   "collision": "UCX_STOOL_YoungCut_C_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "STOOL_Open_D": {
+   "kind": "stool",
+   "nominal_height_m": 4.0,
+   "nominal_crown_radius_m": 1.95,
+   "nominal_bole_m": 0.16,
+   "measured_top_m": 3.931,
+   "measured_leaf_base_m": 0.524,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    60844,
+    5149,
+    1095
+   ],
+   "placed": 237,
+   "collision": "UCX_STOOL_Open_D_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "FIG_Spreading_A": {
+   "kind": "fig",
+   "nominal_height_m": 4.3,
+   "nominal_crown_radius_m": 2.3,
+   "nominal_bole_m": 0.27,
+   "measured_top_m": 4.158,
+   "measured_leaf_base_m": 1.535,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    27126,
+    2927,
+    611
+   ],
+   "placed": 7,
+   "collision": "UCX_FIG_Spreading_A_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "FIG_Low_B": {
+   "kind": "fig",
+   "nominal_height_m": 3.8,
+   "nominal_crown_radius_m": 2.2,
+   "nominal_bole_m": 0.3,
+   "measured_top_m": 3.692,
+   "measured_leaf_base_m": 1.416,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    22631,
+    2892,
+    487
+   ],
+   "placed": 4,
+   "collision": "UCX_FIG_Low_B_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  },
+  "FIG_Upright_C": {
+   "kind": "fig",
+   "nominal_height_m": 4.6,
+   "nominal_crown_radius_m": 2.4,
+   "nominal_bole_m": 0.24,
+   "measured_top_m": 4.207,
+   "measured_leaf_base_m": 1.248,
+   "lean_offset_m": [
+    0,
+    0
+   ],
+   "tris": [
+    30173,
+    3181,
+    575
+   ],
+   "placed": 3,
+   "collision": "UCX_FIG_Upright_C_LOD0_00",
+   "suggested_lod_screen": [
+    1.0,
+    0.32,
+    0.1
+   ]
+  }
+ },
+ "floor_kit": {
+  "FERN_A": {
+   "tris": 4490,
+   "placed": 669
+  },
+  "FERN_B": {
+   "tris": 3592,
+   "placed": 325
+  },
+  "FERN_C": {
+   "tris": 5388,
+   "placed": 759
+  },
+  "BRAMBLE_A": {
+   "tris": 3915,
+   "placed": 505
+  },
+  "BRAMBLE_B": {
+   "tris": 5655,
+   "placed": 953
+  },
+  "BRAMBLE_C": {
+   "tris": 8700,
+   "placed": 2445
+  },
+  "GRASS_Short_A": {
+   "tris": 354,
+   "placed": 2099
+  },
+  "GRASS_Green_B": {
+   "tris": 441,
+   "placed": 4649
+  },
+  "GRASS_Dry_C": {
+   "tris": 681,
+   "placed": 2131
+  },
+  "TURF_Trampled_A": {
+   "tris": 360,
+   "placed": 10015
+  },
+  "TURF_Trampled_B": {
+   "tris": 285,
+   "placed": 6924
+  },
+  "TURF_CrownTuft_C": {
+   "tris": 210,
+   "placed": 550
+  },
+  "GRASS_Seedhead_D": {
+   "tris": 873,
+   "placed": 1038
+  },
+  "FLOWER_Yellow_A": {
+   "tris": 414,
+   "placed": 716
+  },
+  "FLOWER_Mallow_B": {
+   "tris": 285,
+   "placed": 371
+  },
+  "GRIT_A": {
+   "tris": 384,
+   "placed": 462
+  },
+  "GRIT_B": {
+   "tris": 216,
+   "placed": 443
+  },
+  "LITTER_A": {
+   "tris": 516,
+   "placed": 2453
+  },
+  "LITTER_B": {
+   "tris": 396,
+   "placed": 2538
+  },
+  "LITTER_C": {
+   "tris": 150,
+   "placed": 2081
+  },
+  "ROCK_A": {
+   "tris": 288,
+   "placed": 32
+  },
+  "ROCK_B": {
+   "tris": 224,
+   "placed": 31
+  },
+  "ROCK_C": {
+   "tris": 120,
+   "placed": 49
+  },
+  "PEBBLE_A": {
+   "tris": 48,
+   "placed": 593
+  },
+  "PEBBLE_B": {
+   "tris": 48,
+   "placed": 1123
+  },
+  "CROP_Leafy_A": {
+   "tris": 192,
+   "placed": 0
+  }
+ },
+ "terrain": {
+  "verts": 92975,
+  "tris": 184954
+ },
+ "units": "m",
+ "pivot": "stem base at finished ground",
+ "instance_scale": "xy,xy,z"
+}

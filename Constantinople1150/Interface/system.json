@@ -99,12 +99,17 @@
     "warnings": "The skiff exercise simulates read-only settings, then starts the First Hill case and a practice bout with temporary equipment. The warnings use real menu controls. No disk error is induced."
   },
   "fixtures": {
+    "DaphneWatchers": "A new First Hill resident equips the longsword. The pilot uses the palace shortcut and walks to the winch on seed 1150. Taking the west route to the statues leads to the Hollow Sentinel. The pilot stores 1 iron and 2 silver.",
+    "DaphneCoffer": "A second resident takes seed 1151. The pilot balances the winch, follows the south route to the bronze lock and fights the three foes of Hook and bow. The stairs bank 2 iron, 4 silver and 1 amber. The pilot tries to forge the Staff of rime without a guardian bell, checks the unchanged chest, opens the city key guide and cancels the quit prompt.",
+    "TestExpedition": "The resident starts with an empty chest in a new First Hill test profile. Simulated controls equip the longsword and enter the vault. A combat pilot chooses the coffer, rings the bell and takes the stairs on floor two. The game awards the finds, saves them and charges for one improvement at home.",
+    "TestExpeditionLoad": "A separate process opens a copy of both chest saves from TestExpedition in the same review group. Simulated gamepad input checks the improved longsword. The pilot clears the first room, rings the bell and stops defending. Compare the lost satchel with the protected chest back home.",
     "TestVaultDoor": "An isolated First Hill resident uses simulated controller and keyboard input to travel to St George’s south wing, walk up to the door, fight, pause, leave, re-enter and return home. HomeWalk checks the longer route on foot.",
     "TestVault": "The isolated practice room uses real selection inputs through frame 65, then a simulated player controls movement, spells, attacks, camera and bell choice. Hit points and rewards come from the fight.",
     "VaultPack": "A simulated player uses the frost staff against eight opponents. Practice equipment and iron never enter the street profile.",
     "VaultSolo": "A simulated player uses a bow against the Keeper with fresh resources. The Keeper after the bell is a separate encounter.",
     "TestReturning": "The returning visitor carries a starter kit in memory. No player save is loaded.",
     "TestArchive": "The test supplies a chapter checkpoint, recovery flags and a low-health fighter. It checks the displayed states and real controls. File recovery and normal encounter balance need separate tests.",
+    "TestModels": "The review supplies class kits, opponent states and isolated targets. Real combat and cooked tracks drive each subject. After forty twelve-frame samples a simulated controller and pointer test stepping, language, the turntable and return paths.",
     "TestShowroom": "A test pointer operates the painted menu. Two seals and the first guardian’s defeat are supplied in memory. The game handles the transition and scoreboard.",
     "TestWarnings": "The game starts on the skiff and simulates read-only settings and equipment. A private crypt checkpoint is used in the full city. The warnings use real controls and no actual disk error.",
     "TestChapter": "The chapter exercise starts near the bakery verdict. Use TestCampaign to check continuity from the skiff.",
@@ -137,6 +142,10 @@
     ]
   ],
   "shots": {
+    "DaphneWatchers": 2700,
+    "DaphneCoffer": 2700,
+    "TestExpedition": 2160,
+    "TestExpeditionLoad": 2160,
     "TestVaultDoor": 360,
     "TestVault": 1080,
     "VaultSolo": 840,
@@ -154,6 +163,7 @@
     "TestArchive": 1200,
     "TestPause": 576,
     "TestBench": 420,
+    "TestModels": 600,
     "TestPad": 360,
     "Landfall": 1140,
     "TestArrival": 300,

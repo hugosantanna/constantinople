@@ -18,6 +18,10 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
+    "DaphneWatchers",
+    "DaphneCoffer",
+    "TestExpedition",
+    "TestExpeditionLoad",
     "TestVaultDoor",
     "TestVault",
     "VaultPack",
@@ -26,10 +30,14 @@
     "Steps-waterworks"
   ],
   "hill_only_routes": [
+    "MilionEntry",
     "TrackViews",
     "CisternViews"
   ],
   "hill_only_ids": [
+    "city-milion-welcome",
+    "pause-milion-key-guide",
+    "opening-mangana",
     "city-first-hill-plan",
     "city-west-track",
     "city-hill-bookmark",
@@ -59,6 +67,8 @@
     "galata-harbour"
   ],
   "hill_only_journeys": [
+    "first-hill-daphne",
+    "first-hill-expedition",
     "first-hill-vault",
     "first-hill-trial",
     "first-hill-walk",

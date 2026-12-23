@@ -3,7 +3,7 @@
 #include "Yard.h"
 #include "YardForge.h"
 
-void FDelveTrail::Sample(const FYardFighter& H,float Clock,FVector Centre,FVector Root,FVector Tip)
+void FDelveTrail::Sample(const FYardFighter& H,float Clock,FVector Centre,FVector Root,FVector Tip,int32 Layout)
 {
     const auto& A=H.Action;
     const FName Id=H.Creature.IsNone()?H.Weapon():H.Creature;
@@ -27,12 +27,12 @@ void FDelveTrail::Sample(const FYardFighter& H,float Clock,FVector Centre,FVecto
     if(A.Elapsed<A.Contact-Before||A.Elapsed>A.Contact+After)return;
     if(FVector::DistSquared(H.Feet,Root)>FMath::Square(280.)||
         FVector::DistSquared(Root,Tip)>FMath::Square(285.)||
-        !DelveGround::Clear(Centre,H.Feet,Root,2))return;
+        !DelveGround::Clear(Centre,H.Feet,Root,2,Layout))return;
     const FVector Axis=(Tip-Root).GetSafeNormal();
-    const double T=FMath::Clamp(double(DelveGround::WallTime(Centre,Root,Tip,3)),0.,1.);
+    const double T=FMath::Clamp(double(DelveGround::WallTime(Centre,Root,Tip,3,Layout)),0.,1.);
     Tip=FMath::Lerp(Root,Tip,T);
     if(FVector::DistSquared(Root,Tip)<FMath::Square(Id=="hound"?7.:18.))return;
-    if(!Points.IsEmpty()&&!DelveGround::Clear(Centre,Points.Last().Tip,Tip,1))
+    if(!Points.IsEmpty()&&!DelveGround::Clear(Centre,Points.Last().Tip,Tip,1,Layout))
         Points.Reset();
     Points.Add(FSample{Tip,Axis,Clock});
 }

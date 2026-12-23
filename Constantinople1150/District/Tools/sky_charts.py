@@ -1,14 +1,18 @@
 """Generate original, tileable sky masks and the SkyCycle camera route.
 
-The red channel holds high cirrus. Green is a painted lunar albedo with
-procedural impact basins. Blue is seamless dust for a faint stellar band.
-No source images or external charts. All visual details are illustrative.
+Red holds high cirrus, green the dust lanes, and blue the diffuse stellar
+band. A 4K lunar albedo and a small stellar lookup are baked separately
+so that increasing lunar resolution does not enlarge the atmosphere tiles.
 """
 from pathlib import Path
 import json
 import cv2
 import numpy as np
 from PIL import Image
+from lunar_surface import landscape
+from sky_atlas import MOON, STARS
+from sky_1150 import stars
+from stellar_chart import chart as star_map
 
 ROOT=Path(__file__).resolve().parents[1]
 SIZE=1024
@@ -31,34 +35,10 @@ def masks():
     ice=tile(fibres,x+.063*noise(5,5),y+.023*drift)
     cirrus=sat(.23+.21*ice+.24*noise(5,6)+.12*field(8,12,.61,6))**1.4
     dust=sat(.43+.17*tile(field(7,9,.74,7),x+.037*drift,y+.022*ice))
-    # Hand-placed dark seas and highlands. The image is a landscape of
-    # its own and makes no claim to locate a real lunar feature.
-    rock=.66+.05*field(7,7,.75,7)+.045*dust
-    u=x+.014*field(15,15,.67,6)
-    v=y+.014*field(13,13,.64,6)
-    for a,b,r,d in ((.32,.36,.147,.28),(.26,.47,.127,.18),(.18,.57,.073,.21),
-                    (.655,.401,.101,.29),(.797,.49,.061,.24),(.615,.309,.087,.21),
-                    (.437,.236,.059,.17),(.483,.6,.113,.16),(.747,.602,.058,.19)):
-        rock-=d*sat(1.91-((u-a)**2+(v-b)**2)/r**2)
-    # Limit the cost of small crater rims to their local footprint.
-    for i in range(2200):
-        a,b=rng.uniform(.025,.975,2)
-        r=.0021+.035*rng.random()**6
-        win=np.s_[max(0,int((b-r*1.6)*SIZE)):int((b+r*1.6)*SIZE),
-                  max(0,int((a-r*1.6)*SIZE)):int((a+r*1.6)*SIZE)]
-        dx=(x[win]-a)/r
-        dy=(y[win]-b)/r
-        rho=np.sqrt(dx*dx+dy*dy)
-        rock[win]+=rng.uniform(.11,.25)*(np.exp(-32*(rho-.92)**2)*(.61-.37*dy)-.52*sat(1-rho*rho))
-    # Fine rays thrown out from a pair of newer impacts.
-    for a,b in ((.495,.794),(.316,.492)):
-        r=np.hypot(x-a,y-b)
-        t=(np.arctan2(y-b,x-a)+np.pi)*33.
-        lines=sat(.68*np.sin(t)+.53*np.sin(t*.51)+.31*drift)
-        rock+=.22*lines**2*sat(1-r/.43)+.31*np.exp(-2200*r*r)
-    return np.rint(np.dstack([cirrus,sat(rock),dust])*255.).astype(np.uint8)
+    lanes=sat(.49+.19*tile(field(13,16,.71,6),x+.047*drift,y-.027*fibres))
+    return np.rint(np.dstack([cirrus,lanes,dust])*255.).astype(np.uint8)
 
-def route():
+def route(eclipse=False):
     # Metres and degrees in the church frame. Quay watches use the
     # LampRange gate view. The last four digits are cycle seconds.
     shots=[]
@@ -69,7 +49,13 @@ def route():
     series('East',(-172.,121.,57.,10.,-36.,78.),(0,29,122,360,678,720,761,1062,1180))
     series('West',(241.,-94.,53.,8.,156.,69.),(636,690,707,719,721,749))
     series('Pier',(465.82627,-408.20504,-32.932,5.,-192.8,77.),(696,752,1089))
-    series('Moon',(-172.,121.,57.,22.3,-4.76,11.),(758,))
+    if eclipse:
+        for label,t,pitch,yaw in (('Eclipse',724,8.31,-20.64),('Moon',758,15.85,-13.54),
+                                  ('Eclipse',786,21.89,-7.13),('Eclipse',852,34.78,11.09),
+                                  ('Eclipse',912,43.19,33.07)):
+            series(label,(-172.,121.,57.,pitch,yaw,11.),(t,))
+    else:
+        series('Moon',(-172.,121.,57.,21.12,11.88,11.),(758,))
     series('Stars',(-172.,121.,57.,53.,49.,72.),(910,))
     return dict(stops=shots)
 
@@ -82,9 +68,12 @@ def bake():
     target=ROOT/'Art'/'Textures'/'VaultSky_M.png'
     target.parent.mkdir(parents=True,exist_ok=True)
     Image.fromarray(masks()).save(target,compress_level=4)
+    Image.fromarray(landscape()).save(target.with_name(MOON+'.png'),compress_level=4)
+    Image.fromarray(star_map(stars())).save(target.with_name(STARS+'.png'),compress_level=4)
     chart=ROOT/'Saved'/'DistrictReview'/'SkyCycle.json'
     chart.parent.mkdir(parents=True,exist_ok=True)
     chart.write_text(json.dumps(route(),indent=1)+'\n',encoding='utf8')
+    chart.with_name('SkyEclipse.json').write_text(json.dumps(route(True),indent=1)+'\n',encoding='utf8')
     chart.with_name('SkyFilm.json').write_text(json.dumps(film(),indent=1)+'\n',encoding='utf8')
 
 if __name__=='__main__':

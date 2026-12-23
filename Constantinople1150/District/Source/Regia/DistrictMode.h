@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "LightStudy.h"
 #include "LivingSky.h"
+#include "VisitorTitles.h"
 #include "DistrictMode.generated.h"
 
 class UCameraComponent;
@@ -65,6 +66,7 @@ namespace RegiaGuide
     // fall recovery below the lowest walking surface at the timber pier.
     inline constexpr double BelowShore=-3820.;
     enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,GearTemporary,Count };
+    enum class EOptionsWrite : uint8 { Idle,Saved,Failed };
     enum ESetting : uint8 { Lens,Speed,Brightness,Volume,Scale,Sharpen,Limit,SettingCount };
     struct FPreferences
     {
@@ -132,11 +134,16 @@ public:
     TSharedPtr<FHillInterior> RoomVisit;
     TSharedPtr<struct FRegiaDoors> Hinges;
     TSharedPtr<struct FVintner> Vintage;
+    TSharedPtr<struct FEastWater> EastWater;
     TSharedPtr<FHillCampaign> HillCampaign;
     friend struct FHillInterior;
     friend struct FHillCampaign;
     friend struct FDelveDoor;
+    TSharedPtr<struct FCryptResident> CryptHome;
+    friend struct FCryptResident;
+    friend struct FDaphneVisit;
     friend struct FRegiaDoors;
+    friend struct FEastWater;
     bool BelowHill() const;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;
@@ -192,9 +199,13 @@ public:
     bool TestStudy();
     int32 StudyChecks=0;
     int32 Area=INDEX_NONE,PendingArea=INDEX_NONE,Nearby=INDEX_NONE,Reading=INDEX_NONE;
-    float AreaTime=5.f,AreaDwell=0.f;
-    TSet<int32> AnnouncedAreas;
-    float LastDiscovery=-90.f;
+    float AreaDwell=0.f;
+    FVisitorTitles Titles;
+    bool bTitleSurface=false;
+    TSet<FString> SeenLandmarks;
+    FString DiscoveryFile;
+    void LoadDiscoveries();
+    void SaveDiscoveries() const;
     bool bEntryChecked=false;
     FString DiscoveryAudit;
     bool bSignsHidden=false;
@@ -230,7 +241,9 @@ public:
     FVector GalataEye=FVector::ZeroVector,GalataPark=FVector::ZeroVector;
     FRotator GalataFacing=FRotator::ZeroRotator,GalataHeading=FRotator::ZeroRotator;
     float GalataFov=82.f;
-    bool bOptions=false;
+    bool bOptions=false,bOptionsPad=false;
+    uint8 MouseOption=0;
+    RegiaGuide::EOptionsWrite OptionsWrite=RegiaGuide::EOptionsWrite::Idle;
     RegiaGuide::FPreferences Preferences;
     RegiaGuide::ENotice Message=RegiaGuide::ENotice::Empty;
     float NoticeSeconds=0.f;
@@ -243,6 +256,8 @@ public:
     static constexpr int32 ReviewBuild=89;
     bool IsFirstHill() const{return bFirstHill;}
     bool IsManganaHome() const{return bManganaHome;}
+    bool IsMilionWalk() const{return TourStart==TEXT("Milion");}
+    static constexpr float MilionIntroSeconds=7.f;
     FString LocalFile(const TCHAR* Name) const;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
@@ -321,7 +336,8 @@ private:
     bool bFirstHill=false,bHippodromeStart=false;
     bool bManganaHome=false,bHillTour=false;
     bool bSophiaStart=false,bGeorgeStart=false;
-    bool StartChurchVisit(AVisitor* V,APlayerController* PC);
+    FString TourStart;
+    bool StartLandmarkVisit(AVisitor* V,APlayerController* PC);
     bool StartAtHome(AVisitor* V,APlayerController* PC);
     void ClampHillFlight();
     bool VisitHippodrome(AVisitor* V,APlayerController* PC);
@@ -389,7 +405,7 @@ public:
 private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> AbbeyPlans;
-    bool DrawGuide(ADistrictMode* Mode);
+    bool DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction);
     void DayName(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void DrawStudy(ADistrictMode* Mode);

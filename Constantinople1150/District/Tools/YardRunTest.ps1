@@ -79,7 +79,8 @@ function Start-Process {
 function Invoke-YardFixture([string]$Name,[hashtable]$Options,[string]$Fault=''){
     $script:cases++
     $id="R$cases"
-    $profile=Join-Path $district "Checks/Yard/$id/$Name"
+    $reviews=if($Options.YardRoot){$Options.YardRoot}else{Join-Path $district 'Checks/Yard'}
+    $profile=Join-Path $reviews "$id/$Name"
     $fixture=@{profile=$profile;path="$profile/run.json";pending=$null;group=$id;shot=$Name;fault=$Fault;editor=$Options.ContainsKey('Engine')}
     if(!$fixture.editor){$Options.Windows=$package}
     $caught=$null
@@ -89,7 +90,7 @@ function Invoke-YardFixture([string]$Name,[hashtable]$Options,[string]$Fault='')
     elseif($caught){throw $caught}
     else{Assert-YardRun ($output[-1] -like 'Verified *') 'Changed caller output.'}
     if($Fault -eq 'launch'){Assert-YardRun ($caught.Exception.Message -like '*DO_NOT_COPY*') 'Original exception was lost.'}
-    if($Fault -eq 'ordered_evidence'){Assert-YardRun ($caught.Exception.Message -like 'Check evidence mismatch*') 'Missing ordered audit.'}
+    if($Fault -eq 'ordered_evidence'){Assert-YardRun ($caught.Exception.Message -like 'Check evidence mismatch*') "Missing ordered audit. Observed $($caught.Exception.Message)"}
     if($Fault -ne 'missing_executable'){
         Assert-YardRun ($fixture.pending.status -eq 'pending' -and $null -eq $fixture.pending.exit_code) 'No pending receipt before launch.'
     }
@@ -121,6 +122,54 @@ try{
     }
     foreach($file in $bootstrap,$binary,$editor,$module,"$district/Content/OldCity/HagiaSophia.umap"){
         New-Item -ItemType File -Path $file -Value ([IO.Path]::GetFileName($file)) -Force | Out-Null
+    }
+    # Accept only the native stereo track from a take that isolated its fight.
+    . "$district/Tools/YardRun.ps1"
+    $roomFile=Join-Path $scratch 'Room.wav'
+    $mixProof=@('tracks=room+yard','mixed=1')
+    $payload=4*48000*5
+    $sink=New-Object IO.BinaryWriter([IO.File]::Create($roomFile))
+    try{
+        $sink.Write([Text.Encoding]::ASCII.GetBytes('RIFF'))
+        $sink.Write([int](36+$payload))
+        $sink.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+        $sink.Write([int]16);$sink.Write([int16]1);$sink.Write([int16]2)
+        $sink.Write([int]48000);$sink.Write([int]192000);$sink.Write([int16]4);$sink.Write([int16]16)
+        $sink.Write([Text.Encoding]::ASCII.GetBytes('data'))
+        $sink.Write([int]$payload)
+        $sink.BaseStream.SetLength(44+$payload)
+    }finally{$sink.Dispose()}
+    $track=Get-YardRoomTrack $roomFile $mixProof 30
+    $cases++
+    Assert-YardRun ($track.rate -eq 48000 -and $track.lead_samples -eq 192000 -and
+        $track.stereo_frames -eq 240000 -and $track.sha256 -eq (Get-YardDigest $roomFile)) 'City track samples and digest.'
+    foreach($bad in 'old','duplicate','noDevice','short','mono','truncated'){
+        $lines=$mixProof
+        $frames=30
+        if($bad -eq 'old'){$lines=@('mixed=1')}
+        if($bad -eq 'duplicate'){$lines+=@('tracks=room+yard')}
+        if($bad -eq 'noDevice'){$lines=@('tracks=room+yard','mixed=0')}
+        if($bad -eq 'short'){$frames=60}
+        if($bad -in 'mono','truncated'){
+            $bytes=[IO.File]::ReadAllBytes($roomFile)
+            $bytes[22]=if($bad -eq 'mono'){1}else{2}
+            if($bad -eq 'truncated'){$bytes[40]=1}
+            [IO.File]::WriteAllBytes($roomFile,$bytes)
+        }
+        $rejected=$false
+        try{[void](Get-YardRoomTrack $roomFile $lines $frames)}catch{$rejected=$true}
+        $cases++
+        Assert-YardRun $rejected "Accepted invalid $bad city track."
+    }
+    . "$district/Tools/Activity.ps1"
+    foreach($entry in 'Gardens','Tribunal','Daphne','Boukoleon'){
+        $labels=@(Get-DistrictEntryOptions -Route ($entry+'Entry'))
+        $cases++
+        Assert-YardRun (($labels -join ' ') -ceq "-NoYardSave -PalaceVisit=$entry") "Temporary visit $entry."
+    }
+    foreach($journey in 'HomeWalk','DaphneCircuit','DaphneThreshold','GeorgeWalk','ApolloAnswer'){
+        $cases++
+        Assert-YardRun (!(Get-DistrictEntryOptions -Route $journey)) "Visit flag leaked into $journey."
     }
     $unmarked=Invoke-YardFixture Arm @{Portuguese=$true;Night=$true;SystemFont=$true;Mix=$true}
     Assert-YardRun ($unmarked.target -eq 'packaged' -and $unmarked.renderer -eq 'offscreen' -and $unmarked.language -eq 'pt-BR') 'Target or language.'
@@ -197,6 +246,13 @@ try{
     $check=Invoke-YardFixture Check @{} 'evaluation'
     Assert-YardRun ($check.renderer -eq 'nullrhi' -and !$check.request.logic_only -and $check.evidence.checks -eq 293) 'Check counters.'
     [void](Invoke-YardFixture Check @{} 'ordered_evidence')
+    # Still reject a truncated report in a custom root, for the right reason.
+    $reviews=Join-Path $scratch 'Separate captures'
+    [void](Invoke-YardFixture Check @{YardRoot=$reviews} 'ordered_evidence')
+    $outside=Invoke-YardFixture Check @{YardRoot=$reviews;Engine=$scratch} 'ordered_evidence'
+    Assert-YardRun ($outside.evidence.result.StartsWith('Saved/')) 'Redirected editor receipt needs a local report.'
+    $outside=Invoke-YardFixture Arm @{YardRoot=$reviews;Engine=$scratch}
+    Assert-YardRun ($outside.evidence.result.StartsWith('Saved/')) 'Redirected successful editor receipt.'
     [void](Invoke-YardFixture Arm @{Engine="$scratch/Absent"} 'missing_executable')
     Write-Output "PASS $cases offline Yard run receipt tests"
 }finally{

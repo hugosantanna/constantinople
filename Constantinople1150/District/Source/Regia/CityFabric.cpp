@@ -15,10 +15,10 @@
 #endif
 
 UStaticMesh* UCityFabric::ImportPiece(const FString& Name,const FString& File,const TArray<UMaterialInterface*>& Finishes,
-    bool bNanite,bool bCollision,bool bDistanceField,const TArray<FVector>& HullPoints,const TArray<int32>& HullSizes)
+    bool bNanite,bool bCollision,bool bDistanceField,const TArray<FVector>& HullPoints,const TArray<int32>& HullSizes,int32 ResidentKB)
 {
 #if WITH_EDITOR
-    if(Name.IsEmpty() || !Finishes.Num())return nullptr;
+    if(Name.IsEmpty() || !Finishes.Num() || ResidentKB<0 || ResidentKB>4096)return nullptr;
     for(TCHAR C:Name)if(!FChar::IsAlnum(C) && C!='_')return nullptr;
     for(UMaterialInterface* M:Finishes) if(!M)return nullptr;
     // Keep separate legs, cart body and handles hollow between their hulls.
@@ -164,8 +164,9 @@ UStaticMesh* UCityFabric::ImportPiece(const FString& Name,const FString& File,co
     Options.bUseFullPrecisionUVs=true;
     Options.bUseHighPrecisionTangentBasis=true;
     Options.DistanceFieldResolutionScale=bDistanceField?1.0f:0.0f;
-    Mesh->GetNaniteSettings().bEnabled=bNanite;
     auto& Nanite=Mesh->GetNaniteSettings();
+    Nanite.bEnabled=bNanite;
+    Nanite.TargetMinimumResidencyInKB=bNanite?static_cast<uint32>(ResidentKB):0u;
     Nanite.bExplicitTangents=false;
     Nanite.FallbackTarget=ENaniteFallbackTarget::PercentTriangles;
     Nanite.FallbackPercentTriangles=1.f;

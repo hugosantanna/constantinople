@@ -303,8 +303,9 @@ def display(p,q,trade,w):
             else:
                 vessel(q.sub(x,-.03,.0,47.*j,k=1.+.373*sin(j)),handles=j%2+1)
 
-def loom(p,q,b):
+def loom(p,q,b,panel=None):
     """A frame with a cloth beam, warp, heddle bars and a beater."""
+    main,border,pattern,warp,stripe=panel or ('Mulberry','Flax','lozenge','Flax','Mulberry')
     x0=-1.030
     for x in (x0,-x0):
         p.box('Cedar',x,0.,0.,.116,.128,2.29,.009,c=.811,grain=3)
@@ -313,11 +314,11 @@ def loom(p,q,b):
             p.beam(WOOD,(x,.451*y,.092),(x,0.,.69),.094,.102,.68)
     for a,z in ((.19,.524),(-.132,1.15),(0.,2.145)):
         p.rod('Cedar',(-1.124,a,z),(1.124,a,z),.066,.83,11)
-    p.rod('Mulberry',(-.913,.19,.524),(.913,.19,.524),.127,.91,18)
-    hanging(q.sub(0.,.31,.504),1.703,.413,'Mulberry','Flax',.537)
+    p.rod(main,(-.913,.19,.524),(.913,.19,.524),.127,.91,18)
+    hanging(q.sub(0.,.31,.504),1.703,.413,main,border,.537,pattern=pattern)
     for i in range(85):
         x=-.89+1.78*i/84.
-        m='Flax' if i%7 else 'Mulberry'
+        m=warp if i%7 else stripe
         y=-.075 if i%2 else .118
         q.rod(m,(x,0.,2.168),(x,y,1.15),.0057,c=.92,n=4)
         q.rod(m,(x,y,1.15),(x,.245,.62),.0057,c=.89,n=4)
@@ -339,21 +340,25 @@ def oil_dish(p,dayroom=False):
         sw.lamp(p.pt(0.,.557,-.388),'DoorLamp',48,409,2260)
 
 
-def domestic(p,q,b,lot):
+def domestic(p,q,b,lot,dress_room=None):
     w,d=lot.width,lot.depth
     cloth=lot.work in ('loom','wool','wind','linen')
     g=p.sub(y=-d+.739)
     s=q.sub(y=-d+.739)
     a=b.sub(y=-d+.739)
+    # A neighbourhood may supply its own counter goods and loom colours.
+    # The shared carpenter still sets the top, clear aisle and solid bodies.
+    panel=dress_room(q,lot) if dress_room else None
     if cloth:
-        loom(g,s,a)
+        loom(g,s,a,panel)
         for j in range(2):
             bolt(s.sub(-.427+.909*j,.55),BOLTS[j+lot.finish%3])
     else:
         bench(g,s,a,0.,min(2.76,w-.91),.774,.768,.063,trestle=True)
-        for m in range(5):
-            x=.459*(m-2)
-            vessel(s.sub(x,.192*sin(m),.774,37*m,k=1.+.34*sin(m*1.36)))
+        if not dress_room:
+            for m in range(5):
+                x=.459*(m-2)
+                vessel(s.sub(x,.192*sin(m),.774,37*m,k=1.+.34*sin(m*1.36)))
         if lot.work=='scales':
             scales(s.sub(-.33,.01,1.906))
             g.rod('Iron',(-.33,.01,1.914),(-.33,.01,3.102),.012,n=7)
@@ -442,8 +447,8 @@ def workshop(p,q,b,lot):
     sw.lamp(p.pt(-.196,-.47,2.223),'ShopDay',23,323,4070)
 
 
-def furnish(p,q,b,lot):
-    if lot.opening in ('room','home'):domestic(p,q,b,lot)
+def furnish(p,q,b,lot,*,dress_room=None):
+    if lot.opening in ('room','home'):domestic(p,q,b,lot,dress_room)
     elif lot.opening in ('counter','court'):workshop(p,q,b,lot)
     elif lot.work=='reed':
         for j in range(3):

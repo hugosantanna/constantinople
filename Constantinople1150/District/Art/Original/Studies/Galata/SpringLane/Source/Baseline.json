@@ -1,0 +1,819 @@
+{
+  "title": "Spring lane and hillside villa | Direction B | Drawing review v1",
+  "status": "Proposed game dimensions. Terrain heights are model samples. The settlement is conjectural.",
+  "units": "metres except where noted",
+  "basis": {
+    "positive_axes": [
+      "right from ride",
+      "toward fields",
+      "up"
+    ],
+    "plot": [32, 29],
+    "front_left_bank": [201, -688.5],
+    "centre_local": [16, 14.5],
+    "centre_bank": [217, -703],
+    "transform": [
+      "bank_u = 201 + X",
+      "bank_v = -688.5 - Y",
+      "model_sea_height = 57.47 + Z"
+    ],
+    "conventions": {
+      "xyxy": "min X, min Y, max X, max Y. External faces unless marked as clear.",
+      "XYZ": "X, Y, Z from local datum",
+      "bearing": "South faces the incoming rider. West is the plane tree side.",
+      "pitch": "Rise over horizontal run in degrees",
+      "height": "Above its own floor unless marked Z",
+      "opening": "clear size. Sills are above the floor of that level. XY marks the centre of the opening on its outside face.",
+      "floor": "0 is the ground storey. 1 is the family floor."
+    }
+  },
+  "terrain": {
+    "source": "Ground.csv",
+    "grid_spacing": 0.5,
+    "grid_points": 3835,
+    "source_range_Z": [-0.4668, 0.1697],
+    "source_contour_interval": 0.1,
+    "baked_range_above_sea": [57.014, 57.653],
+    "max_sampled_bake_difference": 0.044,
+    "source_of_baked_values": "Director comparison with Sykai.regia triangles",
+    "nominal_foundation_embed": 0.15,
+    "adjust": "Refit the sills, paving and embed to the final surface. Do not raise the whole plot.",
+    "source_corners_order": [
+      "front left",
+      "front right",
+      "back right",
+      "back left"
+    ]
+  },
+  "features": {
+    "terrace": {
+      "xyxy": [17.7, 16.2, 31.6, 26.35],
+      "size": [13.9, 10.15],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.0212, -0.0331, 0.1181, -0.0016]
+    },
+    "house": {
+      "xyxy": [20, 18.5, 26.4, 26],
+      "size": [6.4, 7.5],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.0455, -0.072, 0.0032, -0.0119]
+    },
+    "gallery and cool store": {
+      "xyxy": [18, 21.5, 20, 26],
+      "size": [2, 4.5],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.0172, -0.035, -0.0119, -0.0046]
+    },
+    "stair clear": {
+      "xyxy": [18.35, 16.4, 19.65, 21.5],
+      "size": [1.3, 5.1],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.0315, -0.053, -0.0321, -0.0204]
+    },
+    "stair foot landing": {
+      "xyxy": [18.1, 15.2, 19.9, 16.4],
+      "size": [1.8, 1.2],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.0344, -0.0676, -0.0569, -0.0272]
+    },
+    "vine shade": {
+      "xyxy": [22.5, 16.85, 25, 18.5],
+      "size": [2.5, 1.65],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.0856, -0.0972, -0.0776, -0.0703]
+    },
+    "byre": {
+      "xyxy": [26.4, 18.5, 31.6, 24.5],
+      "size": [5.2, 6],
+      "base_Z": 0.26,
+      "source_corners_Z": [-0.072, 0.011, 0.095, -0.0126]
+    },
+    "trough": {
+      "xyxy": [8.2, 8.1, 11.5, 9.1],
+      "size": [3.3, 1],
+      "base_Z": 0.12,
+      "source_corners_Z": [0.1183, 0.0551, 0.0659, 0.1204]
+    },
+    "garden": {
+      "xyxy": [24, 0.8, 31.5, 6.2],
+      "size": [7.5, 5.4],
+      "source_corners_Z": [-0.4522, -0.3523, -0.2718, -0.3241]
+    },
+    "C1": {
+      "xyxy": [0, 8.5, 5.1, 14],
+      "size": [5.1, 5.5],
+      "base_Z": 0.19,
+      "source_corners_Z": [0.0428, 0.1305, 0.0461, -0.1035]
+    },
+    "C2": {
+      "xyxy": [0.3, 17, 5.3, 22],
+      "size": [5, 5],
+      "base_Z": 0.04,
+      "source_corners_Z": [-0.1808, -0.0161, -0.1105, -0.2907]
+    },
+    "C3": {
+      "xyxy": [1.5, 24.2, 7, 28.5],
+      "size": [5.5, 4.3],
+      "base_Z": -0.02,
+      "source_corners_Z": [-0.2652, -0.0857, -0.076, -0.2513]
+    }
+  },
+  "villa": {
+    "finished_floor_Z": [0.26, 3.32],
+    "floor_division_thick": 0.29,
+    "wall_thickness": [0.45, 0.28],
+    "clear_rectangles": [
+      [5.5, 6.6],
+      [5.84, 6.94]
+    ],
+    "soffit_Z": 3.03,
+    "tie_underside_Z": 5.81,
+    "clear_below_structure": [2.77, 2.49],
+    "support": {
+      "centre_XY": [23.2, 22.25],
+      "timber_square": 0.24,
+      "plinth_square": 0.4,
+      "plinth_height": 0.36
+    },
+    "hip": {
+      "drip_xyxy": [19.5, 18, 26.9, 26.5],
+      "drip_Z": 6.26,
+      "ridge_endpoints_XYZ": [
+        [23.2, 21.7, 7.86],
+        [23.2, 22.8, 7.86]
+      ],
+      "pitch_deg": 23.3852
+    },
+    "hearth": {
+      "solid_pier_xyxy": [22.3, 23.23, 23.1, 24.17],
+      "flue_xyxy": [22.47, 23.47, 22.93, 23.93],
+      "cap_width": 0.58,
+      "cap_Z": 8.36
+    }
+  },
+  "porch": {
+    "floor_Z": 3.32,
+    "clear_headroom": 2.12,
+    "beam_underside_Z": 5.44,
+    "roof": {
+      "drip_xyxy": [17.7, 21.15, 20, 26.35],
+      "west_Z": 5.62,
+      "east_Z": 5.98,
+      "pitch_deg": 8.8959
+    },
+    "rail_height": 1,
+    "post_square": 0.16,
+    "outer_post_X": 18.1,
+    "outer_post_Y": [21.6, 23.0333, 24.4667, 25.9],
+    "corner_post_XY": [19.9, 21.6],
+    "stair": {
+      "base_Z": 0.26,
+      "arrival_Z": 3.32,
+      "clear_width": 1.3,
+      "risers": 18,
+      "rise": 0.17,
+      "treads": 17,
+      "going": 0.3,
+      "run": 5.1,
+      "first_riser_Y": 16.4,
+      "landing_Y": 21.5,
+      "bearings": "Chestnut stringers on stone foot and gallery girder. Handrails sit outside the clear tread."
+    }
+  },
+  "vine_shade": {
+    "post_XY": [
+      [22.75, 16.85],
+      [24.75, 16.85]
+    ],
+    "post_square": 0.12,
+    "headroom": 2.38,
+    "beam_underside_Z": 2.64
+  },
+  "byre": {
+    "east_rear_wall": 0.4,
+    "roof": {
+      "drip_xyxy": [26.4, 18.15, 32, 24.85],
+      "west_Z": 4.31,
+      "east_Z": 3.26,
+      "pitch_deg": 10.6197
+    },
+    "front_post_X": [26.6, 29, 31.4],
+    "front_post_Y": 18.7,
+    "timber_square": 0.22,
+    "plinth_square": 0.4,
+    "plinth_height": 0.34,
+    "clear_mouth_X_ranges": [
+      [26.8, 28.8],
+      [29.2, 31.2]
+    ],
+    "mouth_uses": [
+      "horse",
+      "hay"
+    ],
+    "beam_underside_Z": 2.91,
+    "centre_headroom": 2.65,
+    "divider": {
+      "X": 29,
+      "Y_range": [19.83, 24.1],
+      "rail_width": 0.12,
+      "height": 1.22
+    },
+    "crib_xyxy": [
+      [26.96, 23.53, 28.64, 24.1],
+      [29.38, 23.53, 31.06, 24.1]
+    ],
+    "contacts": "High plate against villa. East wall plate and braced posts bear on stone. Keep the descent of the braces outside the leading line."
+  },
+  "cottages": {
+    "walls": 0.36,
+    "gable_ridge_direction": "+X",
+    "roof_overhang": 0.36,
+    "eave_above_floor": 2.74,
+    "ridge_above_floor": [4.09, 3.98, 3.83],
+    "inward_doors_face": "east",
+    "shade_width": 1.66,
+    "shade_projection": 0.86,
+    "shade_headroom": 2.26,
+    "landings": "Short graded links from the foot lane at door centrelines."
+  },
+  "openings": [
+    {
+      "building": "villa",
+      "face": "S",
+      "floor": 0,
+      "kind": "inward paired store doors under round arch",
+      "XY": [21.45, 18.5],
+      "width": 1.8,
+      "height": 2.4,
+      "sill": 0,
+      "spring": 1.5,
+      "intrados_radius": 0.9,
+      "ring": 0.18
+    },
+    {
+      "building": "villa",
+      "face": "S",
+      "floor": 0,
+      "kind": "store light",
+      "XY": [23.74, 18.5],
+      "width": 0.6,
+      "height": 0.96,
+      "sill": 1.05
+    },
+    {
+      "building": "villa",
+      "face": "S",
+      "floor": 0,
+      "kind": "inward service door",
+      "XY": [25.4, 18.5],
+      "width": 1.02,
+      "height": 2.08,
+      "sill": 0
+    },
+    {
+      "building": "villa",
+      "face": "S",
+      "floor": 1,
+      "kind": "small light",
+      "XY": [20.68, 18.5],
+      "width": 0.5,
+      "height": 0.75,
+      "sill": 1.16
+    },
+    {
+      "building": "villa",
+      "face": "S",
+      "floor": 1,
+      "kind": "window",
+      "XY": [22.69, 18.5],
+      "width": 0.84,
+      "height": 1.18,
+      "sill": 0.96
+    },
+    {
+      "building": "villa",
+      "face": "S",
+      "floor": 1,
+      "kind": "window",
+      "XY": [25.06, 18.5],
+      "width": 0.84,
+      "height": 1.18,
+      "sill": 0.96
+    },
+    {
+      "building": "villa",
+      "face": "W",
+      "floor": 0,
+      "kind": "store light",
+      "XY": [20, 19.97],
+      "width": 0.54,
+      "height": 0.82,
+      "sill": 1.09
+    },
+    {
+      "building": "villa",
+      "face": "W",
+      "floor": 1,
+      "kind": "window",
+      "XY": [20, 19.69],
+      "width": 0.8,
+      "height": 1.1,
+      "sill": 1.06
+    },
+    {
+      "building": "villa",
+      "face": "W",
+      "floor": 1,
+      "kind": "inward family door",
+      "XY": [20, 22.51],
+      "width": 1.1,
+      "height": 2.07,
+      "sill": 0
+    },
+    {
+      "building": "villa",
+      "face": "W",
+      "floor": 1,
+      "kind": "window",
+      "XY": [20, 24.69],
+      "width": 0.78,
+      "height": 1.15,
+      "sill": 0.95
+    },
+    {
+      "building": "villa",
+      "face": "N",
+      "floor": 0,
+      "kind": "store light",
+      "XY": [24.6, 26],
+      "width": 0.6,
+      "height": 0.6,
+      "sill": 1.37
+    },
+    {
+      "building": "villa",
+      "face": "N",
+      "floor": 0,
+      "kind": "store light",
+      "XY": [21.79, 26],
+      "width": 0.6,
+      "height": 0.6,
+      "sill": 1.37
+    },
+    {
+      "building": "villa",
+      "face": "N",
+      "floor": 1,
+      "kind": "window",
+      "XY": [24.85, 26],
+      "width": 0.8,
+      "height": 1.1,
+      "sill": 0.99
+    },
+    {
+      "building": "villa",
+      "face": "N",
+      "floor": 1,
+      "kind": "window",
+      "XY": [21.9, 26],
+      "width": 0.8,
+      "height": 1.1,
+      "sill": 0.99
+    },
+    {
+      "building": "villa",
+      "face": "E",
+      "floor": 0,
+      "kind": "store light",
+      "XY": [26.4, 25.18],
+      "width": 0.56,
+      "height": 0.56,
+      "sill": 1.48
+    },
+    {
+      "building": "villa",
+      "face": "E",
+      "floor": 1,
+      "kind": "high light above lean-to",
+      "XY": [26.4, 20.3],
+      "width": 0.62,
+      "height": 0.78,
+      "sill": 1.43
+    },
+    {
+      "building": "villa",
+      "face": "E",
+      "floor": 1,
+      "kind": "high light above lean-to",
+      "XY": [26.4, 23.46],
+      "width": 0.62,
+      "height": 0.78,
+      "sill": 1.43
+    },
+    {
+      "building": "cool store",
+      "face": "W",
+      "floor": 0,
+      "kind": "inward door",
+      "XY": [18, 23.68],
+      "width": 1.13,
+      "height": 1.99,
+      "sill": 0
+    },
+    {
+      "building": "byre",
+      "face": "E",
+      "floor": 0,
+      "kind": "vent",
+      "XY": [31.6, 20.1],
+      "width": 0.6,
+      "height": 0.6,
+      "sill": 1.48
+    },
+    {
+      "building": "byre",
+      "face": "E",
+      "floor": 0,
+      "kind": "vent",
+      "XY": [31.6, 22.59],
+      "width": 0.6,
+      "height": 0.6,
+      "sill": 1.48
+    },
+    {
+      "building": "C1",
+      "face": "E",
+      "floor": 0,
+      "kind": "inward door",
+      "XY": [5.1, 11.25],
+      "width": 0.98,
+      "height": 2.01,
+      "sill": 0
+    },
+    {
+      "building": "C1",
+      "face": "E",
+      "floor": 0,
+      "kind": "shuttered light",
+      "XY": [5.1, 9.545],
+      "width": 0.7,
+      "height": 0.9,
+      "sill": 1.04
+    },
+    {
+      "building": "C1",
+      "face": "E",
+      "floor": 0,
+      "kind": "shuttered light",
+      "XY": [5.1, 12.955],
+      "width": 0.7,
+      "height": 0.9,
+      "sill": 1.04
+    },
+    {
+      "building": "C1",
+      "face": "E",
+      "floor": 0,
+      "kind": "loft light",
+      "XY": [5.1, 11.25],
+      "width": 0.43,
+      "height": 0.41,
+      "sill": 3.22
+    },
+    {
+      "building": "C2",
+      "face": "E",
+      "floor": 0,
+      "kind": "inward door",
+      "XY": [5.3, 19.5],
+      "width": 0.98,
+      "height": 2.01,
+      "sill": 0
+    },
+    {
+      "building": "C2",
+      "face": "E",
+      "floor": 0,
+      "kind": "shuttered light",
+      "XY": [5.3, 17.95],
+      "width": 0.7,
+      "height": 0.9,
+      "sill": 1.04
+    },
+    {
+      "building": "C2",
+      "face": "E",
+      "floor": 0,
+      "kind": "shuttered light",
+      "XY": [5.3, 21.05],
+      "width": 0.7,
+      "height": 0.9,
+      "sill": 1.04
+    },
+    {
+      "building": "C2",
+      "face": "E",
+      "floor": 0,
+      "kind": "loft light",
+      "XY": [5.3, 19.5],
+      "width": 0.43,
+      "height": 0.41,
+      "sill": 3.11
+    },
+    {
+      "building": "C3",
+      "face": "E",
+      "floor": 0,
+      "kind": "inward door",
+      "XY": [7, 26.35],
+      "width": 0.98,
+      "height": 2.01,
+      "sill": 0
+    },
+    {
+      "building": "C3",
+      "face": "E",
+      "floor": 0,
+      "kind": "shuttered light",
+      "XY": [7, 25.017],
+      "width": 0.7,
+      "height": 0.9,
+      "sill": 1.04
+    },
+    {
+      "building": "C3",
+      "face": "E",
+      "floor": 0,
+      "kind": "shuttered light",
+      "XY": [7, 27.683],
+      "width": 0.7,
+      "height": 0.9,
+      "sill": 1.04
+    },
+    {
+      "building": "C3",
+      "face": "E",
+      "floor": 0,
+      "kind": "loft light",
+      "XY": [7, 26.35],
+      "width": 0.43,
+      "height": 0.41,
+      "sill": 2.96
+    }
+  ],
+  "spring": {
+    "trough_rim_Z": 0.78,
+    "bowl_xyxy": [8.32, 8.22, 10.97, 8.98],
+    "pier_xyxy": [11.1, 8.4, 11.5, 9],
+    "pier_cap_Z": 1.87,
+    "cup_hook_XYZ": [11.64, 8.6, 1.68],
+    "saddle_stop_XYZ": [12.26, 8.6, 0.06],
+    "reach_from_centre": 0.62,
+    "section_Y": 8.6,
+    "profile_XZ": [
+      [4.65, 0.11],
+      [6.15, 0.13],
+      [8.1, 0.12],
+      [11.5, 0.12],
+      [12.26, 0.06],
+      [13.04, 0.025],
+      [15.04, -0.035],
+      [17.04, -0.086],
+      [18.4, -0.14]
+    ],
+    "water": "A stone basin catches a running spout. Hang the drinking cup outside the basin. Take overflow into a shallow stone-lined runnel, clear of the hooves."
+  },
+  "planting": {
+    "plane_tree_XY": [9.7, 15],
+    "source_trunk_Z": 0.0764,
+    "trunk_diameter": 1.25,
+    "crown_nominal_diameter": 9.58,
+    "minimum_over_rides": 3.6,
+    "figs_XY": [
+      [2, 2],
+      [6.7, 1.9],
+      [9.6, 3],
+      [1.9, 5.3]
+    ],
+    "secondary_trees_XY": [
+      [28.5, 27],
+      [30.7, 27.9],
+      [10.1, 27.3],
+      [2, 15.6]
+    ],
+    "kitchen_fence_height": 0.85,
+    "beds": {
+      "count": 4,
+      "first_front_left": [24.22, 1.05],
+      "pitch_X": 1.81,
+      "size": [1.45, 4.86]
+    },
+    "woodland": "Faint outer trees and approach foliage are framing only. Preserve the lane exits and the wider woodland layout."
+  },
+  "circulation": {
+    "through": {
+      "width": 4,
+      "clear_headroom": 3.6,
+      "source_XYZ": [
+        [16, 0, -0.2955],
+        [15, 9, -0.031],
+        [14.5, 16, 0.0312],
+        [13.5, 24, -0.0029],
+        [15, 29, 0.0283]
+      ]
+    },
+    "water_stop": {
+      "centre_XY": [
+        [15.78, 2.4],
+        [12.26, 6.4],
+        [12.26, 10.85],
+        [14.65, 13.7]
+      ],
+      "clear_width_at_stop": 1.2
+    },
+    "foot_lane": {
+      "width": 1.6,
+      "clear_headroom": 2.2,
+      "centre_XY": [
+        [13.6, 3.8],
+        [8.5, 5.4],
+        [6.58, 8.1],
+        [6.62, 13.5],
+        [7.15, 16.3],
+        [6.76, 19.5],
+        [8.77, 23.7],
+        [8.54, 28.1],
+        [8.86, 29.12]
+      ],
+      "trough_spur_XY": [
+        [6.6, 8.1],
+        [9.2, 7.4]
+      ]
+    },
+    "stair_approach": {
+      "xyxy": [18.1, 12.2, 19.9, 15.2],
+      "start_end_Z": [-0.09, 0.26]
+    },
+    "store_approach": {
+      "xyxy": [15.75, 22.93, 18, 24.43],
+      "start_end_Z": [0, 0.26]
+    },
+    "branch_to_turn": {
+      "width": 3.6,
+      "centre_XY": [
+        [15.45, 4.95],
+        [19.18, 7.1],
+        [22.8, 9.95],
+        [24.9, 11.4]
+      ]
+    },
+    "turn": {
+      "centre_XY": [24.9, 11.4],
+      "diameter": 9,
+      "rule": "Free of fixed obstacles. Dismount in the yard."
+    },
+    "lead_horse": {
+      "centre_XY": [
+        [24.9, 11.4],
+        [27.9, 15.2],
+        [27.8, 19.8]
+      ],
+      "ramp_xyxy": [27, 15.5, 30.8, 18.5],
+      "start_end_Z": [-0.04, 0.26],
+      "rise_over_run_percent": 10
+    },
+    "yard": {
+      "profile_X": 28.9,
+      "profile_YZ": [
+        [6.9, -0.2],
+        [15.5, -0.04],
+        [18.5, 0.26]
+      ],
+      "fall_percent": 1.8605,
+      "discharge": "To a grass verge below the turning yard, clear of the beds and the spring."
+    }
+  },
+  "figure": {
+    "horse_withers": 1.48,
+    "standing_horse_width": 0.9,
+    "mounted_eye": 2.3,
+    "mounted_crown": 2.42,
+    "walker": 1.7
+  },
+  "sightlines": {
+    "station": 532.3181,
+    "entry_station": 539.3285,
+    "origin_XYZ": [15.8867, -7.0092, -0.4331],
+    "eye_Z": 1.8669,
+    "horizontal_FOV_deg": 76,
+    "targets_XY": {
+      "spring": [9.8, 8.55],
+      "store_arch": [21.45, 18.5],
+      "groom_post": [29, 18.5]
+    }
+  },
+  "drawing_checks": {
+    "through_edge_to_closest_objects": [
+      [
+        1.2061,
+        "terrace"
+      ],
+      [
+        1.484,
+        "trough"
+      ],
+      [
+        1.5339,
+        "stair foot landing"
+      ]
+    ],
+    "foot_lane_edge_to_closest_objects": [
+      [
+        0.5202,
+        "trough"
+      ],
+      [
+        0.66,
+        "C2"
+      ],
+      [
+        0.6829,
+        "C1"
+      ]
+    ],
+    "groom_edge_to_closest_objects": [
+      [
+        1.8887,
+        "garden"
+      ],
+      [
+        3,
+        "terrace"
+      ],
+      [
+        3.2522,
+        "trough"
+      ]
+    ],
+    "spring_edge_to_closest_objects": [
+      [
+        0.31,
+        "trough"
+      ],
+      [
+        5.818,
+        "plane trunk"
+      ],
+      [
+        6.71,
+        "C1"
+      ]
+    ],
+    "turn_to_closest_edges": [
+      [
+        0.3,
+        "terrace"
+      ],
+      [
+        0.7,
+        "garden"
+      ],
+      [
+        0.95,
+        "vine shade"
+      ],
+      [
+        1.7801,
+        "stair foot landing"
+      ]
+    ],
+    "target_bearing_from_Y_deg": {
+      "spring": -21.3652,
+      "store_arch": 12.303,
+      "groom_post": 27.206
+    },
+    "store_arch_line_X_at_stair_start": 20.992,
+    "groom_post_line_X_at_garden_rear": 22.677,
+    "rider_clear_above_head": 1.18,
+    "spring_to_lane_AT_stop": 0.3344,
+    "spring_to_cup_AT_stop": 0.17,
+    "nominal_led_body_to_nearest_plinth_at_bay": 0.5218,
+    "headroom_stair": 2.12,
+    "grade_adjustment_range_at_yard_section": [0.0551, 0.3039],
+    "basis": "2D distances to wall footprints and plane trunk sampled at 0.01 m or closer. Sightlines assume camera aligned with +Y at R. No dynamic collision or character checks."
+  },
+  "materials": {
+    "base": "Random-bond pale local rubble, lime mortar, long stone quoins and occasional narrow brick levelling courses.",
+    "upper": "Warm limewash over thinner masonry. Ochre patches show through old repairs.",
+    "frame": "Dark chestnut beams and braces, muted plank shutters and timber handrails. Iron hinges and ring pulls.",
+    "cover": "Clay pan and cover tiles in weathered red. Lap the shallow lean-to roofs over continuous boarded decking, with covered abutments and drips clear of walls.",
+    "ground": "Compacted fine earth in lanes and the turn. Worn, rough stone at the spring and foot landings. Keep joints flush. Provide a straw bed in the first bay.",
+    "crops": "Figs, vine leaves, four woven-edge kitchen beds and a living verge. Keep porch and bay entries clear."
+  },
+  "sections": {
+    "S": "Y = 22.25 facing +Y. Hearth, cribs and backing walls in projection.",
+    "T": "X = 19.00 facing +X. The outside flight and gallery cut against the near villa wall.",
+    "spring": "Y = 8.60 facing +Y. The tree is farther up the lane.",
+    "yard": "X = 28.90 cuts the centre post. Lead the horse along the offset line to X = 27.80."
+  }
+}

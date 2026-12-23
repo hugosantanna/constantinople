@@ -9,6 +9,7 @@ import sys
 
 from catalogue import HERE, DISTRICT, ID, LANGS, catalogue, plan, route_plan, check_baked, require, save, read, wire
 import rehearsal
+import steps
 import map_scope
 
 
@@ -42,7 +43,7 @@ def parser():
     c = commands.add_parser("play", help="Launch a native Windows preview with a new isolated profile")
     c.add_argument("--windows", type=Path, required=True)
     c.add_argument("--variant", default="regia")
-    c.add_argument("--entry", choices=["walk", "arrival", "inventory", "gallery", "valley"], default="walk")
+    c.add_argument("--entry", choices=["walk", "arrival", "inventory", "gallery", "valley", "expedition"], default="walk")
     c.add_argument("--lang", choices=LANGS, default="en")
     resolution(c)
     c = commands.add_parser("capture", help="Run a stamped Windows build and register its confirmed images")
@@ -64,12 +65,15 @@ def parser():
     c.add_argument("--resume", action="store_true", help="Skip complete local walks for this exact package")
     c = commands.add_parser("register", help="Recheck and register an earlier successful Yard group")
     c.add_argument("group")
+    c.add_argument("--yard-root", type=Path, default=rehearsal.YARD,
+                   help="The Checks/Yard folder selected with Yard.ps1 -YardRoot")
     c.add_argument("--variant", required=True)
     c.add_argument("--lang", choices=LANGS, required=True)
     c.add_argument("--shot", nargs="+", required=True)
     c = commands.add_parser("build", help="Build a local offline comparison gallery")
     resolution(c)
     c.add_argument("--edition", default="Review", help="Folder name under Work/Interface")
+    c.add_argument("--journey", help="Publish only this player journey and its screens in play order")
     c.add_argument("--library", type=Path, action="append", default=[],
                    help="Also read a collaborator's Work/Interface/Takes")
     c.add_argument("--peer", nargs=2, metavar=("VARIANT", "CHECKOUT"), action="append", default=[],
@@ -128,11 +132,15 @@ def main(argv=None):
             rows = map_scope.apply(system, rows, read(HERE / "maps.json"), args.level)
             if args.action == "play" and args.level == "FirstHill":
                 require(args.entry != "valley", "The valley is part of the full district package")
+            if args.action == "play" and args.entry == "expedition":
+                require(args.level == "FirstHill", "Expeditions require a First Hill package")
         if getattr(args, "journey", None):
             tour = next((j for j in system["journeys"] if j["id"] == args.journey), None)
             require(tour, "Choose a journey ID in journeys.json")
             by_id = {row["id"]: row for row in rows}
             rows = [by_id[step["screen"]] for step in tour["steps"]]
+            if args.action == "build":
+                system["journeys"] = [tour]
         if hasattr(args, "size"):
             w, h = args.size
             require(640 <= w <= 7680 and 360 <= h <= 4320, "Unsupported review size")
@@ -170,14 +178,21 @@ def main(argv=None):
                 require(all(v in styles for v in args.variant), f"Choose from {list(styles)}")
                 if jobs:
                     rehearsal.capture(jobs, args, styles)
-                else:
+                elif any(r.get("stop") for r in rows):
                     print("This journey uses named district stops. Use atlas.py walk --journey " + args.journey)
+                else:
+                    print("This journey has manual screens. Check the observations before assigning frames.")
             elif args.json:
                 print(json.dumps(jobs))
             else:
                 for job in jobs:
-                    print(f"{job['shot']:16}  {job['frames']:4} ticks    {job['samples']}")
+                    samples = "prepare home chest without rendering" if job.get("logic_only") else job["samples"]
+                    flags = "  " + " ".join(job["flags"]) if job.get("flags") else ""
+                    print(f"{job['shot']:16}  {job['frames']:4} ticks    {samples}{flags}")
                 if args.journey:
+                    for row in rows:
+                        if not row["shot"] and not row.get("stop"):
+                            print(f"{row['id']:16}  manual observation")
                     for lang in LANGS:
                         for job in route_plan(rows, lang):
                             print(f"{job['route']:16}  {lang:>5} walk stops   {job['samples']}")
@@ -199,7 +214,10 @@ def main(argv=None):
             for shot in args.shot:
                 require(shot in system["shots"], f"Unknown shot {shot}")
                 count = rehearsal.record(args.group, shot, styles[args.variant], args.lang,
-                                         recipe=system.get("rehearsals", {}).get(shot), level=args.level)
+                                         yard=args.yard_root,
+                                         recipe=steps.for_style(system.get("rehearsals", {}).get(shot), args.variant),
+                                         level=args.level,
+                                         screens=system.get("daphne", {}).get(shot))
                 print(f"Verified {count} images from {shot}")
         elif args.action == "play":
             require(args.variant in styles, "Unknown style")

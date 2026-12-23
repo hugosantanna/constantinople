@@ -40,7 +40,7 @@ def main():
     parser.add_argument('scene', type=Path)
     parser.add_argument('--area', type=Path, default=Path(__file__).with_name('campaign_area.py'),
                         help='read a different compiled-map boundary definition')
-    parser.add_argument('--hill', action='store_true', help='require the First Hill roles and both drill pairs')
+    parser.add_argument('--hill', action='store_true', help='require the First Hill roles and every paired drill')
     args = parser.parse_args()
     if not __debug__:
         parser.error('Run these checks without Python optimisation (-O)')
@@ -70,8 +70,10 @@ def main():
     tag, count = take('2i')
     assert tag == 115081 and count == world['population']
     rows, voices, stations, roles = [], {}, [], Counter()
+    harvest = []
+    drills = []
     for i in range(count):
-        costume, expression, flags, n, *_ = take('4i7f')
+        costume, expression, flags, n, facing, *_ = take('4i7f')
         voice, part = (flags >> 2) & 63, flags >> 8
         assert 0 <= part <= 15 and 0 <= voice <= 12 and 0 < n <= 8096
         assert not part or (not voice and not flags & 2 and expression <= 1)
@@ -80,6 +82,14 @@ def main():
         x, y = points[0][:2]
         inside = min(margin(x0 * .01, y0 * .01) for x0, y0, *_ in points)
         rows.append((costume, inside))
+        if args.hill and part == 4:
+            assert flags == 1025 and n == 1 and points[0][3] == 0.
+            drills.append((people[costume], *[v*.01 for v in points[0][:3]], facing))
+        if args.hill and part == 12:
+            assert people[costume] == 'FH_VineCarrier' and flags & 1
+            pauses = [p for p in points if p[3] > 0.]
+            assert len(pauses) == 2 and pauses[0] == points[0]
+            harvest.append(tuple(value * .01 for p in pauses for value in p[:2]))
         if voice:
             assert n == 1 and voice not in voices
             voices[voice] = (x, y, flags & 1, inside)
@@ -113,8 +123,23 @@ def main():
     if args.hill:
         assert all(m > 0 for _, m in rows)
         assert set(roles) == set(range(16))
-        assert tuple(roles[i] for i in range(10,16)) == (1,4,1,1,2,3)
-        assert (roles[1], roles[4], roles[6], roles[7], roles[8]) == (16, 4, 1, 1, 10)
+        # The same rig has two jobs. Keep the vineyard round and verify
+        # that the fruit court has its own loading and unloading stops.
+        expected = [(285.64, -492.69, 305.32, -477.98)]
+        if 'figCourt' in world:
+            expected.append((249.12, -381.89, 257.39, -379.69))
+        assert tuple(roles[i] for i in range(10,16)) == (1,4,len(expected),1,2,3)
+        assert all(dist(a, b) < .04 for a, b in zip(sorted(harvest), sorted(expected)))
+        print('Verified independent fruit deliveries', len(harvest))
+        pairs = [(52.5, 169.5, -.347), (-200.74, 264.6, -.33)]
+        if 'eastPalaceJobs' in world:
+            pairs.append((139.685, 558.12, -15.))
+        assert (roles[1], roles[4], roles[6], roles[7], roles[8]) == (16, 2*len(pairs), 1, 1, 10)
+        # Each pair faces inwards across the authored 1.45 m exercise gap.
+        for x,y,z in pairs:
+            for rig,dx,yaw in (('DrillEast',0.,0.),('DrillWest',1.45,180.)):
+                assert sum(name==rig and dist(p,(x+dx,y,z,yaw))<.002 for name,*p in drills)==1,(rig,x,y)
+        print('Verified drill positions and headings',len(pairs),'pairs')
 
     for label, path in (('well', [(-17301, 15356), (-16920, 15195)]),
                         ('bakery', [(-14162, 12872), (-14077, 13133), (-13871, 13124)])):

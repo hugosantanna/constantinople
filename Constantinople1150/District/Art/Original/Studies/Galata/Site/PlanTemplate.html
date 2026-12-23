@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galata · woodland and port study</title>
+<style>
+:root{color-scheme:light dark;--paper:#e8e4cb;--ink:#112f31;--sub:#39514c;--forest:#336049;--water:#94c5c8;--wet:#256378;--amber:#a0410c;--stone:#79543e;--route:#17557a;--halo:#f7f2d8;--rise:#608351}
+@media(prefers-color-scheme:dark){:root{--paper:#2b403e;--ink:#f4efd6;--sub:#c1cfb7;--forest:#8eb889;--water:#0d2731;--wet:#7cc6cb;--amber:#ffc068;--stone:#c59f7b;--route:#8ed8f8;--halo:#182b2b;--rise:#6e9367}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.42 var(--font-sans,system-ui,sans-serif);color:var(--foreground,CanvasText)}
+main{max-width:960px;margin:auto}svg{display:block;max-width:100%;height:auto;touch-action:pan-y;width:100%}#terrain{border-radius:8px}
+svg text{font-family:var(--font-sans,Arial,sans-serif);text-anchor:start;fill:var(--ink);letter-spacing:.03em;font-size:20px;font-weight:550}
+#terrain .name{font-size:25px;letter-spacing:-.01em;font-family:Georgia,serif;font-weight:bold}
+#terrain .cap{font-size:14px;letter-spacing:.12em}#terrain .low{font-size:16px}
+#terrain .lead{fill:none;stroke:var(--ink);stroke-width:1.15}
+#terrain .pin{fill:var(--ink);stroke:var(--halo);stroke-width:2.5}
+#terrain .decal{stroke-width:5px;stroke:var(--paper);paint-order:stroke;stroke-linejoin:round}
+#terrain .W{fill:var(--amber)}#terrain .D{fill:var(--route)}
+nav{display:flex;column-gap:14px;row-gap:6px;justify-content:space-between;flex-wrap:wrap;padding-bottom:8px}
+nav button{font:inherit;font-size:13px;font-weight:500;padding:5px 0;border:none;border-bottom:2px solid transparent;background:none;color:inherit;cursor:pointer}
+nav button[aria-pressed=true]{border-color:currentColor;font-weight:600}
+nav .woods[aria-pressed=true]{color:var(--amber)}
+nav .road[aria-pressed=true]{color:var(--route)}
+#terrain.detail #labels{display:none}
+#terrain.detail{aspect-ratio:820/1174}
+#terrain.detail #paths{opacity:.58}
+nav button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.details{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-variant-numeric:tabular-nums;margin-top:8px;font-size:13px}
+.profile{height:68px;background:none;overflow:visible}
+input{display:block;width:100%;margin:0;padding:0;accent-color:var(--amber)}
+small{font-size:12px;line-height:1.4;display:block;opacity:.84;margin:8px 0}details{font-size:12px;margin-top:7px}summary{cursor:pointer}
+@media(max-width:530px){#terrain .low,#terrain .cap{display:none}#terrain .name{font-size:29px}nav{gap:7px 10px}nav button{font-size:12px}}
+</style></head>
+<body>
+<main>
+<nav aria-label="Ride section">
+<button type="button" class="woods" id="toFarm" aria-pressed="true">Woodland to Spring Lane · 539 m</button>
+<button type="button" class="road" id="toPort" aria-pressed="false">Fork to market · 860 m</button>
+<button type="button" id="near" aria-pressed="false">Follow rider</button>
+</nav>
+<svg id="terrain" xmlns="http://www.w3.org/2000/svg" viewBox="-370 -1082 820 1174" role="img" aria-label="Terrain plan above Galata, from the wooded approach to the farm and the road down to the market court. North is at upper right.">
+<rect x="-372" y="-1085" width="830" height="1185" fill="var(--water)"/>
+<defs><clipPath id="gate"><rect x="-450" y="-688.5" width="900" height="850"/></clipPath></defs><g id="levels"></g><g id="scenery"></g><g id="paths"></g>
+<g id="labels">
+<g transform="translate(366,-1002) rotate(38)">
+<path d="M0,-35L10,6L0,1L-10,6Z" fill="var(--ink)"/>
+<path d="M0,1L0,23" stroke="var(--ink)" stroke-width="2"/>
+<text x="0" y="-44" style="text-anchor:middle">N</text></g>
+<path class="lead" d="M44,-1011L-56,-1011L-97,-991"/><circle class="pin W" cx="44" cy="-1011" r="6"/>
+<text class="decal name" x="-302" y="-983">Woodland ride</text>
+<text class="decal low" x="-302" y="-957">44 m above the sea</text>
+<path class="lead" d="M57,-827L-42,-804L-66,-784"/>
+<text class="decal name" x="-302" y="-775">The coppice</text>
+<text class="decal low" x="-302" y="-749">Oak and hornbeam</text>
+<path class="lead" d="M217,-703L254,-772H326"/>
+<text class="decal name" x="179" y="-817">Spring Lane</text>
+<text class="decal low" x="179" y="-792">Villa · 57 m</text>
+<path class="lead" d="M217,-657L294,-677L368,-677"/>
+<text class="decal name" x="261" y="-687">The fork</text>
+<path class="lead" d="M201,-463L256,-517H371"/>
+<text class="decal name" x="233" y="-557">Ridge road</text>
+<text class="decal low" x="233" y="-532">Mounted descent</text>
+<path class="lead" d="M66.6,-399L-20,-418L-58,-441H-112"/>
+<text class="decal name" x="-315" y="-476">Galata ridge</text>
+<text class="decal low" x="-315" y="-451">Later tower site · 35 m</text>
+<path class="lead" d="M-5,-170L-117,-259H-154"/><circle class="pin D" cx="-5" cy="-170" r="5"/>
+<text class="decal name" x="-322" y="-302">Upper port</text>
+<text class="decal low" x="-322" y="-278">Road meets the town</text>
+<path class="lead" d="M-109.6,-68.44L-147,-47H-240"/><circle class="pin D" cx="-109.6" cy="-68.44" r="6"/>
+<text class="name" x="-310" y="-8">Market court</text>
+<path class="lead" d="M15,-10L117,-93H237"/>
+<text class="decal name" x="120" y="-131">Kastellion</text>
+<text class="decal low" x="120" y="-106">Harbour chain fort</text>
+<text x="-334" y="60" style="font-style:italic;font-family:Georgia,serif;font-size:25px;letter-spacing:.13em;fill:var(--wet)">Golden Horn</text>
+<path d="M261,37v11h100v-11" stroke="var(--ink)" stroke-width="3" fill="none"/>
+<text class="decal" x="278" y="28">100 m</text>
+</g>
+<g id="rider"><circle fill="var(--halo)" r="11"/><circle id="marker" fill="var(--amber)" r="7"/></g>
+</svg>
+<div class="details"><span id="where">Woodland approach</span><output id="state" for="cursor"></output></div>
+<svg class="profile" viewBox="0 0 720 70" preserveAspectRatio="none" aria-label="Terrain elevation along selected route"><path id="shade" opacity=".17"/><path id="track" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/><path id="stem" stroke="currentColor" stroke-width="1.4"/></svg>
+<input type="range" id="cursor" min="0" max="539" step="1" value="0" aria-label="Distance along this ride in metres">
+<small>One ride from the woods to the quay. Visit the spring and double back 32 m to take the fork downhill. About 1.43 km including that detour. Select Follow rider and move the slider to see the buildings up close.</small>
+<details><summary>Ground and landmarks</summary>Contours every 5 m. Muted roofs mark existing scenery. The uphill hamlet and working quay are the second drawing issue, based on the full-city game terrain. The dashed road reaches the turning court above the boats. This is a test of one harbour street and the ride beyond it. The hilltop ring marks the later tower site for comparison. Landmark centres use © OpenStreetMap contributors, ODbL.</details>
+</main>
+<script>
+const data=@@SITE@@;
+const by=id=>document.getElementById(id), path=xy=>"M"+xy.map(p=>p.join(",")).join("L");
+by("levels").innerHTML=data.layers.map(([z,d])=>'<path d="'+d+'" fill="var(--'+(z?'rise':'paper')+')" fill-rule="evenodd" fill-opacity="'+(z?.031:1)+'" stroke="var(--'+(z?'ink':'wet')+')" stroke-opacity="'+(z?.15:.72)+'" stroke-width="'+(z?.86:2.3)+'"/>').join("");
+const shapes=[];
+for(const p of data.gaps)shapes.push('<path d="'+path(p)+'Z" fill="var(--stone)" opacity=".29"/>');
+for(const [kind,x,y,r,clip] of data.plants){
+ const opacity={oak:.83,hornbeam:.61,stool:.36,fig:.52}[kind];
+ shapes.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--forest)" opacity="'+opacity+'" '+(clip?'clip-path="url(#gate)"':'')+'/>')
+}
+for(const points of data.trails)shapes.push('<path d="'+path(points)+'" fill="none" stroke="var(--halo)" stroke-width="2.4"/>');
+for(const points of data.smallholds)shapes.push('<path d="'+path(points)+'Z" fill="var(--stone)" opacity=".72"/>');
+for(const [u,v,size,angle] of data.fixed.tree)shapes.push('<circle cx="'+u+'" cy="'+v+'" r="'+Math.min(5.4,size*3.1).toFixed(1)+'" fill="var(--forest)" opacity=".57"/>');
+for(const [u,v,size,angle] of data.fixed.home)shapes.push('<path d="M-5,-5h10v10h-10z" fill="var(--stone)" opacity=".72" transform="translate('+u+','+v+') rotate('+angle+') scale('+size+')"/>');
+for(const p of [...data.plots,...data.gardens])shapes.push('<path d="'+path(p)+'Z" fill="var(--stone)" opacity=".53"/>');
+for(const p of data.port)shapes.push('<path d="'+path(p)+'Z" fill="var(--halo)" stroke="var(--stone)" stroke-width=".48"/>');
+for(const p of data.boats){
+ const [a,b,c,d]=p, mid=(u,v)=>u.map((x,i)=>(x+v[i])/2);
+ shapes.push('<path d="M'+mid(a,b)+'Q'+b+' '+mid(b,c)+'Q'+c+' '+mid(c,d)+'Q'+d+' '+mid(d,a)+'Q'+a+' '+mid(a,b)+'Z" fill="var(--stone)" stroke="var(--paper)" stroke-width=".2"/>')
+}
+for(const p of data.roofs)shapes.push('<path d="'+path(p)+'Z" fill="var(--route)" stroke="var(--paper)" stroke-width=".5"/>');
+shapes.push('<path d="'+path(data.chain)+'" stroke="var(--ink)" stroke-dasharray="4 2" stroke-width="2.4"/><path d="'+path(data.fort)+'Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="6"/>');
+shapes.push('<circle cx="'+data.tower[0]+'" cy="'+data.tower[1]+'" r="10" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="4 2"/>');
+shapes.push('<path d="M201,-717.5h32v29h-32z" stroke="var(--ink)" stroke-width=".35" stroke-dasharray="1.5 .85" fill="var(--paper)"/>');
+data.court.forEach((p,i)=>shapes.push('<path d="'+path(p)+'" fill="none" stroke="var(--stone)" stroke-width="'+[4,1.6,1.2][i]+'" opacity=".5"/>'));
+for(const p of [...data.beds,data.vine])shapes.push('<path d="'+path(p)+'Z" fill="var(--forest)" stroke="var(--sub)" stroke-width=".12"/>');
+for(const [x,y,r=1.74] of [...data.fruit,data.plane])shapes.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--forest)" opacity=".78" stroke="var(--sub)" stroke-width=".08"/>');
+shapes.push('<path d="'+path(data.basin)+'Z" fill="var(--water)" stroke="var(--wet)" stroke-width=".32"/>');
+for(const p of data.farm)shapes.push('<path d="'+path(p)+'Z" fill="var(--amber)"/>');
+for(const [x,y,t] of [[-72,-42,28],[63,21,11]])shapes.push('<rect x="-2" y="-11" width="4" height="23" fill="var(--ink)" transform="translate('+x+' '+y+') rotate('+t+')"/>');
+by('scenery').innerHTML=shapes.join('');
+for(const [name,c] of [['wood','amber'],['down','route']]){
+ const d=path(data[name].map(r=>[r[1],r[2]]));
+ by("paths").insertAdjacentHTML('beforeend','<path d="'+d+'" fill="none" stroke-width="10" stroke="var(--halo)" opacity=".89"/><path d="'+d+'" id="'+name+'" fill="none" stroke-linecap="round" stroke-width="5.2" stroke="var(--'+c+')" '+(name==='down'?'stroke-dasharray="10 6"':'')+'/>')
+}
+const cur=by('cursor'),map=by('terrain'),overview=map.getAttribute('viewBox');
+let section='wood',n=539.33,points=data.wood,near=false;
+function update(){
+ const wanted=Number(cur.value)===Math.round(n)?n:Number(cur.value);
+ let i=points.findIndex(p=>p[0]>=wanted);if(i<0)i=points.length-1;
+ const p=points[Math.max(i-1,0)],q=points[i],a=Math.max(0,Math.min(1,(wanted-p[0])/(q[0]-p[0]||1)));
+ const [d,x,y,z]=q.map((v,j)=>p[j]+a*(v-p[j]));
+ const span=section==='wood'?82:142;
+ map.setAttribute('viewBox',near?[x-span*.5,y-span*587/820,span,span*1174/820].join(' '):overview);
+ by("rider").setAttribute('transform','translate('+x+' '+y+') scale('+(near?span/370:1)+')');
+ by("state").textContent=Math.round(d)+' m · elevation '+z.toFixed(1)+' m';
+ by("where").textContent=section==='wood'?(d<435?'Woodland approach':d<526?'Final bend':'Spring Lane'):(d<320?'Ridge road':d<537?'Hillside turn':d<700?'Upper port':d<846?'Pack lane':'Market court');
+ by("stem").setAttribute('d','M'+(720*d/n)+',0v70');
+}
+function show(id){
+ section=id;points=data[id];n=points[points.length-1][0];
+ cur.max=Math.round(n);cur.value=near?cur.max:(section==='wood'?428:180);
+ const col=id==='wood'?'var(--amber)':'var(--route)';
+ for(const [key,mode] of [['toFarm','wood'],['toPort','down']]){
+ by(key).setAttribute('aria-pressed',mode===section?'true':'false');
+ by(mode).setAttribute('opacity',mode===section?'1':'.76');
+ }
+ by('marker').setAttribute('fill',col);
+ let lo=Math.min(...points.map(q=>q[3])),hi=Math.max(...points.map(q=>q[3]));
+ const h=path(points.map(q=>[(720*q[0]/n).toFixed(2),(62-53*(q[3]-lo)/(hi-lo)).toFixed(2)]));
+ by("track").setAttribute("d",h);by("track").setAttribute("stroke",col);
+ by("shade").setAttribute("fill",col);by("shade").setAttribute("d",h+"L720,69H0Z");
+ cur.style.accentColor=col;update();
+}
+by('toFarm').onclick=()=>show('wood');by('toPort').onclick=()=>show('down');
+by('near').onclick=()=>{
+ near=!near;map.classList.toggle('detail',near);
+ by('near').setAttribute('aria-pressed',String(near));
+ by('near').textContent=near?'Full route':'Follow rider';
+ if(near)cur.value=cur.max;
+ update();
+};
+cur.oninput=update;show('wood')
+</script></body></html>

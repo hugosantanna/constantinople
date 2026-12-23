@@ -2,11 +2,12 @@
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
 #include "DelveStride.h"
+#include "YardCarry.h"
 
 class APassers;
 class UPoseableMeshComponent;
 class UPointLightComponent;
-class UProceduralMeshComponent;
+class UMeshComponent;
 class USkeletalMesh;
 struct FRegiaRig;
 struct FYard;
@@ -30,7 +31,7 @@ private:
 
 struct FYardPiece
 {
-    TWeakObjectPtr<UProceduralMeshComponent> Mesh;
+    TWeakObjectPtr<UMeshComponent> Mesh;
     FName Id;
     float Draw=-1.f;
 };
@@ -40,10 +41,15 @@ struct FYardPiece
 // a second copy of either resident.
 struct FYardMotionHistory
 {
+    FVector TravelAxis=FVector::ZeroVector;
+    float TravelGait=-1.f,TravelCycle=0.f;
+    FVector ToeHold[2]{FVector::ZeroVector,FVector::ZeroVector};
+    bool Planted[2]{};
     float Gait=0.f,Walk=0.f,Run=0.f,Guard=0.f;
     double PreviousPhase=0.,PreviousTime=-1.,Stride=0.,CheckedGap=0.;
     FVector PreviousFooting=FVector::ZeroVector;
     FName PreviousStrike;
+    YardMotion::FWithdrawal Withdrawal;
 };
 
 struct FYardFigure : FYardMotionHistory
@@ -53,7 +59,11 @@ struct FYardFigure : FYardMotionHistory
     int32 Costume=INDEX_NONE;
     FYardMantle Mantle;
     bool TightCamera=false;
+    float DisplayArm=0.f; // Menu-only shield clearance. Never feeds combat.
+    bool VaultPlayer=false;
     FDelveStride Footwork;
+    FVector StrikeSeat=FVector::ZeroVector;
+    TOptional<FQuat> StrikeGuard;
     TMap<FName,FYardPiece> Pieces;
     TMap<FName,FVector> Sockets;
     FTransform Weapon=FTransform::Identity,Shield=FTransform::Identity;
@@ -68,13 +78,17 @@ struct FYardFigure : FYardMotionHistory
 
 struct FYardArms
 {
-    void Update(APassers& Cast,const FYard& Game,float Dt);
+    void Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat=FVector::ZeroVector,
+                TOptional<FQuat> StrikeGuard={},int32 OnlySide=INDEX_NONE);
+    void TraceResident(bool Visible);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;
+    void CheckLongsword(int32 Side,FString& Report,int32 StrikeFrame=INDEX_NONE) const;
     int32 CreatureParts() const;
 
 private:
     friend struct FStreetKit;
+    friend struct FYardModelStage;
     FYardFigure Figures[2];
     TWeakObjectPtr<APassers> Home;
     TSharedPtr<FYardReturnPose> ReturnPose;

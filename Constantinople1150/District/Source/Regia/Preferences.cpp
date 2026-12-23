@@ -12,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -73,7 +74,46 @@ FString ADistrictMode::LocalFile(const TCHAR* Name) const
         return Directory.IsEmpty()?FString():Directory/Name;
     }
     if(bManganaHome)return FPaths::ProjectSavedDir()/TEXT("ManganaHome")/Name;
+    if(TourStart==TEXT("Milion"))return FPaths::ProjectSavedDir()/TEXT("MilionWalk")/Name;
     return FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"))/Name;
+}
+
+// Separate from settings, gear and campaign state. A gallery capture may
+// exercise persistence only inside its dedicated inspection profile.
+void ADistrictMode::LoadDiscoveries()
+{
+    if(bFilm||(bInspect&&Test!=TEXT("DistrictTitles")))return;
+    const FString File=LocalFile(TEXT("Landmarks.json"));
+    if(File.IsEmpty())return;
+    if(IFileManager::Get().FileExists(*File))
+    {
+        TArray<FString> Keys;
+        const auto Page=RegiaGuide::ReadLocal(File);
+        if(!Page||!Page->TryGetStringArrayField(TEXT("seen"),Keys)||Keys.Num()>128)return;
+        // Preserve unreadable and newer saves verbatim. This visit can
+        // still remember discoveries in memory if the disk is read-only.
+        for(const FString& Key:Keys)
+        {
+            if(Key.IsEmpty()||Key.Len()>40)return;
+            for(TCHAR C:Key)if(!FChar::IsAlnum(C))return;
+        }
+        for(const FString& Key:Keys)SeenLandmarks.Add(Key);
+    }
+    DiscoveryFile=File;
+}
+
+void ADistrictMode::SaveDiscoveries() const
+{
+    if(DiscoveryFile.IsEmpty())return;
+    TArray<FString> Keys=SeenLandmarks.Array();
+    Keys.Sort();
+    const TSharedRef<FJsonObject> Page=MakeShared<FJsonObject>();
+    TArray<TSharedPtr<FJsonValue>> Values;
+    Values.Reserve(Keys.Num());
+    for(const FString& Key:Keys)Values.Add(MakeShared<FJsonValueString>(Key));
+    Page->SetArrayField(TEXT("seen"),MoveTemp(Values));
+    if(!RegiaGuide::Store(DiscoveryFile,Page))
+        UE_LOG(LogTemp,Warning,TEXT("REGIA unable to save landmarks in the visitor profile"));
 }
 
 void ADistrictMode::Notify(RegiaGuide::ENotice Which)
@@ -111,9 +151,15 @@ bool ADistrictMode::SavePreferences()
         // original sensitivity needs no write. Exercise the normal failure notice.
         const bool Restored=Preferences.MousePercent==FPreferences{}.MousePercent;
         FilmNotes+=Restored?TEXT("fixture preferences restored\n"):TEXT("fixture preferences refused\n");
-        if(Restored)return true;
+        if(Restored){OptionsWrite=EOptionsWrite::Saved;return true;}
     }
-    else if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
+    else if(Store(LocalFile(TEXT("Settings.json")),Page))
+    {
+        OptionsWrite=EOptionsWrite::Saved;
+        if(Message==ENotice::WriteFailed)NoticeSeconds=0;
+        return true;
+    }
+    OptionsWrite=EOptionsWrite::Failed;
     Notify(ENotice::WriteFailed);
     return false;
 }
@@ -171,6 +217,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
     Page->SetBoolField(TEXT("night"),bNight);
     Page->SetBoolField(TEXT("late"),bLateNight);
     Page->SetNumberField(TEXT("weekday"),Celestial.Week.Day);
+    Page->SetNumberField(TEXT("lunarDay"),Celestial.Week.LunarDay);
     if(Celestial.bActive)Page->SetNumberField(TEXT("skySeconds"),Celestial.Frame.Seconds);
     const bool OK=Store(LocalFile(TEXT("View.json")),Page);
     Notify(OK?ENotice::Saved:ENotice::WriteFailed);
@@ -208,6 +255,10 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
     double SavedDay=0.;
     if(Page->TryGetNumberField(TEXT("weekday"),SavedDay)&&SavedDay>=0.&&SavedDay<double(RegiaWeek::Count)&&
        SavedDay==int32(SavedDay))Celestial.Week.Restore(int32(SavedDay));
+    // A pre-lunar bookmark has no phase. Keep the current lunar date.
+    double LunarDay=0.;
+    if(Page->TryGetNumberField(TEXT("lunarDay"),LunarDay)&&LunarDay>=0.&&LunarDay<double(RegiaSky::LunarDays)&&
+       LunarDay==int32(LunarDay))Celestial.Week.RestoreMoon(int32(LunarDay));
     double Mark=0.;
     if(Celestial.bActive&&Page->TryGetNumberField(TEXT("skySeconds"),Mark)&&
         Mark>=0.&&Mark<RegiaSky::Period&&RegiaSky::Sample(Mark).Dark==Dusk&&RegiaSky::Sample(Mark).Quiet==(Dusk&&Late))

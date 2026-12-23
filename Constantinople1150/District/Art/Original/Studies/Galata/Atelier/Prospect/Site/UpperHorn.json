@@ -1,0 +1,36 @@
+{
+ "eye": [
+  -1206.8273873,
+  -1036.4584,
+  -31.26
+ ],
+ "yaw": 167.0,
+ "hfov": 55.0,
+ "width": 2360,
+ "height": 787,
+ "horizon": 393.5,
+ "full_height_at_16_9": 1327.5,
+ "focal": 2266.758909825976,
+ "landmark_pixels": {
+  "Sykai": {
+   "pixels": 681998,
+   "xmin": 0,
+   "xmax": 2359,
+   "top": 317,
+   "bottom": 786,
+   "pitch": 1.7073
+  },
+  "Landmark_Apostles": {
+   "pixels": 1008,
+   "xmin": 0,
+   "xmax": 44,
+   "top": 279,
+   "bottom": 312,
+   "pitch": 2.5545
+  }
+ },
+ "world_sha": "d30d64c0ad62105af8b83b31f09c18239066390ba01dcb752d2db6768a3d9727",
+ "distance_limits": true,
+ "triangles": 3212750,
+ "placements": 4101
+}

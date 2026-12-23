@@ -15,6 +15,21 @@
     "frame": 12
   },
   {
+    "id": "city-milion-welcome",
+    "title": "Welcome to the Milion",
+    "pt": "Boas-vindas ao Milion",
+    "purpose": "Introduce the six street shortcuts before the visitor passes under the arch.",
+    "open": "Start the portable walk facing the Milion. For a fixed view use MilionEntry with ShowUI.",
+    "check": "The six controls appear once, with G highlighted. Walk immediately. Check the two rows in a narrow window, the fade and the clear view after R.",
+    "sources": [
+      "DistrictMode.cpp",
+      "Guide.cpp",
+      "HillHelp.h"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "city-help",
     "title": "Explore the city",
     "pt": "Explorar a cidade",
@@ -49,7 +64,7 @@
     "pt": "Opções de exploração",
     "purpose": "Let the player adjust the view while keeping the result in sight.",
     "open": "Press O, then Down once.",
-    "check": "The second row highlights look speed and all seven values sit between their arrows.",
+    "check": "The second row highlights look speed. Check all seven original controls and the two additional mouse settings in Iron and Folio. Each value fits between its arrows.",
     "sources": [
       "Guide.cpp",
       "Preferences.cpp"
@@ -253,15 +268,16 @@
     "id": "city-first-hill-plan",
     "title": "First Hill route map",
     "pt": "Mapa da Primeira Colina",
-    "purpose": "Choose a numbered walk stop or a First Hill landmark.",
+    "purpose": "Follow the current district and choose a travel stop.",
     "open": "Start First Hill before accepting the first quest and press M.",
-    "check": "Read the day in Latin letters with smaller Greek in parentheses and the work schedule below the title. The quest card clears north and the upper market label. The well seal and the Y, G and C landmarks stay visible.",
+    "check": "The district heading and shaded area follow the player. Hovering over a different stop leaves them unchanged. The week, schedule, quest, north arrow, well and Y, G and C destinations remain legible.",
     "sources": [
       "Guide.cpp",
       "StoryGuide.cpp",
       "StoryHUD.cpp",
       "HillMap.inl",
-      "InterfaceSteps.cpp"
+      "InterfaceSteps.cpp",
+      "VisitorDistricts.h"
     ],
     "shot": null,
     "frame": null
@@ -318,15 +334,16 @@
     "id": "city-hill-minimap",
     "title": "First Hill neighbourhood",
     "pt": "Bairro da Primeira Colina",
-    "purpose": "Check local north and the well bearing after changing destinations.",
+    "purpose": "Read the current district and nearby landmark on the local chart.",
     "open": "In First Hill open M and press 3 before accepting the quest.",
-    "check": "The well marker points west on the north-up crop and clears the player arrow and north plaque.",
+    "check": "The title above the chart matches the district shown on M. The local place below it stays legible after the introduction fades. The well marker clears the player and north arrows.",
     "sources": [
       "Guide.cpp",
       "HillMap.inl",
       "StoryGuide.cpp",
       "StoryHUD.cpp",
-      "InterfaceSteps.cpp"
+      "InterfaceSteps.cpp",
+      "VisitorDistricts.h"
     ],
     "shot": null,
     "frame": null
@@ -534,7 +551,7 @@
     "pt": "Antes da descida",
     "purpose": "See how to cancel the descent while the room loads.",
     "open": "Press E or A at the cistern doors and watch the transition.",
-    "check": "The title sits below the ornament. Backspace / B and its translated hint fit beneath it.",
+    "check": "The arrival title and the Backspace / B hint stay separate. Check the longer translated line.",
     "sources": [
       "HillInterior.cpp",
       "HillInteriorHUD.cpp",
@@ -667,7 +684,7 @@
     "pt": "Saída da cisterna",
     "purpose": "Signal the return to the street as the room unloads.",
     "open": "Use E or A at the top landing and watch the transition.",
-    "check": "The return message sits below the ornament. The turn back prompt disappears.",
+    "check": "The return message stays readable. The prompt to turn back disappears.",
     "sources": [
       "HillInterior.cpp",
       "HillInteriorHUD.cpp",

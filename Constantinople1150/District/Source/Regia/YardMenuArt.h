@@ -1,6 +1,7 @@
 #pragma once
 
 #include "YardMenuPaint.h"
+#include "Folio.h"
 
 // Original illuminated miniatures. Coordinates are in one 100-unit square,
 // independent of the screen and of the proportions of the 3D meshes.
@@ -34,22 +35,31 @@ struct FMark
     float U(float X)const{return OX+X*K;}
     float V(float Y)const{return OY+Y*K;}
     FPoint Pt(float X,float Y)const{return {U(X),V(Y)};}
-    void L(float X,float Y,float A,float B,FTint C,float W=3){P.Line(U(X),V(Y),U(A),V(B),C,W*K);}
-    void T(float X,float Y,float A,float B,float D,float E,FTint C){P.Tri(Pt(X,Y),Pt(A,B),Pt(D,E),C);}
+    // Keep hue differences between materials and spells at a lower
+    // saturation than the actual gear on the trial fighter.
+    FTint Colour(FTint C)const
+    {
+        if(!P.QuietMarks)return C;
+        const float Luma=.2126f*C.R+.7152f*C.G+.0722f*C.B;
+        return Mix(C,FTint(Luma,Luma,Luma,C.A),.63f);
+    }
+    void L(float X,float Y,float A,float B,FTint C,float W=3){P.Line(U(X),V(Y),U(A),V(B),Colour(C),W*K);}
+    void T(float X,float Y,float A,float B,float D,float E,FTint C){P.Tri(Pt(X,Y),Pt(A,B),Pt(D,E),Colour(C));}
     void Q(float X,float Y,float A,float B,float D,float E,float F,float G,FTint C,FTint Shade)
     {
+        C=Colour(C);Shade=Colour(Shade);
         P.Quad(Pt(X,Y),Pt(A,B),Pt(D,E),Pt(F,G),C,Shade,Shade,C);
     }
     void Dot(float X,float Y,float R,FTint C,FTint EdgeColor,int32 N=10)
     {
-        P.Disk(U(X),V(Y),R*K,C,EdgeColor,N);
+        P.Disk(U(X),V(Y),R*K,Colour(C),Colour(EdgeColor),N);
     }
     void Arc(float X,float Y,float R,float A,float B,FTint C,float Thickness=3,int32 N=14)
     {
-        P.Arc(U(X),V(Y),R*K,A,B,C,K*Thickness,N);
+        P.Arc(U(X),V(Y),R*K,A,B,Colour(C),K*Thickness,N);
     }
-    void Sun(float X,float Y,float R,FTint C){P.Star(U(X),V(Y),R*K,C);}
-    void Jewel(float X,float Y,float R,FTint C){P.Diamond(U(X),V(Y),R*K,C,1.35f);}
+    void Sun(float X,float Y,float R,FTint C){P.Star(U(X),V(Y),R*K,Colour(C));}
+    void Jewel(float X,float Y,float R,FTint C){P.Diamond(U(X),V(Y),R*K,Colour(C),1.35f);}
 
     void Sword(FName Id)
     {
@@ -298,6 +308,7 @@ struct FMark
 
     void Flask(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         const FTint C=Id=="red"?Rose:Id=="blue"?Azure:Up;
         Q(36,21,64,21,61,43,39,43,Ivory,Pigment(0x4a646a));
         Dot(50,60,31,Ivory,Pigment(0x627b7a),16);
@@ -319,6 +330,7 @@ struct FMark
     }
     void Spell(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         const FTint Color=Id=="mend"?Up:Id=="flame"?Rose:Id=="storm"?Pigment(0xb5a1f5):Id=="ward"?Gold:Azure;
         Dot(50,50,48,Fade(Color,.58f),Fade(Color,0),20);
         if(Id=="spark"||Id=="storm")
@@ -479,6 +491,7 @@ struct FMark
     }
     void Seal(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         L(18,12,50,49,Brass,4);L(82,12,50,49,Brass,4);
         if(Id=="fare"){Fare();return;}
         if(Id=="balance"||Id=="knot"){InscribedSeal(Id);return;}
@@ -506,6 +519,7 @@ struct FMark
     }
     void Item(FName Id,FName Part=NAME_None,FName Material=NAME_None)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         if(Id=="sword"||Id=="emberblade"||Id=="longsword"||Id=="weapon")Sword(Id);
         else if(Id=="axe"||Id=="mace"||Id=="staff"||Id=="spear"||Id=="froststaff")Pole(Id);
         else if(Id=="bow"||Id=="longbow"||Id=="crossbow")Bow(Id);
@@ -515,6 +529,7 @@ struct FMark
     }
     void Talent(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         if(Id=="iron"||Id=="steel")Sword("sword");
         else if(Id=="wall")Shield("kite");
         else if(Id=="wedge"||Id=="sunder")Pole(Id);

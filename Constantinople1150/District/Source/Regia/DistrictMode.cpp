@@ -1,10 +1,15 @@
 #include "DistrictMode.h"
+#include "CityPrompt.h"
+#include "PalaceBoot.h"
 #include "HillInterior.h"
 #include "Yard.h"
 #include "Delve.h"
 #include "DelveDoor.h"
+#include "CryptResident.h"
 #include "HingedDoors.h"
+#include "FirstHillFrontages.h"
 #include "Vintage.h"
+#include "EastWater.h"
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "Riding.h"
@@ -64,6 +69,15 @@ namespace ManganaSite
 
 namespace RegiaSky
 {
+    static bool MovingView(const FString& Route)
+    {
+        return Route==TEXT("SkyFilm")||Route==TEXT("SkyReel");
+    }
+    static bool Stills(const FString& Route)
+    {
+        return Route==TEXT("SkyCycle")||Route==TEXT("SkyEclipse");
+    }
+
     // The same orbit at a variable rate. Give sunrise and sunset room to
     // breathe, with matching speeds across each street-hour boundary.
     static double FilmTime(int32 Index,int32 Frames)
@@ -83,9 +97,15 @@ static bool HarbourTake(const FString& Route)
 }
 static bool ArchitecturalView(const FString& Route)
 {
-    return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
+    return RegiaSky::Stills(Route)||RegiaSky::MovingView(Route)||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
+        Route==TEXT("UpperPalaceViews")||Route==TEXT("FirstHillArt")||Route==TEXT("LaneDetails")||
+        Route==TEXT("WorkyardViews")||Route==TEXT("StableStudies")||
+        Route==TEXT("EastViews")||Route==TEXT("EastNight")||Route==TEXT("EastCourtViews")||
+        Route==TEXT("EastHarbourViews")||Route==TEXT("EastHouseViews")||
+        Route==TEXT("WestHillViews")||Route==TEXT("MarmaraViews")||Route==TEXT("BanquetViews")||
+        Route==TEXT("EastHomes")||Route==TEXT("EastHours")||Route==TEXT("EastRooms")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
         Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
         Route==TEXT("WingViews")||Route==TEXT("WingDusk")||
@@ -112,7 +132,7 @@ static bool ValidTestName(const FString& S)
     return true;
 }
 
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Regia, "Regia");
+IMPLEMENT_PRIMARY_GAME_MODULE(FRegiaGameModule, Regia, "Regia");
 
 AVisitor::AVisitor()
 {
@@ -174,7 +194,7 @@ void ADistrictMode::BeginPlay()
     if(bFilm)FilmNotes+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     // A style is local to this process. Never bake it into player preferences.
     FString UIStyle;
-    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    if(RegiaInterface::RequestedStyle(UIStyle))
     {
         if(!RegiaInterface::ApplyStyle(UIStyle))
         {
@@ -184,7 +204,8 @@ void ADistrictMode::BeginPlay()
         if(bFilm)FilmNotes+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     }
     bOpenYard=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"))||
-        (!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"))));
+        (!bFilm&&(FParse::Param(FCommandLine::Get(),TEXT("BellVault"))||
+            FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")))));
     if(bFirstHill&&!bFilm&&!bOpenYard)
     {
         const TCHAR* Args=FCommandLine::Get();
@@ -200,14 +221,43 @@ void ADistrictMode::BeginPlay()
             bSophiaStart=(!bInspect||Test==TEXT("SophiaEntry"))&&FParse::Param(Args,TEXT("HagiaSophia"));
             bGeorgeStart=!bSophiaStart&&(!bInspect||Test==TEXT("GeorgeEntry"))&&FParse::Param(Args,TEXT("StGeorge"));
         }
-        if(bSophiaStart||bGeorgeStart)bHillTour=true;
+        // A named walk never replaces an explicit story, home or trial.
+        const bool FreeEntry=!OldCase&&!NightStudy&&!Landmark&&!bSophiaStart&&!bGeorgeStart&&
+            !FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("Expedition"))&&
+            !FParse::Param(Args,TEXT("RideTrial"))&&!FParse::Param(Args,TEXT("RideHome"))&&
+            !FParse::Param(Args,TEXT("CheckDoors"));
+        const bool NoSave=FParse::Param(Args,TEXT("NoYardSave"));
+        if(FreeEntry&&NoSave)
+        {
+            FString Entry;
+            if(FParse::Value(Args,TEXT("PalaceVisit="),Entry)&&
+               (Entry==TEXT("Gardens")||Entry==TEXT("Tribunal")||Entry==TEXT("Boukoleon")||Entry==TEXT("Daphne"))&&
+               (!bInspect||Test==Entry+TEXT("Entry")))
+                TourStart=Entry;
+        }
+        if(FreeEntry&&TourStart.IsEmpty()&&(!bInspect||Test==TEXT("MilionEntry")))
+        {
+            bool Milion=FParse::Param(Args,TEXT("Milion"));
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+            // Only the portable walk ships these instructions beside Regia.exe.
+            // This keeps the same binaries and leaves the bakery default
+            // in every ordinary distribution. The file contains no commands.
+            if(!Milion&&!Walk&&!NoSave)
+            {
+                const FString Guide=FPaths::RootDir()/TEXT("Visit the Milion.txt");
+                Milion=IFileManager::Get().FileExists(*Guide);
+            }
+#endif
+            if(Milion)TourStart=TEXT("Milion");
+        }
+        if(bSophiaStart||bGeorgeStart||!TourStart.IsEmpty())bHillTour=true;
         else if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
             Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
         {
-            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome"))||
+            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome"))||FParse::Param(Args,TEXT("Expedition"))||
                 FParse::Param(Args,TEXT("RideHome"))||FParse::Param(Args,TEXT("RideTrial")));
-            bHillTour=!bManganaHome&&(Landmark||FParse::Param(Args,TEXT("NoYardSave")));
+            bHillTour=!bManganaHome&&(Landmark||NoSave);
         }
     }
     if(bFilm)
@@ -218,7 +268,7 @@ void ADistrictMode::BeginPlay()
             return;
         }
         FilmShot=FName(*Take);
-        if(FilmShot=="TestVaultDoor"&&bFirstHill)bManganaHome=true;
+        if((FilmShot=="TestVaultDoor"||FCryptResident::Film(FilmShot))&&bFirstHill)bManganaHome=true;
         FParse::Value(FCommandLine::Get(),TEXT("YardFrames="),FilmLength);
         if(FilmShot=="TestCampaign")FilmStep=120;
         FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
@@ -239,6 +289,23 @@ void ADistrictMode::BeginPlay()
         {
             RequestEngineExit(TEXT("Expected an alphanumeric group name"));
             return;
+        }
+        if(FCryptResident::Film(FilmShot))
+        {
+            const TCHAR* Cmd=FCommandLine::Get();
+            FString Profile;
+            const bool HasProfile=FParse::Value(Cmd,TEXT("UserDir="),Profile);
+            FPaths::NormalizeDirectoryName(Profile);
+            FString Saved=FPaths::ProjectSavedDir();
+            FPaths::NormalizeDirectoryName(Saved);
+            if(!bFirstHill||!FApp::IsUnattended()||bOpenYard||!FParse::Param(Cmd,TEXT("RenderOffscreen"))||
+               !FParse::Param(Cmd,TEXT("NoYardSave"))||Group.IsEmpty()||!HasProfile||
+               FPaths::GetCleanFilename(Profile)!=Take||FPaths::GetCleanFilename(FPaths::GetPath(Profile))!=Group||
+               !FPaths::IsSamePath(Profile/TEXT("Saved"),Saved))
+            {
+                RequestEngineExit(TEXT("Expedition checks need a separate First Hill review profile"));
+                return;
+            }
         }
         if(FilmShot=="TestWarnings")
         {
@@ -278,7 +345,7 @@ void ADistrictMode::BeginPlay()
     }
     if(!bInspect)
     {
-        if(!bFilm||FilmShot!="TestWarnings")LoadPreferences();
+        if((!bFilm||FilmShot!="TestWarnings")&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")))LoadPreferences();
         if(FParse::Param(FCommandLine::Get(),TEXT("PT")))bPortuguese=true;
         if(FParse::Param(FCommandLine::Get(),TEXT("EN")))bPortuguese=false;
     }
@@ -379,6 +446,12 @@ void ADistrictMode::BeginPlay()
             Vintage.Reset();
             UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana press absent or incomplete"));
         }
+        EastWater=MakeShared<FEastWater>();
+        if(!EastWater->Init(*this))
+        {
+            EastWater.Reset();
+            UE_LOG(LogTemp,Warning,TEXT("REGIA East Gardens sluice absent or incomplete"));
+        }
     }
     if(bInspect)
     {
@@ -460,20 +533,40 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     V->bResetCamera=true;V->Yaw=Rotation.Yaw;
     bGroveReturn=false;
     RelicView=0.f;
-    Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=AreaTime=0.f;
+    Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=0.f;
+    Titles.Hide();
     V->Feet=Location-FVector(0.,0.,90.);
     Last=Location;
     Distance=0.f;
 }
-bool ADistrictMode::StartChurchVisit(AVisitor* V,APlayerController* PC)
+bool ADistrictMode::StartLandmarkVisit(AVisitor* V,APlayerController* PC)
 {
     // The narthex is also the first map destination. The monastery visit
     // starts on the paving at the head of the existing GeorgeWalk approach.
     if(bSophiaStart)return Visit(V,PC,0);
     FVector Floor;
-    if(!bGeorgeStart||!FindLanding(V,ManganaSite::Court,bNight,Floor,86.))return false;
+    FVector Target=ManganaSite::Court;
+    FRotator Look(8.,ManganaSite::CourtLook,0.);
+    if(!TourStart.IsEmpty())
+    {
+        // Face through the Milion along the Mese. Leave enough room to see
+        // the arch and approach the discovery radius on foot.
+        if(TourStart==TEXT("Milion"))
+        {Target=FVector(-14600.,11790.,-46.);Look=FRotator(11.,-6.,0.);}
+        else if(TourStart==TEXT("Gardens"))
+        {Target=FVector(14800.,40500.,-1360.);Look=FRotator(3.,78.,0.);}
+        else if(TourStart==TEXT("Tribunal"))
+        {Target=FVector(-4600.,23130.,-34.3);Look=FRotator(4.,90.,0.);}
+        else if(TourStart==TEXT("Boukoleon"))
+        {Target=FVector(5757.979,75455.849,-3280.);Look=FRotator(9.,-122.5,0.);}
+        else if(TourStart==TEXT("Daphne"))
+        {Target=FVector(976.,34200.,-76.);Look=FRotator(4.,180.,0.);}
+        else return false;
+    }
+    else if(!bGeorgeStart)return false;
+    if(!FindLanding(V,Target,bNight,Floor,86.))return false;
     const double Height=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    Go(V,PC,Floor+FVector(0.,0.,Height+3.),FRotator(8.,ManganaSite::CourtLook,0.));
+    Go(V,PC,Floor+FVector(0.,0.,Height+3.),Look);
     Intro=0.f;
     bSkipMouse=true;
     return true;
@@ -517,6 +610,11 @@ void ADistrictMode::SleepAtHome(AVisitor& V)
 
 void ADistrictHUD::ActionHint(const FString& Text)
 {
+    if(RegiaInterface::IronActive())
+    {
+        RegiaStreetUI::Prompt(*this,*Canvas,{TEXT("E / A"),Text},{},{},FString(),63);
+        return;
+    }
     auto* Face=GEngine->GetMediumFont();
     if(!Face)return;
     float W=0.f,H=0.f;
@@ -532,14 +630,15 @@ void ADistrictHUD::ActionHint(const FString& Text)
 
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
+    if(Ride&&Ride->Galata()&&Ride->ReturnToHorse(*this,*V,*PC))return;
     if(bManganaHome)
     {
         if(!StartAtHome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
-    if(bSophiaStart||bGeorgeStart)
+    if(bSophiaStart||bGeorgeStart||!TourStart.IsEmpty())
     {
-        if(!StartChurchVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        if(!StartLandmarkVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
     if(bHippodromeStart)
@@ -603,6 +702,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     }
     if(Use&&!Carrying&&Hinges&&Hinges->Action(*this,*V))return;
     if(Use&&!Carrying&&Vintage&&Vintage->Action(*this,*V))return;
+    if(Use&&!Carrying&&EastWater&&EastWater->Action(*this,*V))return;
     if(!BelowHill()&&!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
     {
@@ -680,7 +780,7 @@ void ADistrictMode::Tick(float Dt)
             }
         }
     }
-    const bool DoorTake=bFilm&&FilmShot=="TestVaultDoor";
+    const bool DoorTake=bFilm&&(FilmShot=="TestVaultDoor"||FCryptResident::Film(FilmShot));
     const bool PauseTake=bFilm&&(FilmShot=="TestPause"||FilmShot=="TestWarnings"||DoorTake);
     if(bInitial)
     {
@@ -688,13 +788,16 @@ void ADistrictMode::Tick(float Dt)
         V->bShoulder=!bEyeProof;
         V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
-        Intro=Test==TEXT("AreaRun")?0.f:8.f;
+        Intro=Test==TEXT("AreaRun")||Test==TEXT("DistrictTitles")?0.f:8.f;
+        LoadDiscoveries();
         if(!bInspect&&!bFilm)ApplyPreferences(V);
         const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||
             PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
         const bool PreviewChapter=!bFirstHill&&!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
-        if(!bManganaHome&&!bHillTour&&!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+        const bool GalataWalk=GetWorld()->GetMapName().EndsWith(TEXT("GalataWalk"));
+        if(!GalataWalk&&!bManganaHome&&!bHillTour&&!bInspect&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels"))&&
+           (!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
@@ -710,6 +813,8 @@ void ADistrictMode::Tick(float Dt)
         const bool AtCistern=RoomVisit&&!bFilm&&!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("Basilica"));
         if(bManganaHome)
         {
+            if(!bInspect&&(bFilm?FCryptResident::Film(FilmShot):FParse::Param(FCommandLine::Get(),TEXT("Expedition"))))
+                CryptHome=MakeShared<FCryptResident>();
             if(!StartAtHome(V,PC))
             {
                 if(bInspect){Finish(false,TEXT("Mangana home start blocked"));return;}
@@ -724,9 +829,15 @@ void ADistrictMode::Tick(float Dt)
                 {
                     const TCHAR* Args=FCommandLine::Get();
                     const bool Arena=FParse::Param(Args,TEXT("RideTrial"));
-                    const bool Pier=!Arena&&(FParse::Param(Args,TEXT("RideHome"))||
-                        (!FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("HauntedLane"))&&
-                         !FParse::Param(Args,TEXT("CheckDoors"))));
+                    // Only the First Hill game introduces a fresh expedition resident by boat.
+                    // A busy, unreadable, recovered or returning profile stays in the loft.
+                    const bool FirstCrossing=CryptHome&&CryptHome->Run&&
+                        CryptHome->Run->Read().Revision==0&&FParse::Param(Args,TEXT("FirstHillGame"))&&
+                        !FParse::Param(Args,TEXT("RegiaOpening"));
+                    const bool Pier=!Arena&&(FirstCrossing||(!CryptHome&&
+                        (FParse::Param(Args,TEXT("RideHome"))||
+                         (!FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("HauntedLane"))&&
+                          !FParse::Param(Args,TEXT("CheckDoors"))))));
                     Ride=MakeShared<FRide>();
                     if(!Ride->Begin(*this,*V,*PC,Pier,Arena))
                     {
@@ -737,17 +848,29 @@ void ADistrictMode::Tick(float Dt)
                 }
             }
         }
+        else if(GalataWalk&&!bInspect&&!bFilm)
+        {
+            Ride=MakeShared<FRide>();
+            if(!Ride->Begin(*this,*V,*PC,false,false))
+            {
+                Ride.Reset();
+                UE_LOG(LogTemp,Warning,TEXT("REGIA Galata horse unavailable, walking instead"));
+                if(FParse::Param(FCommandLine::Get(),TEXT("RideCheck")))RequestEngineExit(TEXT("RideCheck missing horse"));
+            }
+        }
         else if(AtCistern)
         {
             if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
         }
-        else if(bSophiaStart||bGeorgeStart)
+        else if(bSophiaStart||bGeorgeStart||!TourStart.IsEmpty())
         {
-            if(!StartChurchVisit(V,PC))
+            if(!StartLandmarkVisit(V,PC))
             {
-                if(bInspect){Finish(false,TEXT("Church landing unavailable"));return;}
+                if(bInspect){Finish(false,TEXT("Landmark landing unavailable"));return;}
                 Notify(RegiaGuide::ENotice::Blocked);
             }
+            // Arm only at first spawn. R also calls StartLandmarkVisit and must not replay the tip.
+            else if(IsMilionWalk()&&!bFilm&&(!bInspect||bPreviewUI))Intro=MilionIntroSeconds;
         }
         else if(bHippodromeStart)
         {
@@ -766,18 +889,25 @@ void ADistrictMode::Tick(float Dt)
             }
         }
         if((Test==TEXT("HouseHours")||Test==TEXT("ShoreHours"))&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
-        if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
+        if((RegiaSky::Stills(Test)||RegiaSky::MovingView(Test))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("VintageCycle")&&(!Vintage||!Vintage->CheckCycle()))
         {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
-        if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
-        if(!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
+        if(!bInspect&&(!bFilm||PauseTake))
+        {
+            PauseMenu=MakeShared<FRegiaPause>();
+            PauseMenu->StartAtHome=RegiaInterface::IronActive()&&CryptHome&&
+                (bFilm?FilmShot=="TestOpening":FParse::Param(FCommandLine::Get(),TEXT("RegiaOpening")));
+        }
+        if(!GalataWalk&&!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
-    if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus()&&
-       !(bFirstHill&&(FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))||
-                       FParse::Param(FCommandLine::Get(),TEXT("RideCheck")))))
+    // A headless riding check has no foreground window on either shore.
+    // Keep pausing an ordinary player's ride when the window loses focus.
+    const bool RideTest=Ride&&FApp::IsUnattended()&&FParse::Param(FCommandLine::Get(),TEXT("RideCheck"));
+    if(!bInspect&&!bFilm&&!RideTest&&bInBackground==FApp::HasFocus()&&
+       !(bFirstHill&&FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))))
     {
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
@@ -788,8 +918,10 @@ void ADistrictMode::Tick(float Dt)
         if(PauseTake)
         {
             if(RecordYard(V,PC,Dt))return;
-            if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
+            if(FilmShot=="TestOpening")PauseMenu->RehearseOpening(*this,*V,*PC);
+            else if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
         }
+        if(CryptHome&&!PauseMenu->Open&&CryptHome->Handle(*this,*V,*PC,Dt))return;
         if(PauseMenu->Handle(*this,*V,*PC))return;
     }
     Time+=Dt;
@@ -797,13 +929,21 @@ void ADistrictMode::Tick(float Dt)
     if(!bInspect&&!bFilm&&!Conversation&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
        !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
         AdvanceHour(Dt);
+    else if(bInspect&&Celestial.bActive&&(Test==TEXT("WalkFilm")||HarbourTake(Test)))
+        AdvanceHour(Dt);
     if(Hinges&&!bInBackground)Hinges->Tick(*this,*V,Dt);
     if(Vintage&&!bInBackground)Vintage->Tick(*this,*V,Dt);
+    if(EastWater&&!bInBackground)EastWater->Tick(*this,*V,Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
     Grade(V,Dt);
-    Intro=FMath::Max(0.f,Intro-Dt);
+    // Keep the visitor's reading time through slow startup frames or an Alt-Tab.
+    if(Intro>0.f)
+    {
+        const float Step=IsMilionWalk()?(bInBackground?0.f:FMath::Min(Dt,.1f)):Dt;
+        Intro=FMath::Max(0.f,Intro-Step);
+    }
     GlassNotice=FMath::Max(0.f,GlassNotice-Dt);
     FlightNotice=FMath::Max(0.f,FlightNotice-Dt);
     if(!ViewFile.IsEmpty()&&!bViewPending&&!FScreenshotRequest::IsScreenshotRequested())
@@ -887,8 +1027,9 @@ void ADistrictMode::Tick(float Dt)
         // B is the pier shortcut on the map. Give M priority when
         // opening the map and selecting the pier in the same frame.
         const bool YardKey=PC->WasInputKeyJustPressed(EKeys::B)&&!PC->WasInputKeyJustPressed(EKeys::M);
+        const bool PalaceDoor=CryptHome&&CryptHome->PalaceDoor(*this,*V);
         const bool Descend=FreeHands&&(PC->WasInputKeyJustPressed(EKeys::E)||
-            PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&FDelveDoor::Here(*this,*V);
+            PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&(PalaceDoor||FDelveDoor::Here(*this,*V));
         if(!BelowHill()&&(!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||Descend||YardKey||
            PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
@@ -899,6 +1040,7 @@ void ADistrictMode::Tick(float Dt)
             const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
             const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
+            if(Descend&&CryptHome&&!CryptHome->Depart(PalaceDoor))return;
             Yard=MakeShared<FYard>();
             if(OpenVault)Yard->Vault=MakeShared<FDelve>(*Yard);
             Yard->Start(this,V,PC);
@@ -909,7 +1051,8 @@ void ADistrictMode::Tick(float Dt)
                 FParse::Value(FCommandLine::Get(),TEXT("VaultWeapon="),VaultWeapon);
                 Yard->UsingPad=Descend&&PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
                 Yard->TestOnly=DoorTake;
-                Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon));
+                Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon),
+                    FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView")),Descend&&CryptHome?CryptHome->Run:nullptr);
                 UE_LOG(LogTemp,Display,TEXT("REGIA Bell Vault open mode=%d weapon=%s"),
                     int32(Yard->Vault->Read().Mode),*Yard->Fighters[0].Weapon().ToString());
             }
@@ -944,6 +1087,7 @@ void ADistrictMode::Tick(float Dt)
                     SessionOutfit=Yard->RememberVisit();
                 if(Yard->ProfileReadOnly)Notify(RegiaGuide::ENotice::GearTemporary);
                 Yard.Reset();bSkipMouse=true;bCursorVisible=false;
+                if(Temporary&&CryptHome)CryptHome->Return(*this,*V,*PC);
             }
             return;
         }
@@ -1013,10 +1157,11 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     FString UIStyle;
-    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    if(RegiaInterface::RequestedStyle(UIStyle))
         Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     Record+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
-    Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
+    Record+=FString::Printf(TEXT("inspectionSeconds=%.3f\n"),Time);
+    Record+=FString::Printf(TEXT("areaTitles=%d\n"),SeenLandmarks.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
     if(bFirstHill)
@@ -1036,13 +1181,15 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
-    if(Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))
+    if(RegiaSky::Stills(Test)||RegiaSky::MovingView(Test))
     {
-        if(Test==TEXT("SkyFilm"))Record+=FString::Printf(TEXT("framesPerSecond=%d\nframes=%d\n"),
+        if(RegiaSky::MovingView(Test))Record+=FString::Printf(TEXT("framesPerSecond=%d\nframes=%d\n"),
             FMath::RoundToInt32(1./FApp::GetFixedDeltaTime()),ProofFrame);
         Record+=FString::Printf(TEXT("skyChecks=%d\nskyShots=%d\n"),Celestial.Checks,Celestial.Shots);
         FFileHelper::SaveStringToFile(Celestial.Log,*(CaptureDir/TEXT("sky.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
+    if(Celestial.bActive&&(Test==TEXT("WalkFilm")||HarbourTake(Test)))
+        Record+=FString::Printf(TEXT("filmSky=%.4f\nfilmLunarDay=%d\n"),Celestial.Frame.Seconds,Celestial.Week.LunarDay);
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
     if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||HarbourTake(Test))Record+=TEXT("framesPerSecond=30\n");
@@ -1073,7 +1220,10 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                !Pedestrians.IsValid()||!Pedestrians->CheckBakehouses(Route[0].Point)||
                FVector::Dist2D(V->GetActorLocation(),Route[0].Point)>36.)
             {Finish(false,TEXT("Resident return, counter, or curfew mismatch"));return;}
-            DiscoveryAudit+=TEXT("homeReturn=1\nhomeWorkers=3\nresidentSpectres=0\n");
+            // The last pose settles for several frames. Emit one receipt
+            // while continuing to check the street and counter every tick.
+            if(!DiscoveryAudit.Contains(TEXT("homeReturn=")))
+                DiscoveryAudit+=TEXT("homeReturn=1\nhomeWorkers=3\nresidentSpectres=0\n");
         }
         if(Test.StartsWith(TEXT("Cistern"))&&(!RoomVisit||!RoomVisit->Passed(Test)))
         {Finish(false,TEXT("Cistern streaming or mechanism checks incomplete"));return;}
@@ -1156,6 +1306,38 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     }
     if(ArchitecturalView(Test))
     {
+        // A film path supplies one eye pose and one sky time per frame.
+        // The first pose absorbs streaming. Every subsequent simulation
+        // tick records exactly one frame, with the same live people and sky.
+        if(Test==TEXT("SkyReel"))
+        {
+            if(!FApp::UseFixedTimeStep()||GUsingNullRHI||Route.Num()>3600||
+               FMath::Abs(FApp::GetFixedDeltaTime()-1./30.)>.00001||
+               !FMath::IsFinite(W.Pause)||W.Pause<0.f||W.Pause>=RegiaSky::Period||
+               (Leg>0&&W.Pause<Route[Leg-1].Pause))
+            {Finish(false,TEXT("Expected 30 Hz, ordered sky times and a single calendar day"));return;}
+            if(!bApproach)
+            {
+                V->SetActorEnableCollision(false);
+                V->GetCharacterMovement()->DisableMovement();
+                Go(V,PC,W.Point+FVector(0.,0.,89.9),W.Rotation);
+                SeekSky(W.Pause);
+                bApproach=true;
+            }
+            if((Wait+=Dt)<5.4f)return;
+            if(Leg>0)
+            {
+                V->SetActorLocationAndRotation(W.Point+FVector(0.,0.,89.9),FRotator(0.,W.Rotation.Yaw,0.),false);
+                PC->SetControlRotation(W.Rotation);
+                V->Yaw=W.Rotation.Yaw;
+                SeekSky(W.Pause,false);
+            }
+            if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
+            FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
+            ++ProofFrame;
+            ++Leg;
+            return;
+        }
         if(!bApproach)
         {
             V->SetActorEnableCollision(false);
@@ -1169,9 +1351,12 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                    FApp::GetFixedDeltaTime()<1./121.||FApp::GetFixedDeltaTime()>1./14.)
                 {Finish(false,TEXT("SkyFilm requires one 5-60 second fixed-step take"));return;}
                 ProofFrame=0;
+                // The film opens just before the chosen day's dawn. Advance
+                // through the seam once, preserving the Moon's continuity.
+                Celestial.Week.Advance(-1);
                 SeekSky(RegiaSky::FilmTime(0,1));
             }
-            else if(Test==TEXT("SkyCycle"))
+            else if(RegiaSky::Stills(Test))
             {
                 if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
             }
@@ -1194,7 +1379,9 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             if((Wait+=Dt)<5.4f)return;
             const int32 Frames=FMath::RoundToInt32(W.Pause/FApp::GetFixedDeltaTime());
-            SeekSky(RegiaSky::FilmTime(ProofFrame,Frames),false);
+            const double FilmSecond=RegiaSky::FilmTime(ProofFrame,Frames);
+            const bool AcrossDawn=ProofFrame>0&&FilmSecond<Celestial.Frame.Seconds;
+            SeekSky(FilmSecond+(AcrossDawn?RegiaSky::Period:0.),false);
             FWaypoint Shot=W;
             Shot.Label+=FString::Printf(TEXT("_%04d"),ProofFrame);
             if(!CaptureSky(Shot)){Finish(false,TEXT("Sky mismatch at ")+Shot.Label);return;}
@@ -1269,7 +1456,17 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         if(W.Teleport)
         {
-            if(Test==TEXT("SophiaEntry")||Test==TEXT("GeorgeEntry"))
+            if(Test==TEXT("MilionEntry")||Test==TEXT("GardensEntry")||Test==TEXT("TribunalEntry")||
+               Test==TEXT("BoukoleonEntry")||Test==TEXT("DaphneEntry"))
+            {
+                if(Leg!=0||TourStart.IsEmpty()||Test!=TourStart+TEXT("Entry")||
+                   !bHillTour||bManganaHome||Journal||Chapter||Arrival||
+                   FVector::Dist2D(Here,W.Point)>2.||FMath::Abs(V->Feet.Z-W.Point.Z)>7.||
+                   !PC->GetControlRotation().Equals(W.Rotation,.1))
+                {Finish(false,TEXT("Walking tour spawn or orientation mismatch"));return;}
+                DiscoveryAudit+=Test==TEXT("MilionEntry")?TEXT("milionSpawn=1\n"):TEXT("palaceSpawn=1\n");
+            }
+            else if(Test==TEXT("SophiaEntry")||Test==TEXT("GeorgeEntry"))
             {
                 // Do not warp from a fallback start and hide a broken shortcut.
                 if(Leg!=0||!bHillTour||bManganaHome||Journal||Chapter||Arrival||
@@ -1287,9 +1484,10 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             }
             else if(Loading)
             {
-                const int32 SavedDay=Celestial.Week.Day;
+                const auto SavedDate=Celestial.Week;
                 Celestial.Week.Advance(2);
-                if(!RestoreSpot(V,PC)||Celestial.Week.Day!=SavedDay||bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
+                if(!RestoreSpot(V,PC)||Celestial.Week.Day!=SavedDate.Day||Celestial.Week.LunarDay!=SavedDate.LunarDay||
+                   bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
                 {
                     Finish(false,FString::Printf(TEXT("Restore failed at %s message %d"),*W.Label,int32(Message)));return;
                 }
@@ -1318,10 +1516,15 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     const bool bGrounded=V->GetCharacterMovement()->IsMovingOnGround();
     LostGround=bGrounded?0.f:LostGround+Dt;
     if(!W.Teleport) MaxAirborne=FMath::Max(MaxAirborne,LostGround);
-    const float Limit=Test==TEXT("LaneWatch")?1490.f:700.f;
+    // The uncut church–arena return walks 2.08 km and settles at 173 stops.
+    // Give it room to finish without relaxing the stall, ground or fall checks.
+    const float Limit=Test==TEXT("LaneWatch")?1490.f:(Test==TEXT("PalaceRoundTrip")?900.f:700.f);
     if(Here.Z < RegiaGuide::BelowShore || Stall>3.f || LostGround>.48f || Time>Limit)
     {
-        Finish(false,FString::Printf(TEXT("Blocked toward %s at %s"),*W.Label,*Here.ToString()));
+        const TCHAR* Cause=Here.Z<RegiaGuide::BelowShore?TEXT("below shore"):
+            Stall>3.f?TEXT("no progress"):LostGround>.48f?TEXT("lost ground"):TEXT("inspection time limit");
+        Finish(false,FString::Printf(TEXT("%s toward %s at %s (%.2f of %.0f s, stalled %.2f s, airborne %.2f s)"),
+            Cause,*W.Label,*Here.ToString(),Time,Limit,Stall,LostGround));
         return;
     }
     // Close the distance at the head and foot of flights, including the
@@ -1357,6 +1560,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if(Pedestrians->Greet(false))++ReadChecks;
     }
     if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
+    if(Test==TEXT("SluiceWalk")&&(!EastWater||!EastWater->Review(*this,*V,Leg)))
+    {Finish(false,TEXT("Sluice check failed at ")+W.Label);return;}
     if(!bGrounded)return;
     if(Test==TEXT("ShoreHours"))
     {
@@ -1390,7 +1595,12 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                 return;
             }
         }
-        if(Blinds!=8||Bars!=8){Finish(false,TEXT("Incomplete harbour counters"));return;}
+        if(Blinds!=FirstHillFrontages::Counters||Bars!=FirstHillFrontages::Counters)
+        {
+            Finish(false,FString::Printf(TEXT("Expected %d First Hill counter pairs, saw %d blinds and %d bars"),
+                FirstHillFrontages::Counters,Blinds,Bars));
+            return;
+        }
         UE_LOG(LogTemp,Display,TEXT("REGIA counter check %s blinds=%d bars=%d closed=%d reopened=%d"),
                *W.Label,Blinds,Bars,HillClosed,HillReopened);
     }
@@ -1459,6 +1669,11 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         Finish(false,FString::Printf(TEXT("Save failed at %s message %d"),*W.Label,int32(Message)));return;
     }
+    if((Test==TEXT("DaphneCircuit")||Test==TEXT("DaphneDusk")||Test==TEXT("ApolloAnswer"))&&
+       (!Hinges||!Hinges->ReviewDaphne(*this,*V,W.Label)))
+    {
+        Finish(false,TEXT("Daphne mechanism or clearance failed at ")+W.Label);return;
+    }
     if(RoomVisit&&Test.StartsWith(TEXT("Cistern"))&&!RoomVisit->Review(*this,*V,*PC,W))
     {
         Finish(false,TEXT("Cistern interaction failed at ")+W.Label);return;
@@ -1475,9 +1690,27 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    // The inspection route owns the camera. Preview the native pause page
+    // without grabbing input or pausing its walk between landmarks.
+    if(Mode&&Mode->bPreviewUI&&Mode->IsMilionWalk()&&Mode->Intro<=0.f&&
+       Canvas&&GEngine&&FParse::Param(FCommandLine::Get(),TEXT("PreviewKeyGuide")))
+    {
+        FRegiaPauseView Preview;
+        Preview.Page=2;
+        Preview.PT=Mode->bPortuguese;
+        Preview.FirstHill=Mode->IsFirstHill();
+        Preview.MilionWalk=true;
+        Preview.Draw(*this,*Canvas);
+        return;
+    }
     if(Mode&&Mode->PauseMenu&&Mode->PauseMenu->Open&&Canvas&&GEngine)
     {
         Mode->PauseMenu->View.Draw(*this,*Canvas);
+        return;
+    }
+    if(Mode&&Mode->CryptHome&&Mode->CryptHome->MenuOpen()&&Canvas&&GEngine)
+    {
+        Mode->CryptHome->Draw(*this,*Canvas,Mode->bPortuguese);
         return;
     }
     if(Mode&&Mode->Conversation&&Canvas&&GEngine)
@@ -1508,21 +1741,22 @@ void ADistrictHUD::DrawHUD()
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(Mode->RoomVisit&&!Mode->bMap&&!Mode->bOptions&&!Mode->bHelp&&!Mode->bFlying&&
        Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
+    FString PrimaryAction;
     if(PlayerOwner)
         if(const auto* V=Cast<AVisitor>(PlayerOwner->GetPawn()))
         {
             if(Mode->ByBed(*V)&&!Mode->bSignsHidden)
-                ActionHint(FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
-                           Mode->Celestial.Weekday(1));
+                PrimaryAction=FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
+                              Mode->Celestial.Weekday(1);
             else if(!Mode->bSignsHidden)
             {
-                FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
-                if(DoorHint.IsEmpty()&&Mode->Vintage)DoorHint=Mode->Vintage->Hint(*Mode,*V);
-                if(!DoorHint.IsEmpty())ActionHint(DoorHint);
-                else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+                if(Mode->Hinges)PrimaryAction=Mode->Hinges->GetHint(*Mode,*V);
+                if(PrimaryAction.IsEmpty()&&Mode->Vintage)PrimaryAction=Mode->Vintage->Hint(*Mode,*V);
+                if(PrimaryAction.IsEmpty()&&Mode->EastWater)PrimaryAction=Mode->EastWater->Hint(*Mode,*V);
+                if(PrimaryAction.IsEmpty())FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
             }
         }
-    if(DrawGuide(Mode))
+    if(DrawGuide(Mode,PrimaryAction))
     {
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
            Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
@@ -1538,6 +1772,7 @@ void ADistrictHUD::DrawHUD()
         return;
     }
     const bool PT=Mode->bPortuguese;
+    if(!PrimaryAction.IsEmpty())ActionHint(PrimaryAction);
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);
     auto* Font=GEngine->GetMediumFont();
     if(!Font)return;
@@ -1557,7 +1792,7 @@ void ADistrictHUD::DrawHUD()
             TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      F10   Hide text"),TEXT("P   Português      H / Esc   Close help")};
         for(int32 I=0;I<Rows.Num();I++)Line(Rows[I],X+27*K,Y+(93+I*40)*K,1.12f,Ivory);
     }
-    else if(Mode->Intro>0.f)
+    else if(Mode->Intro>0.f&&!Mode->IsMilionWalk())
     {
         DrawRect(FLinearColor(.012f,.008f,.005f,.72f),31*K,H-110*K,365*K,81*K);
         DrawRect(Gold,31*K,H-110*K,2.2f*K,81*K);

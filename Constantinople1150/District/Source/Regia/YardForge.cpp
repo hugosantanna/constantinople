@@ -1,5 +1,9 @@
 #include "YardForge.h"
 #include "YardForgeTools.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
+#include "GameFramework/Actor.h"
 #include "ProceduralMeshComponent.h"
 
 namespace YardForge
@@ -698,10 +702,8 @@ static void Flask(FBench& B,FName Id)
     }
 }
 
-void Build(UProceduralMeshComponent& Mesh,FName Id)
+void Shape(FBench& B,FName Id)
 {
-    Mesh.ClearAllMeshSections();
-    FBench B;
     if(Id=="sword"||Id=="longsword"||Id=="emberblade")Sword(B,Id);
     else if(Id=="axe")Axe(B,Length(Id));
     else if(Id=="mace")Mace(B,Length(Id));
@@ -715,7 +717,60 @@ void Build(UProceduralMeshComponent& Mesh,FName Id)
         TravelStock(B,Id=="boltpack"?FName("crossbow"):Id=="longpack"?FName("longbow"):FName("bow"));
     else if(Id=="buckler"||Id=="roundshield"||Id=="kite")Shield(B,Id);
     else if(!Id.IsNone())Armour(B,Id);
+}
+
+void Build(UProceduralMeshComponent& Mesh,FName Id)
+{
+    Mesh.ClearAllMeshSections();
+    FBench B;
+    Shape(B,Id);
     B.Apply(Mesh);
+}
+
+static UStaticMesh* Longsword()
+{
+    // The rig supplies the roll. The short reference grip is not compatible
+    // with the rear hand or the swept hit path of the playable longsword.
+    auto* Blade=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Arms/Rosette/SM_Rosette_Regia.SM_Rosette_Regia"));
+    const auto At=[&](FName Name,double Height)
+    {
+        const auto* Socket=Blade?Blade->FindSocket(Name):nullptr;
+        return Socket&&Socket->RelativeLocation.Equals(FVector(0.,0.,Height),.01);
+    };
+    if(At("Grip_R",0.)&&At("Grip_L",-TwoHandSpacing)&&At("Tip",Length("longsword"))&&Blade->GetMaterial(0))
+        return Blade;
+    // A source checkout can run the editor before the Blender import.
+    UE_LOG(LogTemp,Warning,TEXT("Regia longsword missing or incompatible. Using the procedural training blade."));
+    return nullptr;
+}
+
+UMeshComponent* Equip(AActor& Owner,UMeshComponent* Previous,FName Id)
+{
+    UMeshComponent* Part;
+    if(auto* Blade=Id=="longsword"?Longsword():nullptr)
+    {
+        auto* Held=Cast<UStaticMeshComponent>(Previous);
+        if(!Held)Held=NewObject<UStaticMeshComponent>(&Owner,NAME_None,RF_Transient);
+        Held->SetStaticMesh(Blade);
+        Part=Held;
+    }
+    else
+    {
+        auto* Made=Cast<UProceduralMeshComponent>(Previous);
+        if(!Made)Made=NewObject<UProceduralMeshComponent>(&Owner,NAME_None,RF_Transient);
+        Build(*Made,Id);
+        Part=Made;
+    }
+    if(Previous!=Part)
+    {
+        if(Previous)Previous->DestroyComponent();
+        Part->SetMobility(EComponentMobility::Movable);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetCanEverAffectNavigation(false);
+        Part->SetCastShadow(true);
+    }
+    return Part;
 }
 
 void Draw(UProceduralMeshComponent& Mesh,FName Id,double Amount)

@@ -76,7 +76,10 @@ def read(root, relative):
         text = visible.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError(f"Expected UTF-8 source {relative.as_posix()}") from None
-    if (re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text) or PRIVATE.search(text)
+    # PalaceBoot observes the map's internal Unreal package name. Accept only
+    # this exact literal in its native owner, never an arbitrary path prefix.
+    scan = text.replace('TEXT("/OldCity/FirstHill")', '') if relative == REGIA / "PalaceBoot.h" else text
+    if (re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text) or PRIVATE.search(scan)
             or (relative.suffix == ".json" and PRIVATE.search(json.dumps(json.loads(text), ensure_ascii=False)))
             or text.startswith("version https://git-lfs.github.com/")):
         raise ValueError(f"Cannot export binary, pointer or private content in {relative.as_posix()}")
@@ -180,9 +183,18 @@ def optional_inputs(root, rows, scoped):
     if not scoped or "StreetTalk.cpp" in sources:
         for name in ("YardJournal.cpp", "YardJournalText.cpp", "Bakehouse.cpp"):
             yield REGIA / name
+    if not scoped or any(source.startswith("YardModels") for source in sources):
+        yield UI.parent / "Docs/ModelReview.md"
+        for unit in ("YardModels", "YardModelsStage", "YardModelsControl", "YardModelsDraw", "YardModelsWalk",
+                     "Yard", "YardCapture", "YardArms", "YardPose", "YardCreature", "YardShowcase",
+                     "YardBattle", "YardHunt", "YardProfile", "YardTrees", "YardKit"):
+            yield REGIA / (unit + ".cpp")
     if not scoped or "YardMenu.cpp" in sources:
         yield REGIA / "Yard.cpp"
-    if not scoped or any(source.startswith("Delve") for source in sources):
+        yield REGIA / "YardFittings.cpp"
+    palace = any(row["id"].startswith("daphne-") for row in rows)
+    expedition = palace or any(row["id"].startswith("expedition-") for row in rows)
+    if not scoped or expedition or any(source.startswith("Delve") for source in sources):
         for unit in ("Delve", "DelveWalk", "DelveStage", "DelveDoor", "DelveMotion", "DelvePlayer",
                      "DelveStrike", "DelveEnemies", "DelveSound", "DelveFX", "DelveMarks", "DelveHUD",
                      "DelveTuning", "DelveGround", "DelveCheck", "DelveHall", "DelveTrail", "DelveSurface",
@@ -193,6 +205,30 @@ def optional_inputs(root, rows, scoped):
         yield TOOLS / "home_walk.py"
         yield TOOLS / "BellVault.ps1"
         yield TOOLS / "vault_balance.py"
+    if not scoped or expedition:
+        for unit in ("CryptResident", "CryptChest", "CryptWalk", "CryptRun", "CryptStore", "CryptLoot",
+                     "CryptLayout", "CryptThreats", "CryptMap", "CryptRoute", "CryptBalance", "CryptCheck",
+                     "DelveExpedition"):
+            yield REGIA / (unit + ".cpp")
+        yield UI.parent / "Docs/ManganaExpeditions.md"
+        yield UI.parent / "Docs/CryptExpedition.md"
+        yield UI.parent / "Docs/CryptExpeditionReview.md"
+        yield TOOLS / "crypt_balance.py"
+        yield TOOLS / "crypt_receipt.py"
+        yield TOOLS / "yard_balance.py"
+        yield TOOLS / "CheckVault.ps1"
+        yield TOOLS / "home_check.py"
+        yield TOOLS / "CryptExpedition.cmd"
+        yield TOOLS / "BellVault.cmd"
+    if not scoped or palace:
+        for unit in ("DaphneVisit", "DaphneTrail", "DaphnePanel", "DaphneWalk", "DaphneSound", "DaphneMechanisms"):
+            yield REGIA / (unit + ".cpp")
+        yield REGIA / "DaphneWinch.h"
+        for recipe in ("palace_workshop", "palace_deposits", "palace_guardians", "palace_vaults", "palace_routes"):
+            yield TOOLS / (recipe + ".py")
+        yield UI.parent / "Docs/DaphneExpeditions.md"
+        yield UI.parent / "Docs/Daphne1150.json"
+        yield UI.parent / "Docs/UpperPalace.md"
     if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):
         for name in ("FirstHill.md", "FirstHillCampaign.md", "BasilicaCistern.md"):
             yield UI.parent / "Docs" / name
@@ -218,7 +254,7 @@ def optional_inputs(root, rows, scoped):
                 yield REGIA / (unit + ".cpp")
     for name in ("Design.md", "Implementation.md", "Rehearsals/README.md", "system.json", "stops.json",
                  "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py", "pieces.py",
-                 "maps.json", "map_scope.py",
+                 "maps.json", "map_scope.py", "daphne.py",
                  "Viewer/index.html", "Viewer/review.js", "Viewer/review.css",
                  "Viewer/region.js", "Viewer/region.css",
                  "Viewer/palette.js", "Viewer/palette.css", "feedback.py", "illustrate.py"):
@@ -237,6 +273,9 @@ def optional_inputs(root, rows, scoped):
     for variant in safe(root, UI / "Variants").glob("*"):
         if SLUG.fullmatch(variant.name):
             yield UI / "Variants" / variant.name / "style.json"
+            keys = UI / "Variants" / variant.name / "rehearsals.json"
+            if safe(root, keys).is_file():
+                yield keys
 
 
 def add_stops(root, rows):

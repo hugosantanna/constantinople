@@ -1,0 +1,1587 @@
+{
+  "warning": "Original unrotated coordinates for reuse before applying Transforms.csv exactly once. Not placement data.",
+  "buildings": [
+    {
+      "id": "M1",
+      "use": "Factor’s house",
+      "kit": "H",
+      "left": -57.8,
+      "right": -49,
+      "front": -17,
+      "rear": -24.2,
+      "width": 8.8,
+      "depth": 7.2,
+      "ffl": 1.84,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.3,
+      "eaves": 6.3,
+      "form": "hip",
+      "pitch": 0.42,
+      "overhang": 0.45,
+      "ridge": 8.001,
+      "ridge_z": 9.841,
+      "centre_xy": [
+        -53.4,
+        -20.6
+      ],
+      "centre_bank": [
+        -109.47829,
+        -85.2585
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -49.0,
+          -24.2
+        ],
+        [
+          -49.0,
+          -17.0
+        ],
+        [
+          -57.8,
+          -17.0
+        ],
+        [
+          -57.8,
+          -24.2
+        ]
+      ],
+      "corners_bank": [
+        [
+          -103.90322,
+          -86.37144
+        ],
+        [
+          -107.28342,
+          -80.01422
+        ],
+        [
+          -115.05335,
+          -84.14557
+        ],
+        [
+          -111.67316,
+          -90.50279
+        ]
+      ]
+    },
+    {
+      "id": "M2",
+      "use": "Carrier’s lodging",
+      "kit": "R",
+      "left": -57.15,
+      "right": -49.95,
+      "front": -28.6,
+      "rear": -34.0,
+      "width": 7.2,
+      "depth": 5.4,
+      "ffl": 2.68,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.0,
+      "eaves": 6.1,
+      "form": "long gable",
+      "pitch": 0.44,
+      "overhang": 0.4,
+      "ridge": 7.86,
+      "ridge_z": 10.54,
+      "centre_xy": [
+        -53.55,
+        -31.3
+      ],
+      "centre_bank": [
+        -104.58738,
+        -94.77646
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -49.95,
+          -34.0
+        ],
+        [
+          -49.95,
+          -28.6
+        ],
+        [
+          -57.15,
+          -28.6
+        ],
+        [
+          -57.15,
+          -34.0
+        ]
+      ],
+      "corners_bank": [
+        [
+          -100.1412,
+          -95.47032
+        ],
+        [
+          -102.67635,
+          -90.70241
+        ],
+        [
+          -109.03357,
+          -94.0826
+        ],
+        [
+          -106.49842,
+          -98.85052
+        ]
+      ]
+    },
+    {
+      "id": "M3",
+      "use": "Twine shop",
+      "kit": "W",
+      "left": -55.92,
+      "right": -49.2,
+      "front": -39.55,
+      "rear": -43.95,
+      "width": 6.72,
+      "depth": 4.4,
+      "ffl": 3.52,
+      "wall": 0.45,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.45,
+      "form": "gable",
+      "pitch": 0.43,
+      "overhang": 0.38,
+      "ridge": 4.5594,
+      "ridge_z": 8.0794,
+      "centre_xy": [
+        -52.56,
+        -41.75
+      ],
+      "centre_bank": [
+        -98.80729,
+        -103.53849
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -49.2,
+          -43.95
+        ],
+        [
+          -49.2,
+          -39.55
+        ],
+        [
+          -55.92,
+          -39.55
+        ],
+        [
+          -55.92,
+          -43.95
+        ]
+      ],
+      "corners_bank": [
+        [
+          -94.80775,
+          -103.90355
+        ],
+        [
+          -96.87342,
+          -100.01858
+        ],
+        [
+          -102.80683,
+          -103.17343
+        ],
+        [
+          -100.74115,
+          -107.0584
+        ]
+      ]
+    },
+    {
+      "id": "M4",
+      "use": "Upper inn",
+      "kit": "R",
+      "left": -58.2,
+      "right": -49.45,
+      "front": -48.5,
+      "rear": -53.9,
+      "width": 8.75,
+      "depth": 5.4,
+      "ffl": 4.36,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.0,
+      "eaves": 6.15,
+      "form": "hip",
+      "pitch": 0.42,
+      "overhang": 0.4,
+      "ridge": 7.452,
+      "ridge_z": 11.812,
+      "centre_xy": [
+        -53.825,
+        -51.2
+      ],
+      "centre_bank": [
+        -95.48771,
+        -112.47622
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -49.45,
+          -53.9
+        ],
+        [
+          -49.45,
+          -48.5
+        ],
+        [
+          -58.2,
+          -48.5
+        ],
+        [
+          -58.2,
+          -53.9
+        ]
+      ],
+      "corners_bank": [
+        [
+          -90.35724,
+          -112.80624
+        ],
+        [
+          -92.89239,
+          -108.03833
+        ],
+        [
+          -100.61818,
+          -112.1462
+        ],
+        [
+          -98.08303,
+          -116.91412
+        ]
+      ]
+    },
+    {
+      "id": "W1",
+      "use": "Cooper’s shop",
+      "kit": "W",
+      "left": -73.2,
+      "right": -65.2,
+      "front": -17,
+      "rear": -23.6,
+      "width": 8.0,
+      "depth": 6.6,
+      "ffl": 1.84,
+      "wall": 0.45,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.55,
+      "form": "gable",
+      "pitch": 0.4,
+      "overhang": 0.42,
+      "ridge": 5.038,
+      "ridge_z": 6.878,
+      "centre_xy": [
+        -69.2,
+        -20.3
+      ],
+      "centre_bank": [
+        -123.5697,
+        -92.41127
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -65.2,
+          -23.6
+        ],
+        [
+          -65.2,
+          -17.0
+        ],
+        [
+          -73.2,
+          -17.0
+        ],
+        [
+          -73.2,
+          -23.6
+        ]
+      ],
+      "corners_bank": [
+        [
+          -118.48865,
+          -93.44711
+        ],
+        [
+          -121.58717,
+          -87.61965
+        ],
+        [
+          -128.65075,
+          -91.37543
+        ],
+        [
+          -125.55223,
+          -97.20288
+        ]
+      ]
+    },
+    {
+      "id": "W2",
+      "use": "Chandler",
+      "kit": "W",
+      "left": -73.65,
+      "right": -66.85,
+      "front": -28.3,
+      "rear": -33.55,
+      "width": 6.8,
+      "depth": 5.25,
+      "ffl": 2.68,
+      "wall": 0.45,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.35,
+      "form": "hip",
+      "pitch": 0.4,
+      "overhang": 0.4,
+      "ridge": 4.56,
+      "ridge_z": 7.24,
+      "centre_xy": [
+        -70.25,
+        -30.925
+      ],
+      "centre_bank": [
+        -119.50866,
+        -102.28553
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -66.85,
+          -33.55
+        ],
+        [
+          -66.85,
+          -28.3
+        ],
+        [
+          -73.65,
+          -28.3
+        ],
+        [
+          -73.65,
+          -33.55
+        ]
+      ],
+      "corners_bank": [
+        [
+          -115.27428,
+          -103.00707
+        ],
+        [
+          -117.739,
+          -98.37159
+        ],
+        [
+          -123.74304,
+          -101.564
+        ],
+        [
+          -121.27832,
+          -106.19947
+        ]
+      ]
+    },
+    {
+      "id": "W3",
+      "use": "Grain loft",
+      "kit": "R",
+      "left": -73.65,
+      "right": -65.3,
+      "front": -38.25,
+      "rear": -44.1,
+      "width": 8.35,
+      "depth": 5.85,
+      "ffl": 3.52,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.0,
+      "eaves": 6.25,
+      "form": "hip",
+      "pitch": 0.42,
+      "overhang": 0.4,
+      "ridge": 7.6465,
+      "ridge_z": 11.1665,
+      "centre_xy": [
+        -69.475,
+        -41.175
+      ],
+      "centre_bank": [
+        -114.01229,
+        -110.9719
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -65.3,
+          -44.1
+        ],
+        [
+          -65.3,
+          -38.25
+        ],
+        [
+          -73.65,
+          -38.25
+        ],
+        [
+          -73.65,
+          -44.1
+        ]
+      ],
+      "corners_bank": [
+        [
+          -108.95278,
+          -111.59448
+        ],
+        [
+          -111.69919,
+          -106.42924
+        ],
+        [
+          -119.0718,
+          -110.34933
+        ],
+        [
+          -116.32539,
+          -115.51457
+        ]
+      ]
+    },
+    {
+      "id": "W4",
+      "use": "Courtyard house",
+      "kit": "R",
+      "left": -72.6,
+      "right": -65.25,
+      "front": -50,
+      "rear": -54.25,
+      "width": 7.35,
+      "depth": 4.25,
+      "ffl": 4.36,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.0,
+      "eaves": 5.95,
+      "form": "gable",
+      "pitch": 0.43,
+      "overhang": 0.4,
+      "ridge": 7.03575,
+      "ridge_z": 11.39575,
+      "centre_xy": [
+        -68.925,
+        -52.125
+      ],
+      "centre_bank": [
+        -108.38596,
+        -120.38197
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -65.25,
+          -54.25
+        ],
+        [
+          -65.25,
+          -50.0
+        ],
+        [
+          -72.6,
+          -50.0
+        ],
+        [
+          -72.6,
+          -54.25
+        ]
+      ],
+      "corners_bank": [
+        [
+          -104.1435,
+          -120.53293
+        ],
+        [
+          -106.13875,
+          -116.7804
+        ],
+        [
+          -112.62842,
+          -120.23102
+        ],
+        [
+          -110.63316,
+          -123.98354
+        ]
+      ]
+    },
+    {
+      "id": "B1",
+      "use": "Hull shed",
+      "kit": "B",
+      "left": -84.5,
+      "right": -76.9,
+      "front": -11.6,
+      "rear": -26.0,
+      "width": 7.6,
+      "depth": 14.4,
+      "ffl": 1.84,
+      "wall": 0,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.55,
+      "form": "long gable",
+      "pitch": 0.42,
+      "overhang": 0.45,
+      "ridge": 5.335,
+      "ridge_z": 7.175,
+      "centre_xy": [
+        -80.7,
+        -18.8
+      ],
+      "centre_bank": [
+        -134.42781,
+        -96.48577
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -76.9,
+          -26.0
+        ],
+        [
+          -76.9,
+          -11.6
+        ],
+        [
+          -84.5,
+          -11.6
+        ],
+        [
+          -84.5,
+          -26.0
+        ]
+      ],
+      "corners_bank": [
+        [
+          -127.69241,
+          -101.059
+        ],
+        [
+          -134.4528,
+          -88.34456
+        ],
+        [
+          -141.1632,
+          -91.91254
+        ],
+        [
+          -134.40281,
+          -104.62698
+        ]
+      ]
+    },
+    {
+      "id": "B2",
+      "use": "Spar store",
+      "kit": "W",
+      "left": -87.8,
+      "right": -78.6,
+      "front": -32.6,
+      "rear": -40.0,
+      "width": 9.2,
+      "depth": 7.4,
+      "ffl": 3.52,
+      "wall": 0.45,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.8,
+      "form": "gable",
+      "pitch": 0.45,
+      "overhang": 0.42,
+      "ridge": 5.654,
+      "ridge_z": 9.174,
+      "centre_xy": [
+        -83.2,
+        -36.3
+      ],
+      "centre_bank": [
+        -128.41942,
+        -113.11103
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -78.6,
+          -40.0
+        ],
+        [
+          -78.6,
+          -32.6
+        ],
+        [
+          -87.8,
+          -32.6
+        ],
+        [
+          -87.8,
+          -40.0
+        ]
+      ],
+      "corners_bank": [
+        [
+          -122.62082,
+          -114.21837
+        ],
+        [
+          -126.09491,
+          -107.68456
+        ],
+        [
+          -134.21803,
+          -112.00369
+        ],
+        [
+          -130.74394,
+          -118.53751
+        ]
+      ]
+    },
+    {
+      "id": "B3",
+      "use": "Shipwright’s loft",
+      "kit": "R",
+      "left": -86.65,
+      "right": -78.0,
+      "front": -44.8,
+      "rear": -51.45,
+      "width": 8.65,
+      "depth": 6.65,
+      "ffl": 4.36,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.0,
+      "eaves": 6.1,
+      "form": "hip",
+      "pitch": 0.4,
+      "overhang": 0.42,
+      "ridge": 7.598,
+      "ridge_z": 11.958,
+      "centre_xy": [
+        -82.325,
+        -48.125
+      ],
+      "centre_bank": [
+        -122.09534,
+        -123.1411
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -78.0,
+          -51.45
+        ],
+        [
+          -78.0,
+          -44.8
+        ],
+        [
+          -86.65,
+          -44.8
+        ],
+        [
+          -86.65,
+          -51.45
+        ]
+      ],
+      "corners_bank": [
+        [
+          -116.7156,
+          -124.04644
+        ],
+        [
+          -119.83759,
+          -118.17483
+        ],
+        [
+          -127.47508,
+          -122.23576
+        ],
+        [
+          -124.3531,
+          -128.10736
+        ]
+      ]
+    },
+    {
+      "id": "S1",
+      "use": "Silk workroom",
+      "kit": "R",
+      "left": -38.4,
+      "right": -26.8,
+      "front": -48,
+      "rear": -55.0,
+      "width": 11.6,
+      "depth": 7.0,
+      "ffl": 4.36,
+      "wall": 0.45,
+      "upper_wall": 0.28,
+      "storey": 3.0,
+      "eaves": 6.05,
+      "form": "hip",
+      "pitch": 0.4,
+      "overhang": 0.4,
+      "ridge": 7.61,
+      "ridge_z": 11.97,
+      "centre_xy": [
+        -32.6,
+        -51.5
+      ],
+      "centre_bank": [
+        -76.60631,
+        -102.77657
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -26.8,
+          -55.0
+        ],
+        [
+          -26.8,
+          -48.0
+        ],
+        [
+          -38.4,
+          -48.0
+        ],
+        [
+          -38.4,
+          -55.0
+        ]
+      ],
+      "corners_bank": [
+        [
+          -69.84206,
+          -103.14396
+        ],
+        [
+          -73.12836,
+          -96.96332
+        ],
+        [
+          -83.37055,
+          -102.40919
+        ],
+        [
+          -80.08425,
+          -108.58983
+        ]
+      ]
+    },
+    {
+      "id": "S2",
+      "use": "Silk gallery",
+      "kit": "S",
+      "left": -23.4,
+      "right": -17,
+      "front": -39.5,
+      "rear": -49.5,
+      "width": 6.4,
+      "depth": 10,
+      "ffl": 4.36,
+      "wall": 0,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.25,
+      "form": "long gable",
+      "pitch": 0.41,
+      "overhang": 0.4,
+      "ridge": 4.726,
+      "ridge_z": 9.086,
+      "centre_xy": [
+        -20.2,
+        -44.5
+      ],
+      "centre_bank": [
+        -68.94406,
+        -90.77449
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -17.0,
+          -49.5
+        ],
+        [
+          -17.0,
+          -39.5
+        ],
+        [
+          -23.4,
+          -39.5
+        ],
+        [
+          -23.4,
+          -49.5
+        ]
+      ],
+      "corners_bank": [
+        [
+          -63.77127,
+          -93.68692
+        ],
+        [
+          -68.46598,
+          -84.85745
+        ],
+        [
+          -74.11685,
+          -87.86206
+        ],
+        [
+          -69.42213,
+          -96.69154
+        ]
+      ]
+    },
+    {
+      "id": "T1",
+      "use": "Dry hide store",
+      "kit": "W",
+      "left": -106.4,
+      "right": -97.8,
+      "front": -20,
+      "rear": -25.8,
+      "width": 8.6,
+      "depth": 5.8,
+      "ffl": 2.15,
+      "wall": 0.45,
+      "upper_wall": 0,
+      "storey": null,
+      "eaves": 3.05,
+      "form": "gable",
+      "pitch": 0.4,
+      "overhang": 0.35,
+      "ridge": 4.35,
+      "ridge_z": 6.5,
+      "centre_xy": [
+        -102.1,
+        -22.9
+      ],
+      "centre_bank": [
+        -151.39805,
+        -110.15255
+      ],
+      "building_yaw_from_bank_deg": 28,
+      "wall_xy": [
+        [
+          -97.8,
+          -25.8
+        ],
+        [
+          -97.8,
+          -20.0
+        ],
+        [
+          -106.4,
+          -20.0
+        ],
+        [
+          -106.4,
+          -25.8
+        ]
+      ],
+      "corners_bank": [
+        [
+          -146.23991,
+          -110.69437
+        ],
+        [
+          -148.96284,
+          -105.57327
+        ],
+        [
+          -156.55619,
+          -109.61073
+        ],
+        [
+          -153.83326,
+          -114.73182
+        ]
+      ]
+    }
+  ],
+  "projecting_elements": {
+    "M2": {
+      "use": "timber oriel",
+      "bounds": [
+        -56.3,
+        -28.6,
+        -50.8,
+        -27.3
+      ],
+      "soffit": 2.72,
+      "high": 5.84,
+      "low": 5.48,
+      "sloping_axis": "+Y",
+      "floor": 3.0,
+      "wall": 0.18,
+      "xy": [
+        [
+          -50.8,
+          -28.6
+        ],
+        [
+          -50.8,
+          -27.3
+        ],
+        [
+          -56.3,
+          -27.3
+        ],
+        [
+          -56.3,
+          -28.6
+        ],
+        [
+          -50.8,
+          -28.6
+        ]
+      ],
+      "post_or_joist": 0.16,
+      "cover": "clay pantile",
+      "low_clear_above_local_grade": 2.72
+    },
+    "W3": {
+      "use": "plastered oriel",
+      "bounds": [
+        -72.24,
+        -38.25,
+        -66.72,
+        -37.08
+      ],
+      "soffit": 2.72,
+      "high": 5.94,
+      "low": 5.56,
+      "sloping_axis": "+Y",
+      "floor": 3.0,
+      "wall": 0.18,
+      "xy": [
+        [
+          -66.72,
+          -38.25
+        ],
+        [
+          -66.72,
+          -37.08
+        ],
+        [
+          -72.24,
+          -37.08
+        ],
+        [
+          -72.24,
+          -38.25
+        ],
+        [
+          -66.72,
+          -38.25
+        ]
+      ],
+      "post_or_joist": 0.16,
+      "cover": "clay pantile",
+      "low_clear_above_local_grade": 2.72
+    },
+    "M3": {
+      "use": "rope bench lean-to",
+      "bounds": [
+        -58.02,
+        -43.67,
+        -55.92,
+        -39.9
+      ],
+      "soffit": 2.75,
+      "high": 3.27,
+      "low": 2.95,
+      "sloping_axis": "-X",
+      "posts": [
+        [
+          -57.84,
+          -43.49
+        ],
+        [
+          -57.84,
+          -40.08
+        ]
+      ],
+      "xy": [
+        [
+          -55.92,
+          -43.67
+        ],
+        [
+          -55.92,
+          -39.9
+        ],
+        [
+          -58.02,
+          -39.9
+        ],
+        [
+          -58.02,
+          -43.67
+        ],
+        [
+          -55.92,
+          -43.67
+        ]
+      ],
+      "post_or_joist": 0.16,
+      "cover": "clay pantile",
+      "low_clear_above_local_grade": 2.75
+    },
+    "W4": {
+      "use": "recessed court porch",
+      "bounds": [
+        -72.54,
+        -50.0,
+        -68.52,
+        -48.15
+      ],
+      "soffit": 2.6,
+      "high": 3.23,
+      "low": 2.81,
+      "sloping_axis": "+Y",
+      "posts": [
+        [
+          -72.36,
+          -48.33
+        ],
+        [
+          -68.7,
+          -48.33
+        ]
+      ],
+      "xy": [
+        [
+          -68.52,
+          -50.0
+        ],
+        [
+          -68.52,
+          -48.15
+        ],
+        [
+          -72.54,
+          -48.15
+        ],
+        [
+          -72.54,
+          -50.0
+        ],
+        [
+          -68.52,
+          -50.0
+        ]
+      ],
+      "post_or_joist": 0.16,
+      "cover": "clay pantile",
+      "low_clear_above_local_grade": 2.6
+    }
+  },
+  "canopy": {
+    "edge": [
+      [
+        -52.1,
+        -17.0
+      ],
+      [
+        -52.1,
+        -13.0
+      ],
+      [
+        -57.7,
+        -13.0
+      ],
+      [
+        -57.7,
+        -17.0
+      ],
+      [
+        -52.1,
+        -17.0
+      ]
+    ],
+    "high_z": 4.79,
+    "low_z": 4.34,
+    "sag": 0.16,
+    "post_diameter": 0.14,
+    "posts": [
+      [
+        -57.47,
+        -13.22
+      ],
+      [
+        -52.33,
+        -13.22
+      ]
+    ],
+    "wall_pins": [
+      [
+        -57.47,
+        -17
+      ],
+      [
+        -52.33,
+        -17
+      ]
+    ],
+    "rope": 0.024,
+    "edge_hem": 0.085,
+    "colour": "patched warm ochre, linen",
+    "porch": {
+      "edge": [
+        [
+          -48.67,
+          -17.0
+        ],
+        [
+          -48.67,
+          -15.18
+        ],
+        [
+          -51.94,
+          -15.18
+        ],
+        [
+          -51.94,
+          -17.0
+        ],
+        [
+          -48.67,
+          -17.0
+        ]
+      ],
+      "posts": [
+        [
+          -51.76,
+          -15.36
+        ],
+        [
+          -48.85,
+          -15.36
+        ]
+      ],
+      "post": 0.16,
+      "back_z": 4.92,
+      "front_z": 4.5,
+      "cover": "clay pan tile"
+    },
+    "cooper": {
+      "edge": [
+        [
+          -65.45,
+          -17.0
+        ],
+        [
+          -65.45,
+          -15.35
+        ],
+        [
+          -72.95,
+          -15.35
+        ],
+        [
+          -72.95,
+          -17.0
+        ],
+        [
+          -65.45,
+          -17.0
+        ]
+      ],
+      "posts": [
+        [
+          -72.75,
+          -15.56
+        ],
+        [
+          -69.2,
+          -15.56
+        ],
+        [
+          -65.65,
+          -15.56
+        ]
+      ],
+      "post": 0.16,
+      "back_z": 4.92,
+      "front_z": 4.43
+    }
+  },
+  "frame_post_centres": {
+    "B1": [
+      [
+        -84.38,
+        -11.6
+      ],
+      [
+        -77.02,
+        -11.6
+      ],
+      [
+        -84.38,
+        -15.2
+      ],
+      [
+        -77.02,
+        -15.2
+      ],
+      [
+        -84.38,
+        -18.8
+      ],
+      [
+        -77.02,
+        -18.8
+      ],
+      [
+        -84.38,
+        -22.4
+      ],
+      [
+        -77.02,
+        -22.4
+      ],
+      [
+        -84.38,
+        -26
+      ],
+      [
+        -77.02,
+        -26
+      ]
+    ],
+    "S2": [
+      [
+        -23.28,
+        -39.62
+      ],
+      [
+        -17.12,
+        -39.62
+      ],
+      [
+        -23.28,
+        -42.1
+      ],
+      [
+        -17.12,
+        -42.1
+      ],
+      [
+        -23.28,
+        -44.5
+      ],
+      [
+        -17.12,
+        -44.5
+      ],
+      [
+        -23.28,
+        -46.9
+      ],
+      [
+        -17.12,
+        -46.9
+      ],
+      [
+        -23.28,
+        -49.38
+      ],
+      [
+        -17.12,
+        -49.38
+      ]
+    ]
+  },
+  "openings": [
+    {
+      "kit": "H",
+      "face": "+Y",
+      "kind": "door",
+      "offset": -2.28,
+      "clear_width": 1.44,
+      "sill": 0,
+      "head_or_spring": 2.3,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "+Y",
+      "kind": "porters bay",
+      "offset": 1.6,
+      "clear_width": 3.68,
+      "sill": 0,
+      "head_or_spring": 2.68,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "+Y",
+      "kind": "paired brick arch",
+      "offset": -2.76,
+      "clear_width": 0.8,
+      "sill": 4.2,
+      "head_or_spring": 5.12,
+      "arch_radius": 0.4
+    },
+    {
+      "kit": "H",
+      "face": "+Y",
+      "kind": "paired brick arch",
+      "offset": -1.56,
+      "clear_width": 0.8,
+      "sill": 4.2,
+      "head_or_spring": 5.12,
+      "arch_radius": 0.4
+    },
+    {
+      "kit": "H",
+      "face": "+Y",
+      "kind": "shutter",
+      "offset": 2.13,
+      "clear_width": 1.1,
+      "sill": 4.2,
+      "head_or_spring": 5.57,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "+X",
+      "kind": "shutter",
+      "offset": -1.7,
+      "clear_width": 1.02,
+      "sill": 4.2,
+      "head_or_spring": 5.57,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "+X",
+      "kind": "shutter",
+      "offset": 1.3,
+      "clear_width": 1.02,
+      "sill": 4.2,
+      "head_or_spring": 5.57,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "+X",
+      "kind": "barred vent",
+      "offset": 0.3,
+      "clear_width": 0.94,
+      "sill": 1.52,
+      "head_or_spring": 2.3,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "-X",
+      "kind": "side entry",
+      "offset": 2.55,
+      "clear_width": 1.15,
+      "sill": 0,
+      "head_or_spring": 2.23,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "-X",
+      "kind": "shutter",
+      "offset": 1.1,
+      "clear_width": 1.02,
+      "sill": 4.2,
+      "head_or_spring": 5.57,
+      "arch_radius": 0
+    },
+    {
+      "kit": "H",
+      "face": "-Y",
+      "kind": "stair light",
+      "offset": -1.6,
+      "clear_width": 0.77,
+      "sill": 4.45,
+      "head_or_spring": 5.5,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "+Y",
+      "kind": "door",
+      "offset": -1.72,
+      "clear_width": 1.25,
+      "sill": 0,
+      "head_or_spring": 2.23,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "+Y",
+      "kind": "shutter",
+      "offset": 1.58,
+      "clear_width": 1.25,
+      "sill": 1.13,
+      "head_or_spring": 2.33,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "+Y",
+      "kind": "shutter",
+      "offset": -1.81,
+      "clear_width": 1,
+      "sill": 3.91,
+      "head_or_spring": 5.15,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "+Y",
+      "kind": "shutter",
+      "offset": 0,
+      "clear_width": 1,
+      "sill": 3.91,
+      "head_or_spring": 5.15,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "+Y",
+      "kind": "shutter",
+      "offset": 1.81,
+      "clear_width": 1,
+      "sill": 3.91,
+      "head_or_spring": 5.15,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "+X",
+      "kind": "shutter",
+      "offset": 0.58,
+      "clear_width": 1.04,
+      "sill": 3.91,
+      "head_or_spring": 5.15,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "-X",
+      "kind": "shutter",
+      "offset": -0.36,
+      "clear_width": 1.04,
+      "sill": 3.91,
+      "head_or_spring": 5.15,
+      "arch_radius": 0
+    },
+    {
+      "kit": "R",
+      "face": "-Y",
+      "kind": "stair light",
+      "offset": -1.4,
+      "clear_width": 0.72,
+      "sill": 4.18,
+      "head_or_spring": 5.21,
+      "arch_radius": 0
+    },
+    {
+      "kit": "W",
+      "face": "+Y",
+      "kind": "loading bay",
+      "offset": 0.9,
+      "clear_width": 3.65,
+      "sill": 0,
+      "head_or_spring": 2.54,
+      "arch_radius": 0
+    },
+    {
+      "kit": "W",
+      "face": "+Y",
+      "kind": "door",
+      "offset": -2.31,
+      "clear_width": 1.1,
+      "sill": 0,
+      "head_or_spring": 2.2,
+      "arch_radius": 0
+    },
+    {
+      "kit": "W",
+      "face": "+X",
+      "kind": "slat vent",
+      "offset": -0.48,
+      "clear_width": 1.02,
+      "sill": 1.38,
+      "head_or_spring": 2.27,
+      "arch_radius": 0
+    },
+    {
+      "kit": "W",
+      "face": "-X",
+      "kind": "slat vent",
+      "offset": 0.48,
+      "clear_width": 1.02,
+      "sill": 1.38,
+      "head_or_spring": 2.27,
+      "arch_radius": 0
+    }
+  ],
+  "building_stairs": {
+    "H": {
+      "startX": 2.4,
+      "endX": -2.445,
+      "axisY": -2.48,
+      "width": 1.1,
+      "n": 18,
+      "rise": 0.18333333333333332,
+      "going": 0.285,
+      "void": [
+        -2.6,
+        -3.14,
+        1.91,
+        -1.82
+      ]
+    },
+    "R": {
+      "startX": 2.1,
+      "endX": -2.06,
+      "axisY": "-depth/2 + 1.05",
+      "width": 1.04,
+      "n": 17,
+      "rise": 0.17647058823529413,
+      "going": 0.26,
+      "void": [
+        -2.2,
+        "-depth/2 + .43",
+        1.95,
+        "-depth/2 + 1.69"
+      ]
+    }
+  }
+}

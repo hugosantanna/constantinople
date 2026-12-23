@@ -1,5 +1,11 @@
 # Across the Golden Horn
 
+**Galata outskirts study · 21 December 2026**
+
+The test covers one wooded approach, a farm and a single waterfront cluster. [Follow the route](../District/Art/Original/Studies/Galata/Site/Galata.html) from the shade to the spring. Return about 32 m to the fork there and take the ridge down to the quay. Starting at the first tree line and stopping at the farm boundary gives about 1.43 km of riding in plan to the turning circle. The landing should feel busier than the valley. The silhouette across the water will serve as distant scenery.
+
+The [woodland, Spring Lane and harbour studies](../District/Art/Original/Studies/Galata/README.md) have drawing approval for Blender. The second farm and quay issues turn the houses around the spring, the work yards and the stair. These routes still need model and engine tests. The current comparison view and the main game starts remain separate.
+
 **Development walk, 19 December 2026**
 
 Use `Yard.ps1 -Shot TestGalata` to exercise the transition from the map. During the comparison, `B`, `F6` and `J` must leave the camera alone. The exercise toggles the later tower, checks that the player returns to the same spot and then opens the yard and journal on foot. `JointWalk.ps1 -Suite Shore` also checks all five cameras with and without the later tower and revisits them at dusk.

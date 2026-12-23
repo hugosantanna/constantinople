@@ -1,11 +1,11 @@
 #include "DelveGround.h"
+#include "CryptLayout.h"
 
 namespace DelveGround
 {
 namespace Detail
 {
 constexpr double Miss=2.,Skin=.00001,Tolerance=1.e-7;
-const FVector Columns[]={{0.,440.,0.},{0.,-440.,0.}};
 
 FVector Flat(FVector P)
 {
@@ -15,13 +15,14 @@ FVector Flat(FVector P)
 
 struct FRoom
 {
+    TConstArrayView<FVector> Columns;
     double X,Y,R;
-    explicit FRoom(double Radius)
+    FRoom(double Radius,int32 Layout) : Columns(CryptLayout::Columns(Layout))
     {
         const double Pad=FMath::Max(0.,Radius);
         X=1170.-Pad;
         Y=920.-Pad;
-        R=85.+Pad;
+        R=CryptLayout::PillarRadius+Pad;
     }
 
     FVector Fit(FVector P)const
@@ -42,7 +43,7 @@ struct FRoom
         return FMath::Abs(P.X)<=X+Skin&&FMath::Abs(P.Y)<=Y+Skin;
     }
 
-    // The rectangle is convex. Within it only the two columns can cut a segment.
+    // The rectangle is convex. Within it only the columns can cut a segment.
     bool Direct(FVector A,FVector B)const
     {
         if(!Inside(A)||!Inside(B))return false;
@@ -103,7 +104,7 @@ FContact Trace(const FRoom& Room,FVector A,FVector V)
     if(V.X<0.)Hit.Check((-Room.X-A.X)/V.X,FVector(1.,0.,0.));
     if(V.Y>0.)Hit.Check((Room.Y-A.Y)/V.Y,FVector(0.,-1.,0.));
     if(V.Y<0.)Hit.Check((-Room.Y-A.Y)/V.Y,FVector(0.,1.,0.));
-    for(const auto& C:Columns)
+    for(const auto& C:Room.Columns)
     {
         const double T=Circle(A-C,V,Room.R,true);
         if(T<Hit.Time)Hit.Check(T,(A+V*T-C).GetSafeNormal2D());
@@ -112,14 +113,14 @@ FContact Trace(const FRoom& Room,FVector A,FVector V)
 }
 }
 
-FVector Constrain(FVector Centre,FVector At,float Radius)
+FVector Constrain(FVector Centre,FVector At,float Radius,int32 Layout)
 {
-    return Centre+Detail::FRoom(Radius).Fit(At-Centre);
+    return Centre+Detail::FRoom(Radius,Layout).Fit(At-Centre);
 }
 
-FVector Move(FVector Centre,FVector At,FVector Delta,float Radius)
+FVector Move(FVector Centre,FVector At,FVector Delta,float Radius,int32 Layout)
 {
-    const Detail::FRoom Room(Radius);
+    const Detail::FRoom Room(Radius,Layout);
     FVector P=Room.Fit(At-Centre);
     FVector V=Detail::Flat(Delta);
     for(int32 I=0;I<8&&V.SizeSquared2D()>1.e-16;++I)
@@ -133,14 +134,14 @@ FVector Move(FVector Centre,FVector At,FVector Delta,float Radius)
     return Centre+Room.Fit(P);
 }
 
-bool Clear(FVector Centre,FVector Start,FVector End,float Radius)
+bool Clear(FVector Centre,FVector Start,FVector End,float Radius,int32 Layout)
 {
-    return Detail::FRoom(Radius).Direct(Detail::Flat(Start-Centre),Detail::Flat(End-Centre));
+    return Detail::FRoom(Radius,Layout).Direct(Detail::Flat(Start-Centre),Detail::Flat(End-Centre));
 }
 
-float WallTime(FVector Centre,FVector Start,FVector End,float Radius)
+float WallTime(FVector Centre,FVector Start,FVector End,float Radius,int32 Layout)
 {
-    return float(Detail::Trace(Detail::FRoom(Radius),Detail::Flat(Start-Centre),Detail::Flat(End-Start)).Time);
+    return float(Detail::Trace(Detail::FRoom(Radius,Layout),Detail::Flat(Start-Centre),Detail::Flat(End-Start)).Time);
 }
 
 float BodyTime(FVector Start,FVector End,FVector Body,float Radius)
@@ -148,25 +149,26 @@ float BodyTime(FVector Start,FVector End,FVector Body,float Radius)
     return float(Detail::Circle(Detail::Flat(Start-Body),Detail::Flat(End-Start),FMath::Max(0.,double(Radius)),false));
 }
 
-FVector Steer(FVector Centre,FVector Start,FVector Goal,float Radius)
+FVector Steer(FVector Centre,FVector Start,FVector Goal,float Radius,int32 Layout)
 {
-    const Detail::FRoom Room(Radius);
+    const Detail::FRoom Room(Radius,Layout);
     const FVector A=Room.Fit(Start-Centre),B=Room.Fit(Goal-Centre);
     if(Room.Direct(A,B))return (B-A).GetSafeNormal2D();
 
-    // Two circumscribed octagons. Neighbouring chords leave 10 cm of
+    // One circumscribed octagon per pillar. Neighbouring chords leave 10 cm of
     // clearance for a 28 cm body, so a steering tick can overshoot a vertex.
     constexpr double K=.7071067811865476;
     const FVector Ring[]={{1.,0.,0.},{K,K,0.},{0.,1.,0.},{-K,K,0.},
         {-1.,0.,0.},{-K,-K,0.},{0.,-1.,0.},{K,-K,0.}};
-    constexpr int32 N=16;
+    constexpr int32 Capacity=8*CryptLayout::MaxPillars;
+    const int32 N=8*Room.Columns.Num();
     constexpr double Far=1.e10;
-    FVector Point[N];
-    double Cost[N];
-    bool Used[N]={};
+    FVector Point[Capacity];
+    double Cost[Capacity];
+    bool Used[Capacity]={};
     for(int32 I=0;I<N;++I)
     {
-        Point[I]=Detail::Columns[I/8]+Ring[I%8]*(Room.R*1.18);
+        Point[I]=Room.Columns[I/8]+Ring[I%8]*(Room.R*1.18);
         Cost[I]=Room.Direct(Point[I],B)?FVector::Dist2D(Point[I],B):Far;
     }
     // Visit vertices in order of distance from the goal. A fixed order
@@ -256,6 +258,6 @@ bool Verify(FString& Report)
         if(FVector::Dist2D(A,B)>.01)return Fail(TEXT("route around columns"));
     }
     Report+=TEXT("PASS delve ground, sweeps, contacts, sliding and 243 routes\n");
-    return true;
+    return CryptLayout::Verify(Report);
 }
 }

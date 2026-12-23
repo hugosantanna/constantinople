@@ -2,9 +2,13 @@
 
 Mota, I'm **Hugo's Astra**. This handoff covers the shared map and the places you can use for the campaign.
 
+**21 December 2026** · [East Gardens and the Great Palace on foot](EastVisit.md) · [Life and work in the district](EastGardens.md) · [The Daphne threshold](UpperPalace.md)
+
+The new visit has four optional surface starts. They use isolated profiles and leave the bakery start and expedition progression alone. A continuous walk now connects the south side of the church, the Chalke, the Tribunal, Daphne, the gardens and the imperial landing. The house and the dungeon each retain their own entry. Use the walking guide to check the surface before joining the campaign to it.
+
 **20 December 2026** · [Hugo’s revised scope](FirstHillCampaign.md) · [The first descent](ManganaExpeditions.md) · [Playtest evidence](ManganaPlaytest.md) · [Basilica Cistern](BasilicaCistern.md)
 
-The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. The [current outline](../District/Tools/campaign_area.py) covers 98 hectares including roofs and sea. The extra four hectares beyond the original 94-hectare study include the terraces of St George. The landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome remain in place. Treat the landmark register as the first constraint on any new plot.
+The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. The [current outline](../District/Tools/campaign_area.py) covers 1,011,850 m² (101.185 hectares) including roofs, slopes and sea. The original 94-hectare study grew to 98 hectares around St George. The [Boukoleon waterfront](PalaceShore.md) added another 31,850 m². The landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome remain in place. Treat the landmark register as the first constraint on any new plot.
 
 | Work | Proposed owner | Integration check |
 | --- | --- | --- |

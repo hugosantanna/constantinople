@@ -37,7 +37,7 @@ $pad=New-YardActions @(
     '233 resume without guard','244 cast with up','264 keep bout','273 inspect bearded axe',
     '281 inspect with keyboard','282 next bout equipment','285 escape leaves inspection in inventory',
     '291 return to previous fighter','301 resume without using flask','310 staged loadout retained',
-    '320 desktop prompts','333 pad prompts','353 return to walk'
+    '320 desktop prompts','333 pad prompts','338 keep the axe equipped while browsing','353 return to walk'
 )
 $visit=New-YardActions @(
     '9 on foot','11 carry a torch at night','23 inventory','24 stow the street torch in training',
@@ -95,6 +95,7 @@ Test-YardReport TestKnot ($knot -replace 'equipped=Balance','equipped=knot') -Po
 # All of these still have a valid final action and completion marker.
 Test-YardReport TestPad ($pad -notmatch '^PASS (49|56|151|171) ') '49 right stick'
 Test-YardReport TestPad ($pad -notmatch '^PASS 151 ') '151 R3'
+Test-YardReport TestPad ($pad -notmatch '^PASS 338 ') '338 keep the axe'
 Test-YardReport TestPad ($pad -replace '171 Q','171 R3') '171 Q'
 Test-YardReport TestVisit ($visit -notmatch '^PASS 276 ') '276 restore'
 Test-YardReport TestBench ($bench -notmatch '^PASS 97 ') '97 step'

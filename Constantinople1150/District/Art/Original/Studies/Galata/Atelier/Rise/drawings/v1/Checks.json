@@ -1,0 +1,47 @@
+{
+ "sheets": {
+  "01-Trees.png": "45032fd644ef24c2fe2bfd8b79943b3a1aecb93d54cc7a53198f3efbb6f40e56",
+  "proof/01-Trees.png": "bdbab9aa35a9af68e79f8f114d962119795848afba44e88aa71c5faf69cf69c0",
+  "01-Trees.svg": "6ca372a907f08c569e3efca0df39bc50cd34889b1a8e821b7964c765088fcb8e",
+  "02-Bend.png": "23deecbf4ba849018257ed23abd7d8e06079f886b97ebfbdbf66caa897b9be86",
+  "proof/02-Bend.png": "32890a405c70e085a226b2bbe3035552072f69173fb7d5385e6890d1f71f6a4a",
+  "02-Bend.svg": "1070f4cb6a381ee0667f1f66621bd161f184fcf8ac69c8469d95c1e87da1b599",
+  "03-Limits.png": "9554a51ca571a6f2e17444092d4a71c97ed42ca4b1c159c33e422aa8eae4490c",
+  "proof/03-Limits.png": "6488ec0f53bcff69b0111b2ce019350f92fcd065dbe1e6f7a069ac0ada22ab8e",
+  "03-Limits.svg": "0aad7e06a597f23f251c07747b2e3542011fc0c61c8dc934b7447da0a48c399a",
+  "04-Groves.png": "a905954ea693fabe3110ee396b05cd3cc32d5240ece61890d34dcfca5ab16d2d",
+  "proof/04-Groves.png": "8ae360fa281ab9fcbb1e1ff87ef61f99904ca38a86b67260c2d4d27f6542e703",
+  "04-Groves.svg": "196b691a81516161059fc630b0c2e21bdd484b2e755b3aa58ad007fc67d0d657"
+ },
+ "centreline_samples": 700,
+ "registered_eyes": [
+  180,
+  185,
+  192,
+  193,
+  346,
+  386,
+  389,
+  602
+ ],
+ "clearance_before_final_model": true,
+ "low_clearance_m": 4.506,
+ "roof_references": 5038,
+ "extra_trees": 188,
+ "closest_locked_edge_m": {
+  "B": 0.8729,
+  "C": 0.8729
+ },
+ "visible_estimates": {
+  "180": 180,
+  "185": 174,
+  "192": 166,
+  "193": 163,
+  "346": 156,
+  "386": 184,
+  "389": 180,
+  "602": 175
+ },
+ "plan_safety_m": 1.259,
+ "ground_clearance_tests_pending": true
+}

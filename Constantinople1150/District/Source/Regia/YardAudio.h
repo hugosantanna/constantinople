@@ -10,6 +10,7 @@ class UWorld;
 // Owned by the yard session. No content import or change to the street mix.
 struct FYardAudio
 {
+    explicit FYardAudio(bool CaptureOnly=false):bCaptureOnly(CaptureOnly){}
     void Play(UWorld* World,const FYardEvent& Event);
     void InterruptWind(int32 Actor);
     void TryOn(const FYard& Game,FName Item,bool Gallery,float ClickWindow=0.f);
@@ -44,7 +45,7 @@ private:
     TArray<float> Film;
     FString FilmEvents;
     int32 FilmFrame=0;
-    bool bRecording=false;
+    bool bRecording=false,bCaptureOnly=false;
     uint32 Serial=0,FittingSerial=0;
     FName OnView;
     float ListenAt=-1.f,QuietUntil=0.f;
