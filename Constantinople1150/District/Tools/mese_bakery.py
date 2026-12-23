@@ -316,19 +316,22 @@ def oven(a,b):
     # share this piece's generator, so every later draw is unchanged.
     import mese_shell,mese_masonry
     import mese_soot as old              # smoke and age on the oven's front
+    import mese_oven_foot as foot        # ash, hands and brooms on its foot
     x0,y0,h=OVEN
     f=a.sub(x0,y0);g=b.sub(x0,y0);hidden=mese_shell.sink(f)
     W=3.376;r=.807
     p=f.sub(0,-.758)
+    # The foot takes colour and picture from where each corner stands.
+    stone,ledge,brick,filling=(k.sub(0,-.758) for k in (foot.placed(f),foot.placed(f,face=foot.LEDGE),foot.sides(f),old.smoked(f,foot.rubble)))
     g.box('Collision',0,-.768,-.04,W,1.999,2.566)
     g.box('Collision',0,.326,-.053,W+.068,.416,.963)
-    p.box('Rubble',0,0,-.146,W+.099,1.949,.268,.024,c=.642,chip=1.04)
+    filling.box('Rubble',0,0,-.146,W+.099,1.949,.268,.024,c=.642,chip=1.04)
     p.box('MeseOvenSoot',0,-.422,.073,W-.067,1.047,.718,.019,c=.317)
     for s in [-1,1]:
-        p.box('MeseOvenBrick',s*1.208,0,.047,.96,1.91,.766,c=.632)
+        brick.box('MeseOvenFront',s*1.208,0,.047,.96,1.91,.766,c=.632)
         # Package 2a: the base's own stone (was the flecked Limestone).
-        p.box('MeseOvenStone',s*1.23,.891,.113,.881,.247,.656,.029,c=.743,chip=1.272)
-    f.spandrel('Rubble',0,-.207,.371,.772,.821,.811,24,.611,rise=.254)
+        stone.box('MeseOvenFoot',s*1.23,.891,.113,.881,.247,.656,.029,c=.743,chip=1.272)
+    old.smoked(f,foot.rubble).spandrel('Rubble',0,-.207,.371,.772,.821,.811,24,.611,rise=.254)
     hidden.voussoirs('MeseArchPale',0,.13775,.367,.759,.2145,.139,19,'ArchBrick',5,.766,.256)
     mese_masonry.store_arch(f)
     for j in range(4):
@@ -336,7 +339,7 @@ def oven(a,b):
             u=(k-(6-j)*.5)*.165
             billet(hidden,u,-.244+f.rng.uniform(-.087,.091),.176+.111*j,.681,f.rng.uniform(.067,.089),f.rng.uniform(83,96))
     mese_masonry.firewood(f)
-    p.slab('MeseOvenStone',0,.109,h-.078,W+.108,2.369,.101,.014,c=(96,86,72))
+    ledge.slab('MeseOvenFoot',0,.109,h-.078,W+.108,2.369,.101,.014,c=(96,86,72))
     sill(f.sub(z=h))
     f.slab('MeseOvenSoot',0,-.921,h-.026,3.267,1.687,.102,.008,c=.3)
     m=f.sub(z=h);hidden=mese_shell.sink(m)
@@ -461,17 +464,17 @@ def sill(f):
     Round 3: the stains were noise sampled on 5 cm vertex cells and read as
     smears. The scorched lip, with five tongues where hot ash was dragged
     over it, and three flour spills are now polygons with ragged outlines,
-    cut out of the stone top on one shared grid, so their edges stay crisp;
-    only the ash fan stays a soft gradient."""
+    cut out of the stone top on one shared grid. Since the last polish round
+    (22 December 2026) ash, scorch, burns and flour lie in a picture of the
+    shelf's own, soft and grey: the crisp ones read as cut-outs, and the
+    scorched edge had red and olive patches."""
     from shapely.geometry import Point
     from shapely.ops import unary_union
     def parts(g):
         for k in getattr(g,'geoms',[g]):
             if k.geom_type=='Polygon' and k.area>1e-7:yield k
             elif hasattr(k,'geoms'):yield from parts(k)
-    rng=random.Random(seedfor('MeseOvenSill'))
     top=-.004;depth=.081;y0,y1=-.094,.528
-    T=.75
     spots=random.Random(seedfor('MeseOvenSillSpots'))
     def edge(x):
         e=.055+.026*sin(8.3*x+.7)+.014*sin(19.*x+1.9)+.008*sin(37.*x+.4)
@@ -490,53 +493,30 @@ def sill(f):
         return y1+.05-(y1+.05-y)*sin(pi*u)**.35
     flour=unary_union([Polygon([(x,front(x,a,b)) for x in (a+(b-a)*i/int((b-a)/.01) for i in range(int((b-a)/.01)+1))]).buffer(0)
                        for a,b in ((-.62,-.2),(.02,.58),(.8,1.22))]).difference(lip).difference(burn)
-    def ashfan(x,y):
-        lobe=.04*sin(6.1*x+2.)+.022*sin(13.*x+1.)
-        reach=.27-.15*(x/.95)**2+lobe
-        return (.6+.22*sin(4.3*x+5.1*y)*cos(3.7*y-2.9*x))*_s((reach-y)/.06)*_s((.93-abs(x))/.15)
+    import mese_soot,mese_oven_foot as foot
+    # The stains lie in the shelf's own picture (mese_oven_foot), soft and grey; the
+    # polygons above only keep the old cuts, so that no vertex of the shelf moves.
+    tone=mese_soot.fired(foot.TONE,0.)
+    def uv(x,y):return foot.shelf_uv(x,y,top)
     for x0,x1 in ((-1.74,-.93),(-.924,.64),(.646,1.74)):
-        ox,oy=rng.random(),rng.random();tone=rng.uniform(.9,1.06)
-        def stone(x,y,tone=tone):
-            track=.12*exp(-((x+.02)/.22)**2)*_s((y+.05)/.2)
-            v=.5*tone*(1.-track)
-            return mixc((v,v*.99,v*.965),(.35,.34,.32),min(1.,ashfan(x,y)))
-        def base(x,y):return rgba(*stone(x,y))
-        def scorch(x,y):
-            # Black at the mouth, browner where it thins out.
-            return rgba(*mixc((.045,.04,.036),(.13,.1,.08),min(1.,max(0.,.6*_s((y-y0)/.12)+.1*sin(23.*x)))))
-        def burnt(x,y):return scorch(x,y)
-        def floury(x,y,stone=stone):return rgba(*mixc(stone(x,y),(.93,.9,.84),.85))
-        def colour(x,y):
-            p_=Point(x,y)
-            for region,fn in ((lip,scorch),(burn,burnt),(flour,floury)):
-                if region.contains(p_):return fn(x,y)
-            return base(x,y)
-        def uv(x,y):return (x/T+ox,y/T+oy)
         b=.008
         inner=cell(x0+b,y0+b,x1-b,y1-b)
         rest=inner.difference(lip).difference(burn).difference(flour)
-        for region,fn,step in ((inner.intersection(lip),scorch,.03),(inner.intersection(burn),burnt,.03),
-                               (inner.intersection(flour),floury,.03),(rest,base,.03)):
+        for region in (inner.intersection(lip),inner.intersection(burn),inner.intersection(flour),rest):
             for g in parts(region):
-                sheet(f,'Proconnesian',list(g.exterior.coords)[:-1],fn,step,'z',top,1.,uv,
+                sheet(f,'MeseOvenShelf',list(g.exterior.coords)[:-1],lambda x,y:tone,.03,'z',top,1.,uv,
                       [list(h.coords)[:-1] for h in g.interiors],True)
         rim=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
         inner=[(x0+b,y0+b),(x1-b,y0+b),(x1-b,y1-b),(x0+b,y1-b)]
-        # Edges: darker and warmer than the top, so the cool marble and the
-        # daylight do not turn them into a pale blue strip.
-        def darker(q):return (int(q[0]*.42),int(q[1]*.38),int(q[2]*.31),255)
         for i in range(4):
             j=(i+1)%4
             o0,o1=rim[i],rim[j];i0,i1=inner[i],inner[j]
             mid=((o0[0]+o1[0])*.5,(o0[1]+o1[1])*.5)
-            want=(mid[0]-(x0+x1)*.5,mid[1]-(y0+y1)*.5,.6)
+            want=(mid[0]-(x0+x1)*.5,mid[1]-(y0+y1)*.5,.6);out=((0.,-1.),(1.,0.),(0.,1.),(-1.,0.))[i]
             pts=[(i0[0],i0[1],top),(i1[0],i1[1],top),(o1[0],o1[1],top-b),(o0[0],o0[1],top-b)]
-            quad(f,'Proconnesian',pts,[colour(*i0),colour(*i1),darker(colour(*o1)),darker(colour(*o0))],want,
-                 [uv(*i0),uv(*i1),uv(*o1),uv(*o0)])
-            # The edges take the colour of the top they bound, darker.
+            quad(f,'MeseOvenShelf',pts,tone,want,[foot.shelf_uv(*q,out) for q in pts])
             side=[(o0[0],o0[1],top-b),(o1[0],o1[1],top-b),(o1[0],o1[1],top-depth),(o0[0],o0[1],top-depth)]
-            quad(f,'Proconnesian',side,[darker(colour(*o0)),darker(colour(*o1)),darker(colour(*o1)),darker(colour(*o0))],(want[0],want[1],0.),
-                 [(o0[0]/T+o0[1]/T+ox,top/T),(o1[0]/T+o1[1]/T+ox,top/T),(o1[0]/T+o1[1]/T+ox,(top-depth)/T),(o0[0]/T+o0[1]/T+ox,(top-depth)/T)])
+            quad(f,'MeseOvenShelf',side,tone,(want[0],want[1],0.),[foot.shelf_uv(*q,out) for q in side])
 
 
 def hearth(m):
@@ -632,7 +612,18 @@ def dome(m):
             z=s+(H-s)*sqrt(max(0.,1.-rr*rr))
             col.append((x,y,z))
         rows.append((col,rm,t))
-    def uv(q,t):return ((t-pi/2)*.94*sqrt(max(0.,1.-((q[2]-s)/(H-s))**2) if q[2]>s else 1.)/4.52,-q[2]/4.52)
+    # The brick picture goes by length: along the foot of the wall from the middle
+    # of its back, drawn in with the vault as it closes, and up by the length of
+    # the rib. By the angle of this nearly rectangular plan it was drawn out 7 to
+    # 50 times on the back wall and looked like boards.
+    turn=np.linspace(pi/2-edge,2.5*pi+edge,20001)
+    foot=np.array([direction(t) for t in turn])*[A,B]
+    along=np.r_[0.,np.cumsum(np.hypot(*np.diff(foot,axis=0).T))]
+    along-=np.interp(1.5*pi,turn,along)
+    rise=np.linspace(0.,pi/2,2001);rib=np.r_[0.,np.cumsum(np.hypot(B*np.diff(np.cos(rise)),(H-s)*np.diff(np.sin(rise))))]
+    def uv(q,t):
+        h=min(1.,max(0.,(q[2]-s)/(H-s)))
+        return (float(np.interp(t,turn,along))*sqrt(1.-h*h)/4.52,-(min(q[2],s)+float(np.interp(asin(h),rise,rib)))/4.52)
     for i in range(len(rows)-1):
         (c0,r0,t0),(c1,r1,t1)=rows[i],rows[i+1]
         for k in range(len(ts)-1):
@@ -780,7 +771,8 @@ def embers(e):
                     hot=_s((abs(u)-l*.32)/(l*.18))*.8+.1*_s(-z_/R)
                     return rgba(*ember_colour(.25+hot,random.Random(int(u*1e4)+j)))
                 cols=[glowing(p_[0],p_[2]) for p_ in pts]
-                quad(f,'MeseEmber',pts,cols,(0.,cos((a0+a1)/2),sin((a0+a1)/2)),[(p_[0]/.16,(a0+a1)/2) for p_ in pts])
+                # Round the billet by its girth: one value a facet drew it out into stripes.
+                quad(f,'MeseEmber',pts,cols,(0.,cos((a0+a1)/2),sin((a0+a1)/2)),[(p_[0]/.16,a_*R/.16) for p_,a_ in zip(pts,(a0,a1,a1,a0))])
             for s_ in (-1,1):
                 u=l/2*s_
                 ring=[(u,R*cos(tau*q/n)*(.93 if s_>0 else 1.),R*sin(tau*q/n)*(.93 if s_>0 else 1.)) for q in range(n)]
@@ -890,7 +882,7 @@ def swab(a,rng):
     f=a.sub(-1.31,-5.95,0.)
     f.lathe('Cedar',0,0,0,[(0,.118),(.02,.121),(.26,.134),(.272,.134),(.272,.124),(.035,.108)],18,c=.7)
     for z in (.05,.2):f.ring('Iron',0,0,z,.128+.05*z,.006,18,5,c=.5)
-    f.drum('Liquid',0,0,.205,.115,.012,18,c=.62)
+    f.drum('MeseAshWater',0,0,.205,.115,.012,18,c=.62)
     bottom=(-1.30,-5.975,.3);top=(-1.0,-6.335,2.02)
     a.rod('PeelWood',bottom,top,.017,c=.7,n=10)
     d=unit(minus(top,bottom))
@@ -899,7 +891,9 @@ def swab(a,rng):
         ang=tau*k/14+rng.uniform(-.2,.2)
         end=(hub[0]+.075*cos(ang),hub[1]+.065*sin(ang),.13+rng.uniform(-.03,.04))
         g=rng.uniform(.36,.48)
-        a.rod('Flax',hub,end,.011,c=rgba(g,g*.96,g*.9),n=5)
+        # The strips spread like a paper fan; their draws stay, the rags hang now.
+    from mese_oven_gear import wet_swab
+    wet_swab(a,hub,d)
 
 
 def rake(a,blade,top):
@@ -915,10 +909,11 @@ def rake(a,blade,top):
 
 
 def ash_bin(f,rng):
-    """Clay basin of raked-out ash under the left of the ledge."""
-    f.lathe('RustClay',0,0,0,[(0,.11),(.012,.124),(.14,.15),(.165,.153),(.168,.146),(.152,.137),(.02,.105)],20,c=.72)
+    """The lower half of a broken jar with raked-out ash, under the left of the ledge."""
+    from mese_oven_gear import broken_jar
+    broken_jar(f)
     # Grey ash, darker than flour.
-    f.lathe('MeseAshBed',0,0,0,[(.12,.139),(.135,.11),(.152,.06),(.157,.001)],18,c=.5,caps=False)
+    f.lathe('MeseAshBed',0,0,0,[(.12,.139),(.135,.11),(.152,.06),(.157,.001)],18,c=.26,caps=False)
     for k in range(9):
         t=rng.uniform(0,tau);r=rng.uniform(0,.09)
         f.round('Coal',r*cos(t),r*sin(t),.148-.012*r/.09,rng.uniform(.008,.017),.012,6,c=rng.uniform(.3,.5))

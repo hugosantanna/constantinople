@@ -55,6 +55,7 @@ from street import streetFrame
 from shapely.geometry import box as cell,Polygon
 from mese_bakery import rgba,raw,quad,hexa,mixc,_s
 import avenue
+import mese_room_marble
 
 W,D=WIDTH,DEPTH
 WALL_X=W*.5-.4265      # inner faces of the side walls, shop x +-5.015
@@ -208,15 +209,21 @@ def materials():
     # matt with use (round 2: own maps with fine, crisp grey banding; was a
     # clone of the city's Proconnesian at 1.3 m, whose broad, soft veins
     # read as cloth folds on the shafts).
+    import mese_room_marble
+    mese_room_marble.materials()       # final round: the inner piers' own aged marble
     _marble_maps('MeseMarbleA')
     finish('MesePierMarble',[.84,.84,.83],1.3,0.,(.9,.9),colorMap='MeseMarbleA_C',
            normalMap='MeseMarbleA_N',armMap='MeseMarbleA_M',fine=True)
     clone('MeseFloorJoint','Mortar',[.75,.7,.64],rough=1.1)
+    import mese_room_floor
+    mese_room_floor.materials()        # final round: the whole floor in one painted plan
     finish('MeseCharcoal',0x1c1815,.84)
     # Round 2. Soot-crusted timber: the same woods and tints, but dead matt,
     # used where the smoke has blackened them (ceiling()).
     for name,base in (('MeseSootWood','Wood'),('MeseSootCedar','Cedar'),('MeseSootBoard','FloorBoard')):
         clone(name,base,list(surfaces[base]['color']),rough=1.7)
+    import mese_room_upper
+    mese_room_upper.materials()        # final round: the corbels' sooty stone
     # Flags on the customers' path, honed by feet: a little less rough.
     clone('MeseFlagWorn','MeseFlagstone',[.68,.59,.47],rough=.82)
 
@@ -267,8 +274,10 @@ def ceiling_soot(x,y):
     spread=.85*_g(x-HOOD_X,2.+.3*max(0.,y+5.9))*_up(-y,3.6,5.5)
     front=.8*_up(y,-3.4,-1.)*(.9+.1*_wob(x,y))
     back=.55*_up(-y,6.6,8.1)
+    # Final round: behind the girder the smoke hangs on both sides of the chimney.
+    beside=.92*_g(max(0.,abs(x-HOOD_X)-1.05),1.35)*_up(-y,6.0,6.7)
     lamps=max(_any(.97*_g(hypot(x-u,y-v),.42),.5*_g(hypot(x-u,y-v),.85)) for u,v in LAMPS)
-    return _any(flue,lip,girder,spread,front,back,lamps,.1+.04*_wob(x,y))
+    return _any(flue,lip,girder,spread,front,back,beside,lamps,.1+.04*_wob(x,y))
 def wall_soot(x,y,z):
     """0..1. Round 2: much heavier and shaped. A plume on the back wall
     rising from both ends of the hood lip and over the canopy, black next
@@ -367,7 +376,7 @@ def skin(f,mat,poly,colour,step,place,want,uv=None):
     point, colour(u, v) the vertex colour; uv None keeps planar mapping."""
     for q in _pieces(poly,step):
         quad(f,mat,[place(*k) for k in q],[colour(*k) for k in q],want,None if uv is None else [uv(*k) for k in q])
-def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=None,patch=None):
+def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=None,patch=None,wrap=None):
     """A dressed block in frame f, centred (x, y), from z0 to z1, half sizes
     hw, hd. Each vertical arris has its own chamfer of about bev, straight
     from foot to top, so the faces stay flat with hard edges (round 2: the
@@ -377,7 +386,9 @@ def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=
     bottom. levels: heights where the sides are cut so the vertex colour
     colour(px, py, pz) (frame coordinates) can vary. patch: (z from, z to, call),
     two of the levels between which the street face (+y) is left out and laid
-    by call(f, mat, x0, x1, y, z from, z to, colour, uv) (package 3b, the cross)."""
+    by call(f, mat, x0, x1, y, z from, z to, colour, uv) (package 3b, the cross).
+    wrap(x, y, z): the place in a picture unrolled round the block, instead of
+    the repeating map; such a block also has its chips rounded out (final round)."""
     tb=min(bev*.6,.3*(z1-z0))
     cham=[bev*rng.uniform(1.-.5*wear,1.+.8*wear) for k in range(4)]
     cuts=[]
@@ -393,10 +404,10 @@ def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=
     def chamfer(k,z):
         c=cham[k]
         for kk,za,zb,e in cuts:
-            if kk==k and za-1e-6<=z<=zb+1e-6:c+=e
+            if kk==k and za-1e-6<=z<=zb+1e-6:c+=e if wrap is None else .55*e*max(0.,sin(pi*((z-za)/(zb-za))**1.4))**.8
         return c
     edges=[]
-    for k,za,zb,e in cuts:edges+=[za-.005,za,zb,zb+.005]
+    for k,za,zb,e in cuts:edges+=[za-.005,za,zb,zb+.005] if wrap is None else [za+(zb-za)*q for q in (0.,.12,.3,.5,.7,.88,1.)]
     zs=sorted(set([z0,top_]+[t for t in list(levels)+edges if z0<t<top_]))
     mx,my=matfactors(mat)
     ou,ov=rng.random()*7.,rng.random()*7.
@@ -419,13 +430,14 @@ def block(f,mat,x,y,z0,z1,hw,hd,bev,colour,rng,levels=(),uvrot=0.,wear=.6,chips=
         for j in range(8):
             k=(j+1)%8
             if patch and j==1 and zs[i]>patch[0]-1e-6 and zs[i+1]<patch[1]+1e-6:
-                if abs(zs[i]-patch[0])<1e-6:patch[2](f,mat,Q[2][0],Q[1][0],y+hd,patch[0],patch[1],colour,uv)
+                if abs(zs[i]-patch[0])<1e-6:patch[2](f,mat,Q[2][0],Q[1][0],y+hd,patch[0],patch[1],colour,uv if wrap is None else lambda s,t:wrap(s,y+hd,-t))
                 continue
             pts=[P[j],P[k],Q[k],Q[j]]
             nx,ny=(P[j][0]+P[k][0])*.5-x,(P[j][1]+P[k][1])*.5-y
             s_=[(p[1] if abs(nx)>abs(ny) else p[0]) for p in pts]
-            quad(f,mat,pts,[colour(*p) for p in pts],(nx,ny,0.),[uv(s_[m],-pts[m][2]) for m in range(4)])
+            quad(f,mat,pts,[colour(*p) for p in pts],(nx,ny,0.),[uv(s_[m],-pts[m][2]) for m in range(4)] if wrap is None else mese_room_marble.seam([wrap(*p) for p in pts]))
     # Bevelled top.
+    if wrap is not None:uv=lambda s,t:(.44+.4*(s-x),.80+.4*(t-y))        # a dusty part of the picture
     top=rings[-1]
     inner=[(p[0]-copysign(tb,p[0]-x),p[1]-copysign(tb,p[1]-y),z1) for p in top]
     for j in range(8):
@@ -504,9 +516,15 @@ def pier(a,b,x,z,h,w,i,scale):
     # Round 2: the marble a worn grey-white, no longer near-white.
     STONE=(.9,.86,.78);MARBLE=(.8,.79,.77)
     low=(0.,.08,.18,.3,.45,.62,.82)
-    block(p,'MesePierStone',0,0,-.161,.267,(w+.088)*.5,.362,.032,tint(STONE,(w+.088)*.5,.362,.84),rng,low)
-    mb='MesePierStone' if scale else 'MesePierMarble'
-    block(p,mb,0,0,.232,.342,(w+.149)*.5,.3715,.02,tint(STONE if scale else MARBLE,(w+.149)*.5,.3715),rng,low)
+    # Final round: the marble is painted (mese_room_marble); its wear stands in the picture.
+    marble=mese_room_marble.name(x);clean=lambda *k:lambda px,py,pz:(255,255,255,255);wrap=lambda hw,hd:mese_room_marble.wrap(0,0,hw,hd)
+    # Final round: under the aged marble the dark block of the inner pillars looked
+    # like a wooden box. Half of its dirt is gone.
+    foot=tint(STONE,(w+.088)*.5,.362,.84);clear=rgba(*(.84*t for t in STONE))
+    if not scale:foot=lambda px,py,pz,c=foot:tuple(round(.5*(v+t)) for v,t in zip(c(px,py,pz),clear))
+    block(p,'MesePierStone',0,0,-.161,.267,(w+.088)*.5,.362,.032,foot,rng,low)
+    if scale:block(p,'MesePierStone',0,0,.232,.342,(w+.149)*.5,.3715,.02,tint(STONE,(w+.149)*.5,.3715),rng,low)
+    else:block(p,marble,0,0,.232,.342,(w+.149)*.5,.3715,.02,clean(),rng,low,wrap=wrap((w+.149)*.5,.3715))
     if scale:
         # Five courses of unequal height (was five equal blocks); a mortar
         # core shows in the joints.
@@ -520,12 +538,12 @@ def pier(a,b,x,z,h,w,i,scale):
             zk+=hk
     else:
         # Bands near-horizontal (round 2; were near-vertical and broad).
-        block(p,'MesePierMarble',0,0,.33,h-.151,w*.5,.3145,.03,tint(MARBLE,w*.5,.3145,rng.uniform(.95,1.02)),
+        block(p,marble,0,0,.33,h-.151,w*.5,.3145,.03,clean(rng.uniform(.95,1.02)),
               rng,low+(1.0,1.2,1.45,1.65,1.85),radians(rng.uniform(-5.,5.)),
-              patch=(1.2,1.65,cross_patch) if x>0. else None)     # package 3b: row 3.13
-    block(p,'MesePierStone' if scale else 'MesePierMarble',0,0,h-.185,h-.061,(w+.073)*.5,.369,.016,
-          tint(STONE if scale else MARBLE,(w+.073)*.5,.369),rng)
-    block(p,'MesePierMarble',0,0,h-.086,h+.027,(w+.183)*.5,.4065,.018,tint(MARBLE,(w+.183)*.5,.4065,.97),rng)
+              patch=(1.2,1.65,cross_patch) if x>0. else None,wrap=wrap(w*.5,.3145))     # package 3b: row 3.13
+    if scale:block(p,'MesePierStone',0,0,h-.185,h-.061,(w+.073)*.5,.369,.016,tint(STONE,(w+.073)*.5,.369),rng)
+    else:block(p,marble,0,0,h-.185,h-.061,(w+.073)*.5,.369,.016,clean(),rng,wrap=wrap((w+.073)*.5,.369))
+    block(p,marble,0,0,h-.086,h+.027,(w+.183)*.5,.4065,.018,clean(),rng,wrap=wrap((w+.183)*.5,.4065))
 
 
 # ------------------------------------------------------------ 2.3 floor
@@ -613,18 +631,16 @@ def floor(f):
     # Package 3a: stones on which meal lies take the same stone with the meal
     # painted on it (mese_bread.MealFloor); all others are laid as before.
     # No draw, place or shape changes.
-    from mese_bread import MealFloor
-    meal=MealFloor()
+    # Final round: every stone keeps its place, height and tone, but they are
+    # handed to one plan of the whole floor (mese_room_floor), which paints
+    # joints, wear, dirt, ash and the same meal, and lays them flat-edged.
+    from mese_room_floor import Plan
+    plan=Plan()
     rng=f.rng
     # Round 2: new variation (wider, uneven joints, size and tone, a few
     # replaced or cracked units) draws from a second generator, so the
     # round-1 layout and the crumbs (grit, drawn from rng last) stay put.
     more=random.Random(seedfor('MeseShellFloor2'))
-    # Joint fill 12 mm down: more than joins' 4 mm from every top above it.
-    # The threshold has its own fill (fixes), so this one stops behind it.
-    joint=lambda x,y:rgba(*mixc(mixc((.55,.5,.45),(.78,.76,.72),ash(x,y)),(.3,.26,.22),.5*trodden(x,y)))
-    skin(f,'MeseFloorJoint',cell(-5.06,WALL_Y-.06,5.06,-.114),lambda u,v:joint(u,v),.5,
-         lambda u,v:(u,v,-.012),(0.,0.,1.))
     def cracked(x0,x1,y0,y1):
         """None, or how a unit is cracked: across its longer side."""
         if more.random()>.06:return None
@@ -661,9 +677,7 @@ def floor(f):
             def uvf(x_,y_,rot=rot,ou=ou,ov=ov):
                 u,v=((x_,y_),(-y_,x_),(-x_,-y_),(y_,-x_))[rot]
                 return (u/1.4+ou,v/1.4+ov)
-            mat,cf,uvf=meal.stone('MeseFlagWorn' if tp>.45 else 'MeseFlagstone',(x0,x1,ybot,ytop),(x0+g,x1-g,ybot+g,ytop-g),cf,uvf)
-            laid(f,mat,x0+g,x1-g,ybot+g,ytop-g,
-                 .016+.014*tp,.0045+.0015*tp,.16,zf,cf,uvf,cracked(x0,x1,ybot,ytop))
+            plan.lay('flag',x0+g,x1-g,ybot+g,ytop-g,zf,base,cracked(x0,x1,ybot,ytop))
         ytop=ybot
     # Pavers: 28 across, 14 rows from the girder line to the back wall.
     n_x,n_y=28,14
@@ -695,10 +709,8 @@ def floor(f):
             def uvf(x_,y_,rot=rot,ou=ou,ov=ov):
                 u,v=((x_,y_),(-y_,x_),(-x_,-y_),(y_,-x_))[rot]
                 return (u/.9+ou,v/.9+ov)
-            mat,cf,uvf=meal.stone('MesePaver',(x0,x1,y0,y1),(x0+g+j[0],x1-g+j[1],y0+g+j[2],y1-g+j[3]),cf,uvf)
-            laid(f,mat,x0+g+j[0],x1-g+j[1],y0+g+j[2],y1-g+j[3],.011,.004,.18,zf,cf,uvf,
-                 cracked(x0,x1,y0,y1))
-    meal.finish(f)
+            plan.lay('paver',x0+g+j[0],x1-g+j[1],y0+g+j[2],y1-g+j[3],zf,base,cracked(x0,x1,y0,y1))
+    plan.finish(f)
     grit(f,rng)
 def laid(f,mat,x0,x1,y0,y1,bev,drop,step,zf,cf,uvf,crack=None):
     """tile(), or a cracked unit: two parts with a hairline gap across one
@@ -746,6 +758,7 @@ def walls(a):
     red-ochre dado (z .933) to the rail (3.176), with the window openings
     left open. Vertex colour carries flour, grease, damp and soot."""
     from mese_masonry import chips,chip_edges,under_sill
+    import mese_room_wall
     lo,hi=.933,3.176
     def opened(poly,windows,sills,place,inward):
         # Package C: the wash runs on over the brick below each window, up
@@ -769,11 +782,17 @@ def walls(a):
         quad(a,'MeseSootLimewash' if k<1. else 'MeseLimewash',[place(*p) for p in q],[wash(*p,k) for p in q],(0.,1.,0.))
     for s in (-1,1):
         x=s*(WALL_X-SKIN);place=lambda u,v,x=x:(x,u,v)
-        poly=cell(WALL_Y,lo,FRONT,hi) if s<0 else _niche_wall(lo,hi);colour=lambda u,v,x=x:wall_colour(x,u,v)
+        poly=cell(WALL_Y,lo,FRONT,hi) if s<0 else _niche_wall(lo,hi);colour=lambda u,v,x=x:mese_room_wall.used(wall_colour(x,u,v),u,v)      # final round
         if s<0:
             poly=opened(poly,LEFT_WINDOWS,LEFT_SILLS,place,(-.007,0.,0.))
             colour=lambda u,v,x=x:under_sill(wall_colour(x,u,v),u,v,LEFT_WINDOWS,LEFT_SILLS)
-        skin(a,'MeseLimewash',poly,colour,.12,place,(-s,0.,0.))
+        skin(a,'MeseLimewash',poly,colour,.12 if s<0 else .07,place,(-s,0.,0.))
+def upper(a):
+    """Final round: the strip of old plaster between the wall beam and the
+    boarding, which shone between the joists like daylight, in the same wash
+    and soot as the wall below."""
+    from mese_room_upper import strip
+    strip(a)
 def front(a):
     """Round 2: soot on the inside of the shop front. Skins 6 mm proud of
     the spandrels' inner face (OldBrick, y -0.489, to the lintel band) and
@@ -868,15 +887,17 @@ def fixes(f):
     in the window opening there, is left out and its girder end rests in
     the wall above the window."""
     rng=f.rng
-    f.box('MeseFloorJoint',0,.101,-.03,W,.428,.0175,c=.22)
-    # Round 3: the corbels take the smoke film of the wall around them
-    # (they were a clean cream).
-    stone=lambda px,py,pz:sooty(mixc((.68,.61,.5),SOOT,wall_soot(px,py,pz)))
+    # Final round: grey dirt and lime in the slabs' own limestone. In the brown
+    # mortar the joints looked like strips of wood. The fill lies 9 mm under the
+    # slabs and ends where their street edge begins to slope: higher and longer
+    # it came out of that slope as a brown line.
+    f.box('MesePierStone',0,.0845,-.03,W,.381,.0140,c=.50)
+    # Final round: one rounded, sooty stone each instead of two stacked boxes
+    # (mese_room_upper); its top carries the brace foot (lowest at z 2.432) as before.
+    from mese_room_upper import corbel
     for s,y in ((1,-3.162),(1,-6.032),(-1,-3.162)):
         f.beam('Wood',(s*4.992,y,2.495),(s*4.157,y,3.185),.146,.163,.748)
-        # Two courses: the upper one carries the brace foot (lowest at z 2.432).
-        block(f,'MesePierStone',s*(WALL_X-.09),y,2.29,2.432,.105,.13,.014,stone,rng)
-        block(f,'MesePierStone',s*(WALL_X-.05),y,2.16,2.295,.065,.115,.012,stone,rng)
+        corbel(f,s,y,rng)
 
 
 # ------------------------------------------------------------ assembly
@@ -884,9 +905,14 @@ def shell(a,b):
     """Package 2a geometry generated after bake_shell (Bakehouse piece)."""
     floor(own(a,'MeseShellFloor'))
     walls(a)
+    upper(a)
     front(a)
     ceiling(own(a,'MeseShellCeiling'))
+    from mese_room_upper import beam
+    beam(a)                            # final round: smoke on the wall beams
     fixes(own(a,'MeseShellFixes'))
+    from mese_room_wall import dado
+    dado(a)                            # final round: the red dado without its rail
     a.mesh.flush()
 def views():
     """MeseShell: review stops for the shell details. Existing routes are

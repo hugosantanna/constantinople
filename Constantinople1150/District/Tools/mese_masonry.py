@@ -138,6 +138,8 @@ def materials():
     clone('MeseStreetMortar','MeseArchMortar',[1.12,.98,.85])
     # The oven's front, its arch and the coat on the breast after years of smoke.
     mese_soot.materials()
+    import mese_oven_foot;mese_oven_foot.materials()      # its foot after years of ash, hands and brooms
+    import mese_oven_gear;mese_oven_gear.materials()
     _iron_maps('MeseOvenIronB')
     finish('MeseOvenIron',[1.,1.,1.],1.,1.,(.6,.6),colorMap='MeseOvenIronB_C',normalMap='MeseOvenIronB_N',armMap='MeseOvenIronB_M')
     # Split wood: the project's rough_wood scan, warmer and paler than the
@@ -447,24 +449,22 @@ def store_arch(f):
     """The segmental arch over the log store (floor frame of the oven): thin
     bricks between the stone jambs, on a slim brick reveal down to the plinth.
     The old springers hung in the air in front of the recess's side walls."""
+    import mese_oven_foot as foot        # as old as the oven's own arch above
     f=own(f,'MeseStoreArch');rng=f.rng
     ring=Ring(0.,.367,.759,.256,.139)
     face=.245
     units,j=pattern(ring,0,22,0.)
-    def colour(kind,tone):
-        c=.66*tone
-        return lambda x,y,z:sooty(c,.1+.25*_s((.24-y)/.1))
+    colour,bed=foot.arch,foot.arch_bed
     seen=cell(-.795,.3,.795,.9)          # beyond this the stone jambs cover it
-    lay_ring(f,ring,units,face,.05,dict(brick='MeseArchBrick'),colour,rng,clip=seen,bent=True)
-    bed=lambda x,y,z:sooty(.6,.1+.3*_s((.24-y)/.1))
-    joint_ring(f,'MeseArchMortar',ring,face-RECESS,bed,under=.2,clip=cell(-.82,.3,.82,.9),bent=True)
+    lay_ring(f,ring,units,face,.05,dict(brick='MeseArchBrickOld'),colour,rng,clip=seen,bent=True)
+    joint_ring(f,'MeseArchMortarOld',ring,face-RECESS,bed,under=.2,clip=cell(-.82,.3,.82,.9),bent=True)
     for sd in (-1,1):
         for k in range(3):
             z0=.135+.085*k;P=[(sd*(.732+rng.uniform(0.,.004)),z0),(sd*.795,z0),(sd*.795,z0+BRICK_T),(sd*(.732+rng.uniform(0.,.004)),z0+BRICK_T)]
-            unit_block(f,'MeseArchBrick',P,face+rng.uniform(-.003,.002),.05,colour('brick',rng.uniform(.84,1.1)),rng,joint=lambda q:True,bent=True)
+            unit_block(f,'MeseArchBrickOld',P,face+rng.uniform(-.003,.002),.05,colour('brick',rng.uniform(.84,1.1)),rng,joint=lambda q:True,bent=True)
         a,b=sorted((sd*.739,sd*.795))
-        _panel(f,'MeseArchMortar',(a,b),(.118,.375),face-RECESS,bed)
-        _reveal(f,'MeseArchMortar',sd*.739,(.19,face-RECESS),(.118,.375),bed,-sd)
+        _panel(f,'MeseArchMortarOld',(a,b),(.118,.375),face-RECESS,bed)
+        _reveal(f,'MeseArchMortarOld',sd*.739,(.19,face-RECESS),(.118,.375),bed,-sd)
 
 
 # ------------------------------------------------------------ 2: street arches
@@ -484,9 +484,12 @@ def street_arch(a,u,r,rise,i):
         def colour(kind,tone,soot=soot):
             c=.8*tone
             return lambda x,y,z:sooty(min(1.,c),soot(x,y,z))
-        lay_ring(f,ring,units,face,.05,dict(brick='MeseStreetBrick',stone='Limestone'),colour,rng,side,clip,shift=.001)
+        lay_ring(f,ring,units,face,.05,dict(brick='MeseStreetBrick',stone='MesePierStone'),colour,rng,side,clip,shift=.001)
         joint_ring(f,'MeseStreetMortar',ring,face-side*STREET_RECESS,lambda x,y,z,soot=soot:sooty(.78,soot(x,y,z)),side,
                    under=face-side*.05,over=.1175 if side>0 else -.5095,clip=clip,step=.085)     # back to the old mortar ring
+    if i<3:                              # the two stones that meet over an inner pier left an open slot
+        from mese_oven_gear import springer_joint
+        springer_joint(a,PIERS[i-1],lambda side,x,y,z:sooty(.66,0. if side>0 else .8*front_soot(x,z)))
 
 
 # ------------------------------------------------------------ 3: the inner mouth

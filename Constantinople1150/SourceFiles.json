@@ -1460,6 +1460,16 @@
   "sha256": "df6c866538937ef138a4be578f86b18e5f4bb38bde6abfdb37fc3e6c4f907d8c"
  },
  {
+  "file": "District/Art/Reference/Sound/Hooves.mp3",
+  "size": 252932,
+  "sha256": "0e42806c111a035c2f909807dbeea49c9db2e00c7d42e4b99aa5c0cab4768903"
+ },
+ {
+  "file": "District/Art/Reference/Sound/Loaves.mp3",
+  "size": 2616970,
+  "sha256": "dc47d636237c88b4eeeda3a92dcb73fca71a18924c1726ebee075660197313ae"
+ },
+ {
   "file": "District/Art/Reference/Sound/Marble.mp3",
   "size": 170112,
   "sha256": "c57017831335c7f61b20599646eb08061b51a3c71b5aec38a33061877d5966cb"
@@ -1473,6 +1483,11 @@
   "file": "District/Art/Reference/Sound/Sea.mp3",
   "size": 1581267,
   "sha256": "c0cb1cca2a1827913c9f39c1888c805fd01ff42d73518c9430dd0400aff82d43"
+ },
+ {
+  "file": "District/Art/Reference/Sound/Souk.mp3",
+  "size": 8028768,
+  "sha256": "57940e7bba735d47f394661414a130a73c1d202dc622399500cb8ab749cfe636"
  },
  {
   "file": "District/Art/Reference/Sound/Trickle.mp3",
@@ -2505,9 +2520,19 @@
   "sha256": "326b9ce6455d819eb273eb187064813a70a218d898e7a1ed2d4800add519f40b"
  },
  {
+  "file": "District/Art/Sound/LoopLoaves.wav",
+  "size": 2688044,
+  "sha256": "5bccd50fe920c1d0066de0d56c138528418363c1aeb82abb2971e64eb3c63490"
+ },
+ {
   "file": "District/Art/Sound/LoopOven.wav",
   "size": 1222444,
   "sha256": "157f7f250852238b54e09d0f4f9df367a00109678765bcb95c48a50188572a76"
+ },
+ {
+  "file": "District/Art/Sound/LoopPortico.wav",
+  "size": 3968044,
+  "sha256": "86ab6168c92c0227799ec61ede58b2873d42ceb072600d476cf54696938ee371"
  },
  {
   "file": "District/Art/Sound/LoopSpout.wav",

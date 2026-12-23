@@ -10,6 +10,8 @@ install.py (build).
 The smoke hangs at the back: from the counter (y -4.4) to the open front
 (y -1.2) it thins out to nothing, as fresh air comes in there. Spread evenly,
 the sunbeam of the first window stood in the room like a sheet of gauze.
+At the oven's mouth it is dense enough to be seen in the light of the fire, but
+gone a metre higher: a plume before the whole chimney made its soot look grey.
 
 Recipe parameters, so that a change of strength needs no new shader:
   opacity (Clarity)  extinction of the layer under the ceiling, 1/m
@@ -50,8 +52,8 @@ float high=smoothstep(1.9,3.2,p.z);
 float hot=exp(-air.sq((p.x-.7)/2.2)-air.sq((p.y+6.)/1.9));
 float room=.14+.86*high*(.55+.75*hot)*saturate(1.+1.1*slow);
 float t=saturate((p.z-1.55)/1.6);
-float mouth=2.4*exp(-air.sq((p.x-.7)/(.42+.35*t))-air.sq((p.y+6.2-.35*t)/(.13+.30*t)))
-            *smoothstep(1.42,1.72,p.z)*(1.-.75*t)*saturate(.75+1.9*quick);
+float mouth=24.*exp(-air.sq((p.x-.7)/(.42+.35*t))-air.sq((p.y+6.2-.35*t)/(.13+.30*t)))
+            *smoothstep(1.42,1.72,p.z)*pow(max(1.-.75*t,.001),3.5)*saturate(.75+1.9*quick);
 float meal=.75*exp(-air.sq((p.x-3.2)/.80)-air.sq((p.y+3.55)/.75)-air.sq((p.z-1.10)/.38))*saturate(.9+1.3*slow);
 float sun=.20*(1.-smoothstep(-4.9,-1.2,p.x))*(1.-smoothstep(2.3,2.9,p.z));
 float edge=(1.-smoothstep(4.65,4.98,abs(p.x)))*smoothstep(-8.18,-7.9,p.y)*(1.-smoothstep(-4.4,-1.2,p.y));
@@ -88,7 +90,7 @@ def density(p,seconds=0.,gain=1.,wisps=0.):
     hot=np.exp(-((x-.7)/2.2)**2-((y+6.)/1.9)**2)
     room=.14+.86*ss(1.9,3.2,z)*(.55+.75*hot)
     t=np.clip((z-1.55)/1.6,0.,1.)
-    mouth=2.4*np.exp(-((x-.7)/(.42+.35*t))**2-((y+6.2-.35*t)/(.13+.30*t))**2)*ss(1.42,1.72,z)*(1.-.75*t)*.75
+    mouth=24.*np.exp(-((x-.7)/(.42+.35*t))**2-((y+6.2-.35*t)/(.13+.30*t))**2)*ss(1.42,1.72,z)*np.maximum(1.-.75*t,.001)**3.5*.75
     meal=.75*np.exp(-((x-3.2)/.80)**2-((y+3.55)/.75)**2-((z-1.10)/.38)**2)*.9
     sun=.20*(1.-ss(-4.9,-1.2,x))*(1.-ss(2.3,2.9,z))
     edge=(1.-ss(4.65,4.98,abs(x)))*ss(-8.18,-7.9,y)*(1.-ss(-4.4,-1.2,y))

@@ -8,6 +8,20 @@
 #include "Engine/World.h"
 #include "Math/RotationMatrix.h"
 
+// The visitor's flame gives two lights. One light that falls with the square
+// of the distance and still reaches the paving of a dark street burns out
+// every face at arm's length and outshines the bakers' oven. So the wide
+// light, which casts the shadows, stays level close to the flame and eases
+// away over the next few metres. The near one keeps the iron, the hand and a
+// wall beside them aglow, and ends before the next room.
+// Strength is the one dial for the visitor's torch. It scales both.
+namespace RegiaTorch
+{
+    constexpr float Strength=1.f;
+    constexpr float Wide=1.2f,WideReach=900.f,WideFall=4.f; // lux at the flame, cm, exponent
+    constexpr float Near=1.f,NearReach=160.f;               // candela, cm
+}
+
 bool APassers::EquipTorches(UStaticMesh* Model,const TArray<int32>& Walkers)
 {
 #if WITH_EDITOR
@@ -34,7 +48,7 @@ void APassers::Extinguish(FNeighbour& N)
 {
     if(!N.bLit)return;
     if(auto* Brand=N.Brand.Get())Brand->SetVisibility(false);
-    if(auto* Flame=N.Firelight.Get())Flame->SetVisibility(false);
+    if(auto* Flame=N.Firelight.Get())Flame->SetVisibility(false,true);
     N.bLit=false;
 }
 
@@ -82,19 +96,40 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
         Flame->SetIntensityUnits(ELightUnits::Candelas);
         Flame->SetTemperature(2120.f);
         Flame->SetUseTemperature(true);
-        Flame->SetSourceRadius(6.3f);
+        Flame->SetSourceRadius(Player?4.f:6.3f); // A wider flame leaves grain along the shadows it casts.
         Flame->SetSoftSourceRadius(12.f);
-        Flame->SetAttenuationRadius(Player?819.f:642.f);
+        Flame->SetAttenuationRadius(Player?RegiaTorch::WideReach:642.f);
         Flame->SetSpecularScale(.36f);
         Flame->SetVolumetricScatteringIntensity(.21f);
         Flame->SetIndirectLightingIntensity(.47f);
+        if(Player)
+        {
+            Flame->SetUseInverseSquaredFalloff(false);
+            Flame->SetLightFalloffExponent(RegiaTorch::WideFall);
+        }
         Flame->RegisterComponent();
         N.Firelight=Flame;
+        if(Player)
+        {
+            auto* Glow=NewObject<UPointLightComponent>(this);
+            Glow->SetMobility(EComponentMobility::Movable);
+            Glow->SetupAttachment(Flame);
+            Glow->SetCastShadows(false);
+            Glow->SetIntensityUnits(ELightUnits::Candelas);
+            Glow->SetTemperature(2120.f);
+            Glow->SetUseTemperature(true);
+            Glow->SetSourceRadius(4.f);
+            Glow->SetAttenuationRadius(RegiaTorch::NearReach);
+            Glow->SetSpecularScale(0.f);
+            Glow->SetVolumetricScatteringIntensity(.6f);
+            Glow->SetIndirectLightingIntensity(.47f);
+            Glow->RegisterComponent();
+        }
     }
     if(!N.bLit)
     {
         Brand->SetVisibility(true);
-        Flame->SetVisibility(true);
+        Flame->SetVisibility(true,true);
         N.bLit=true;
     }
     const FVector Root=Shoulder.TransformPosition(Local[Upper].GetTranslation());
@@ -172,7 +207,9 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
     Brand->SetRelativeTransform(FTransform(FQuat::FindBetweenNormals(FVector::UpVector,Pole),Centre));
     const float T=Time+.0031f*N.Location.X+.011f*N.Location.Y;
     const float Bright=1.f+.079f*FMath::Sin(14.21f*T)+.057f*FMath::Sin(5.31f*T)+.031f*FMath::Sin(21.61f*T);
-    Flame->SetIntensity((Player?11.8f:8.6f)*Bright);
+    Flame->SetIntensity((Player?RegiaTorch::Strength*RegiaTorch::Wide:8.6f)*Bright);
+    for(USceneComponent* Part:Flame->GetAttachChildren())
+        if(auto* Glow=Cast<UPointLightComponent>(Part))Glow->SetIntensity(RegiaTorch::Strength*RegiaTorch::Near*Bright);
     if(Player&&bAudit)
     {
         ++TorchFrames;

@@ -57,14 +57,15 @@ POINTS=[
     ('table',  'Vesper', (2.773,-3.133,2.05),  10.,  471, 2650, _soft(5.,.25)),
     # Lamp on the wall spike by the scales, and the clay lamp in the niche. (The
     # key 'bracket' is the old name; tools and notes use it.)
-    ('bracket','Vesper', (-4.60,-3.92,1.80),   2.5,  260, 2550, _soft(4.,.2)),
+    ('bracket','Vesper', (-4.60,-3.92,1.80),   1.5,  260, 2550, _soft(4.,.2)),
     ('niche',  'Vesper', (5.10,-3.145,1.475),  .4,   130, 2300, _soft(2.,.3)),
     # The lamp beside the oven burns by day too (tag Oil); its flame has no
     # style, so it always shows. It is there for the mood: what makes that
     # corner readable is 'back left'. At night its glow must stay below the
     # oven's (Oil counts 1.56 times more then), at flame height, or it reads as
-    # an electric wall light.
-    ('by oven','Oil',    (-1.55,-7.70,1.92),   1.3,  400, 2400, _soft(4.,.3)),
+    # an electric wall light. A third as strong as it was and with half the
+    # reach: at 1.3 it coloured the whole wall up to the window by day.
+    ('by oven','Oil',    (-1.55,-7.70,1.92),   .40,  200, 2400, _soft(4.,.3)),
     # Daylight. The two lamps of the open front must REACH the oven, whose face
     # stands 5.3 m away: at the old 6.08 and 5.21 m it got 18 and 0 per cent of
     # their light and stood in the dark by day. Weaker and warmer than before

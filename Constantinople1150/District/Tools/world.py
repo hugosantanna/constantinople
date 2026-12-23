@@ -177,5 +177,8 @@ def world():
     from scenic_population import build as scenic_population
     cast=population(os.environ.get('REGIA_RESIDENTS')=='1')
     cast['scenicPopulation']=scenic_population(cast,mesh_records)
+    # Daylight from the open fronts of the street's shops. It only adds lamps.
+    from shops_light import daylight
+    daylight()
     publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(cast,parcels=PARCELS,wares=book))
 if __name__=='__main__':world()

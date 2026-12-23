@@ -64,6 +64,7 @@ COINS=(-3.535,-3.425)               # small copper on the counter
 AMPHORAE=(-3.285,-7.13,3.)          # the jars' stand: x, y, turn
 BIN=(4.70,-4.01,.62,.42,.60)        # flour chest: x, y, length along y, depth, height
 SHELF=(-2.90,-1.44,2.02,.23)        # right wall: y from, y to, top, depth
+SHELF_CUT=.10                       # taken off at its street end (final round)
 PEGS=(-4.15,1.86)                   # pegs in the right wall: middle y, height
 PEELS=(-4.66,2.27,2.54)             # spare peels over them: middle y, heights of the two
 STONE=(-1.715,.385,.125,13.)        # large millstone: y, radius, thickness, lean in degrees
@@ -507,8 +508,7 @@ def balance_mesh():
             t=tau*k/3+.5;a=(.0490*cos(t),.0490*sin(t),.0124)
             tube(q,'Rope',along([(1.005*a[0],1.005*a[1],a[2]-.004),(1.045*a[0],1.045*a[1],a[2]),(.99*a[0],.99*a[1],a[2]+.004),(.0010*cos(t),.0010*sin(t),ring-pz)],3),.00075,.72,5)
         tube(q,'Rope',[(.0017*cos(t),.0005*sin(3*t),.214+.0028*sin(t)) for t in tau*np.arange(10)/10],.0008,.7,5,True)
-        if coin:
-            for x_,y_,z_,r in ((-.006,.004,.0011,.0100),(.011,-.005,.0013,.0092),(.002,-.012,.0014,.0098),(.001,.000,.0031,.0094)):q.drum('MeseCopper',x_,y_,z_,r,.0016,20,c=.38,b=.0003)
+        if coin:PAN[:]=[ex,yb,pz,20.]                             # final round: pan_coins lays struck ones in it
         else:
             cup(q.sub(-.008,.006,.0010,30.),0.,0.,0.,.028,.0085,.95,1)
             q.sub(.019,-.012,.0024).lathe('MeseBronze',0,0,0,[(0,0.),(0,.0080),(.0030,.0084),(.0037,.0078),(.0030,.0066),(.0030,0.)],22,.85,smooth=False)
@@ -581,9 +581,10 @@ def coins_mesh():
         p=Frame(Piece('MeseTetarteron'+str(i),df=False,cast=False));_coin(p,'MeseCopper',r,t,0.,k,i,.0003);p.mesh.save(False)
     for i,(r,t,k) in enumerate(((.0155,.0009,(1.,.98,.94)),(.0152,.0009,(.90,.88,.84)))):
         p=Frame(Piece('MeseTrachy'+str(i),df=False,cast=False));_coin(p,'MeseBillon',r,t,.0031,k,i,.0004);p.mesh.save(False)
-def _coin(p,mat,r,t,cup_,tint,crown,relief):
+    pan_mesh()
+def _coin(p,mat,r,t,cup_,tint,crown,relief,n=96,m=28):
     """A struck piece: thickness t, hollow by cup_, its outline clipped."""
-    pick=random.Random(seedfor(p.mesh.name));n,m=96,28;a=tau*np.arange(n)/n
+    pick=random.Random(seedfor(p.mesh.name));a=tau*np.arange(n)/n
     out=r*(1.-.05*np.maximum(0.,np.sin(a+2.1*crown))**3-np.convolve(np.tile([pick.uniform(0,.022) for _ in range(n)],3),[.25,.5,.25],'same')[n:2*n])
     s=np.linspace(0,1,m+1)[:,None];X,Y=out*s*np.cos(a),out*s*np.sin(a);lift=cup_*(np.hypot(X,Y)/r)**2;turn=radians(35.*crown-20.)
     b=bust(X*cos(turn)+Y*sin(turn),-X*sin(turn)+Y*cos(turn),r,crown);T=np.stack([X*9,Y*9],-1);T=np.concatenate([T,T[:,:1]],1)
@@ -595,6 +596,17 @@ def _coin(p,mat,r,t,cup_,tint,crown,relief):
         lay(p,mat,G,T,dye(np.clip(np.stack([tone*k for k in tint],-1),0,1)),wrap=True,toward=(0.,0.,sg),N=N)
     top=np.stack([X[-1],Y[-1],(t+lift+relief*b)[-1]],-1);low=np.stack([X[-1],Y[-1],lift[-1]],-1);G=np.array([low,top]);D=np.stack([np.cos(a),np.sin(a),0*a],-1)
     lay(p,mat,G,np.stack(np.broadcast_arrays(np.arange(n+1)[None,:]*.02,np.array([[0.],[.01]])),-1),dye(np.stack([np.full((2,n),1.15*field)*k for k in tint],-1)),wrap=True,toward=np.broadcast_to(D,G.shape),N=np.broadcast_to(D,G.shape).copy())
+PAN=[]                              # the coin pan in the balance's frame: x, y, foot, turn (balance_mesh fills it)
+def pan_mesh():
+    """Four pieces of small copper, one across the others, for the pan of the
+    balance (final round): struck like those on the counter, cut coarser,
+    because one mesh of theirs has 11,000 triangles."""
+    p=Frame(Piece('MesePanCoins',df=False,cast=False));kind=((.0100,.0016,(1.,.94,.86)),(.0092,.0014,(.86,.87,.88)))
+    for x,y,z,a,i in ((-.007,.005,.0011,20.,0),(.012,-.003,.0012,205.,1),(.001,-.013,.0012,118.,0),(.0015,-.001,.0035,71.,1)):r,t,k=kind[i];_coin(p.sub(x,y,z,a),'MeseCopper',r,t,0.,k,i,.0003,48,12)
+    p.mesh.save(False)
+def pan_coins(t):
+    """The coins in the pan of the balance that stands in frame t."""
+    t.sub(*PAN).instance('MesePanCoins',0.,0.,0.,0.,1.,13.)
 def coins(t):
     r=random.Random(seedfor('MeseCoins'));ox,oy=COINS
     for x,y,z,i in ((0,0,0,0),(.026,.008,0,1),(.011,.027,0,0),(-.022,.017,0,1),(.006,.012,.0017,1),(.047,-.010,0,0),(-.034,-.014,0,0)):
@@ -673,16 +685,19 @@ def flour_bin(a):
 def shelf(a):
     y0,y1,z,d=SHELF;L=y1-y0;f=own(a,'MeseWallShelf').sub(WALL,(y0+y1)/2,0.,90.);rng=f.rng        # local x = shop +y, local +y into the room
     dust=lambda u,v:tuple(np.array([.78,.70,.60])*(1.-.18*cloud(u+5.,v,.09,6)))
-    plank(f,'MeseOak',-L/2,L/2,-.006,d,z,.032,dust,rng,b=.006,step=.06,dents=5)
-    for u in (-L/2+.17,0.,L/2-.17):                 # bracket: a post let into the wall, a bearer, a brace
+    # Final round: 10 cm shorter at the street end, which seemed to run into the
+    # folded shop leaf; the things on it stand closer.
+    plank(f,'MeseOak',-L/2,L/2-SHELF_CUT,-.006,d,z,.032,dust,rng,b=.006,step=.06,dents=5)
+    for u in (-L/2+.17,-.5*SHELF_CUT,L/2-SHELF_CUT-.17):                 # bracket: a post let into the wall, a bearer, a brace
         f.box('MeseOak',u,.012,z-.262,.052,.040,.232,.004,c=.46,grain=3,offset=True);f.box('MeseOak',u,d*.45,z-.074,.048,d*.88,.0425,.004,c=.48,grain=2,offset=True)
         f.beam('MeseOak',(u,.022,z-.225),(u,d*.70,z-.060),.032,.032,c=.44)
-    for key,u,k,yaw in (('MesePitcher',-.59,.92,205.),('MeseCrock',-.365,1.,0.),('MeseCrock',-.180,.82,50.),('DishWhorl',.055,.98,0.),('MeseAmphoraI',.335,.80,96.),('MeseBowlWood',.595,.98,0.)):
-        f.instance(key,u,{'MeseAmphoraI':.140,'MeseBowlWood':.128}.get(key,.120),z+(.0005 if key!='MeseAmphoraI' else .0030),yaw,k,32.)
-    for k in (1,2):f.instance('MeseBowlWood',.595,.128,z+.0005+.0195*k,70*k,.98-.03*k,32.)
+    PLACE={-.59:-.618,-.365:-.418,-.180:-.246,.055:-.038,.335:.222,.595:.488}
+    for key,u,k,yaw in (('MesePitcher',-.59,.92,205.),('MeseCrock',-.365,1.,0.),('MeseCrockTied',-.180,.82,50.),('MeseSlipBowl',.055,1.,0.),('MeseAmphoraI',.335,.80,96.),('MeseBowlWood',.595,.98,0.)):
+        f.instance(key,PLACE.get(u,u),{'MeseAmphoraI':.140,'MeseBowlWood':.128}.get(key,.120),z+(.0005 if key!='MeseAmphoraI' else .0030),yaw,k,32.)
+    for k in (1,2):f.instance('MeseBowlWood',PLACE.get(.595,.595),.128,z+.0005+.0195*k,70*k,.98-.03*k,32.)
     # The round-footed jar stands in a ring of twisted rope.
     for j in range(3):
-        t=tau*np.arange(48)/48;tube(f,'Rope',np.stack([.335+(.0575+.0065*np.cos(9*t+tau*j/3))*np.cos(t),.140+(.0575+.0065*np.cos(9*t+tau*j/3))*np.sin(t),z+.0125+.0065*np.sin(9*t+tau*j/3)],-1),.0062,.72,6,True)
+        t=tau*np.arange(48)/48;tube(f,'Rope',np.stack([PLACE.get(.335,.335)+(.0575+.0065*np.cos(9*t+tau*j/3))*np.cos(t),.140+(.0575+.0065*np.cos(9*t+tau*j/3))*np.sin(t),z+.0125+.0065*np.sin(9*t+tau*j/3)],-1),.0062,.72,6,True)
 def hung_cloth(f,u,axis,r,tip,w,h,seed,mat='MeseLinenBand'):
     """A towel thrown over a peg: it lies round the peg (axis(v): height of its
     axis v out from the wall, r: its radius), falls from the end `tip` in soft
@@ -1218,6 +1233,8 @@ def cross_patch(f,mat,x0,x1,y,z0,z1,colour,uv):
 def meshes():
     """Everything that is placed as an instance, before the pieces that use it."""
     weights_mesh();stone_weight_mesh();balance_mesh();steelyard_mesh();coins_mesh();vessel_meshes();basket_meshes();grain_sack_mesh()
+    import mese_shop_small
+    mese_shop_small.meshes()                                               # final round: two things for the shelf
 def furnish(a,b):
     """Everything new in the shop, at the end of the BakeryTables piece."""
     coins(a.sub(z=COUNTER+.0005));a.instance('MeseStoneWeight',-4.075,-3.715,COUNTER+.0005,20.,1.,29.)

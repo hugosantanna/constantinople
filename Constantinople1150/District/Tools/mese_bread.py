@@ -460,16 +460,20 @@ def materials():
     """Register the package's finishes before any geometry uses them. All names
     are new; no existing recipe or texture is redefined."""
     if 'MeseLinenRed' in surfaces:return
-    _linen_maps({'MeseLinenRedA':[(.045,.0035,MADDER),(.076,.0125,MADDER),(.107,.0035,MADDER),(.134,.0022,MADDER)],
-                 'MeseLinenBlueA':[(.050,.0048,WOAD),(.074,.0048,WOAD),(.114,.0024,WOAD)],'MeseLinenPlainA':[]},'MeseLinenA')
+    # Final round: the banded cloths' pictures are mese_shop_small.linen's.
+    _linen_maps({'MeseLinenPlainA':[]},'MeseLinenA')
+    import mese_shop_small
+    mese_shop_small.linen()
     for k in ('Red','Blue','Plain'):
-        finish('MeseLinen'+k,0xffffff,1.,0.,(.8,1.),colorMap='MeseLinen'+k+'A_C',normalMap='MeseLinenA_N',armMap='MeseLinenA_M',both=True)
+        finish('MeseLinen'+k,0xffffff,1.,0.,(.8,1.),colorMap='MeseLinen'+k+('A_C' if k=='Plain' else 'B_C'),normalMap='MeseLinenA_N',armMap='MeseLinenA_M',both=True)
     def mapped(name,key,metres,tint=(1.,1.,1.),**kw):
         finish(name,list(tint),1.,0.,metres,colorMap=key+'_C',normalMap=key+'_N',armMap=key+'_M',**kw)
     _dough_maps('MeseDoughB');mapped('MeseDough','MeseDoughB',(.4,.4))
     _loaf_maps('MeseLoavesA');mapped('MeseLoafCrust','MeseLoavesA',(1.,1.))
     _crust_maps('MeseRingCrustA');mapped('MeseRingCrust','MeseRingCrustA',(.3,.3),(1.16,1.13,1.06))
-    _crumb_maps('MeseCrumbA');mapped('MeseCrumb','MeseCrumbA',(.16,.16))
+    _crumb_maps('MeseCrumbA');mapped('MeseCrumb','MeseCrumbA',(.16,.16))     # rusks; the broken loaf has its own
+    import mese_shop_small
+    mese_shop_small.crumb()
     _meal_maps('MeseMealB');mapped('MeseMeal','MeseMealB',(.2,.2))
     for k in FLOOR_SIZE:mapped('MeseFloorMeal'+k,FLOOR_MAP+k,(1.,1.))      # painted by MealFloor.finish
     _board_maps(BOARD_MAP);mapped('MeseBoardTop',BOARD_MAP,(1.,1.))
@@ -716,21 +720,9 @@ class MealFloor:
                         for q in _pieces(g,.05):
                             k=[lies(*v) for v in q]
                             if max(k)>.16:quad(f,'MeseMeal',[(*v,-.0084) for v in q],[tint(v) for v in k],(0.,0.,1.))
-        # The threshold's slab (top z -.0070) reaches .11 m in under the first
-        # flags, whose worn edges lie lower still: it hid the meal and left a
-        # bare notch at the end of every joint. A tongue of meal just above
-        # the slab and wider than the joint closes it, out to y -.016, where
-        # the slab's own meal begins; dappled like the flags beside it.
-        def dapple(x,y):
-            k=float(_sm(.62*cloud(x,y,.026,9)+.38*cloud(x,y,.011,10)+.55*(lies(x,y)-.5)))
-            return rgba(*mixc((.19,.178,.17),(.70,.68,.655),k))
-        ends=gaps.intersection(cell_(-9.,-.11,9.,-.03))
-        for g in getattr(ends,'geoms',[ends]):
-            if g.is_empty:continue
-            x0,y0,x1,y1=g.bounds
-            if y1-y0<.06 or x1-x0>.06 or meal_env(.5*(x0+x1),-.06)<.10:continue
-            for q in _pieces(Polygon([(x0,-.18),(x1,-.18),(x1+.014,-.116),(x1+.024,-.016),(x0-.024,-.016),(x0-.014,-.116)]),.013):
-                quad(f,'MeseMeal',[(*v,-.0067) for v in q],[dapple(*v) for v in q],(0.,0.,1.))
+        # The threshold's slab reaches .11 m in under the first flags; it dips
+        # there (mese_front.threshold), so the meal above shows to the joint's
+        # end. (A wider tongue of meal over it looked like a spoon.)
     def paint(self,name,W,H):
         """Stone and meal in one image, in linear light (package 2b's method)."""
         import cv2
@@ -1192,11 +1184,11 @@ def broken_mesh():
         F[...,1]+=.0045*bump*edge*1.+.006*np.sin(F[...,0]*38.)*edge*side
         face=np.array([0.,-side,0.])
         v=.98-.30*(1.-edge)**1.5
-        lay(p,'MeseCrumb',tr(F)+sh,np.stack([F[...,0]/.16,-F[...,2]/.16],-1),dye(np.stack([v,v*(.985-.10*(1.-edge)),v*(.95-.22*(1.-edge))],-1)),toward=face@Rm.T)
+        lay(p,'MeseCrumbWarm',tr(F)+sh,np.stack([F[...,0]/.16,-F[...,2]/.16],-1),dye(np.stack([v,v*(.985-.10*(1.-edge)),v*(.95-.22*(1.-edge))],-1)),toward=face@Rm.T)
     for k in range(26):
         # Crumbs before the broken faces.
         u,v=pick.gauss(0.,.075),abs(pick.gauss(0.,.035))+.006;q=pick.uniform(.0012,.0034);y0=0. if k%4 else -.286
-        p.round('MeseCrumb' if k%3 else 'Wheaten',u-.33*v,y0+.32*u+v,0.,q,q*1.5,6,c=.80)
+        p.round('MeseCrumbWarm' if k%3 else 'Wheaten',u-.33*v,y0+.32*u+v,0.,q,q*1.5,6,c=.80)
     p.mesh.save(False)
 class Pile:
     """Drops loaves into a basket one by one: a height map of what lies there,

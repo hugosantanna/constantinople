@@ -38,7 +38,7 @@ def bake_shell(a,b):
     sills=mese_front.slab_tops(a)
     for i in range(8):
         x=W*((i+.5)/8-.5)
-        sills.slab('Bedrock',x,.101,-.007,W/8-.007,.428,.287,.019,c=.746,chip=1.)
+        sills.slab(mese_front.SLAB,x,.101,-.007,W/8-.007,.428,.287,.019,c=.746,chip=1.)
     b.slab('Collision',0,.1,-.008,W,.424,.283)
     def return_wall(p,q,w,windows):
         # Storey wall with functional barred windows and bright reveals.
@@ -53,7 +53,8 @@ def bake_shell(a,b):
             if not d:break
             p.box('OldBrick',x,-.212,-.151,d,.427,z+.151,c=.777)
             p.box('ShopPlaster',x,-.212,head,d,.428,top-head+.07,c=.813)
-            p.box('Bedrock',x,-.213,z-.146,d+.321,.623,.164,.019,c=.811,chip=.89)
+            # Final round: the sill runs into the sink; mese_shop_stone.sills lays a worn one.
+            mese_shell.sink(p).box('Bedrock',x,-.213,z-.146,d+.321,.623,.164,.019,c=.811,chip=.89)
             p.box('Pine',x,-.193,head-.023,d+.497,.496,.171,.012,c=.679,grain=1)
             for s in (-1,1):p.box('Wood',x+s*(d*.5-.016),-.134,z,.107,.333,head-z,.008,c=.673,grain=3)
             # Package 2b: the round iron bars and rail run into a sink;
@@ -83,12 +84,17 @@ def bake_shell(a,b):
         if not j:continue
         span=x-points[j-1];u=x-.5*span;rad=.5*span-.177
         rise=.661 if j!=2 else .792
-        a.spandrel('OldBrick',u,-.219,2.279,rad,.54,3.434,29,.742,rise)
-        a.arch('Mortar',u,-.196,2.28,rad-.023,.628,.313,.823,31,rise=rise-.017)
+        # Final round: spandrel and mortar ring open 2 cm wider, behind the bricks that
+        # mese_shop_stone.soffit lays on the underside (no draws in either).
+        import mese_shop_stone
+        g=mese_shop_stone.HIDDEN
+        a.spandrel('OldBrick',u,-.219,2.279,rad+g+.004,.54,3.434,29,.742,rise+g+.004)
+        a.arch('Mortar',u,-.196,2.28,rad+g,.628,.276,.823,31,rise=rise+g)
         # Package C: the 29 thick blocks run into the sink (same draws);
         # mese_masonry lays the ring in thin bricks with wide joints.
         hidden.voussoirs('ArchBrick',u,-.208,2.28,rad,.702,.259,29,'Limestone',7,.834,rise,.013)
         mese_masonry.street_arch(a,u,rad,rise,j)
+        mese_shop_stone.soffit(a,u,rad,rise,j)
         # Package C: the smooth stone moulding round each arch is left out (no draws).
         for side in [-1,1]:
             # Package C: flush with the spandrel (it stood 8.5 mm behind it, which drew a
@@ -354,7 +360,7 @@ def sell_bread(a,b):
     mese_bread.lined_basket(p,-.367,.74,COUNTER+.003,.19,.084,10.)
     # Package 3b: a small hook-hung balance on the same spot, under the story's
     # copper balance (YardJournalTrace.cpp), and Byzantine weights.
-    t.instance('MeseBalance',-1.133,-.033,.0005,-7,1.,29.)
+    t.instance('MeseBalance',-1.133,-.033,.0005,-7,1.,29.);mese_wares.pan_coins(t.sub(-1.133,-.033,.0005,-7))
     t.instance('MeseWeights',-1.259,.194,.0005,-9,1.,20.)
     # Cup-shaped billon coins, not the shared gilt ones (no gold in a bread shop).
     t.instance('MeseTrachy0',-.916,.113,.0005,17,1.,13.)
@@ -434,7 +440,7 @@ def bread_rack(a,b,x,y,yaw,w,raw):
     a.mesh.flush()
 
 
-def provisions(name='FlourStore',cloth='Sackcloth',meal='Milled',around=4.5,up=2.78):
+def provisions(name='FlourStore',cloth='Sackcloth',meal='Milled',around=4.5,up=2.78,scoop=None):
     # Package 3b: called a second time for this shop's own sacks (MeseSack0-3),
     # the same shapes, seams and seam colours in a coarser cloth. The defaults
     # are what First Hill (home_shop.py) and the loft use.
@@ -500,8 +506,10 @@ def provisions(name='FlourStore',cloth='Sackcloth',meal='Milled',around=4.5,up=2
         else:
             if callable(meal):meal(p)
             else:p.round(meal,.042,0,.515,.196,.115,n=32,c=.83)
-            p.rod('Pine',(.092,-.056,.593),(.164,-.17,.782),.014,n=11,end=.722)
-            p.round('Pine',.111,-.055,.577,.044,.068,13,c=.851)
+            if scoop:scoop(p)           # final round: this shop's own; no draws either way
+            else:
+                p.rod('Pine',(.092,-.056,.593),(.164,-.17,.782),.014,n=11,end=.722)
+                p.round('Pine',.111,-.055,.577,.044,.068,13,c=.851)
         p.mesh.save(False)
 def loading_board(a,b):
     """Two screened shelves, one for proving rounds, one for cooling.
@@ -565,10 +573,9 @@ def dough_board(a,b):
     t.instance('MeseBasin',.698,.144,.0005,0.,1.,56.)    # as far as the meal in it
     mese_bread.heap(t,.698,.144,.066,.136,.076,'Basin',lip=.1565)
     mese_bread.heap(t,.984,.115,.0,.080,.050,'Board')
-    scraper=t.sub(.567,-.226,.002,28.)
-    scraper.box('IronTools',0.,0.,.001,.151,.094,.003,.001,c=.737)
-    scraper.rod('Pine',(-.084,-.046,.016),(.084,-.046,.016),.018,n=12)
-    for s in (-1,1):scraper.drum('Iron',s*.048,-.046,.031,.005,.004,9)
+    # Final round: was a bench knife of today; the three old calls made no draws.
+    import mese_shop_small
+    mese_shop_small.scraper(t.sub(.548,-.246,.0004,64.))
     mese_bread.linen(t,'MeseLinenBlue',.869,.426,.005,.46,.133,.332,'Towel')
     for i in range(2):p.instance('MeseBasket0' if i else 'MeseBasket1',.72-i*1.411,.603,.2125,0.,1.263,30.)
     a.mesh.flush()
@@ -611,12 +618,14 @@ def bakery():
     provisions()
     # Package 3b: weights, balance, coins, vessels, baskets, sacks.
     mese_wares.materials();mese_wares.meshes()
-    provisions('MeseSack','MeseSackcloth',mese_wares.sack_meal,7.,3.9)
+    import mese_shop_small
+    provisions('MeseSack','MeseSackcloth',mese_wares.sack_meal,7.,3.9,mese_shop_small.scoop)
     p,q=yardframe('Bakehouse')
     a=p.sub(*LOT);b=q.sub(*LOT)
     bake_shell(a,b)
     # Package 2a: floor, wall finish, ceiling soot and the two fixes.
-    mese_shell.shell(a,b)
+    import mese_shop_stone
+    mese_shop_stone.shell(a,b)              # final round: mese_shell.shell, its skin cut clear of the new undersides
     # This bakery's own oven; bread_oven stays as it was for Vines Lane.
     mese_bakery.oven(a,b)
     lighting(a)
@@ -625,6 +634,8 @@ def bakery():
     mese_front.loft(a)
     mese_front.lattices(a)
     mese_front.threshold(a)
+    import mese_shop_stone
+    mese_shop_stone.sills(a)
     p.mesh.save()
     a=a.sub(mesh=Piece('BakeryTables',df=False))
     sell_bread(a,b)
@@ -690,9 +701,10 @@ def workday(a,b):
                 a.box('Pine',x+s*.096,-7.854,2.339,.191,.048,.427,.023,c=.845,grain=3)
             a.box('PeelWood',x,-7.859,2.459,.427,.051,.196,.025,c=.848)
         else:
-            for i in range(13):
-                x0=a.rng.uniform(-.147,.147)
-                a.rod('Flax',(x,-7.857,2.572),(x+x0,-7.828,2.036+abs(x0)),.024,n=6,c=.729)
+            for i in range(13):a.rng.uniform(-.147,.147)       # the old fan's draws
+            # Final round: limp rags in place of a fan of rods (no draw of this piece).
+            import mese_oven_gear
+            mese_oven_gear.materials();mese_oven_gear.spare_swab(a,x)
     # Batches resting by the street window.
     # Package 3b: the folded shop leaf stood in the left end of this bench, so its
     # art now ends beside the leaf; the collision is unchanged.

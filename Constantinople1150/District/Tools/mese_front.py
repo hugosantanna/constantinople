@@ -12,9 +12,9 @@ their place (grade D for the loft and its form). The hoist over that door, with
 its hanging sack, is our own invention and rests on no evidence: no Byzantine
 example was found (grade E). The size and shape of the block, its string
 courses and the hip roof are as before. The ground-floor windows get a wooden
-lattice in place of the round iron bars (grade D; shutters and glass are better
-attested). At the front, bread on a trestle board and in baskets, a
-flour-dusted threshold and faggots stacked by the pier (grade D). The same law
+lattice in place of the round iron bars (grade D) and, since the final round,
+plank shutters (mese_shop_shutters; shutters and glass are better attested).
+At the front, bread on a trestle board and in baskets, a flour-dusted threshold and faggots stacked by the pier (grade D). The same law
 names brushwood among the stores of the city's residents, not of bakers; it is
 no evidence for faggots at a baker's front. No sign or emblem: none of the
 period was found.
@@ -25,8 +25,8 @@ frames that share the Bakehouse generator and discard the geometry, so every
 draw is made in the same order; the threshold slabs are drawn in place, only
 their upper faces are kept back (SlabTops). Everything here is drawn through
 mese_shell.own frames with their own random.Random(seedfor(key)) and appended
-after the existing content of the Bakehouse and BakeryTables pieces. No
-collision is added or changed.
+after the existing content of the Bakehouse and BakeryTables pieces. Collision:
+one box, the bread table's (FRONT_BOX, final round).
 
 The shop-front bread stands on the trestle board in the right bay (top z
 FRONT_BOARD[4]), in the reed tray on it and in the reed basket on the
@@ -90,12 +90,15 @@ WINDOWS=(((-W*.5,-D*.5,0.,90.),((-.791,1.947,1.183,2.576),(2.006,1.243,1.607,2.6
 PIERS=((-W*.5+.283,.333),(-1.409,.2425),(1.653,.2425),(W*.5-.283,.333))
 # Shop front display in the right bay: board centre x, y, length, depth, top.
 FRONT_BOARD=(3.10,-.36,1.70,.52,.78)
+FRONT_BOX=(3.10,-.36,1.70,.52,.78)    # its collision box: x, y, width, depth, height (final round)
+LEGS=1.06              # tone of its trestles: the top's wood (.68), a little darker
 # Threshold (bake_shell: eight slabs, top z -.007, y -.113 to .315; the floor
 # flags overlap them to about y -.01). Its texture holds two rows, the left and
 # the right half of the threshold, each y Y0 to Y1. A plate of its own size is
 # named Panel_* (surface_policy.addressing): clamped and always resident.
 SLAB_TINT=.746
-MEAL_MAP='Panel_MeseThresholdD'
+SLAB='MeseSlabStone'    # the slabs' stone, trodden limestone (final round: mese_shop_stone)
+MEAL_MAP='Panel_MeseThresholdG'
 MEAL_SEED='Panel_MeseThresholdC'    # the pattern chosen in package 2b
 MEAL_Y=(-.106,.326)
 MEAL_SIZE=(4096,1024)  # the whole image: along the half threshold, across both rows
@@ -105,9 +108,11 @@ SCANS=TEXTURES         # where the stone's own maps lie
 def materials():
     """Register the package's finishes before any geometry uses them. The
     names are new; no existing recipe or texture is redefined."""
-    if 'MeseThreshold' in surfaces:return
+    if 'MeseThresholdStone' in surfaces:return
+    import mese_shop_stone
+    mese_shop_stone.materials()
     _threshold_maps(MEAL_MAP)
-    finish('MeseThreshold',0xffffff,1.,1.,(1.,1.),colorMap=MEAL_MAP+'_C',
+    finish('MeseThresholdStone',0xffffff,1.,1.,(1.,1.),colorMap=MEAL_MAP+'_C',
            normalMap=MEAL_MAP+'_N',armMap=MEAL_MAP+'_M')
 
 
@@ -363,6 +368,9 @@ def lattices(a):
         p=f.sub(x,y,z,turn)
         for u,d,sill,head in wins:lattice(p,u,d,sill,head,rng)
     a.mesh.flush()
+    # Final round: plank shutters, on generators of their own.
+    import mese_shop_shutters
+    mese_shop_shutters.shutters(a)
 
 
 # ------------------------------------------------- 2.7 floured threshold
@@ -443,14 +451,15 @@ def meal(X,Y,rng):
     loose=np.clip(grain-2.1,0.,1.)*_sm((film+.25)/.5)
     return np.clip(np.maximum(cover*(1.+.05*grain),.65*loose),0.,.9)
 def _threshold_maps(key):
-    """The slab tops' own stone (Bedrock: the project's Limestone maps, at the
-    very place and scale planar mapping gives them) with the meal laid over
+    """The slab tops' own stone (SLAB, at the very place and scale planar
+    mapping gives it, dirty and trodden: slab_wear) with the meal laid over
     it: colour blended in linear light, relief smoothed, the meal dead matt."""
     paths=[TEXTURES/(key+s) for s in ('_C.png','_N.png','_M.png')]
     if all(p.exists() for p in paths):return
     import cv2
     rng=np.random.default_rng(seedfor(MEAL_SEED+MEAL_SALT))
-    base=surfaces['Bedrock'];mx,my=base['metres']
+    from mese_shop_stone import slab_wear,groove
+    base=surfaces[SLAB];mx,my=base['metres']
     maps=[cv2.cvtColor(cv2.imread(str(SCANS/(base[k]+'.png')),cv2.IMREAD_COLOR),cv2.COLOR_BGR2RGB).astype('f4')
           for k in ('colorMap','normalMap','armMap')]
     a=streetFrame(None).sub(*LOT)
@@ -460,13 +469,15 @@ def _threshold_maps(key):
     rows=[[],[],[]]
     whole=np.meshgrid(((np.arange(2*nu)+.5)/(2*nu)-.5)*W,MEAL_Y[0]+(np.arange(nv)+.5)/nv*(MEAL_Y[1]-MEAL_Y[0]))
     cover=meal(*whole,rng)              # one field, so nothing jumps at the middle joint
+    worn=slab_wear(*whole);cut,shade_=groove(*whole);worn=worn*(1.-shade_[...,None])
+    cover=cover*(1.-.62*shade_)         # meal lies in it too, and keeps its place
     for part in (np.s_[:,:nu],np.s_[:,nu:]):
         X,Y=(g[part] for g in whole)
         o=cover[part][...,None]
         n=maps[0].shape[0]
         U=((a.x+X*a.c-Y*a.s)/mx%1.)*n-.5;V=((a.y+X*a.s+Y*a.c)/my%1.)*n-.5
         C,N,M=(cv2.remap(np.pad(m,((1,1),(1,1),(0,0)),'wrap'),(U+1.).astype('f4'),(V+1.).astype('f4'),cv2.INTER_LINEAR) for m in maps)
-        stone=lin(C/255.)*np.array(base['color'])*SLAB_TINT**(1./2.2)
+        stone=lin(C/255.)*np.array(base['color'])*SLAB_TINT**(1./2.2)*worn[part]
         soft=_noise(X.shape,rng,30.,18.)[...,None];fine=_noise(X.shape,rng,1.1,1.1)[...,None]
         white=lin(np.array([230.,217.,193.])/255.)*(1.+.035*soft+.03*fine)
         rows[0].append(np.clip(enc(np.clip(stone*(1.-o)+white*o,0.,1.)),0,1)*255.)
@@ -476,6 +487,7 @@ def _threshold_maps(key):
         k=1.-.9*o[...,0]
         lump=.35*o[...,0]*_noise(X.shape,rng,4.,4.)+.5*o[...,0]
         nx=nx*k-.09*np.gradient(lump,axis=1);ny=ny*k-.09*np.gradient(lump,axis=0)
+        nx=nx+4.*np.gradient(cut[part],axis=1);ny=ny+4.*np.gradient(cut[part],axis=0)
         nz=np.sqrt(np.clip(1.-nx*nx-ny*ny,.05,1.))
         rows[1].append(127.5+127.5*np.dstack([nx,ny,nz]))
         rough=M[...,1]*(1.-o[...,0])+247.*o[...,0];ao=M[...,0]*(1.-o[...,0])+252.*o[...,0]
@@ -514,11 +526,17 @@ def threshold(a):
         z=lambda x,y,p=P[0],n=n:p[2]-(n[0]*(x-p[0])+n[1]*(y-p[1]))/n[2]
         poly=Polygon([p[:2] for p in P]).buffer(0)
         x0,y0,x1,y1=poly.bounds
-        for part,step in ((poly.intersection(cell(x0-1.,-1.,x1+1.,-.005)),.4),(poly.intersection(cell(x0-1.,-.005,x1+1.,1.)),.045)):
+        # Final round: under the flags the slab dips by 13 mm. It stood higher than
+        # their worn edges and showed as a pale notch at the end of every joint.
+        dip=lambda v:.013*_s((-.017-v)/.011)
+        for part,step in ((poly.intersection(cell(x0-1.,-1.,x1+1.,-.028)),.4),(poly.intersection(cell(x0-1.,-.028,x1+1.,-.017)),.4),(poly.intersection(cell(x0-1.,-.017,x1+1.,1.)),.045)):
             if part.is_empty or part.area<1e-9:continue
-            skin(a,'MeseThreshold',part,lambda u,v:white,step,lambda u,v:(u,v,z(u,v)),n,uv)
+            skin(a,'MeseThresholdStone',part,lambda u,v:white,step,lambda u,v:(u,v,z(u,v)-dip(v)),n,uv)
     SlabTops.kept.clear()
     a.mesh.flush()
+    # Final round: some of the boards that close the front at night.
+    import mese_shop_shutters
+    mese_shop_shutters.boards(a)
 
 
 # ------------------------------------------------- 2.7 bread at the front
@@ -527,16 +545,18 @@ def trestle_board(f,cx,cy,length,depth,top,rng):
     f.box('Pine',cx,cy,top-.05,length,depth,.05,.008,c=.68,grain=1,offset=True)
     for s in (-1,1):
         x=cx+s*(length*.5-.24)
-        f.box('Wood',x,cy,top-.12,.08,depth-.06,.07,.006,c=rng.uniform(.52,.6),grain=2,offset=True)
+        # Final round: the wood of the top, a little darker (was the grey Wood,
+        # which stood blue-black in the table's shade). Same draws.
+        f.box('Pine',x,cy,top-.12,.08,depth-.06,.07,.006,c=LEGS*rng.uniform(.52,.6),grain=2,offset=True)
         for t in (-1,1):
-            f.beam('Wood',(x,cy+t*(depth*.5-.05),0.),(x,cy+t*.07,top-.12),.06,.06,c=rng.uniform(.5,.58))
+            f.beam('Pine',(x,cy+t*(depth*.5-.05),0.),(x,cy+t*.07,top-.12),.06,.06,c=LEGS*rng.uniform(.5,.58))
     # Package 3a: a cross rail in each trestle, let into its legs, carries the
     # ends of the stretcher (which touched nothing). Fixed tints, no draws.
     for s in (-1,1):
         x=cx+s*(length*.5-.24)
-        f.beam('Wood',(x,cy-.165,.26),(x,cy+.165,.26),.045,.055,c=.54)
-        f.rod('Wood',(x+s*.035,cy,.26),(x-s*.03,cy,.26),.013,c=.62,n=8)
-    f.beam('Wood',(cx-length*.5+.24,cy,.26),(cx+length*.5-.24,cy,.26),.05,.05,c=.55)
+        f.beam('Pine',(x,cy-.165,.26),(x,cy+.165,.26),.045,.055,c=LEGS*.54)
+        f.rod('Pine',(x+s*.035,cy,.26),(x-s*.03,cy,.26),.013,c=LEGS*.62,n=8)
+    f.beam('Pine',(cx-length*.5+.24,cy,.26),(cx+length*.5-.24,cy,.26),.05,.05,c=LEGS*.55)
 def loaves(f,spots,rng,limit=42.):
     """Loaves: (x, y, z, mesh, scale, turn); without a turn one draw gives it.
     A spot without a mesh only takes its draw."""
@@ -545,7 +565,7 @@ def loaves(f,spots,rng,limit=42.):
         if key:f.instance(key,x,y,z,turn[0] if turn else a,k,limit)
 def display(a,b):
     """Row 2.7 on the BakeryTables piece: bread at the front of the right bay,
-    faggots against the right edge pier. Art only, out of every walking way:
+    faggots against the right edge pier. Out of every walking way:
     the central bay, the portico, the guide stand and the window bench are
     untouched, and nothing comes within 0.31 m of a review stop."""
     f=own(a,'MeseFrontDisplay');rng=f.rng
@@ -579,6 +599,9 @@ def display(a,b):
     # (Placed clear of the folded shop leaf, which package C moved farther in.)
     for x0,z0,y0,y1 in ((4.63,0.,-.62,.14),(4.41,0.,-.6,.16),(4.52,.18,-.64,.12)):
         faggot(f,(x0,y0,z0),(x0,y1,z0),rng)
+    # Final round: the table is solid (the owner: "as it stands"); the basket of
+    # rings and the faggots are not. The only collision this module adds.
+    x,y,w,d,h=FRONT_BOX;b.box('Collision',x,y,0.,w,d,h)
     a.mesh.flush()
 
 

@@ -62,18 +62,19 @@ def materials():
     clone('MeseLampChain','Iron',[.10,.10,.10],rough=1.3)
     clone('MeseLampIron','Iron',[.17,.16,.15],rough=1.25)
     # Thin bottle glass: nearly clear on the round of the body, green only
-    # where it is thick (foot, rim, handles). Kept dark: a brighter tint
-    # looked like mint-green porcelain when the camera came close by day.
+    # where it is thick (foot, rim, handles). Kept dark, grey and clear: a
+    # brighter or denser tint looked like mint-green paint by day.
     finish('MeseLampGlass',[.046,.056,.036],.14,0.,both=True,thin=True,opacity=.10)
-    finish('MeseLampGlassEdge',[.040,.074,.032],.16,0.,both=True,thin=True,opacity=.46)
+    finish('MeseLampGlassEdge',[.028,.039,.025],.16,0.,both=True,thin=True,opacity=.38)
     finish('MeseLampWater',[.034,.046,.040],.10,0.,both=True,thin=True,opacity=.12)
     finish('MeseLampOil',[.13,.073,.012],.22,0.,thin=True,opacity=.50)
     # Light red clay: package 3b's clay maps, lighter than its red jugs.
     finish('MeseLampClay',[.88,.43,.25],1.15,0.,(.5,.5),colorMap='MeseClayB_C',normalMap='MeseClayB_N',armMap='MeseClayB_M')
     finish('MeseLampFlame',[1.,.42,.09],.3,0.,glow=[3.0,1.3,.20],both=True)
     # Light of the flame caught by rim and handles. Without it the glass could
-    # not be seen at night; twice as strong it looked like a neon ring.
-    finish('MeseLampGleam',[.040,.074,.032],.16,0.,both=True,thin=True,opacity=.50,glow=[.080,.062,.020])
+    # not be seen at night; even all round it looked drawn. litWeave: the glow
+    # follows the vertex colour (times a picture, here the shared lime render).
+    finish('MeseLampGleam',[.048,.068,.043],.16,0.,both=True,thin=True,opacity=.38,colorMap='ChalkRender_C',glow=[.150,.106,.033],litWeave=True)
     finish('MeseSootLime',[.10,.085,.07],1.)
 
 # ------------------------------------------------------------------ meshes
@@ -144,9 +145,13 @@ def glass_lamp():
     _fitting('MeseGlassLamp',LONG,(.0180,.0035,.0015));_fitting('MeseGlassLampShort',SHORT,(.0200,.0041,.0019))
     # What of the glass catches the flame's light; shown with the flame.
     f=Frame(Piece('MeseLampGleam',cast=False,df=False,nanite=False))
-    f.ring('MeseLampGleam',0,0,.1283,.0446,.0017,32,8)
+    # Hand-blown glass is uneven: the rim lights up in patches, a handle where
+    # it bends back over the flame.
+    t=np.arange(48)*tau/48;patch=.18+.82*np.clip(.5+.5*np.sin(2.*t+1.1),0.,1.)**1.5*(.55+.45*np.sin(5.*t+.4))
+    _tube(f,'MeseLampGleam',[(.0446*cos(a),.0446*sin(a),.1283) for a in t],.0017,8,c=patch,closed=True)
     for j in range(3):
-        u,v=_spoke(j);_tube(f,'MeseLampGleam',[(r*u,r*v,z) for r,z in _curve(LOOP,4)][3:-2],.0034,8)
+        u,v=_spoke(j);P=[(r*u,r*v,z) for r,z in _curve(LOOP,4)][3:-2]
+        q=np.linspace(0.,1.,len(P));_tube(f,'MeseLampGleam',P,.0034,8,c=.08+.92*q**2*(1.-.9*np.clip((q-.74)/.26,0.,1.)**1.5))     # dark again where the strand is cut off
     f.mesh.save(False)
 def _disc(f,mat,z,radii,tones,up,n=32):
     """A level disc, its tone changing from ring to ring; up: 1 seen from above, -1 from below."""

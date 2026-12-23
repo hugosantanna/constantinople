@@ -11,6 +11,7 @@ sys.path.insert(0,str(root/'Tools'))
 from surface_policy import addressing, check_architecture
 from glass_pigment import field_join,lettering,INK,TINT
 import mese_rig
+import shops_light
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors=u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -730,6 +731,9 @@ for x,y,z,tagname,lumens,radius,temp in world['lights']:
                  contact_shadow_length=18.,contact_shadow_length_in_ws=True)
     own=mese_rig.settings(x,y,z,tagname)
     if own:setprops(c,**own)
+    # Daylight of the open shops: only inwards and only by day.
+    day=shops_light.settings(x,y,z,tagname)
+    if day:shops_light.dress(globals(),a,c,day)
 mese_rig.spots(globals())
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
