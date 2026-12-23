@@ -2,7 +2,7 @@
 
 **Walk through Byzantine Constantinople around 1150.** Follow the shops along the Mese, cross the Augustaion and step inside Hagia Sophia. We’re reconstructing the city one district at a time.
 
-[Explore the district](#walk-the-district) · [Historical sources](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [Current scope](PROJECT_SCOPE.md#current-phase-and-stopping-point) · [Build on Windows](Constantinople1150/README.md#source-checkout-on-windows)
+[Explore the district](#walk-the-district) · [Historical sources](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [Current scope](PROJECT_SCOPE.md#current-phase-and-stopping-point) · [Combat balance](#skills-creatures-and-balance) · [Build on Windows](Constantinople1150/README.md#source-checkout-on-windows)
 
 ![View up from the nave of Hagia Sophia, with the arcades, hanging lamps, gold apse and a ring of light below the dome](Constantinople1150/Preview/Nave89.png)
 
@@ -90,6 +90,14 @@ Press **E** at any of the 18 bronze book stands. The guide tells you what stood 
 [Maurício Mota](https://github.com/maulmota) created [Chronicle](Constantinople1150/Chronicle/README.md), a browser prototype that uses the same district for a fictional investigation that begins with a disputed loaf. Follow the [Windows setup](DEVELOPMENT.md), run `Develop.cmd PrepareRPG` once, then `Develop.cmd RPG`. In play, open **F3 → Sky** to bring a [passing shower](Constantinople1150/Docs/ChronicleWeather.md) over the Mese. These stories and weather controls run in the browser.
 
 **Bronze Yard** brings duels, equipment, spells and training into Unreal. Browse [Mota’s development snapshot](https://github.com/hugosantanna/constantinople/tree/5034ff98eb5aacf82c349b2765d3cb8a16804232/Constantinople1150/District/Source/Regia) or inspect the [review script](https://github.com/hugosantanna/constantinople/blob/5034ff98eb5aacf82c349b2765d3cb8a16804232/Constantinople1150/District/Tools/Yard.ps1). Build 89 predates these features.
+
+### Skills, creatures and balance
+
+The balance page shows everything the combat contains and what each number is set to. It covers the talent trees, starting builds, gear, spells, buffs and debuffs, creatures and guardians, and how an expedition gets harder with every floor. Each number is read from the C++ and names the file and line it came from.
+
+GitHub only displays the page's source. Pull the repository and open `Constantinople1150/Balance/index.html` in a browser. It needs no install or server.
+
+To suggest a new value, select a number, write your reason and copy the draft into an issue or pull request. After changing a combat number in the C++, run `python build.py` in that folder and commit the result with it. The [balance guide](Constantinople1150/Balance/README.md) covers both.
 
 ## Building the rest of the city
 
