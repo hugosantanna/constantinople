@@ -1,0 +1,762 @@
+{
+ "ranks": [
+  {
+   "rank": 1,
+   "power": 1,
+   "guard": 1,
+   "recovery": 1
+  },
+  {
+   "rank": 2,
+   "power": 1.08,
+   "guard": 0.9,
+   "recovery": 0.9
+  },
+  {
+   "rank": 3,
+   "power": 1.16,
+   "guard": 0.8,
+   "recovery": 0.8
+  },
+  {
+   "rank": 4,
+   "power": 1.24,
+   "guard": 0.7,
+   "recovery": 0.7
+  }
+ ],
+ "rankFacts": [
+  {
+   "label": "Damage per rank",
+   "value": "+8%",
+   "at": "CryptLoot.cpp:242",
+   "raw": 8,
+   "note": "Every weapon. Spells and burn ticks included."
+  },
+  {
+   "label": "Sword, stamina per block",
+   "value": "-10 points per rank",
+   "at": "CryptLoot.cpp:243",
+   "raw": 10
+  },
+  {
+   "label": "Longsword, recovery after a missed heavy",
+   "value": "-10 points per rank",
+   "at": "CryptLoot.cpp:244",
+   "raw": 10
+  },
+  {
+   "label": "Highest rank",
+   "value": "4",
+   "at": "CryptLoot.h:17",
+   "raw": 4
+  },
+  {
+   "label": "Amber",
+   "value": "one per current rank",
+   "at": "CryptLoot.cpp:212",
+   "note": "Only the two enchanted weapons ask for it."
+  }
+ ],
+ "weapons": [
+  {
+   "id": "sword",
+   "name": "Sword and shield",
+   "pt": "Espada e escudo",
+   "at": "CryptLoot.cpp:15",
+   "starter": true,
+   "group": "starter",
+   "unlock": {
+    "iron": 0,
+    "silver": 0,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 10,
+    "silver": 12,
+    "amber": 0
+   }
+  },
+  {
+   "id": "longsword",
+   "name": "Longsword",
+   "pt": "Espada longa",
+   "at": "CryptLoot.cpp:17",
+   "starter": true,
+   "group": "starter",
+   "unlock": {
+    "iron": 0,
+    "silver": 0,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 10,
+    "silver": 12,
+    "amber": 0
+   }
+  },
+  {
+   "id": "axe",
+   "name": "Bearded axe",
+   "pt": "Machado barbado",
+   "at": "CryptLoot.cpp:19",
+   "starter": false,
+   "group": "melee",
+   "unlock": {
+    "iron": 1,
+    "silver": 1,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 11,
+    "silver": 13,
+    "amber": 0
+   }
+  },
+  {
+   "id": "mace",
+   "name": "Flanged mace",
+   "pt": "Maça de aletas",
+   "at": "CryptLoot.cpp:21",
+   "starter": false,
+   "group": "melee",
+   "unlock": {
+    "iron": 1,
+    "silver": 2,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 11,
+    "silver": 14,
+    "amber": 0
+   }
+  },
+  {
+   "id": "staff",
+   "name": "Ash staff",
+   "pt": "Bastão de freixo",
+   "at": "CryptLoot.cpp:23",
+   "starter": false,
+   "group": "melee",
+   "unlock": {
+    "iron": 1,
+    "silver": 1,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 11,
+    "silver": 13,
+    "amber": 0
+   }
+  },
+  {
+   "id": "spear",
+   "name": "Leaf spear",
+   "pt": "Lança de folha",
+   "at": "CryptLoot.cpp:25",
+   "starter": false,
+   "group": "melee",
+   "unlock": {
+    "iron": 1,
+    "silver": 2,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 11,
+    "silver": 14,
+    "amber": 0
+   }
+  },
+  {
+   "id": "bow",
+   "name": "Recurve bow",
+   "pt": "Arco recurvo",
+   "at": "CryptLoot.cpp:27",
+   "starter": false,
+   "group": "ranged",
+   "unlock": {
+    "iron": 2,
+    "silver": 2,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 12,
+    "silver": 14,
+    "amber": 0
+   }
+  },
+  {
+   "id": "longbow",
+   "name": "Longbow",
+   "pt": "Arco longo",
+   "at": "CryptLoot.cpp:29",
+   "starter": false,
+   "group": "ranged",
+   "unlock": {
+    "iron": 3,
+    "silver": 4,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 13,
+    "silver": 16,
+    "amber": 0
+   }
+  },
+  {
+   "id": "crossbow",
+   "name": "Crossbow",
+   "pt": "Besta",
+   "at": "CryptLoot.cpp:31",
+   "starter": false,
+   "group": "ranged",
+   "unlock": {
+    "iron": 3,
+    "silver": 4,
+    "amber": 0,
+    "bell": false
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 0
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 0
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 0
+    }
+   ],
+   "total": {
+    "iron": 13,
+    "silver": 16,
+    "amber": 0
+   }
+  },
+  {
+   "id": "emberblade",
+   "name": "Ember blade",
+   "pt": "Lâmina de brasa",
+   "at": "CryptLoot.cpp:33",
+   "starter": false,
+   "group": "magic",
+   "unlock": {
+    "iron": 2,
+    "silver": 3,
+    "amber": 1,
+    "bell": true
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 1
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 2
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 3
+    }
+   ],
+   "total": {
+    "iron": 12,
+    "silver": 15,
+    "amber": 7
+   }
+  },
+  {
+   "id": "froststaff",
+   "name": "Staff of rime",
+   "pt": "Bastão de geada",
+   "at": "CryptLoot.cpp:35",
+   "starter": false,
+   "group": "magic",
+   "unlock": {
+    "iron": 2,
+    "silver": 3,
+    "amber": 1,
+    "bell": true
+   },
+   "steps": [
+    {
+     "rank": 2,
+     "iron": 1,
+     "silver": 0,
+     "amber": 1
+    },
+    {
+     "rank": 3,
+     "iron": 3,
+     "silver": 4,
+     "amber": 2
+    },
+    {
+     "rank": 4,
+     "iron": 6,
+     "silver": 8,
+     "amber": 3
+    }
+   ],
+   "total": {
+    "iron": 12,
+    "silver": 15,
+    "amber": 7
+   }
+  }
+ ],
+ "rackTotal": {
+  "iron": 126,
+  "silver": 154,
+  "amber": 14
+ },
+ "yield": [
+  {
+   "floor": 1,
+   "bell": {
+    "iron": 2.5,
+    "silver": 6,
+    "amber": 1
+   },
+   "coffer": {
+    "iron": 4,
+    "silver": 7.5,
+    "amber": 2.5
+   }
+  },
+  {
+   "floor": 2,
+   "bell": {
+    "iron": 5,
+    "silver": 14.5,
+    "amber": 2
+   },
+   "coffer": {
+    "iron": 9,
+    "silver": 18.5,
+    "amber": 6
+   }
+  },
+  {
+   "floor": 3,
+   "bell": {
+    "iron": 10,
+    "silver": 25.5,
+    "amber": 3
+   },
+   "coffer": {
+    "iron": 16.5,
+    "silver": 32,
+    "amber": 9.5
+   }
+  },
+  {
+   "floor": 4,
+   "bell": {
+    "iron": 15,
+    "silver": 39,
+    "amber": 4
+   },
+   "coffer": {
+    "iron": 24,
+    "silver": 48,
+    "amber": 13
+   }
+  },
+  {
+   "floor": 5,
+   "bell": {
+    "iron": 20,
+    "silver": 52.5,
+    "amber": 5
+   },
+   "coffer": {
+    "iron": 31.5,
+    "silver": 64,
+    "amber": 16.5
+   }
+  },
+  {
+   "floor": 6,
+   "bell": {
+    "iron": 25,
+    "silver": 66,
+    "amber": 6
+   },
+   "coffer": {
+    "iron": 39,
+    "silver": 80,
+    "amber": 20
+   }
+  },
+  {
+   "floor": 7,
+   "bell": {
+    "iron": 30,
+    "silver": 79.5,
+    "amber": 7
+   },
+   "coffer": {
+    "iron": 46.5,
+    "silver": 96,
+    "amber": 23.5
+   }
+  },
+  {
+   "floor": 8,
+   "bell": {
+    "iron": 35,
+    "silver": 93,
+    "amber": 8
+   },
+   "coffer": {
+    "iron": 54,
+    "silver": 112,
+    "amber": 27
+   }
+  },
+  {
+   "floor": 9,
+   "bell": {
+    "iron": 40,
+    "silver": 106.5,
+    "amber": 9
+   },
+   "coffer": {
+    "iron": 61.5,
+    "silver": 128,
+    "amber": 30.5
+   }
+  },
+  {
+   "floor": 10,
+   "bell": {
+    "iron": 45,
+    "silver": 120,
+    "amber": 10
+   },
+   "coffer": {
+    "iron": 69,
+    "silver": 144,
+    "amber": 34
+   }
+  }
+ ],
+ "dropFacts": [
+  {
+   "label": "Iron",
+   "value": "1 per room",
+   "at": "CryptLoot.cpp:143",
+   "raw": 1,
+   "note": "+1 from floor 3."
+  },
+  {
+   "label": "Silver",
+   "value": "1 to 3 per room",
+   "at": "CryptLoot.cpp:144",
+   "raw": 1,
+   "note": "+1 per floor below the first, up to +3. +1 from a guardian."
+  },
+  {
+   "label": "Amber",
+   "value": "1 per guardian",
+   "at": "CryptLoot.cpp:145",
+   "raw": 1,
+   "note": "The coffer adds more."
+  },
+  {
+   "label": "Bell",
+   "value": "1 per guardian",
+   "at": "CryptLoot.cpp:146",
+   "raw": 1,
+   "note": "A trophy. One in the chest permits either enchanted unlock and is never spent."
+  },
+  {
+   "label": "Enchanted unlock",
+   "value": "needs a bell",
+   "at": "CryptLoot.cpp:218"
+  },
+  {
+   "label": "Coffer",
+   "value": "+1 iron, silver and amber",
+   "at": "CryptLoot.cpp:141",
+   "raw": 1
+  },
+  {
+   "label": "Guardian weapon",
+   "value": "one still missing",
+   "at": "CryptLoot.cpp:53",
+   "note": "Floor 1 favours melee, floor 2 bows, deeper floors the enchanted pair. Falls back to anything missing."
+  },
+  {
+   "label": "Found weapons",
+   "value": "arrive at rank 1",
+   "at": "CryptLoot.cpp:160",
+   "note": "They save the unlock cost. No duplicates."
+  },
+  {
+   "label": "Mean yield assumes",
+   "value": "2.5 rooms per floor",
+   "at": "CryptLayout.cpp:52",
+   "raw": 2.5,
+   "note": "The middle silver roll. The coffer column takes the coffer at every door, which excludes the first room."
+  }
+ ],
+ "coins": [
+  {
+   "label": "Starting purse",
+   "value": "160 coins",
+   "at": "Yard.h:53",
+   "raw": 160
+  },
+  {
+   "label": "Apprentice win",
+   "value": "8 coins",
+   "at": "YardBattle.cpp:384",
+   "raw": 8,
+   "note": "For each round win the match needs. Best of 5 pays three times."
+  },
+  {
+   "label": "Veteran win",
+   "value": "15 coins",
+   "at": "YardBattle.cpp:384",
+   "raw": 15
+  },
+  {
+   "label": "Master win",
+   "value": "24 coins",
+   "at": "YardBattle.cpp:384",
+   "raw": 24
+  },
+  {
+   "label": "First win over each creature",
+   "value": "12 coins",
+   "at": "YardBattle.cpp:391",
+   "raw": 12,
+   "note": "Once per creature."
+  },
+  {
+   "label": "Last Crossing",
+   "value": "2 wins’ worth",
+   "at": "YardBattle.cpp:406",
+   "raw": 2,
+   "note": "Both guardians in a row."
+  },
+  {
+   "label": "First completed Crossing",
+   "value": "20 coins",
+   "at": "YardBattle.cpp:397",
+   "raw": 20,
+   "note": "Once."
+  },
+  {
+   "label": "Everything for sale",
+   "value": "345 coins",
+   "at": "YardKit.cpp:82",
+   "raw": 345,
+   "note": "5 pieces of armour. Weapons, shields and starter clothes are free."
+  },
+  {
+   "label": "Resale",
+   "value": "60% of the price",
+   "at": "YardProfile.cpp:66",
+   "raw": 0.6,
+   "note": "Rounded down. Only unequipped purchases can be sold."
+  },
+  {
+   "label": "Purse limit",
+   "value": "99999 coins",
+   "at": "YardBattle.cpp:406",
+   "raw": 99999
+  },
+  {
+   "label": "Drills and targets",
+   "value": "No coins",
+   "at": "YardBattle.cpp:379"
+  }
+ ]
+}

@@ -1,0 +1,538 @@
+{
+ "points": {
+  "label": "Talent points",
+  "value": "5",
+  "at": "Yard.h:53",
+  "raw": 5,
+  "note": "Every calling starts with these. Nothing in the game grants more."
+ },
+ "schools": [
+  {
+   "id": "steel",
+   "name": "Steel",
+   "pt": "Aço"
+  },
+  {
+   "id": "wind",
+   "name": "Wind",
+   "pt": "Vento"
+  },
+  {
+   "id": "veil",
+   "name": "Veil",
+   "pt": "Véu"
+  }
+ ],
+ "talents": [
+  {
+   "id": "iron",
+   "school": "steel",
+   "tier": 1,
+   "parent": null,
+   "cost": 1,
+   "name": "Firm grip",
+   "pt": "Pulso firme",
+   "text": "+10% melee damage.",
+   "textPt": "+10% de dano corpo a corpo.",
+   "at": "YardTrees.cpp:11",
+   "training": [
+    {
+     "label": "Weapon damage",
+     "value": "+10%",
+     "at": "YardProfile.cpp:20",
+     "raw": 1.1,
+     "note": "Every weapon except bows and the crossbow."
+    }
+   ],
+   "vault": [
+    {
+     "label": "Weapon damage",
+     "value": "+10%",
+     "at": "YardProfile.cpp:20",
+     "raw": 1.1,
+     "note": "Every weapon except bows and the crossbow."
+    }
+   ],
+   "builds": ["warden", "breaker"]
+  },
+  {
+   "id": "wall",
+   "school": "steel",
+   "tier": 2,
+   "parent": "iron",
+   "cost": 1,
+   "name": "Shield wall",
+   "pt": "Muralha",
+   "text": "Blocking costs 25% less stamina.",
+   "textPt": "Defender custa 25% menos vigor.",
+   "at": "YardTrees.cpp:13",
+   "training": [
+    {
+     "label": "Stamina cost of blocking",
+     "value": "-25%",
+     "at": "YardProfile.cpp:25",
+     "raw": 0.75
+    }
+   ],
+   "vault": [
+    {
+     "label": "Stamina cost of blocking",
+     "value": "-25%",
+     "at": "YardProfile.cpp:25",
+     "raw": 0.75
+    }
+   ],
+   "builds": ["warden"]
+  },
+  {
+   "id": "wedge",
+   "school": "steel",
+   "tier": 2,
+   "parent": "iron",
+   "cost": 1,
+   "name": "Wedge",
+   "pt": "Cunha",
+   "text": "+15 points of physical penetration.",
+   "textPt": "+15 pontos de perfuração física.",
+   "at": "YardTrees.cpp:15",
+   "training": [
+    {
+     "label": "Armour penetration",
+     "value": "+15 points",
+     "at": "YardProfile.cpp:21",
+     "raw": 0.15
+    }
+   ],
+   "vault": [
+    {
+     "label": "Armour penetration",
+     "value": "+15 points",
+     "at": "YardProfile.cpp:21",
+     "raw": 0.15
+    }
+   ],
+   "builds": ["breaker"]
+  },
+  {
+   "id": "riposte",
+   "school": "steel",
+   "tier": 3,
+   "parent": "wall",
+   "cost": 1,
+   "name": "Riposte",
+   "pt": "Resposta",
+   "text": "A parry gives 45% more damage on your next hit for 2 s.",
+   "textPt": "Após aparar, seu próximo acerto em 2 s causa +45% de dano.",
+   "at": "YardTrees.cpp:17",
+   "training": [
+    {
+     "label": "Next hit after a parry",
+     "value": "+45%",
+     "at": "YardStrike.cpp:153",
+     "raw": 1.45
+    },
+    {
+     "label": "Time to use it",
+     "value": "2 s",
+     "at": "YardStrike.cpp:167",
+     "raw": 2
+    }
+   ],
+   "vault": [
+    {
+     "label": "Counter after a parry",
+     "value": "×1.86",
+     "at": "DelvePlayer.cpp:188",
+     "raw": 1.86,
+     "note": "Every resident counters for ×1.53 in the vault, so this adds 21.6%. The window is 0.96 s."
+    }
+   ],
+   "builds": ["warden"]
+  },
+  {
+   "id": "sunder",
+   "school": "steel",
+   "tier": 3,
+   "parent": "wedge",
+   "cost": 1,
+   "name": "Split rings",
+   "pt": "Romper elos",
+   "text": "Heavy melee hits cut enemy armour by a third for 5 s.",
+   "textPt": "Golpes fortes corpo a corpo reduzem a armadura em um terço por 5 s.",
+   "at": "YardTrees.cpp:19",
+   "training": [
+    {
+     "label": "Target armour",
+     "value": "-33.3%",
+     "at": "YardStrike.cpp:154",
+     "raw": 0.667,
+     "note": "Heavy melee hits. Stopped by a guard that holds."
+    },
+    {
+     "label": "Lasts",
+     "value": "5 s",
+     "at": "YardStrike.cpp:221",
+     "raw": 5
+    }
+   ],
+   "vault": [],
+   "builds": ["breaker"]
+  },
+  {
+   "id": "step",
+   "school": "wind",
+   "tier": 1,
+   "parent": null,
+   "cost": 1,
+   "name": "Light step",
+   "pt": "Passo leve",
+   "text": "+9% movement speed and 12 stamina.",
+   "textPt": "+9% de velocidade e 12 de vigor.",
+   "at": "YardTrees.cpp:21",
+   "training": [
+    {
+     "label": "Movement speed",
+     "value": "+9%",
+     "at": "YardProfile.cpp:26",
+     "raw": 1.09
+    },
+    {
+     "label": "Maximum stamina",
+     "value": "+12",
+     "at": "YardProfile.cpp:29",
+     "raw": 12
+    }
+   ],
+   "vault": [
+    {
+     "label": "Movement speed",
+     "value": "+9%",
+     "at": "YardProfile.cpp:26",
+     "raw": 1.09
+    },
+    {
+     "label": "Maximum stamina",
+     "value": "+12",
+     "at": "YardProfile.cpp:29",
+     "raw": 12
+    }
+   ],
+   "builds": ["scout", "lancer"]
+  },
+  {
+   "id": "fletch",
+   "school": "wind",
+   "tier": 2,
+   "parent": "step",
+   "cost": 1,
+   "name": "True flight",
+   "pt": "Voo certeiro",
+   "text": "+16% bow and crossbow damage.",
+   "textPt": "+16% de dano de arcos e bestas.",
+   "at": "YardTrees.cpp:23",
+   "training": [
+    {
+     "label": "Bow and crossbow damage",
+     "value": "+16%",
+     "at": "YardProfile.cpp:20",
+     "raw": 1.16
+    }
+   ],
+   "vault": [
+    {
+     "label": "Bow and crossbow damage",
+     "value": "+16%",
+     "at": "YardProfile.cpp:20",
+     "raw": 1.16
+    }
+   ],
+   "builds": ["scout"]
+  },
+  {
+   "id": "breath",
+   "school": "wind",
+   "tier": 2,
+   "parent": "step",
+   "cost": 1,
+   "name": "Second wind",
+   "pt": "Novo fôlego",
+   "text": "+6 stamina each second while recovering.",
+   "textPt": "+6 de vigor por segundo durante a recuperação.",
+   "at": "YardTrees.cpp:25",
+   "training": [
+    {
+     "label": "Stamina recovery",
+     "value": "+6 per second",
+     "at": "YardProfile.cpp:30",
+     "raw": 6
+    }
+   ],
+   "vault": [
+    {
+     "label": "Stamina recovery",
+     "value": "+6 per second",
+     "at": "YardProfile.cpp:30",
+     "raw": 6,
+     "note": "The vault multiplies recovery by 1.26 while the guard is down."
+    }
+   ],
+   "builds": ["lancer"]
+  },
+  {
+   "id": "needle",
+   "school": "wind",
+   "tier": 3,
+   "parent": "fletch",
+   "cost": 1,
+   "name": "Needle eye",
+   "pt": "Fundo da agulha",
+   "text": "Charged shots beyond 5 m deal 30% more damage.",
+   "textPt": "Tiros carregados a mais de 5 m causam +30% de dano.",
+   "at": "YardTrees.cpp:27",
+   "training": [
+    {
+     "label": "Charged shot damage",
+     "value": "+30%",
+     "at": "YardStrike.cpp:152",
+     "raw": 1.3
+    },
+    {
+     "label": "From",
+     "value": "5 m",
+     "at": "YardStrike.cpp:147",
+     "raw": 500
+    }
+   ],
+   "vault": [
+    {
+     "label": "Long shots",
+     "value": "+34%",
+     "at": "DelveStrike.cpp:331",
+     "raw": 1.34,
+     "note": "Beyond 5.1 m. Quick shots count here. Training needs a charged shot."
+    }
+   ],
+   "builds": ["scout"]
+  },
+  {
+   "id": "slip",
+   "school": "wind",
+   "tier": 3,
+   "parent": "breath",
+   "cost": 1,
+   "name": "Silk turn",
+   "pt": "Giro de seda",
+   "text": "Dodges cost 8 less stamina and evade for 0.08 s longer.",
+   "textPt": "Esquivas custam 8 a menos e protegem por mais 0,08 s.",
+   "at": "YardTrees.cpp:29",
+   "training": [
+    {
+     "label": "Dodge cost",
+     "value": "25 to 17 stamina",
+     "at": "YardEffort.h:11",
+     "raw": 17
+    },
+    {
+     "label": "Untouchable for",
+     "value": "0.28 to 0.36 s",
+     "at": "YardBattle.cpp:270",
+     "raw": 0.36
+    }
+   ],
+   "vault": [
+    {
+     "label": "Roll cost",
+     "value": "12 stamina",
+     "at": "DelvePlayer.cpp:101",
+     "raw": 12.0,
+     "note": "Down from 17. The longer evasion only exists in training."
+    }
+   ],
+   "builds": ["lancer"]
+  },
+  {
+   "id": "ink",
+   "school": "veil",
+   "tier": 1,
+   "parent": null,
+   "cost": 1,
+   "name": "Ink and salt",
+   "pt": "Tinta e sal",
+   "text": "+22 maximum mana and +2 mana per second.",
+   "textPt": "+22 de mana máxima e +2 de mana por segundo.",
+   "at": "YardTrees.cpp:31",
+   "training": [
+    {
+     "label": "Maximum mana",
+     "value": "+22",
+     "at": "YardProfile.cpp:31",
+     "raw": 22
+    },
+    {
+     "label": "Mana recovery",
+     "value": "+2 per second",
+     "at": "YardProfile.cpp:31",
+     "raw": 2
+    }
+   ],
+   "vault": [
+    {
+     "label": "Maximum mana",
+     "value": "+22",
+     "at": "YardProfile.cpp:31",
+     "raw": 22
+    },
+    {
+     "label": "Mana recovery",
+     "value": "+2 per second",
+     "at": "YardProfile.cpp:31",
+     "raw": 2
+    }
+   ],
+   "builds": ["sage", "duelist"]
+  },
+  {
+   "id": "focus",
+   "school": "veil",
+   "tier": 2,
+   "parent": "ink",
+   "cost": 1,
+   "name": "Focus",
+   "pt": "Foco",
+   "text": "+18% spell damage and healing.",
+   "textPt": "+18% de dano mágico e cura.",
+   "at": "YardTrees.cpp:33",
+   "training": [
+    {
+     "label": "Spell damage and healing",
+     "value": "+18%",
+     "at": "YardProfile.cpp:33",
+     "raw": 0.18
+    }
+   ],
+   "vault": [
+    {
+     "label": "Spell damage and healing",
+     "value": "+18%",
+     "at": "YardProfile.cpp:33",
+     "raw": 0.18
+    }
+   ],
+   "builds": ["sage"]
+  },
+  {
+   "id": "shell",
+   "school": "veil",
+   "tier": 2,
+   "parent": "ink",
+   "cost": 1,
+   "name": "Mirror shell",
+   "pt": "Concha espelhada",
+   "text": "+18% elemental resistance and +10 health.",
+   "textPt": "+18% de resistência elemental e +10 de vida.",
+   "at": "YardTrees.cpp:35",
+   "training": [
+    {
+     "label": "Maximum health",
+     "value": "+10",
+     "at": "YardProfile.cpp:32",
+     "raw": 10
+    },
+    {
+     "label": "Elemental resistance",
+     "value": "+18 points",
+     "at": "YardProfile.cpp:32",
+     "raw": 0.18
+    }
+   ],
+   "vault": [
+    {
+     "label": "Maximum health",
+     "value": "+10",
+     "at": "YardProfile.cpp:32",
+     "raw": 10
+    },
+    {
+     "label": "Elemental resistance",
+     "value": "+18 points",
+     "at": "YardProfile.cpp:32",
+     "raw": 0.18,
+     "note": "Only the Bell Keeper’s storm and second toll read resistance in the vault."
+    }
+   ],
+   "builds": ["duelist"]
+  },
+  {
+   "id": "echo",
+   "school": "veil",
+   "tier": 3,
+   "parent": "focus",
+   "cost": 1,
+   "name": "Afterglow",
+   "pt": "Resplendor",
+   "text": "Fire and frost last 2 s longer. Shock consumes more stamina.",
+   "textPt": "Fogo e gelo duram mais 2 s. Choques consomem mais vigor.",
+   "at": "YardTrees.cpp:37",
+   "training": [
+    {
+     "label": "Burn and chill last",
+     "value": "+2 s",
+     "at": "YardStrike.cpp:212",
+     "raw": 2
+    },
+    {
+     "label": "Stamina removed by shock",
+     "value": "14 to 27",
+     "at": "YardStrike.cpp:218",
+     "raw": 27
+    }
+   ],
+   "vault": [
+    {
+     "label": "Spell cooldowns",
+     "value": "-12%",
+     "at": "DelveStrike.cpp:190",
+     "raw": 0.88,
+     "note": "Burn and chill keep their normal length. Shock drains no stamina here."
+    }
+   ],
+   "builds": ["sage"]
+  },
+  {
+   "id": "refuge",
+   "school": "veil",
+   "tier": 3,
+   "parent": "shell",
+   "cost": 1,
+   "name": "Sanctuary",
+   "pt": "Refúgio",
+   "text": "Ward lasts 2 s longer. Mend restores 12 extra health.",
+   "textPt": "Égide dura mais 2 s. Cura restaura mais 12 de vida.",
+   "at": "YardTrees.cpp:39",
+   "training": [
+    {
+     "label": "Mend restores",
+     "value": "+12 health",
+     "at": "YardStrike.cpp:34",
+     "raw": 12
+    },
+    {
+     "label": "Ward lasts",
+     "value": "+2 s",
+     "at": "YardStrike.cpp:39",
+     "raw": 2
+    }
+   ],
+   "vault": [
+    {
+     "label": "Damage taken under Glass ward",
+     "value": "×0.27",
+     "at": "DelveEnemies.cpp:452",
+     "raw": 0.27,
+     "note": "×0.42 without it. The longer ward and the extra Mend only exist in training."
+    }
+   ],
+   "builds": ["duelist"]
+  }
+ ]
+}

@@ -1,0 +1,1421 @@
+{
+ "groups": [
+  {
+   "mode": "training",
+   "name": "Base fighter",
+   "facts": [
+    {
+     "label": "Health",
+     "value": "140",
+     "at": "Yard.h:69",
+     "raw": 140
+    },
+    {
+     "label": "Stamina",
+     "value": "110",
+     "at": "Yard.h:69",
+     "raw": 110
+    },
+    {
+     "label": "Mana",
+     "value": "85",
+     "at": "Yard.h:69",
+     "raw": 85
+    },
+    {
+     "label": "Health recovery",
+     "value": "1 per second",
+     "at": "Yard.h:69",
+     "raw": 1
+    },
+    {
+     "label": "Stamina recovery",
+     "value": "18 per second",
+     "at": "Yard.h:69",
+     "raw": 18
+    },
+    {
+     "label": "Mana recovery",
+     "value": "8 per second",
+     "at": "Yard.h:69",
+     "raw": 8
+    },
+    {
+     "label": "Movement",
+     "value": "3.42 m/s",
+     "at": "Yard.h:70",
+     "raw": 342
+    },
+    {
+     "label": "Poise",
+     "value": "34 + 0.44 per point of armour",
+     "at": "YardProfile.cpp:27",
+     "raw": 34
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Weight",
+   "facts": [
+    {
+     "label": "Carry limit",
+     "value": "38 kg",
+     "at": "Yard.h:70",
+     "raw": 38,
+     "note": "A heavier outfit cannot be equipped."
+    },
+    {
+     "label": "Attack rate from weight",
+     "value": "-8.5%",
+     "at": "YardProfile.cpp:23",
+     "raw": 0.085,
+     "note": "At the carry limit. Grows evenly with weight."
+    },
+    {
+     "label": "Attack cost from weight",
+     "value": "+15%",
+     "at": "YardProfile.cpp:24",
+     "raw": 0.15,
+     "note": "At the carry limit. Grows evenly with weight."
+    },
+    {
+     "label": "Movement from weight",
+     "value": "-26%",
+     "at": "YardProfile.cpp:26",
+     "raw": 0.26,
+     "note": "At the carry limit. Grows evenly with weight."
+    },
+    {
+     "label": "Stamina recovery from weight",
+     "value": "-23%",
+     "at": "YardProfile.cpp:28",
+     "raw": 0.23,
+     "note": "At the carry limit. Grows evenly with weight."
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Recovery",
+   "facts": [
+    {
+     "label": "Stamina starts returning after",
+     "value": "0.58 s",
+     "at": "YardBattle.cpp:175",
+     "raw": 0.58,
+     "note": "Since the last stamina spent."
+    },
+    {
+     "label": "Stamina recovery while guarding",
+     "value": "×0.32",
+     "at": "YardBattle.cpp:177",
+     "raw": 0.32
+    },
+    {
+     "label": "Stamina recovery during other actions",
+     "value": "×0.65",
+     "at": "YardBattle.cpp:177",
+     "raw": 0.65
+    },
+    {
+     "label": "Mana starts returning after",
+     "value": "1.32 s",
+     "at": "YardBattle.cpp:180",
+     "raw": 1.32,
+     "note": "Since the last mana spent."
+    },
+    {
+     "label": "Health starts returning after",
+     "value": "5.5 s",
+     "at": "YardBattle.cpp:181",
+     "raw": 5.5,
+     "note": "Without damage, at rest."
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Attacks",
+   "facts": [
+    {
+     "label": "Light attack takes",
+     "value": "1 s ÷ attack rate",
+     "at": "YardBattle.cpp:279",
+     "raw": 1
+    },
+    {
+     "label": "Heavy attack takes",
+     "value": "1.46 s ÷ attack rate",
+     "at": "YardBattle.cpp:279",
+     "raw": 1.46
+    },
+    {
+     "label": "Light attack lands at",
+     "value": "42.5% of its time",
+     "at": "YardBattle.cpp:280",
+     "raw": 0.425
+    },
+    {
+     "label": "Heavy attack lands at",
+     "value": "57.5% of its time",
+     "at": "YardBattle.cpp:280",
+     "raw": 0.575
+    },
+    {
+     "label": "Heavy attack damage",
+     "value": "×1.52",
+     "at": "YardBattle.cpp:281",
+     "raw": 1.52,
+     "note": "The crossbow gets ×1.13."
+    },
+    {
+     "label": "Heavy attack stamina",
+     "value": "×1.62",
+     "at": "YardEffort.h:13",
+     "raw": 1.62
+    },
+    {
+     "label": "Third hit in a row",
+     "value": "×1.25",
+     "at": "YardStrike.cpp:102",
+     "raw": 1.25,
+     "note": "Every melee weapon."
+    },
+    {
+     "label": "Time allowed between hits",
+     "value": "1.44 s",
+     "at": "YardStrike.cpp:103",
+     "raw": 1.44
+    },
+    {
+     "label": "Drawn shot damage",
+     "value": "×0.76 to ×1.5",
+     "at": "YardBattle.cpp:201",
+     "raw": 1.5,
+     "note": "Grows with the draw."
+    },
+    {
+     "label": "A shot counts as heavy above",
+     "value": "86% draw",
+     "at": "YardBattle.cpp:202",
+     "raw": 0.86
+    },
+    {
+     "label": "The string can be held for",
+     "value": "2.5 s",
+     "at": "YardBattle.cpp:199",
+     "raw": 2.5
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Damage and armour",
+   "facts": [
+    {
+     "label": "Armour formula",
+     "value": "91 ÷ (91 + armour left after penetration)",
+     "at": "YardStrike.cpp:156",
+     "raw": 91,
+     "note": "91 points of armour halve a hit with no penetration."
+    },
+    {
+     "label": "Most penetration possible",
+     "value": "85%",
+     "at": "YardProfile.cpp:21",
+     "raw": 0.85
+    },
+    {
+     "label": "Elemental damage",
+     "value": "Ignores armour, reduced by resistance",
+     "at": "YardStrike.cpp:161"
+    },
+    {
+     "label": "Your damage in a drill",
+     "value": "×0.2",
+     "at": "YardStrike.cpp:150",
+     "raw": 0.2
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Guard and parry",
+   "facts": [
+    {
+     "label": "Parry window with a buckler",
+     "value": "0.236 s",
+     "at": "Yard.h:85",
+     "raw": 0.236
+    },
+    {
+     "label": "Parry window with a kite shield",
+     "value": "0.148 s",
+     "at": "Yard.h:85",
+     "raw": 0.148
+    },
+    {
+     "label": "Parry window otherwise",
+     "value": "0.18 s",
+     "at": "Yard.h:85",
+     "raw": 0.18,
+     "note": "A round shield or the weapon alone. Arrows need a shield. Spells and bashes cannot be parried."
+    },
+    {
+     "label": "No parry if you raised guard within",
+     "value": "0.43 s",
+     "at": "YardBattle.cpp:145",
+     "raw": 0.43
+    },
+    {
+     "label": "Stamina from a parry",
+     "value": "+8",
+     "at": "YardStrike.cpp:165",
+     "raw": 8
+    },
+    {
+     "label": "A parried attacker staggers for",
+     "value": "0.71 s",
+     "at": "YardStrike.cpp:170",
+     "raw": 0.71
+    },
+    {
+     "label": "Guard drain from a weapon",
+     "value": "73% of its damage",
+     "at": "YardStrike.cpp:192",
+     "raw": 0.73,
+     "note": "The axe drains 111%."
+    },
+    {
+     "label": "Guard drain from a bash",
+     "value": "42 stamina",
+     "at": "YardStrike.cpp:192",
+     "raw": 42
+    },
+    {
+     "label": "Guard drain from a spell",
+     "value": "11 stamina",
+     "at": "YardStrike.cpp:192",
+     "raw": 11
+    },
+    {
+     "label": "Drain with a shield",
+     "value": "×0.92",
+     "at": "YardStrike.cpp:193",
+     "raw": 0.92,
+     "note": "×1.21 without one."
+    },
+    {
+     "label": "Block strength against spells",
+     "value": "×0.37",
+     "at": "YardStrike.cpp:203",
+     "raw": 0.37
+    },
+    {
+     "label": "Block strength against arrows without a shield",
+     "value": "×0.16",
+     "at": "YardStrike.cpp:203",
+     "raw": 0.16
+    },
+    {
+     "label": "Block strength against a bash",
+     "value": "×0.36",
+     "at": "YardStrike.cpp:203",
+     "raw": 0.36
+    },
+    {
+     "label": "Damage through a broken guard",
+     "value": "×0.76",
+     "at": "YardStrike.cpp:198",
+     "raw": 0.76
+    },
+    {
+     "label": "A broken guard staggers for",
+     "value": "1.06 s",
+     "at": "YardStrike.cpp:199",
+     "raw": 1.06
+    },
+    {
+     "label": "Stamina needed to raise guard",
+     "value": "3",
+     "at": "YardEffort.h:21",
+     "raw": 3
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Poise",
+   "facts": [
+    {
+     "label": "Light hit",
+     "value": "19 poise",
+     "at": "YardStrike.cpp:224",
+     "raw": 19
+    },
+    {
+     "label": "Heavy hit",
+     "value": "38 poise",
+     "at": "YardStrike.cpp:224",
+     "raw": 38
+    },
+    {
+     "label": "Bash",
+     "value": "65 poise",
+     "at": "YardStrike.cpp:224",
+     "raw": 65
+    },
+    {
+     "label": "Poise recovery",
+     "value": "29 per second",
+     "at": "YardBattle.cpp:183",
+     "raw": 29
+    },
+    {
+     "label": "Poise starts returning after",
+     "value": "1.58 s",
+     "at": "YardBattle.cpp:183",
+     "raw": 1.58
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Dodge",
+   "facts": [
+    {
+     "label": "Cost",
+     "value": "25 stamina",
+     "at": "YardEffort.h:11",
+     "raw": 25,
+     "note": "17 with Silk turn."
+    },
+    {
+     "label": "Untouchable for",
+     "value": "0.28 s",
+     "at": "YardBattle.cpp:270",
+     "raw": 0.28,
+     "note": "0.36 s with Silk turn."
+    },
+    {
+     "label": "Takes",
+     "value": "0.51 s",
+     "at": "YardBattle.cpp:266",
+     "raw": 0.51
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Bash",
+   "facts": [
+    {
+     "label": "Cost",
+     "value": "18 stamina",
+     "at": "YardEffort.h:12",
+     "raw": 18
+    },
+    {
+     "label": "Damage with a shield",
+     "value": "11",
+     "at": "YardStrike.cpp:160",
+     "raw": 11,
+     "note": "6 without one."
+    },
+    {
+     "label": "Takes",
+     "value": "0.63 s",
+     "at": "YardBattle.cpp:273",
+     "raw": 0.63,
+     "note": "Lands after 0.225 s."
+    },
+    {
+     "label": "Reach",
+     "value": "1.37 m",
+     "at": "YardStrike.cpp:83",
+     "raw": 137
+    },
+    {
+     "label": "Armour penetration",
+     "value": "8%",
+     "at": "YardStrike.cpp:155",
+     "raw": 0.08
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Flasks",
+   "facts": [
+    {
+     "label": "Carried",
+     "value": "3 health, 3 mana, 3 stamina",
+     "at": "YardKit.cpp:135",
+     "raw": 3,
+     "note": "Fresh each round. A Crossing and Chapter I carry them over."
+    },
+    {
+     "label": "Health flask",
+     "value": "+48",
+     "at": "YardStrike.cpp:20",
+     "raw": 48
+    },
+    {
+     "label": "Mana flask",
+     "value": "+55",
+     "at": "YardStrike.cpp:23",
+     "raw": 55
+    },
+    {
+     "label": "Stamina flask",
+     "value": "+65",
+     "at": "YardStrike.cpp:24",
+     "raw": 65
+    },
+    {
+     "label": "Shared cooldown",
+     "value": "5.75 s",
+     "at": "YardStrike.cpp:16",
+     "raw": 5.75
+    },
+    {
+     "label": "Drinking takes",
+     "value": "0.73 s",
+     "at": "YardBattle.cpp:245",
+     "raw": 0.73,
+     "note": "Works after 0.43 s."
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "Weapon rules",
+   "facts": [
+    {
+     "label": "Bearded axe: stamina drained through a guard",
+     "value": "111% of damage",
+     "at": "YardStrike.cpp:192",
+     "raw": 1.11,
+     "note": "Other weapons drain 73%."
+    },
+    {
+     "label": "Flanged mace: poise damage",
+     "value": "×1.27",
+     "at": "YardStrike.cpp:224",
+     "raw": 1.27
+    },
+    {
+     "label": "Ash staff: stamina cost of blocking",
+     "value": "-25%",
+     "at": "YardProfile.cpp:25",
+     "raw": 0.75
+    },
+    {
+     "label": "Leaf spear: damage at close quarters",
+     "value": "×0.66",
+     "at": "YardStrike.cpp:98",
+     "raw": 0.66,
+     "note": "When the target stands closer than 1.13 m."
+    },
+    {
+     "label": "Staff of rime: spell damage and healing",
+     "value": "+12%",
+     "at": "YardProfile.cpp:34",
+     "raw": 0.12,
+     "note": "Adds to the Focus talent."
+    },
+    {
+     "label": "Recurve bow: full draw",
+     "value": "0.76 s",
+     "at": "YardBattle.cpp:193",
+     "raw": 0.76
+    },
+    {
+     "label": "Recurve bow: arrow speed",
+     "value": "23.3 m/s",
+     "at": "YardStrike.cpp:60",
+     "raw": 2330
+    },
+    {
+     "label": "Longbow: full draw",
+     "value": "1.13 s",
+     "at": "YardBattle.cpp:193",
+     "raw": 1.13
+    },
+    {
+     "label": "Longbow: arrow speed",
+     "value": "29.6 m/s",
+     "at": "YardStrike.cpp:60",
+     "raw": 2960
+    },
+    {
+     "label": "Crossbow: bolt speed",
+     "value": "34.5 m/s",
+     "at": "YardStrike.cpp:60",
+     "raw": 3450
+    },
+    {
+     "label": "Crossbow: reload takes at least",
+     "value": "1.05 s",
+     "at": "YardBattle.cpp:229",
+     "raw": 1.05
+    }
+   ]
+  },
+  {
+   "mode": "training",
+   "name": "The Last Crossing",
+   "facts": [
+    {
+     "label": "Health back between guardians",
+     "value": "25% of maximum",
+     "at": "YardBattle.cpp:324",
+     "raw": 0.25,
+     "note": "Stamina refills. Mana, flasks and cooldowns carry over."
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Guard and parry",
+   "facts": [
+    {
+     "label": "Parry window, buckler",
+     "value": "0.215 s",
+     "at": "DelvePlayer.cpp:60",
+     "raw": 0.215
+    },
+    {
+     "label": "Parry window, round or kite shield",
+     "value": "0.174 s",
+     "at": "DelvePlayer.cpp:60",
+     "raw": 0.174,
+     "note": "The kite has its own shorter window in training."
+    },
+    {
+     "label": "Parry window, no shield",
+     "value": "0.122 s",
+     "at": "DelvePlayer.cpp:60",
+     "raw": 0.122
+    },
+    {
+     "label": "Wait after lowering the guard",
+     "value": "0.155 s",
+     "at": "DelvePlayer.cpp:292",
+     "raw": 0.155
+    },
+    {
+     "label": "Block a light blow",
+     "value": "16 stamina",
+     "at": "DelveEnemies.cpp:444",
+     "raw": 16,
+     "note": "Times guard cost from talents, then sword rank."
+    },
+    {
+     "label": "Block a heavy blow",
+     "value": "29 stamina",
+     "at": "DelveEnemies.cpp:444",
+     "raw": 29
+    },
+    {
+     "label": "Least a block stops",
+     "value": "32%",
+     "at": "DelveEnemies.cpp:451",
+     "raw": 0.32
+    },
+    {
+     "label": "Most a block stops",
+     "value": "92%",
+     "at": "DelveEnemies.cpp:451",
+     "raw": 0.92
+    },
+    {
+     "label": "Parried foe staggers for",
+     "value": "0.67 s",
+     "at": "DelveEnemies.cpp:437",
+     "raw": 0.67
+    },
+    {
+     "label": "Parried foe holds its attack for",
+     "value": "0.94 s",
+     "at": "DelveEnemies.cpp:437",
+     "raw": 0.94,
+     "note": "Archers are too far away to stagger."
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Strikes",
+   "facts": [
+    {
+     "label": "Light attack",
+     "value": "free",
+     "at": "DelvePlayer.cpp:169",
+     "raw": 0,
+     "note": "No stamina cost in the vault. Training charges for it."
+    },
+    {
+     "label": "Heavy attack stamina",
+     "value": "×1.2 weapon cost",
+     "at": "DelvePlayer.cpp:169",
+     "raw": 1.2
+    },
+    {
+     "label": "Heavy damage",
+     "value": "×1.73",
+     "at": "DelvePlayer.cpp:188",
+     "raw": 1.73
+    },
+    {
+     "label": "Counter damage",
+     "value": "×1.53",
+     "at": "DelvePlayer.cpp:188",
+     "raw": 1.53
+    },
+    {
+     "label": "Finisher damage",
+     "value": "×1.51",
+     "at": "DelvePlayer.cpp:188",
+     "raw": 1.51,
+     "note": "Third light in a row."
+    },
+    {
+     "label": "Melee chain window",
+     "value": "1.21 s",
+     "at": "DelveView.h:90",
+     "raw": 1.21
+    },
+    {
+     "label": "Bow chain window",
+     "value": "1.85 s",
+     "at": "DelveView.h:90",
+     "raw": 1.85
+    },
+    {
+     "label": "Light swing before weapon speed",
+     "value": "0.535 s",
+     "at": "DelvePlayer.cpp:42",
+     "raw": 0.535
+    },
+    {
+     "label": "Heavy swing before weapon speed",
+     "value": "0.808 s",
+     "at": "DelvePlayer.cpp:42",
+     "raw": 0.808
+    },
+    {
+     "label": "Fastest swing",
+     "value": "0.29 s",
+     "at": "DelvePlayer.cpp:42",
+     "raw": 0.29,
+     "note": "Before the weight of the weapon is added."
+    },
+    {
+     "label": "Longer light with longsword, axe or mace",
+     "value": "×1.15",
+     "at": "DelvePlayer.cpp:47",
+     "raw": 1.15
+    },
+    {
+     "label": "Longer light with other melee",
+     "value": "×1.12",
+     "at": "DelvePlayer.cpp:47",
+     "raw": 1.12
+    },
+    {
+     "label": "Longer heavy",
+     "value": "×1.17",
+     "at": "DelvePlayer.cpp:47",
+     "raw": 1.17
+    },
+    {
+     "label": "Counter swing time",
+     "value": "×0.79",
+     "at": "DelvePlayer.cpp:48",
+     "raw": 0.79,
+     "note": "A small follow-through is added back."
+    },
+    {
+     "label": "Heavy lands at",
+     "value": "51% of the swing",
+     "at": "DelvePlayer.cpp:53",
+     "raw": 0.51
+    },
+    {
+     "label": "Light lands at",
+     "value": "38.4% of the swing",
+     "at": "DelvePlayer.cpp:183",
+     "raw": 0.384
+    },
+    {
+     "label": "Input buffer",
+     "value": "0.21 s",
+     "at": "DelveMotion.cpp:95",
+     "raw": 0.21
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Sweeps and targets",
+   "facts": [
+    {
+     "label": "Leaf spear, light",
+     "value": "22° · 1 foe",
+     "at": "DelveStrike.cpp:77",
+     "raw": 11,
+     "note": "Heavy 44°."
+    },
+    {
+     "label": "Flanged mace, light",
+     "value": "76° · 1 foe",
+     "at": "DelveStrike.cpp:77",
+     "raw": 38,
+     "note": "Heavy 176°."
+    },
+    {
+     "label": "Ash staff, light",
+     "value": "148° · 4 foes",
+     "at": "DelveStrike.cpp:78",
+     "raw": 74,
+     "note": "Heavy 294°."
+    },
+    {
+     "label": "Staff of rime, light",
+     "value": "148° · 4 foes",
+     "at": "DelveStrike.cpp:78",
+     "raw": 74,
+     "note": "Heavy 294°."
+    },
+    {
+     "label": "Longsword, light",
+     "value": "150° · 4 foes",
+     "at": "DelveStrike.cpp:78",
+     "raw": 75,
+     "note": "Heavy 252°."
+    },
+    {
+     "label": "Sword and shield, light",
+     "value": "114° · 2 foes",
+     "at": "DelveStrike.cpp:78",
+     "raw": 57,
+     "note": "Heavy 206°."
+    },
+    {
+     "label": "Bearded axe, light",
+     "value": "114° · 2 foes",
+     "at": "DelveStrike.cpp:78",
+     "raw": 57,
+     "note": "Heavy 206°."
+    },
+    {
+     "label": "Ember blade, light",
+     "value": "114° · 2 foes",
+     "at": "DelveStrike.cpp:78",
+     "raw": 57,
+     "note": "Heavy 206°."
+    },
+    {
+     "label": "Any heavy",
+     "value": "up to 8 foes",
+     "at": "DelveStrike.cpp:115",
+     "raw": 8
+    },
+    {
+     "label": "Sword, axe and ember blade finisher",
+     "value": "170°",
+     "at": "DelveStrike.cpp:78",
+     "raw": 85
+    },
+    {
+     "label": "Spear finisher",
+     "value": "3 foes",
+     "at": "DelveStrike.cpp:115",
+     "raw": 3
+    },
+    {
+     "label": "Second and later foes, light",
+     "value": "×0.73",
+     "at": "DelveStrike.cpp:121",
+     "raw": 0.73,
+     "note": "The spear keeps full damage."
+    },
+    {
+     "label": "Second and later foes, heavy",
+     "value": "×0.86",
+     "at": "DelveStrike.cpp:121",
+     "raw": 0.86
+    },
+    {
+     "label": "Extra heavy reach",
+     "value": "+19 cm",
+     "at": "DelveStrike.cpp:79",
+     "raw": 19.0
+    },
+    {
+     "label": "Extra spear heavy reach",
+     "value": "+102 cm",
+     "at": "DelveStrike.cpp:79",
+     "raw": 102.0
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Bows and crossbow",
+   "facts": [
+    {
+     "label": "Quick shot damage",
+     "value": "×1.08",
+     "at": "DelveStrike.cpp:63",
+     "raw": 1.08
+    },
+    {
+     "label": "Volley, each arrow",
+     "value": "×0.345",
+     "at": "DelveStrike.cpp:63",
+     "raw": 0.345,
+     "note": "Recurve bow. On top of the heavy multiplier."
+    },
+    {
+     "label": "Volley arrows",
+     "value": "5",
+     "at": "DelveStrike.cpp:11",
+     "raw": 5
+    },
+    {
+     "label": "Volley spacing",
+     "value": "12°",
+     "at": "DelveStrike.cpp:15",
+     "raw": 12.0
+    },
+    {
+     "label": "Piercing shot damage",
+     "value": "×1.02",
+     "at": "DelveStrike.cpp:63",
+     "raw": 1.02,
+     "note": "Longbow. On top of the heavy multiplier."
+    },
+    {
+     "label": "Piercing shot foes",
+     "value": "up to 3",
+     "at": "DelveStrike.cpp:7",
+     "raw": 3
+    },
+    {
+     "label": "Power kept per pierced foe",
+     "value": "72%",
+     "at": "DelveStrike.cpp:359",
+     "raw": 0.72
+    },
+    {
+     "label": "Breach damage",
+     "value": "×1.11",
+     "at": "DelveStrike.cpp:63",
+     "raw": 1.11,
+     "note": "Crossbow. On top of the heavy multiplier."
+    },
+    {
+     "label": "Breach ignores armour",
+     "value": "at least 71%",
+     "at": "DelveStrike.cpp:328",
+     "raw": 0.71
+    },
+    {
+     "label": "Breach poise damage",
+     "value": "71",
+     "at": "DelveStrike.cpp:329",
+     "raw": 71.0,
+     "note": "More into a raised shield, below."
+    },
+    {
+     "label": "Breach poise damage into a shield",
+     "value": "108",
+     "at": "DelveStrike.cpp:329",
+     "raw": 108.0
+    },
+    {
+     "label": "Crossbow reload",
+     "value": "0.635 s",
+     "at": "DelvePlayer.cpp:273",
+     "raw": 0.635
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Damage",
+   "facts": [
+    {
+     "label": "Steel against a foe",
+     "value": "104 / (104 + armour left)",
+     "at": "DelveStrike.cpp:439",
+     "raw": 104.0,
+     "note": "Armour left is armour times (1 − pierce)."
+    },
+    {
+     "label": "Steel against the player",
+     "value": "100 / (100 + armour left)",
+     "at": "DelveEnemies.cpp:454",
+     "raw": 100.0
+    },
+    {
+     "label": "Weakness",
+     "value": "×1.35",
+     "at": "YardHunt.cpp:142",
+     "raw": 1.35,
+     "note": "The same table as training."
+    },
+    {
+     "label": "Affinity",
+     "value": "×0.64",
+     "at": "YardHunt.cpp:142",
+     "raw": 0.64
+    },
+    {
+     "label": "Through a raised shield",
+     "value": "×0.36",
+     "at": "DelveStrike.cpp:444",
+     "raw": 0.36,
+     "note": "Steel only."
+    },
+    {
+     "label": "Spear tip",
+     "value": "×1.18",
+     "at": "DelveStrike.cpp:122",
+     "raw": 1.18
+    },
+    {
+     "label": "Spear too close",
+     "value": "×0.89",
+     "at": "DelveStrike.cpp:122",
+     "raw": 0.89
+    },
+    {
+     "label": "Hit streak lasts",
+     "value": "2.4 s",
+     "at": "DelveStrike.cpp:454",
+     "raw": 2.4,
+     "note": "A score only. It adds no damage."
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Poise",
+   "facts": [
+    {
+     "label": "Mace",
+     "value": "35",
+     "at": "DelveStrike.cpp:124",
+     "raw": 35
+    },
+    {
+     "label": "Longsword",
+     "value": "30",
+     "at": "DelveStrike.cpp:124",
+     "raw": 30
+    },
+    {
+     "label": "Spear",
+     "value": "19",
+     "at": "DelveStrike.cpp:124",
+     "raw": 19
+    },
+    {
+     "label": "Other melee",
+     "value": "16",
+     "at": "DelveStrike.cpp:124",
+     "raw": 16
+    },
+    {
+     "label": "Heavy",
+     "value": "×2.66",
+     "at": "DelveStrike.cpp:124",
+     "raw": 2.66
+    },
+    {
+     "label": "Finisher",
+     "value": "×2.14",
+     "at": "DelveStrike.cpp:124",
+     "raw": 2.14
+    },
+    {
+     "label": "Axe into a raised shield",
+     "value": "×2.2",
+     "at": "DelveStrike.cpp:441",
+     "raw": 2.2
+    },
+    {
+     "label": "Foes recover",
+     "value": "23 per second",
+     "at": "DelveEnemies.cpp:206",
+     "raw": 23
+    },
+    {
+     "label": "Player loses to a heavy",
+     "value": "37",
+     "at": "DelveEnemies.cpp:488",
+     "raw": 37.0
+    },
+    {
+     "label": "Player loses to a light",
+     "value": "13",
+     "at": "DelveEnemies.cpp:488",
+     "raw": 13.0
+    },
+    {
+     "label": "Player recovers",
+     "value": "16 per second",
+     "at": "DelvePlayer.cpp:207",
+     "raw": 16.0
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Roll",
+   "facts": [
+    {
+     "label": "Length",
+     "value": "0.58 s",
+     "at": "DelveStride.h:77",
+     "raw": 0.58
+    },
+    {
+     "label": "Distance",
+     "value": "255 cm",
+     "at": "DelveStride.h:78",
+     "raw": 255.0
+    },
+    {
+     "label": "Untouchable for",
+     "value": "0.335 s",
+     "at": "DelveStride.h:79",
+     "raw": 0.335
+    },
+    {
+     "label": "Cost",
+     "value": "17 stamina",
+     "at": "DelvePlayer.cpp:101",
+     "raw": 17.0
+    },
+    {
+     "label": "Cooldown",
+     "value": "0.76 s",
+     "at": "DelveView.h:161",
+     "raw": 0.76
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Health, stamina and mana",
+   "facts": [
+    {
+     "label": "Flasks at the start",
+     "value": "2",
+     "at": "DelveView.h:162",
+     "raw": 2,
+     "note": "Red only. No mana or stamina flasks here."
+    },
+    {
+     "label": "Flask heals",
+     "value": "58",
+     "at": "DelveStrike.cpp:42",
+     "raw": 58.0
+    },
+    {
+     "label": "Flask cooldown",
+     "value": "5 s",
+     "at": "DelveView.h:161",
+     "raw": 5.0
+    },
+    {
+     "label": "Drink time",
+     "value": "0.47 s",
+     "at": "DelvePlayer.cpp:140",
+     "raw": 0.47
+    },
+    {
+     "label": "Stamina returns after",
+     "value": "0.38 s",
+     "at": "DelvePlayer.cpp:208",
+     "raw": 0.38
+    },
+    {
+     "label": "Stamina recovery",
+     "value": "×1.26",
+     "at": "DelvePlayer.cpp:209",
+     "raw": 1.26
+    },
+    {
+     "label": "Stamina recovery with guard up",
+     "value": "×0.46",
+     "at": "DelvePlayer.cpp:209",
+     "raw": 0.46
+    },
+    {
+     "label": "Mana returns after",
+     "value": "0.85 s",
+     "at": "DelvePlayer.cpp:210",
+     "raw": 0.85
+    },
+    {
+     "label": "Health returns after",
+     "value": "5.5 s",
+     "at": "DelvePlayer.cpp:211",
+     "raw": 5.5
+    },
+    {
+     "label": "Health recovery",
+     "value": "×0.57",
+     "at": "DelvePlayer.cpp:212",
+     "raw": 0.57,
+     "note": "Only while fighting."
+    },
+    {
+     "label": "Movement in a fight",
+     "value": "×1.37",
+     "at": "DelvePlayer.cpp:334",
+     "raw": 1.37
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Enchanted weapons",
+   "facts": [
+    {
+     "label": "Ember blade cut",
+     "value": "8 mana",
+     "at": "DelveView.h:98",
+     "raw": 8.0
+    },
+    {
+     "label": "Each remaining burn tick adds",
+     "value": "4 damage",
+     "at": "Delve.h:57",
+     "raw": 4.0
+    },
+    {
+     "label": "Jumps to",
+     "value": "2 more foes",
+     "at": "DelveStrike.cpp:165",
+     "raw": 2
+    },
+    {
+     "label": "Jump reach",
+     "value": "300 cm",
+     "at": "Delve.h:58",
+     "raw": 300.0
+    },
+    {
+     "label": "Jump damage, close",
+     "value": "×0.8",
+     "at": "Delve.h:61",
+     "raw": 0.8
+    },
+    {
+     "label": "Jump damage, far",
+     "value": "×0.5",
+     "at": "Delve.h:61",
+     "raw": 0.5
+    },
+    {
+     "label": "Staff of rime swing",
+     "value": "9 mana",
+     "at": "DelveView.h:98",
+     "raw": 9.0
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Water channels",
+   "facts": [
+    {
+     "label": "Current lasts",
+     "value": "1.3 s",
+     "at": "DelveWater.h:10",
+     "raw": 1.3
+    },
+    {
+     "label": "Current speed",
+     "value": "2310 cm/s",
+     "at": "DelveWater.h:9",
+     "raw": 2310.0
+    },
+    {
+     "label": "Channel half width",
+     "value": "54 cm",
+     "at": "DelveWater.h:8",
+     "raw": 54.0
+    },
+    {
+     "label": "Spark current",
+     "value": "×0.56",
+     "at": "DelveStrike.cpp:353",
+     "raw": 0.56
+    },
+    {
+     "label": "Thunderhead current",
+     "value": "×0.37",
+     "at": "DelveStrike.cpp:215",
+     "raw": 0.37,
+     "note": "Each cast can hit a foe once."
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Enemy attacks",
+   "facts": [
+    {
+     "label": "Bite warning",
+     "value": "0.464 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.464
+    },
+    {
+     "label": "Cut warning",
+     "value": "0.551 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.551
+    },
+    {
+     "label": "Pounce or hook warning",
+     "value": "0.713 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.713
+    },
+    {
+     "label": "Arrow warning",
+     "value": "0.886 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.886
+    },
+    {
+     "label": "Slam warning",
+     "value": "0.896 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.896
+    },
+    {
+     "label": "Shield rush warning",
+     "value": "0.94 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.94
+    },
+    {
+     "label": "Storm warning",
+     "value": "1.156 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 1.156
+    },
+    {
+     "label": "Slam damage",
+     "value": "×1.45",
+     "at": "DelveEnemies.cpp:176",
+     "raw": 1.45
+    },
+    {
+     "label": "Lunge damage",
+     "value": "×1.22",
+     "at": "DelveEnemies.cpp:176",
+     "raw": 1.22
+    },
+    {
+     "label": "Attacks warned at once",
+     "value": "at most 2",
+     "at": "DelveEnemies.cpp:292",
+     "raw": 2,
+     "note": "Never two arrows together."
+    },
+    {
+     "label": "Gap between two impacts",
+     "value": "0.23 s",
+     "at": "DelveEnemies.cpp:281",
+     "raw": 0.23,
+     "note": "At least."
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Practice encounters",
+   "facts": [
+    {
+     "label": "Passage",
+     "value": "5 foes",
+     "at": "Delve.cpp:105",
+     "raw": 5,
+     "note": "2 Kiln Hound, 1 Hollow Sentinel, 1 Drowned Ferryman, 1 Ash Archer. The bell then offers the Keeper."
+    },
+    {
+     "label": "Solo",
+     "value": "Bell Keeper, 638 health",
+     "at": "Delve.cpp:137",
+     "raw": 638.0
+    },
+    {
+     "label": "Pack",
+     "value": "8 foes",
+     "at": "Delve.cpp:112",
+     "raw": 8,
+     "note": "Adds 1 Hollow Sentinel, 1 Kiln Hound, 1 Ash Archer."
+    },
+    {
+     "label": "Bell stake in Passage",
+     "value": "Bell Keeper, 522 health",
+     "at": "Delve.cpp:137",
+     "raw": 522.0,
+     "note": "Health, mana, stamina and flasks carry over. Practice iron stays in the hall."
+    }
+   ]
+  },
+  {
+   "mode": "vault",
+   "name": "Practice tuning",
+   "facts": [
+    {
+     "label": "Attack speed",
+     "value": "70% to 150%",
+     "at": "DelveTuning.cpp:17",
+     "raw": 100,
+     "note": "Normal is 100%, in steps of 5. Locked in expeditions."
+    },
+    {
+     "label": "Weapon and spell damage",
+     "value": "60% to 160%",
+     "at": "DelveTuning.cpp:18",
+     "raw": 100,
+     "note": "Normal is 100%, in steps of 5. Locked in expeditions."
+    },
+    {
+     "label": "Enemy damage",
+     "value": "50% to 200%",
+     "at": "DelveTuning.cpp:19",
+     "raw": 100,
+     "note": "Normal is 100%, in steps of 10. Locked in expeditions."
+    },
+    {
+     "label": "Enemy warning time",
+     "value": "70% to 160%",
+     "at": "DelveTuning.cpp:20",
+     "raw": 100,
+     "note": "Normal is 100%, in steps of 5. Locked in expeditions."
+    },
+    {
+     "label": "Aim assist",
+     "value": "0% to 160%",
+     "at": "DelveTuning.cpp:21",
+     "raw": 100,
+     "note": "Normal is 100%, in steps of 10. Locked in expeditions."
+    }
+   ]
+  }
+ ]
+}

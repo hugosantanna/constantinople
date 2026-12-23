@@ -1,0 +1,53 @@
+{
+ "items": [
+  {
+   "id": "talent-sunder",
+   "title": "Split rings does nothing in the Bell Vault",
+   "text": "No rule in the Bell Vault reads this talent. The Breaker kit takes it into the vault with Longsword.",
+   "at": "YardTrees.cpp:19",
+   "system": "talents"
+  },
+  {
+   "id": "talents-differ",
+   "title": "5 talents do something else in the vault",
+   "text": "Riposte, Needle eye, Silk turn, Afterglow and Sanctuary. The in-game description covers training. Compared the rules each mode reads.",
+   "at": "YardTrees.cpp:17",
+   "system": "talents"
+  },
+  {
+   "id": "vault-kits",
+   "title": "Expeditions ignore training progress",
+   "text": "Each expedition weapon loads a fixed calling with its own gear, spells and talents, and no talent screen. The kits leave 2 of 5 points unspent. Armour that never enters: Round shield, Ridge helm, Lamellar coat, Mail gloves, Scale skirt and Bronze greaves. Seals that never enter: Balance seal, Knot seal and Fare seal.",
+   "at": "CryptLoot.cpp:15",
+   "system": "expedition"
+  },
+  {
+   "id": "no-boons",
+   "title": "No boons or curses between rooms",
+   "text": "Only health, mana, flasks, the satchel and run statistics carry into the next room. The only choice after a fight is the door: Stairs, Bell and Coffer.",
+   "at": "DelveExpedition.cpp:52",
+   "system": "expedition"
+  },
+  {
+   "id": "expert-health",
+   "title": "Master adds health to 8 creatures",
+   "text": "Its description says \"Short reactions and precise counters. No extra health.\" That holds for Leon only. Compared creature health with Veteran.",
+   "at": "YardTrees.cpp:84",
+   "system": "difficulty"
+  },
+  {
+   "id": "pace-bow-heavy",
+   "title": "Recurve bow heavy damage rate is 65% below its group",
+   "text": "32.2 damage per second before armour in the vault, counting one arrow or one target per blow. The median of the 3 ranged weapons is 92.9.",
+   "at": "YardKit.cpp:48",
+   "system": "matchups"
+  },
+  {
+   "id": "deadly-boss-keeper",
+   "title": "Bell Keeper (guardian) fells a kit in 3 heavy hits from floor 10",
+   "text": "Unguarded heavy blows against full health, bell route. On floor 10: Staff of rime.",
+   "at": "YardHunt.cpp:45",
+   "system": "matchups"
+  }
+ ]
+}

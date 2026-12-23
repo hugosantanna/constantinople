@@ -12,6 +12,7 @@ Paths below are relative to `Constantinople1150`.
 | Build a household or workshop | `domestic.py`, `weaving.py`, `bakehouse.py`, `workshops.py` in `District/Tools` | Follow a worker through a complete cycle. Check what a passing visitor can see. |
 | Change an inhabitant | `District/Tools/wardrobe.py`, `bakers.py`, `footwork.py`, `visitor.py`, `assembly.py` | Check wrist and tool contact, both feet, action timing and the transition back to idle. |
 | Change interaction or camera | `District/Source/Regia/Visitor.cpp`, `DistrictMode.cpp`, `Bakehouse.cpp`, `Flight.cpp` | Approach, turn away, cancel, re-enter and switch camera. Try the same action with a controller. |
+| Tune skills, talents, creatures or rewards | `District/Source/Regia`, at the line shown in [Balance](../Balance/README.md) | Rebuild the balance page. Read which other values moved, then play the fight. |
 | Change navigation or signs | `District/Tools/places.py`, `guide.py`, `District/Source/Regia/Guide.cpp` | Regenerate both languages. Check map pins and nearest walkable position. |
 | Develop a reusable object | `Library/`, `Furnishings/Lighting/Source/`, `District/Art/Shared/` | Inspect scale, pivot, UV channels, names, collision, LOD, materials, dependencies and credits in a clean import. |
 | Change the city silhouette | `City/Source/relief.py`, `districts.py`, `churches.py`, `walls.py` | Rebuild the study. Compare `overview`, `imperial` and `gate` from `City/Source/render.py`. |

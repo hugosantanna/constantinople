@@ -1,0 +1,1773 @@
+{
+ "floors": [
+  {
+   "floor": 1,
+   "bell": {
+    "foes": 2,
+    "rank": 0,
+    "hp": 0.87,
+    "damage": 0.65,
+    "poise": 0.83
+   },
+   "coffer": {
+    "foes": 3,
+    "rank": 1,
+    "hp": 0.924,
+    "damage": 0.71,
+    "poise": 0.863
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 454,
+      "damage": 23.61,
+      "poise": 128
+     },
+     "coffer": {
+      "hp": 507,
+      "damage": 25.38,
+      "poise": 134
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 490,
+      "damage": 22.221,
+      "poise": 128
+     },
+     "coffer": {
+      "hp": 548,
+      "damage": 23.887,
+      "poise": 134
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 381,
+      "damage": 22.915,
+      "poise": 128
+     },
+     "coffer": {
+      "hp": 426,
+      "damage": 24.634,
+      "poise": 134
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [1, 1],
+      "silver": [1, 3],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [2, 2],
+      "silver": [2, 4],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [1, 1],
+      "silver": [2, 4],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [2, 2],
+      "silver": [3, 5],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 2,
+   "bell": {
+    "foes": 2,
+    "rank": 1,
+    "hp": 0.924,
+    "damage": 0.71,
+    "poise": 0.863
+   },
+   "coffer": {
+    "foes": 3,
+    "rank": 2,
+    "hp": 0.978,
+    "damage": 0.77,
+    "poise": 0.896
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 507,
+      "damage": 25.38,
+      "poise": 134
+     },
+     "coffer": {
+      "hp": 560,
+      "damage": 27.151,
+      "poise": 140
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 548,
+      "damage": 23.887,
+      "poise": 134
+     },
+     "coffer": {
+      "hp": 605,
+      "damage": 25.554,
+      "poise": 140
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 426,
+      "damage": 24.634,
+      "poise": 134
+     },
+     "coffer": {
+      "hp": 470,
+      "damage": 26.352,
+      "poise": 140
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [1, 1],
+      "silver": [2, 4],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [2, 2],
+      "silver": [3, 5],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [1, 1],
+      "silver": [3, 5],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 3,
+   "bell": {
+    "foes": 3,
+    "rank": 2,
+    "hp": 0.978,
+    "damage": 0.77,
+    "poise": 0.896
+   },
+   "coffer": {
+    "foes": 4,
+    "rank": 3,
+    "hp": 1.032,
+    "damage": 0.83,
+    "poise": 0.929
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 560,
+      "damage": 27.151,
+      "poise": 140
+     },
+     "coffer": {
+      "hp": 613,
+      "damage": 28.922,
+      "poise": 146
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 605,
+      "damage": 25.554,
+      "poise": 140
+     },
+     "coffer": {
+      "hp": 662,
+      "damage": 27.22,
+      "poise": 146
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 470,
+      "damage": 26.352,
+      "poise": 140
+     },
+     "coffer": {
+      "hp": 515,
+      "damage": 28.071,
+      "poise": 146
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [3, 5],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [4, 6],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 4,
+   "bell": {
+    "foes": 3,
+    "rank": 3,
+    "hp": 1.032,
+    "damage": 0.83,
+    "poise": 0.929
+   },
+   "coffer": {
+    "foes": 4,
+    "rank": 4,
+    "hp": 1.086,
+    "damage": 0.89,
+    "poise": 0.962
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 613,
+      "damage": 28.922,
+      "poise": 146
+     },
+     "coffer": {
+      "hp": 666,
+      "damage": 30.692,
+      "poise": 152
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 662,
+      "damage": 27.22,
+      "poise": 146
+     },
+     "coffer": {
+      "hp": 719,
+      "damage": 28.887,
+      "poise": 152
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 515,
+      "damage": 28.071,
+      "poise": 146
+     },
+     "coffer": {
+      "hp": 559,
+      "damage": 29.79,
+      "poise": 152
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 5,
+   "bell": {
+    "foes": 4,
+    "rank": 4,
+    "hp": 1.086,
+    "damage": 0.89,
+    "poise": 0.962
+   },
+   "coffer": {
+    "foes": 5,
+    "rank": 5,
+    "hp": 1.14,
+    "damage": 0.95,
+    "poise": 0.995
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 666,
+      "damage": 30.692,
+      "poise": 152
+     },
+     "coffer": {
+      "hp": 719,
+      "damage": 32.463,
+      "poise": 158
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 719,
+      "damage": 28.887,
+      "poise": 152
+     },
+     "coffer": {
+      "hp": 777,
+      "damage": 30.554,
+      "poise": 158
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 559,
+      "damage": 29.79,
+      "poise": 152
+     },
+     "coffer": {
+      "hp": 604,
+      "damage": 31.508,
+      "poise": 158
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 6,
+   "bell": {
+    "foes": 4,
+    "rank": 5,
+    "hp": 1.14,
+    "damage": 0.95,
+    "poise": 0.995
+   },
+   "coffer": {
+    "foes": 5,
+    "rank": 6,
+    "hp": 1.194,
+    "damage": 1.01,
+    "poise": 1.028
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 719,
+      "damage": 32.463,
+      "poise": 158
+     },
+     "coffer": {
+      "hp": 772,
+      "damage": 34.234,
+      "poise": 164
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 777,
+      "damage": 30.554,
+      "poise": 158
+     },
+     "coffer": {
+      "hp": 834,
+      "damage": 32.22,
+      "poise": 164
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 604,
+      "damage": 31.508,
+      "poise": 158
+     },
+     "coffer": {
+      "hp": 648,
+      "damage": 33.227,
+      "poise": 164
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 7,
+   "bell": {
+    "foes": 4,
+    "rank": 5.5,
+    "hp": 1.167,
+    "damage": 0.98,
+    "poise": 1.011
+   },
+   "coffer": {
+    "foes": 5,
+    "rank": 6.5,
+    "hp": 1.221,
+    "damage": 1.04,
+    "poise": 1.044
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 746,
+      "damage": 33.349,
+      "poise": 161
+     },
+     "coffer": {
+      "hp": 799,
+      "damage": 35.119,
+      "poise": 167
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 805,
+      "damage": 31.387,
+      "poise": 161
+     },
+     "coffer": {
+      "hp": 862,
+      "damage": 33.053,
+      "poise": 167
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 626,
+      "damage": 32.368,
+      "poise": 161
+     },
+     "coffer": {
+      "hp": 671,
+      "damage": 34.086,
+      "poise": 167
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 8,
+   "bell": {
+    "foes": 5,
+    "rank": 6,
+    "hp": 1.194,
+    "damage": 1.01,
+    "poise": 1.028
+   },
+   "coffer": {
+    "foes": 6,
+    "rank": 7,
+    "hp": 1.248,
+    "damage": 1.07,
+    "poise": 1.061
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 772,
+      "damage": 34.234,
+      "poise": 164
+     },
+     "coffer": {
+      "hp": 825,
+      "damage": 36.005,
+      "poise": 170
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 834,
+      "damage": 32.22,
+      "poise": 164
+     },
+     "coffer": {
+      "hp": 891,
+      "damage": 33.887,
+      "poise": 170
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 648,
+      "damage": 33.227,
+      "poise": 164
+     },
+     "coffer": {
+      "hp": 693,
+      "damage": 34.946,
+      "poise": 170
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 9,
+   "bell": {
+    "foes": 5,
+    "rank": 6.5,
+    "hp": 1.221,
+    "damage": 1.04,
+    "poise": 1.044
+   },
+   "coffer": {
+    "foes": 6,
+    "rank": 7.5,
+    "hp": 1.275,
+    "damage": 1.1,
+    "poise": 1.077
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 799,
+      "damage": 35.119,
+      "poise": 167
+     },
+     "coffer": {
+      "hp": 852,
+      "damage": 36.89,
+      "poise": 173
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 862,
+      "damage": 33.053,
+      "poise": 167
+     },
+     "coffer": {
+      "hp": 920,
+      "damage": 34.72,
+      "poise": 173
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 671,
+      "damage": 34.086,
+      "poise": 167
+     },
+     "coffer": {
+      "hp": 715,
+      "damage": 35.805,
+      "poise": 173
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  },
+  {
+   "floor": 10,
+   "bell": {
+    "foes": 5,
+    "rank": 7,
+    "hp": 1.248,
+    "damage": 1.07,
+    "poise": 1.061
+   },
+   "coffer": {
+    "foes": 6,
+    "rank": 8,
+    "hp": 1.302,
+    "damage": 1.13,
+    "poise": 1.094
+   },
+   "bosses": {
+    "keeper": {
+     "bell": {
+      "hp": 825,
+      "damage": 36.005,
+      "poise": 170
+     },
+     "coffer": {
+      "hp": 878,
+      "damage": 37.775,
+      "poise": 176
+     }
+    },
+    "ferryman": {
+     "bell": {
+      "hp": 891,
+      "damage": 33.887,
+      "poise": 170
+     },
+     "coffer": {
+      "hp": 948,
+      "damage": 35.553,
+      "poise": 176
+     }
+    },
+    "sentinel": {
+     "bell": {
+      "hp": 693,
+      "damage": 34.946,
+      "poise": 170
+     },
+     "coffer": {
+      "hp": 738,
+      "damage": 36.664,
+      "poise": 176
+     }
+    }
+   },
+   "loot": {
+    "room": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [4, 6],
+      "amber": [0, 0]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     }
+    },
+    "boss": {
+     "bell": {
+      "iron": [2, 2],
+      "silver": [5, 7],
+      "amber": [1, 1]
+     },
+     "coffer": {
+      "iron": [3, 3],
+      "silver": [6, 8],
+      "amber": [2, 2]
+     }
+    }
+   }
+  }
+ ],
+ "foes": {
+  "hound": [
+   {
+    "floor": 1,
+    "bell": {
+     "hp": 49,
+     "damage": 8.671
+    },
+    "coffer": {
+     "hp": 52,
+     "damage": 9.471
+    }
+   },
+   {
+    "floor": 2,
+    "bell": {
+     "hp": 52,
+     "damage": 9.471
+    },
+    "coffer": {
+     "hp": 55,
+     "damage": 10.272
+    }
+   },
+   {
+    "floor": 3,
+    "bell": {
+     "hp": 55,
+     "damage": 10.272
+    },
+    "coffer": {
+     "hp": 58,
+     "damage": 11.072
+    }
+   },
+   {
+    "floor": 4,
+    "bell": {
+     "hp": 58,
+     "damage": 11.072
+    },
+    "coffer": {
+     "hp": 61,
+     "damage": 11.873
+    }
+   },
+   {
+    "floor": 5,
+    "bell": {
+     "hp": 61,
+     "damage": 11.873
+    },
+    "coffer": {
+     "hp": 64,
+     "damage": 12.673
+    }
+   },
+   {
+    "floor": 6,
+    "bell": {
+     "hp": 64,
+     "damage": 12.673
+    },
+    "coffer": {
+     "hp": 67,
+     "damage": 13.473
+    }
+   },
+   {
+    "floor": 7,
+    "bell": {
+     "hp": 65,
+     "damage": 13.073
+    },
+    "coffer": {
+     "hp": 68,
+     "damage": 13.874
+    }
+   },
+   {
+    "floor": 8,
+    "bell": {
+     "hp": 67,
+     "damage": 13.473
+    },
+    "coffer": {
+     "hp": 70,
+     "damage": 14.274
+    }
+   },
+   {
+    "floor": 9,
+    "bell": {
+     "hp": 68,
+     "damage": 13.874
+    },
+    "coffer": {
+     "hp": 71,
+     "damage": 14.674
+    }
+   },
+   {
+    "floor": 10,
+    "bell": {
+     "hp": 70,
+     "damage": 14.274
+    },
+    "coffer": {
+     "hp": 73,
+     "damage": 15.074
+    }
+   }
+  ],
+  "archer": [
+   {
+    "floor": 1,
+    "bell": {
+     "hp": 60,
+     "damage": 10.478
+    },
+    "coffer": {
+     "hp": 64,
+     "damage": 11.445
+    }
+   },
+   {
+    "floor": 2,
+    "bell": {
+     "hp": 64,
+     "damage": 11.445
+    },
+    "coffer": {
+     "hp": 67,
+     "damage": 12.412
+    }
+   },
+   {
+    "floor": 3,
+    "bell": {
+     "hp": 67,
+     "damage": 12.412
+    },
+    "coffer": {
+     "hp": 71,
+     "damage": 13.38
+    }
+   },
+   {
+    "floor": 4,
+    "bell": {
+     "hp": 71,
+     "damage": 13.38
+    },
+    "coffer": {
+     "hp": 75,
+     "damage": 14.347
+    }
+   },
+   {
+    "floor": 5,
+    "bell": {
+     "hp": 75,
+     "damage": 14.347
+    },
+    "coffer": {
+     "hp": 79,
+     "damage": 15.314
+    }
+   },
+   {
+    "floor": 6,
+    "bell": {
+     "hp": 79,
+     "damage": 15.314
+    },
+    "coffer": {
+     "hp": 82,
+     "damage": 16.281
+    }
+   },
+   {
+    "floor": 7,
+    "bell": {
+     "hp": 81,
+     "damage": 15.798
+    },
+    "coffer": {
+     "hp": 84,
+     "damage": 16.765
+    }
+   },
+   {
+    "floor": 8,
+    "bell": {
+     "hp": 82,
+     "damage": 16.281
+    },
+    "coffer": {
+     "hp": 86,
+     "damage": 17.248
+    }
+   },
+   {
+    "floor": 9,
+    "bell": {
+     "hp": 84,
+     "damage": 16.765
+    },
+    "coffer": {
+     "hp": 88,
+     "damage": 17.732
+    }
+   },
+   {
+    "floor": 10,
+    "bell": {
+     "hp": 86,
+     "damage": 17.248
+    },
+    "coffer": {
+     "hp": 90,
+     "damage": 18.216
+    }
+   }
+  ],
+  "sentinel": [
+   {
+    "floor": 1,
+    "bell": {
+     "hp": 100,
+     "damage": 15.444
+    },
+    "coffer": {
+     "hp": 106,
+     "damage": 16.87
+    }
+   },
+   {
+    "floor": 2,
+    "bell": {
+     "hp": 106,
+     "damage": 16.87
+    },
+    "coffer": {
+     "hp": 112,
+     "damage": 18.295
+    }
+   },
+   {
+    "floor": 3,
+    "bell": {
+     "hp": 112,
+     "damage": 18.295
+    },
+    "coffer": {
+     "hp": 119,
+     "damage": 19.721
+    }
+   },
+   {
+    "floor": 4,
+    "bell": {
+     "hp": 119,
+     "damage": 19.721
+    },
+    "coffer": {
+     "hp": 125,
+     "damage": 21.146
+    }
+   },
+   {
+    "floor": 5,
+    "bell": {
+     "hp": 125,
+     "damage": 21.146
+    },
+    "coffer": {
+     "hp": 131,
+     "damage": 22.572
+    }
+   },
+   {
+    "floor": 6,
+    "bell": {
+     "hp": 131,
+     "damage": 22.572
+    },
+    "coffer": {
+     "hp": 137,
+     "damage": 23.998
+    }
+   },
+   {
+    "floor": 7,
+    "bell": {
+     "hp": 134,
+     "damage": 23.285
+    },
+    "coffer": {
+     "hp": 140,
+     "damage": 24.71
+    }
+   },
+   {
+    "floor": 8,
+    "bell": {
+     "hp": 137,
+     "damage": 23.998
+    },
+    "coffer": {
+     "hp": 144,
+     "damage": 25.423
+    }
+   },
+   {
+    "floor": 9,
+    "bell": {
+     "hp": 140,
+     "damage": 24.71
+    },
+    "coffer": {
+     "hp": 147,
+     "damage": 26.136
+    }
+   },
+   {
+    "floor": 10,
+    "bell": {
+     "hp": 144,
+     "damage": 25.423
+    },
+    "coffer": {
+     "hp": 150,
+     "damage": 26.849
+    }
+   }
+  ],
+  "ferryman": [
+   {
+    "floor": 1,
+    "bell": {
+     "hp": 82,
+     "damage": 14.976
+    },
+    "coffer": {
+     "hp": 87,
+     "damage": 16.358
+    }
+   },
+   {
+    "floor": 2,
+    "bell": {
+     "hp": 87,
+     "damage": 16.358
+    },
+    "coffer": {
+     "hp": 92,
+     "damage": 17.741
+    }
+   },
+   {
+    "floor": 3,
+    "bell": {
+     "hp": 92,
+     "damage": 17.741
+    },
+    "coffer": {
+     "hp": 97,
+     "damage": 19.123
+    }
+   },
+   {
+    "floor": 4,
+    "bell": {
+     "hp": 97,
+     "damage": 19.123
+    },
+    "coffer": {
+     "hp": 102,
+     "damage": 20.506
+    }
+   },
+   {
+    "floor": 5,
+    "bell": {
+     "hp": 102,
+     "damage": 20.506
+    },
+    "coffer": {
+     "hp": 107,
+     "damage": 21.888
+    }
+   },
+   {
+    "floor": 6,
+    "bell": {
+     "hp": 107,
+     "damage": 21.888
+    },
+    "coffer": {
+     "hp": 112,
+     "damage": 23.27
+    }
+   },
+   {
+    "floor": 7,
+    "bell": {
+     "hp": 110,
+     "damage": 22.579
+    },
+    "coffer": {
+     "hp": 115,
+     "damage": 23.962
+    }
+   },
+   {
+    "floor": 8,
+    "bell": {
+     "hp": 112,
+     "damage": 23.27
+    },
+    "coffer": {
+     "hp": 117,
+     "damage": 24.653
+    }
+   },
+   {
+    "floor": 9,
+    "bell": {
+     "hp": 115,
+     "damage": 23.962
+    },
+    "coffer": {
+     "hp": 120,
+     "damage": 25.344
+    }
+   },
+   {
+    "floor": 10,
+    "bell": {
+     "hp": 117,
+     "damage": 24.653
+    },
+    "coffer": {
+     "hp": 122,
+     "damage": 26.035
+    }
+   }
+  ]
+ },
+ "doors": [
+  {
+   "id": "stairs",
+   "name": "Stairs",
+   "kind": "safe",
+   "text": "Bank everything and go home. Open after any cleared room.",
+   "facts": [
+    {
+     "label": "Satchel",
+     "value": "banked",
+     "at": "DelveExpedition.cpp:21",
+     "note": "Materials and new weapons reach the chest together."
+    },
+    {
+     "label": "Next trip",
+     "value": "starts on floor 1",
+     "at": "Delve.cpp:80"
+    }
+   ]
+  },
+  {
+   "id": "bell",
+   "name": "Bell",
+   "kind": "rest",
+   "text": "Rest, then fight the next room. The satchel stays at risk.",
+   "facts": [
+    {
+     "label": "Heals",
+     "value": "15% of maximum health",
+     "at": "CryptChoice.h:47",
+     "raw": 0.15
+    },
+    {
+     "label": "Flask after a guardian",
+     "value": "+1",
+     "at": "DelveExpedition.cpp:45",
+     "raw": 1,
+     "note": "Either way down. The count carries over."
+    },
+    {
+     "label": "Mana",
+     "value": "carries over",
+     "at": "DelveExpedition.cpp:53",
+     "note": "Stamina refills. Spell cooldowns reset."
+    }
+   ]
+  },
+  {
+   "id": "coffer",
+   "name": "Coffer",
+   "kind": "risk",
+   "text": "A harder next room for more materials.",
+   "facts": [
+    {
+     "label": "Heals",
+     "value": "nothing",
+     "at": "CryptChoice.h:47",
+     "raw": 0
+    },
+    {
+     "label": "Foes",
+     "value": "+1 in ordinary rooms",
+     "at": "CryptThreats.cpp:92",
+     "raw": 1,
+     "note": "A guardian still fights alone."
+    },
+    {
+     "label": "Strength",
+     "value": "+1 rank",
+     "at": "CryptThreats.cpp:62",
+     "raw": 1.0,
+     "note": "Worth about two floors past floor 6, one before it."
+    },
+    {
+     "label": "Iron, silver and amber",
+     "value": "+1 each",
+     "at": "CryptLoot.cpp:141",
+     "raw": 1
+    },
+    {
+     "label": "Flask after a guardian",
+     "value": "+1",
+     "at": "DelveExpedition.cpp:45",
+     "raw": 1,
+     "note": "Either way down. The count carries over."
+    },
+    {
+     "label": "Mana",
+     "value": "carries over",
+     "at": "DelveExpedition.cpp:53",
+     "note": "Stamina refills. Spell cooldowns reset."
+    }
+   ]
+  }
+ ],
+ "patrols": [
+  {
+   "name": "Shield and bow",
+   "pt": "Escudo e arco",
+   "at": "CryptThreats.cpp:30",
+   "order": ["sentinel", "archer", "hound", "ferryman", "hound", "ferryman"]
+  },
+  {
+   "name": "Hook and fang",
+   "pt": "Gancho e presa",
+   "at": "CryptThreats.cpp:32",
+   "order": ["ferryman", "hound", "hound", "archer", "sentinel", "hound"]
+  },
+  {
+   "name": "Kiln pack",
+   "pt": "Matilha da fornalha",
+   "at": "CryptThreats.cpp:34",
+   "order": ["hound", "hound", "archer", "sentinel", "ferryman", "hound"]
+  },
+  {
+   "name": "The iron watch",
+   "pt": "Guarda de ferro",
+   "at": "CryptThreats.cpp:36",
+   "order": ["sentinel", "ferryman", "hound", "hound", "archer", "ferryman"]
+  },
+  {
+   "name": "Hook and bow",
+   "pt": "Gancho e arco",
+   "at": "CryptThreats.cpp:38",
+   "order": ["ferryman", "archer", "hound", "hound", "sentinel", "ferryman"]
+  },
+  {
+   "name": "The ash hunt",
+   "pt": "Caçada nas cinzas",
+   "at": "CryptThreats.cpp:40",
+   "order": ["hound", "archer", "sentinel", "ferryman", "hound", "hound"]
+  }
+ ],
+ "guardians": [
+  {
+   "id": "keeper",
+   "name": "Bell Keeper",
+   "text": "Always the first guardian. After half health her bell rings twice.",
+   "facts": [
+    {
+     "label": "Health",
+     "value": "(454 + 53 × rank)",
+     "at": "CryptThreats.cpp:84",
+     "raw": 1
+    },
+    {
+     "label": "Armour",
+     "value": "43",
+     "at": "YardHunt.cpp:45",
+     "raw": 43
+    },
+    {
+     "label": "Storm warning",
+     "value": "1.156 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 1.156
+    },
+    {
+     "label": "Storm radius",
+     "value": "188 cm",
+     "at": "DelveEnemies.cpp:74",
+     "raw": 188,
+     "note": "224 cm in phase two."
+    },
+    {
+     "label": "Storm damage",
+     "value": "×1.13",
+     "at": "DelveEnemies.cpp:158",
+     "raw": 1.13,
+     "note": "Ignores armour and guard. Resistance counts."
+    },
+    {
+     "label": "Second toll",
+     "value": "208 to 469 cm",
+     "at": "DelveEnemies.cpp:64",
+     "raw": 469,
+     "note": "1.091 s of warning at ×0.92. Phase two only. Stand inside or outside the ring. A stagger after the first toll can cancel it."
+    },
+    {
+     "label": "Rest between attacks",
+     "value": "0.89 s",
+     "at": "DelveEnemies.cpp:139",
+     "raw": 0.89,
+     "note": "0.63 s in phase two."
+    },
+    {
+     "label": "Silence on an unblocked heavy",
+     "value": "1.38 s",
+     "at": "DelveEnemies.cpp:485",
+     "raw": 1.38
+    },
+    {
+     "label": "Phase two at",
+     "value": "50% health",
+     "at": "DelveEnemies.cpp:210",
+     "raw": 0.5
+    },
+    {
+     "label": "Phase two damage",
+     "value": "×1.14",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 1.14
+    },
+    {
+     "label": "Phase two armour",
+     "value": "×0.72",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 0.72
+    },
+    {
+     "label": "Phase two movement",
+     "value": "×1.21",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 1.21
+    },
+    {
+     "label": "Phase two warnings",
+     "value": "×0.87",
+     "at": "DelveEnemies.cpp:30",
+     "raw": 0.87,
+     "note": "Shorter to read."
+    }
+   ]
+  },
+  {
+   "id": "ferryman",
+   "name": "Drowned Ferryman",
+   "text": "Hooks the resident in, strikes, then backs out for the next hook.",
+   "facts": [
+    {
+     "label": "Health",
+     "value": "(454 + 53 × rank) × 1.08",
+     "at": "CryptThreats.cpp:83",
+     "raw": 1.08
+    },
+    {
+     "label": "Armour",
+     "value": "24",
+     "at": "YardHunt.cpp:9",
+     "raw": 24
+    },
+    {
+     "label": "Hook warning",
+     "value": "0.713 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.713
+    },
+    {
+     "label": "Pull on an unblocked heavy",
+     "value": "1390 cm/s",
+     "at": "DelveEnemies.cpp:482",
+     "raw": 1390.0
+    },
+    {
+     "label": "Rest after a hook",
+     "value": "1.24 s",
+     "at": "DelveEnemies.cpp:146",
+     "raw": 1.24,
+     "note": "0.45 s in phase two, so expect the follow-up."
+    },
+    {
+     "label": "Phase two at",
+     "value": "50% health",
+     "at": "DelveEnemies.cpp:210",
+     "raw": 0.5
+    },
+    {
+     "label": "Phase two damage",
+     "value": "×1.14",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 1.14
+    },
+    {
+     "label": "Phase two armour",
+     "value": "×0.72",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 0.72
+    },
+    {
+     "label": "Phase two movement",
+     "value": "×1.21",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 1.21
+    },
+    {
+     "label": "Phase two warnings",
+     "value": "×0.87",
+     "at": "DelveEnemies.cpp:30",
+     "raw": 0.87,
+     "note": "Shorter to read."
+    }
+   ]
+  },
+  {
+   "id": "sentinel",
+   "name": "Hollow Sentinel",
+   "text": "Braces behind a shield and rushes. Drops it for a double strike at half health.",
+   "facts": [
+    {
+     "label": "Health",
+     "value": "(454 + 53 × rank) × 0.84",
+     "at": "CryptThreats.cpp:83",
+     "raw": 0.84
+    },
+    {
+     "label": "Armour",
+     "value": "48",
+     "at": "CryptThreats.cpp:77",
+     "raw": 48.0,
+     "note": "Ordinary Sentinels wear 79."
+    },
+    {
+     "label": "Rush warning",
+     "value": "0.94 s",
+     "at": "DelveEnemies.cpp:28",
+     "raw": 0.94
+    },
+    {
+     "label": "Rush reach",
+     "value": "452 cm",
+     "at": "DelveEnemies.cpp:81",
+     "raw": 452.0
+    },
+    {
+     "label": "Rest between attacks",
+     "value": "1.51 s",
+     "at": "DelveEnemies.cpp:147",
+     "raw": 1.51,
+     "note": "0.41 s between the two phase two blows."
+    },
+    {
+     "label": "Phase two at",
+     "value": "50% health",
+     "at": "DelveEnemies.cpp:210",
+     "raw": 0.5
+    },
+    {
+     "label": "Phase two damage",
+     "value": "×1.14",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 1.14
+    },
+    {
+     "label": "Phase two armour",
+     "value": "×0.72",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 0.72
+    },
+    {
+     "label": "Phase two movement",
+     "value": "×1.21",
+     "at": "DelveEnemies.cpp:213",
+     "raw": 1.21
+    },
+    {
+     "label": "Phase two warnings",
+     "value": "×0.87",
+     "at": "DelveEnemies.cpp:30",
+     "raw": 0.87,
+     "note": "Shorter to read."
+    }
+   ]
+  }
+ ],
+ "varies": [
+  {
+   "label": "Room seed",
+   "value": "New every departure",
+   "at": "CryptLoot.h:37",
+   "note": "The departure number fixes every room and roll. Combat never changes them."
+  },
+  {
+   "label": "Floor length",
+   "value": "2 or 3 rooms",
+   "at": "CryptLayout.cpp:52",
+   "note": "The last one holds the guardian."
+  },
+  {
+   "label": "Pillar plans",
+   "value": "12",
+   "at": "CryptLayout.h:19",
+   "note": "No repeats within a floor."
+  },
+  {
+   "label": "Gallery themes",
+   "value": "4",
+   "at": "CryptLayout.cpp:65",
+   "note": "All of them in every four floors. Looks and patrol choice, no stat changes."
+  },
+  {
+   "label": "Patrols",
+   "value": "6",
+   "at": "CryptThreats.cpp:45",
+   "note": "Each has a fixed order. Deeper floors add its next body."
+  },
+  {
+   "label": "Guardian order",
+   "value": "3 guardians",
+   "at": "CryptLayout.cpp:18",
+   "note": "The Keeper opens. Every three floors include all of them, never twice in a row."
+  },
+  {
+   "label": "Door offers",
+   "value": "Bell or coffer",
+   "at": "CryptChoice.h:47",
+   "note": "Each door leads to its own room with its own silver roll. The map shows both."
+  },
+  {
+   "label": "Silver",
+   "value": "+0 to +2",
+   "at": "CryptLoot.cpp:144",
+   "note": "The only random amount."
+  },
+  {
+   "label": "Guardian weapon",
+   "value": "9 to find",
+   "at": "CryptLoot.cpp:49",
+   "note": "Picked from the weapons still missing at departure. None once the rack is full."
+  },
+  {
+   "label": "Weapon and rank",
+   "value": "Chosen at home",
+   "at": "Delve.cpp:40",
+   "note": "The weapon brings its gear, spells and talents. The training talent points do not apply."
+  },
+  {
+   "label": "Daphne entrance",
+   "value": "Bell or coffer first room",
+   "at": "CryptLoot.h:37",
+   "note": "The palace winch picks the entry and a repeatable room seed. This is the only coffer start."
+  }
+ ],
+ "facts": [
+  {
+   "label": "First room of the first floor",
+   "value": "1 Sentinel",
+   "at": "CryptThreats.cpp:92",
+   "raw": 1,
+   "note": "A lesson before the first patrol. Skipped by the Daphne coffer entrance."
+  },
+  {
+   "label": "Rooms per floor",
+   "value": "2 or 3",
+   "at": "CryptLayout.cpp:52",
+   "raw": 2.5,
+   "note": "Even odds."
+  },
+  {
+   "label": "Rank",
+   "value": "+1 per floor to floor 6, then +0.5",
+   "at": "CryptThreats.cpp:62",
+   "raw": 0.5
+  },
+  {
+   "label": "Strength stops growing at",
+   "value": "floor 10",
+   "at": "CryptThreats.cpp:61",
+   "raw": 10,
+   "note": "Floors continue. Silver and iron are flat by then too."
+  },
+  {
+   "label": "Foe health",
+   "value": "× (0.87 + 0.054 × rank)",
+   "at": "CryptThreats.cpp:108",
+   "raw": 0.054
+  },
+  {
+   "label": "Foe damage",
+   "value": "× (0.65 + 0.06 × rank)",
+   "at": "CryptThreats.cpp:109",
+   "raw": 0.06
+  },
+  {
+   "label": "Foe poise",
+   "value": "× (0.83 + 0.033 × rank)",
+   "at": "CryptThreats.cpp:110",
+   "raw": 0.033
+  },
+  {
+   "label": "Guardian damage",
+   "value": "× (0.56 + 0.042 × rank)",
+   "at": "CryptThreats.cpp:86",
+   "raw": 0.042
+  },
+  {
+   "label": "Guardian poise",
+   "value": "128 + 6 × rank",
+   "at": "CryptThreats.cpp:85",
+   "raw": 6.0
+  },
+  {
+   "label": "Foes join on floors",
+   "value": "3, 5, 8",
+   "at": "CryptThreats.cpp:92",
+   "note": "From a pair up to 5, plus one behind the coffer. At most 1 archer in each."
+  },
+  {
+   "label": "Death or leaving",
+   "value": "loses the satchel",
+   "at": "CryptLoot.h:27",
+   "note": "Everything unbanked, weapons included. The chest, ranks and equipped weapon stay."
+  },
+  {
+   "label": "Later rooms",
+   "value": "start at once",
+   "at": "DelveExpedition.cpp:59",
+   "note": "Only the first room waits for the player."
+  }
+ ]
+}

@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Balance | Constantinople 1150</title>
+<style>
+:root {
+  color-scheme:light;
+  --page:#e8ecea; --leaf:#f9faf8; --ink:#1c2529; --soft:#4b585d; --line:#c5cdca; --rule:#8d9a98;
+  --train:#8a2f3c; --vault:#0a7c92; --bell:#2f6fae; --coffer:#a8690f; --draft:#f5e2a6; --focus:#a8690f;
+  --nav:#142832; --navink:#d8e1e0; --navsoft:#9db0b3; --gold:#d6ae66;
+  --serif:"Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",serif;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --page:#101a20; --leaf:#18242b; --ink:#e3e9e7; --soft:#a5b3b5; --line:#2e3f47; --rule:#5d7078;
+  --train:#d8707a; --vault:#2fa3b0; --bell:#5f9fdc; --coffer:#c0852c; --draft:#5a4512; --focus:#e2b457;
+  --nav:#0b1318;
+}
+* { box-sizing:border-box }
+html { scroll-padding-top:4.5rem }
+body { margin:0; background:var(--page); color:var(--ink); font:.9375rem/1.45 "Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums }
+h1,h2,h3 { font-family:var(--serif); font-weight:400; line-height:1.15; margin:0; text-wrap:balance }
+h1 { font-size:2.1rem }
+h2 { font-size:1.45rem; margin:2.4rem 0 .7rem }
+h3 { font-size:1.15rem }
+p { margin:0; max-width:74ch; text-wrap:pretty }
+a { color:inherit; text-decoration-color:var(--rule); text-underline-offset:.2em }
+a:hover { text-decoration-color:currentColor }
+button,select,input,textarea { font:inherit; color:inherit }
+button { cursor:pointer }
+:focus-visible { outline:3px solid var(--focus); outline-offset:2px }
+[hidden] { display:none!important }
+.skip { position:absolute; left:-99rem }
+.skip:focus { left:.5rem; top:.5rem; z-index:9; background:var(--leaf); padding:.5rem .8rem }
+
+/* Frame */
+.frame { display:grid; grid-template-columns:13.5rem minmax(0,1fr); min-height:100vh }
+.side { background:var(--nav); color:var(--navink); position:sticky; top:0; height:100vh; overflow-y:auto; padding:1.1rem 0 }
+.side strong { display:block; font:400 1.35rem/1.1 var(--serif); padding:0 1.1rem }
+.side small { display:block; color:var(--navsoft); padding:.3rem 1.1rem 1rem }
+.side nav a { display:flex; justify-content:space-between; gap:.5rem; padding:.36rem 1.1rem; text-decoration:none; border-left:4px solid transparent }
+.side nav a:hover { background:#ffffff14 }
+.side nav a[aria-current] { border-color:var(--gold); background:#ffffff1c; color:#fff }
+.side nav span { color:var(--navsoft) }
+.side :focus-visible { outline-color:var(--gold); outline-offset:-3px }
+.bar { position:sticky; top:0; z-index:4; display:flex; gap:.6rem; align-items:center; background:var(--page); border-bottom:1px solid var(--line); padding:.55rem 1.6rem }
+.find { position:relative; flex:1 1 20rem; max-width:34rem }
+.find input { width:100% }
+.push { margin-left:auto }
+.btn,.bar input,select,.field { background:var(--leaf); border:1px solid var(--rule); border-radius:3px; padding:.36rem .7rem }
+.btn:hover { border-color:var(--ink) }
+.btn.main { background:var(--ink); color:var(--leaf); border-color:var(--ink) }
+.btn[aria-pressed=true] { background:var(--ink); color:var(--leaf); border-color:var(--ink) }
+.hits { position:absolute; top:calc(100% + 4px); left:0; right:0; max-height:70vh; overflow:auto; margin:0; padding:.3rem; list-style:none; background:var(--leaf); border:1px solid var(--rule); box-shadow:0 .5rem 1.6rem #0004 }
+.hits li { display:grid; grid-template-columns:1fr auto; gap:0 1rem; padding:.35rem .6rem; cursor:pointer }
+.hits li[aria-selected=true],.hits li:hover { background:var(--draft) }
+.hits small { color:var(--soft) }
+.hits .none { cursor:default; background:none }
+main { padding:1.5rem 1.6rem 5rem; max-width:96rem }
+main:focus { outline:0 }
+.lead { margin:.45rem 0 1.2rem; color:var(--soft) }
+
+/* Values and sources */
+.n { font-weight:600; white-space:nowrap }
+button.n { background:none; border:0; border-bottom:1px dotted var(--rule); padding:0 .1rem; margin:0; line-height:1.3 }
+button.n:hover { background:var(--draft); border-bottom-style:solid }
+button.n.on { background:var(--draft); border-bottom:2px solid var(--focus) }
+button.n s { font-weight:400; color:var(--soft); margin-right:.35rem }
+.src { background:none; border:0; padding:0; color:var(--soft); font-size:.78rem; text-align:left; white-space:nowrap }
+.src:hover { color:var(--ink); text-decoration:underline }
+.facts { list-style:none; margin:0; padding:0; container-type:inline-size }
+.facts li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 .8rem; align-items:baseline; padding:.24rem 0; border-top:1px solid var(--line); scroll-margin-top:5rem }
+.facts li:first-child { border-top:0 }
+.facts .n { white-space:normal; text-align:right; overflow-wrap:anywhere; max-width:24ch; justify-self:end }
+.facts .src { grid-column:1/-1 }
+.facts small { grid-column:1/-1; color:var(--soft); max-width:70ch }
+@container (min-width:26rem) {
+  .facts li { grid-template-columns:minmax(0,1fr) auto 10.8rem }
+  .facts .src { grid-column:auto }
+}
+.none { color:var(--soft); font-style:italic }
+.pt { color:var(--soft); font-size:.86rem }
+.target { box-shadow:0 0 0 3px var(--focus) }
+
+/* Paired leaves: training on the left, the vault on the right, everywhere */
+.pairs { background:var(--leaf); border:1px solid var(--line) }
+.pair { display:grid; grid-template-columns:minmax(12rem,19rem) repeat(2,minmax(0,1fr)); border-top:1px solid var(--rule); scroll-margin-top:5rem }
+.pair:first-child { border-top:0 }
+.pair>* { padding:.8rem 1rem; min-width:0 }
+.pair>.t { border-left:4px solid var(--train) }
+.pair>.v { border-left:4px solid var(--vault) }
+.pair p { font-size:.9rem }
+.pair dl { margin:.5rem 0 0 }
+.mode { display:block; font-weight:600; margin-bottom:.15rem }
+.t>.mode,.mode.t { color:var(--train) }
+.v>.mode,.mode.v { color:var(--vault) }
+.plain { display:grid; grid-template-columns:auto 1fr; gap:.12rem .8rem; margin:0; font-size:.9rem }
+.plain dt { color:var(--soft) }
+.plain dd { margin:0 }
+
+/* Tables */
+.wide { overflow-x:auto; background:var(--leaf); border:1px solid var(--line) }
+table { border-collapse:collapse; width:100% }
+caption { text-align:left; padding:.6rem .8rem; color:var(--soft) }
+th,td { padding:.36rem .7rem; text-align:left; vertical-align:baseline; border-top:1px solid var(--line) }
+thead th { border-top:0; border-bottom:1px solid var(--rule); font-weight:600; color:var(--soft); vertical-align:bottom; line-height:1.2 }
+th.r,td.r { text-align:right }
+.k { white-space:nowrap }
+.many th,.many td { padding-inline:.45rem }
+tbody th { font-weight:400 }
+tbody tr { scroll-margin-top:5rem }
+tbody tr:hover { background:color-mix(in srgb,var(--rule) 12%,transparent) }
+th button { background:none; border:0; padding:0; font-weight:600; color:inherit; text-align:inherit; line-height:1.2 }
+th button:hover { color:var(--ink); text-decoration:underline }
+.fill { display:block; height:3px; margin-top:2px; background:var(--rule); border-radius:0 2px 2px 0; margin-left:auto; min-width:1px; opacity:.7 }
+.heat td { background:color-mix(in srgb,var(--vault) var(--h,0%),transparent); text-align:right }
+.heat tr.now th { font-weight:600; box-shadow:inset 4px 0 var(--focus) }
+.heat button { background:none; border:0; padding:0; text-align:left; text-decoration:underline dotted var(--rule); text-underline-offset:.2em }
+
+/* Controls */
+.row { display:flex; flex-wrap:wrap; gap:.5rem .9rem; align-items:center; margin:.9rem 0 }
+.row label { display:flex; gap:.45rem; align-items:center }
+.group { display:flex; flex-wrap:wrap; gap:.35rem }
+
+/* Talent trees */
+.tree { position:relative; display:grid; grid-template-columns:repeat(var(--tiers),minmax(0,1fr)); gap:1rem 3.2rem; margin-bottom:1.4rem }
+.tree svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.tree path { fill:none; stroke:var(--rule); stroke-width:2 }
+.tree path.on { stroke:var(--focus); stroke-width:4 }
+.node { position:relative; align-self:center; background:var(--leaf); border:1px solid var(--rule); scroll-margin-top:5rem }
+.node.on { border-color:var(--focus); box-shadow:0 0 0 2px var(--focus) }
+.node header { padding:.6rem .8rem .5rem }
+.node header p { color:var(--soft); font-size:.88rem }
+.node .none { color:var(--ink) }
+.node .t,.node .v { padding:.35rem .8rem .4rem; border-top:1px solid var(--line); font-size:.88rem }
+.node .t { box-shadow:inset 4px 0 var(--train) }
+.node .v { box-shadow:inset 4px 0 var(--vault) }
+.node .top { display:flex; justify-content:space-between; gap:.6rem; align-items:baseline }
+.took { font-size:.82rem; color:var(--soft) }
+
+/* Expedition */
+.doors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+.door { background:var(--leaf); border:1px solid var(--line); border-top:5px solid var(--rule); border-radius:3.2rem 3.2rem 0 0; padding:1.5rem 1.1rem .8rem; scroll-margin-top:5rem }
+.door.bell { border-top-color:var(--bell) }
+.door.coffer { border-top-color:var(--coffer) }
+.door h3,.door .kind { text-align:center }
+.door .kind { color:var(--soft); margin:.1rem auto .5rem }
+.door>p { margin:0 auto .5rem }
+.charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:1rem }
+figure { margin:0; background:var(--leaf); border:1px solid var(--line); padding:.7rem .8rem .5rem; position:relative }
+figcaption { font-weight:600; margin-bottom:.2rem }
+figure svg { display:block; width:100%; height:auto; overflow:visible }
+figure text { fill:var(--soft); font-size:11px }
+figure text.end { fill:var(--ink); font-weight:600 }
+.grid { stroke:var(--line) }
+.cross { stroke:var(--rule) }
+.tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--leaf); padding:.3rem .55rem; border-radius:3px; font-size:.82rem; white-space:nowrap; z-index:2 }
+.key { display:flex; gap:1.2rem; margin:.4rem 0 .7rem }
+.key i { display:inline-block; width:1.1rem; height:3px; vertical-align:middle; margin-right:.4rem; background:var(--c) }
+
+/* Overview */
+.modes { display:grid; grid-template-columns:1fr 1fr; background:var(--leaf); border:1px solid var(--line) }
+.modes>div { padding:1rem 1.2rem }
+.modes .t { border-left:4px solid var(--train) }
+.modes .v { border-left:4px solid var(--vault) }
+.modes h3 { margin-bottom:.35rem }
+.watch { list-style:none; margin:0; padding:0; background:var(--leaf); border:1px solid var(--line) }
+.watch li { padding:.75rem 1rem; border-top:1px solid var(--line); scroll-margin-top:5rem }
+.watch li:first-child { border-top:0 }
+.watch b { display:block }
+.meta { display:flex; flex-wrap:wrap; gap:.2rem 1.2rem; font-size:.85rem; margin-top:.2rem }
+.cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,27rem),1fr)); gap:1rem; align-items:start }
+.leaf { background:var(--leaf); border:1px solid var(--line); padding:.8rem 1rem; scroll-margin-top:5rem }
+.leaf h3+.facts,.leaf h3+p { margin-top:.4rem }
+.short { max-width:34rem }
+.cols>section>h2 { margin-top:.4rem }
+.two .facts { columns:27rem; column-gap:2.4rem }
+.facts li { break-inside:avoid }
+.flow { columns:27rem; column-gap:1rem }
+.flow .leaf { break-inside:avoid; margin-bottom:1rem }
+.plain+.facts { margin-top:.4rem }
+
+/* Drafts */
+.drafts { position:fixed; z-index:6; top:0; right:0; bottom:0; width:min(27rem,100vw); background:var(--leaf); border-left:1px solid var(--rule); box-shadow:-.6rem 0 2rem #0004; display:flex; flex-direction:column }
+.drafts>* { padding:.8rem 1.1rem }
+.drafts header { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding-bottom:0 }
+.drafts ol { flex:1; overflow:auto; list-style:none; margin:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line) }
+.drafts li { padding:.6rem 0; border-top:1px solid var(--line) }
+.drafts li:first-child { border-top:0 }
+.drafts footer { display:flex; flex-wrap:wrap; gap:.5rem }
+.change { display:flex; gap:.5rem; align-items:baseline; font-weight:600 }
+.link { background:none; border:0; padding:0; text-decoration:underline; text-decoration-color:var(--rule); text-underline-offset:.2em }
+dialog { background:var(--leaf); color:var(--ink); border:1px solid var(--rule); border-radius:3px; padding:1.1rem 1.3rem; width:min(27rem,94vw) }
+dialog::backdrop { background:#0b131899 }
+dialog label { display:block; margin:.8rem 0 .2rem }
+dialog .field { width:100% }
+dialog .row { margin-bottom:0 }
+#toast { position:fixed; z-index:9; left:50%; bottom:1.4rem; transform:translateX(-50%); background:var(--ink); color:var(--leaf); padding:.5rem .9rem; border-radius:3px; max-width:92vw }
+#toast:empty { display:none }
+#menu { display:none }
+
+@media (max-width:68rem) {
+  .pair { grid-template-columns:1fr 1fr }
+  .pair>:first-child { grid-column:1/-1; padding-bottom:.2rem }
+}
+@media (max-width:52rem) {
+  .frame { display:block }
+  #menu { display:block }
+  .side { position:fixed; z-index:5; top:var(--bar,6rem); left:0; right:0; height:auto; max-height:75vh; padding:.8rem 0; box-shadow:0 .6rem 1.6rem #0006 }
+  .side:not(.open) { display:none }
+  .side nav { columns:2; column-gap:0 }
+  .side nav a { break-inside:avoid }
+  .bar { padding:.5rem .8rem; flex-wrap:wrap }
+  .find { order:9; flex-basis:100%; max-width:none }
+  main { padding:1rem .8rem 4rem }
+  h1 { font-size:1.75rem }
+  .pair,.modes,.doors { grid-template-columns:minmax(0,1fr) }
+  .door { border-radius:2.2rem 2.2rem 0 0 }
+  .tree { display:block; margin-left:.2rem }
+  .tree svg { display:none }
+  .node { margin:0 0 .7rem calc(var(--tier)*1rem) }
+  .node:not([data-root])::before { content:""; position:absolute; left:-.75rem; top:-.7rem; width:.7rem; height:2rem; border:2px solid var(--rule); border-width:0 0 2px 2px }
+  .wide th:first-child { position:sticky; left:0; z-index:1; background:var(--leaf); max-width:9.5rem }
+  html { scroll-padding-top:7rem }
+}
+@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth } }
+@media print {
+  .side,.bar,.drafts,.row { display:none!important }
+  .frame { display:block }
+  .wide { overflow:visible }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="frame">
+  <div class="side" id="side">
+    <strong>Balance</strong>
+    <small id="revision"></small>
+    <nav aria-label="Systems" id="nav"></nav>
+  </div>
+  <div>
+    <div class="bar">
+      <button class="btn" id="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+      <div class="find">
+        <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" aria-label="Search every name, id and rule" placeholder="Search names, ids and rules ( / )">
+        <ul class="hits" id="hits" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+      <button class="btn push" id="theme" type="button"></button>
+      <button class="btn" id="open" type="button" aria-expanded="false" aria-controls="drafts"></button>
+    </div>
+    <main id="main" tabindex="-1"><noscript>This page needs JavaScript to show the balance data.</noscript></main>
+  </div>
+</div>
+<aside class="drafts" id="drafts" aria-labelledby="draftsTitle" hidden></aside>
+<dialog id="edit" aria-labelledby="editTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const list=x=>Array.isArray(x)?x:[];
+
+// Build nodes. Text always goes in as text, so names can hold any character.
+function h(tag,props,...kids){
+  const svg=['svg','path','line','text','circle','rect','g'].includes(tag);
+  const el=svg?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){
+    if(v===undefined||v===null||v===false&&!k.startsWith('aria-'))continue;
+    if(k.startsWith('on'))el.addEventListener(k.slice(2),v);
+    else if(k==='style')el.style.cssText=v;
+    else el.setAttribute(k,v===true&&!k.startsWith('aria-')?'':v);
+  }
+  el.append(...kids.flat(9).filter(x=>x!==null&&x!==undefined&&x!==false).map(x=>x instanceof Node?x:String(x)));
+  return el;
+}
+
+const store={
+  get(key,otherwise){try{const s=localStorage.getItem(key);return s===null?otherwise:JSON.parse(s)}catch{return otherwise}},
+  set(key,v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch{return false}}
+};
+let clearToast;
+function toast(text){
+  $('toast').textContent=text;clearTimeout(clearToast);
+  clearToast=setTimeout(()=>$('toast').textContent='',2600);
+}
+async function copy(text,done){
+  try{await navigator.clipboard.writeText(text)}
+  catch{
+    // An open dialog makes the rest of the page inert, so the text has to sit inside it.
+    const area=h('textarea',{style:'position:fixed;opacity:0'}),back=document.activeElement;area.value=text;
+    ($('edit').open?$('edit'):document.body).append(area);area.focus();area.select();
+    const ok=document.execCommand('copy');area.remove();back?.focus({preventScroll:true});
+    if(!ok){toast('The browser blocked copying.');return}
+  }
+  toast(done);
+}
+
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const fold=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const cap=s=>{s=String(s??'');return s.charAt(0).toUpperCase()+s.slice(1)};
+const round=(x,d=2)=>typeof x==='number'?String(+x.toFixed(d)):x??'';
+const percent=x=>typeof x==='number'?round(x*100,1)+'%':'';
+const plural=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`;
+
+// ---- Names -------------------------------------------------------------
+const T=list(D.talents?.talents),C=list(D.callings?.callings),W=list(D.gear?.weapons),A=list(D.gear?.armour),
+      S=list(D.gear?.seals),P=list(D.spells?.spells),E=list(D.effects?.effects),Q=list(D.creatures?.creatures),
+      X=D.expedition||{},G=D.progression||{},L=list(D.difficulty?.levels),R=list(D.rules?.groups),M=D.matchups||{},
+      K=list(D.chapter?.encounters),O=list(D.watch?.items);
+const named={};
+for(const [view,rows] of [['talents',T],['callings',C],['gear',[...W,...A,...S]],['spells',P],['creatures',Q]])
+  for(const r of rows)named[view+'/'+r.id]=r.name;
+const levels=Object.fromEntries(L.map(l=>[l.id,l.name]));
+const levelName=id=>levels[id]||cap(id);
+const foeName=id=>{
+  const plain=String(id).replace(/^boss:/,'');
+  return (named['creatures/'+plain]||cap(plain))+(plain!==id?', guardian':'');
+};
+function ref(view,id,text){
+  const name=text||named[view+'/'+id];
+  return name?h('a',{href:`#${view}/${id}`},name):cap(id);
+}
+const refs=(view,ids)=>list(ids).flatMap((id,i)=>[i?', ':null,ref(view,id)]);
+
+// ---- Drafts ------------------------------------------------------------
+const DRAFTS='regia-balance-drafts';
+let drafts=store.get(DRAFTS,[]);
+if(!Array.isArray(drafts))drafts=[];
+const keyOf=v=>[v.system,v.item,v.label].join('|');
+const written=v=>{ // the shown value, plus the code's own number when it differs
+  const seen=(String(v.shown).match(/\d+(\.\d+)?/g)||[]).map(Number);
+  return seen.includes(Math.abs(Number(v.raw)))||String(v.raw)===String(v.shown)?String(v.shown):`${v.shown} (${v.raw} in the code)`;
+};
+const live={}; // the value each draft refers to, as the page shows it now
+const draftOf=v=>drafts.find(d=>keyOf(d)===keyOf(v));
+
+function paint(button,v){
+  const d=draftOf(v);
+  button.classList.toggle('on',!!d);
+  button.replaceChildren(...(d?[h('s',{},v.shown),d.proposed]:[String(v.shown)]));
+  button.title=d?'Change this draft':'Propose a new value';
+  button.setAttribute('aria-label',`${v.item}, ${v.label}: ${v.shown}${d?`, draft ${d.proposed}`:''}. Propose a new value`);
+}
+// A number on the page. With a raw value and a source it can be drafted.
+function num(system,item,label,raw,shown,at,where){
+  if(raw===undefined||raw===null||!at)return h('span',{class:'n'},shown??round(raw));
+  const v={system,item,label,raw,shown:shown??round(raw),at,where:where||location.hash.slice(1)};
+  live[keyOf(v)]=v;
+  const b=h('button',{class:'n',type:'button','data-draft':keyOf(v),onclick:()=>edit(v)});
+  b.repaint=()=>paint(b,v);b.repaint();
+  return b;
+}
+const src=at=>at?h('button',{class:'src',type:'button',title:'Copy this source line',onclick:()=>copy(at,`Copied ${at}`)},at):null;
+
+function saved(){
+  if(!store.set(DRAFTS,drafts))toast('This browser cannot keep drafts after a reload. Copy them before closing.');
+  document.querySelectorAll('[data-draft]').forEach(b=>b.repaint());
+  panel();
+}
+function edit(v){
+  const old=draftOf(v),box=$('edit');
+  const field=h('input',{class:'field',id:'proposed',required:true,autocomplete:'off',value:old?.proposed??String(v.raw)});
+  const why=h('textarea',{class:'field',id:'why',rows:3},old?.reason||'');
+  const finish=()=>{box.close();saved()};
+  box.replaceChildren(h('form',{onsubmit(e){
+    e.preventDefault();
+    const proposed=field.value.trim();
+    if(!proposed){field.focus();return}
+    const next={system:v.system,item:v.item,label:v.label,at:v.at,raw:v.raw,shown:v.shown,where:v.where,proposed,reason:why.value.trim()};
+    const i=drafts.findIndex(d=>keyOf(d)===keyOf(v));
+    if(i<0)drafts.push(next);else drafts[i]=next;
+    finish();toast('Draft saved');
+  }},
+    h('h3',{id:'editTitle'},v.item),
+    h('p',{},v.label,': ',h('b',{},written(v))),
+    src(v.at),
+    h('label',{for:'proposed'},'Proposed value, as the code would hold it'),field,
+    h('label',{for:'why'},'Reason (optional)'),why,
+    h('div',{class:'row'},
+      h('button',{class:'btn main'},'Save draft'),
+      old&&h('button',{class:'btn',type:'button',onclick(){drafts=drafts.filter(d=>keyOf(d)!==keyOf(v));finish();toast('Draft removed')}},'Remove'),
+      h('button',{class:'btn',type:'button',onclick:()=>box.close()},'Cancel'))));
+  box.showModal();field.select();
+}
+function markdown(){
+  const cell=s=>String(s??'').replace(/\|/g,'\\|').replace(/\s*\n\s*/g,' ');
+  return [`Balance draft against ${D.revision?.game||'an unknown revision'}`,'',
+    '| System | Item | Value | Current | Proposed | Source | Reason |','| --- | --- | --- | --- | --- | --- | --- |',
+    ...drafts.map(d=>{
+      const now=live[keyOf(d)]||d;
+      return `| ${[d.system,d.item,d.label,written(now),d.proposed,now.at,d.reason].map(cell).join(' | ')} |`;
+    })].join('\n')+'\n';
+}
+function panel(){
+  $('open').textContent=drafts.length?`Drafts (${drafts.length})`:'Drafts';
+  $('drafts').replaceChildren(
+    h('header',{},h('h2',{id:'draftsTitle',style:'margin:0',tabindex:-1},'Draft changes'),h('button',{class:'btn',type:'button',onclick:()=>showDrafts(false)},'Close')),
+    h('p',{},'Drafts change nothing in the game. They stay in this browser until you copy them into a pull request or an issue.'),
+    h('ol',{},drafts.length?drafts.map(d=>{
+      const now=live[keyOf(d)];
+      return h('li',{},
+        h('a',{href:'#'+d.where},d.item),h('div',{},d.label),
+        h('div',{class:'change'},h('span',{},written(now||d)),h('span',{'aria-label':'to'},'\u2192'),h('span',{},d.proposed)),
+        now&&String(now.raw)!==String(d.raw)&&h('div',{class:'none'},`The code said ${d.raw} when this was drafted.`),
+        d.reason&&h('p',{},d.reason),
+        h('div',{class:'meta'},src((now||d).at),
+          now&&h('button',{class:'link',type:'button',onclick:()=>edit(now)},'Edit'),
+          h('button',{class:'link',type:'button',onclick(){drafts=drafts.filter(x=>x!==d);saved()}},'Remove')));
+    }):h('li',{},'No drafts yet. Select a number with a dotted underline to propose a new value.')),
+    h('footer',{},
+      h('button',{class:'btn main',type:'button',disabled:!drafts.length,onclick:()=>copy(markdown(),'Copied as Markdown')},'Copy as Markdown'),
+      drafts.length>1&&h('button',{class:'btn',type:'button',onclick(){if(this.dataset.sure){drafts=[];saved()}else{this.dataset.sure=1;this.textContent=`Remove all ${drafts.length} drafts?`}}},'Remove all')));
+}
+function showDrafts(on){
+  $('drafts').hidden=!on;$('open').setAttribute('aria-expanded',on);
+  if(on)$('draftsTitle').focus();else $('open').focus();
+}
+
+// ---- Shared pieces -----------------------------------------------------
+// item may depend on the fact. Pass ids when each row needs its own address.
+function facts(system,item,rows,where,ids=!!where){
+  rows=list(rows);
+  return rows.length?h('ul',{class:'facts'},rows.map(f=>{
+    const spot=ids?`${where}/${slug(f.label)}`:where;
+    return h('li',{id:ids?spot:null},h('span',{},f.label),num(system,typeof item==='function'?item(f):item,f.label,f.raw,f.value,f.at,spot),
+      src(f.at)||h('span'),f.note&&h('small',{},f.note));
+  })):null;
+}
+// Both modes can read one line of code. That is one value, so it gets one draft.
+const itemOf=(r,mode)=>f=>{
+  const twin=list(r[mode==='training'?'vault':'training']).find(x=>x.label===f.label);
+  return twin&&twin.at===f.at&&twin.raw===f.raw?r.name:`${r.name}, ${mode}`;
+};
+const side=(mode,view,r,nothing)=>h('div',{class:mode==='training'?'t':'v'},h('span',{class:'mode'},cap(mode)),
+  facts(views[view].name,itemOf(r,mode),r[mode],`${view}/${r.id}`,false)||h('span',{class:'none'},nothing));
+const numbers={
+  weapon:[['Damage','damage'],['Penetration','pierce',percent],['Reach, cm','reach'],['Attacks per second','rate'],['Stamina','stamina'],['Weight, kg','weight'],['Block','block',percent],['Enchantment damage','magic']],
+  armour:[['Armour','armor'],['Block','block',percent],['Weight, kg','weight'],['Price','price']],
+  spell:[['Mana','mana'],['Damage','damage'],['Cooldown, seconds','cooldown'],['Healing','heal'],['Ward, seconds','ward']],
+  creature:[['Health','life'],['Damage','damage'],['Attacks per second','rate'],['Penetration','pierce',percent],['Armour','armor'],['Resistance','resist',percent],['Poise','poise'],
+    ['Stamina','stamina'],['Mana','mana'],['Movement, cm/s','speed'],['Reach, cm','reach'],['Block','guard',percent]]
+};
+const goods=['iron','silver','amber'];
+// The same numbers as rows, for the page that lists everything.
+const asFacts=(r,kind,from=r)=>numbers[kind].filter(([,k])=>from?.[k]).map(([label,k,format])=>({label,value:(format||round)(from[k]),raw:from[k],at:r.at}));
+const title=r=>[h('h3',{},r.name),r.pt&&h('span',{class:'pt',lang:'pt-BR'},r.pt)];
+const scroll=(label,...kids)=>h('div',{class:'wide',tabindex:0,role:'region','aria-label':label},...kids);
+
+// cols: {label, get(row) for sorting, show(row), left}. The first column names the row.
+function table(label,cols,rows,anchor){
+  let by=null,up=false;
+  const body=h('tbody'),head=h('tr');
+  const max=cols.map(c=>c.fill?Math.max(...rows.map(r=>+c.get(r)||0)):0);
+  const draw=()=>{
+    const order=by===null?rows:[...rows].sort((a,b)=>{
+      const x=cols[by].get(a)??-Infinity,y=cols[by].get(b)??-Infinity;
+      return (x<y?-1:x>y?1:0)*(up?1:-1);
+    });
+    body.replaceChildren(...order.map(r=>h('tr',{id:anchor?anchor(r):null},cols.map((c,i)=>h(i?'td':'th',{class:c.tight?'k':c.left?null:'r',scope:i?null:'row'},
+      c.show?c.show(r):c.get(r),
+      c.fill&&c.get(r)>0&&h('span',{class:'fill',style:`width:${Math.round(100*(+c.get(r)||0)/max[i])}%`}))))));
+    head.replaceChildren(...cols.map((c,i)=>h('th',{class:c.left?null:'r',scope:'col','aria-sort':by===i?(up?'ascending':'descending'):null},
+      c.get?h('button',{type:'button',title:'Sort',onclick(){if(by===i)up=!up;else{by=i;up=!!c.left}draw();head.children[i].firstChild.focus()}},c.label,by===i?(up?' \u25b2':' \u25bc'):''):c.label)));
+  };
+  draw();
+  return scroll(label,h('table',{class:cols.length>12?'many':null},h('thead',{},head),body));
+}
+
+// One measure over the floors, one line per door. Arrow keys move the reading.
+function chart(name,floors,series,format=round){
+  const w=330,H=176,l=34,r=52,t=10,b=24,all=series.flatMap(s=>s.values);
+  const step=(m=>{const p=10**Math.floor(Math.log10(m/4)),n=m/4/p;return p*(n>5?10:n>2?5:n>1?2:1)})(Math.max(...all));
+  const top=Math.ceil(Math.max(...all)/step)*step;
+  const x=i=>l+i*(w-l-r)/Math.max(1,floors.length-1),y=v=>H-b-v/top*(H-t-b);
+  const ends=series.map(s=>y(s.values.at(-1)));
+  if(ends.length===2&&Math.abs(ends[0]-ends[1])<13){const m=(ends[0]+ends[1])/2,d=ends[0]<ends[1]?-6.5:6.5;ends[0]=m+d;ends[1]=m-d}
+  const cross=h('g',{visibility:'hidden'}),tip=h('div',{class:'tip',hidden:true,role:'status'});
+  let at=-1;
+  const read=i=>{
+    at=Math.max(0,Math.min(floors.length-1,i));
+    cross.setAttribute('visibility','visible');
+    cross.replaceChildren(h('line',{class:'cross',x1:x(at),x2:x(at),y1:t,y2:H-b}),
+      ...series.map(s=>h('circle',{cx:x(at),cy:y(s.values[at]),r:4.5,style:`fill:${s.color};stroke:var(--leaf);stroke-width:2`})));
+    tip.hidden=false;
+    tip.replaceChildren(`Floor ${floors[at]}`,...series.map(s=>h('div',{},`${s.name} ${format(s.values[at])}`)));
+    const box=fig.getBoundingClientRect(),pic=svg.getBoundingClientRect(),px=pic.left-box.left+x(at)/w*pic.width;
+    tip.style.left=(px+tip.offsetWidth+14>box.width?px-tip.offsetWidth-10:px+10)+'px';
+    tip.style.top='2.3rem';
+  };
+  const leave=()=>{at=-1;tip.hidden=true;cross.setAttribute('visibility','hidden')};
+  const svg=h('svg',{viewBox:`0 0 ${w} ${H}`,role:'img',tabindex:0,
+    'aria-label':`${name} by floor. ${series.map(s=>`${s.name} from ${format(s.values[0])} to ${format(s.values.at(-1))}`).join('. ')}. Arrow keys read each floor.`,
+    onpointermove(e){const p=svg.getBoundingClientRect();read(Math.round(((e.clientX-p.left)/p.width*w-l)/(w-l-r)*(floors.length-1)))},
+    onpointerleave:leave,onblur:leave,onfocus(){if(svg.matches(':focus-visible'))read(0)},
+    onkeydown(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();read(at+(e.key==='ArrowRight'?1:-1))}}},
+    Array.from({length:Math.round(top/step)+1},(_,i)=>i*step).map(v=>[h('line',{class:'grid',x1:l,x2:w-r,y1:y(v),y2:y(v)}),h('text',{x:l-6,y:y(v)+4,'text-anchor':'end'},round(v))]),
+    floors.map((f,i)=>h('text',{x:x(i),y:H-7,'text-anchor':'middle'},f)),
+    series.map((s,j)=>[h('path',{d:s.values.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''),style:`fill:none;stroke:${s.color};stroke-width:2;stroke-linejoin:round`}),
+      h('text',{class:'end',x:w-r+7,y:ends[j]+4},s.name)]),cross);
+  const fig=h('figure',{},h('figcaption',{},name),svg,tip);
+  return fig;
+}
+
+// ---- Views -------------------------------------------------------------
+const stats=[['hp','Health'],['stamina','Stamina'],['mana','Mana'],['hpRegen','Health per second'],['staminaRegen','Stamina per second'],
+  ['manaRegen','Mana per second'],['damage','Weapon damage'],['speed','Attacks per second'],['cost','Stamina per light attack'],['reach','Reach, cm'],
+  ['pierce','Penetration',percent],['armor','Armour'],['poise','Poise'],['block','Block',percent],['guardCost','Guard cost multiplier'],
+  ['resist','Elemental resistance',percent],['spellPower','Spell power multiplier'],['move','Movement, cm/s'],['weight','Weight, kg']];
+
+let calling='';
+function talents(){
+  const schools=list(D.talents?.schools);
+  const trees=schools.map(school=>{
+    const mine=T.filter(t=>t.school===school.id);
+    const kids=id=>mine.filter(t=>(t.parent||null)===id);
+    const place={};let row=1;
+    const lay=t=>{const from=row;const below=kids(t.id);below.forEach(lay);if(!below.length)row++;place[t.id]=[from,row]};
+    kids(null).forEach(lay);
+    const ordered=[];const walk=t=>{ordered.push(t);kids(t.id).forEach(walk)};kids(null).forEach(walk);
+    const tiers=Math.max(1,...mine.map(t=>t.tier));
+    const node=t=>h('article',{class:'node',id:`talents/${t.id}`,'data-talent':t.id,'data-root':t.tier===1,style:`--tier:${t.tier-1};grid-column:${t.tier};grid-row:${place[t.id].join('/')}`},
+      h('header',{},h('div',{class:'top'},h('h3',{},t.name),src(t.at)),t.pt&&h('span',{class:'pt',lang:'pt-BR'},t.pt),h('p',{},t.text),
+        h('div',{class:'took'},list(t.builds).length?['Taken by ',refs('callings',t.builds)]:'No calling starts with it')),
+      side('training','talents',t,'No effect in training'),
+      side('vault','talents',t,'No effect in the vault'));
+    const links=h('svg',{'aria-hidden':'true'});
+    const grid=h('div',{class:'tree',style:`--tiers:${tiers}`},links,ordered.map(node));
+    const wire=()=>{
+      const o=grid.getBoundingClientRect();
+      links.replaceChildren(...mine.filter(t=>t.parent&&place[t.parent]).map(t=>{
+        const a=$(`talents/${t.parent}`)?.getBoundingClientRect(),z=$(`talents/${t.id}`)?.getBoundingClientRect();
+        if(!a||!z)return h('g');
+        const x1=a.right-o.left,x2=z.left-o.left,y1=a.top+a.height/2-o.top,y2=z.top+z.height/2-o.top,m=(x1+x2)/2;
+        return h('path',{'data-link':t.id,d:`M${x1} ${y1}H${m}V${y2}H${x2}`});
+      }));
+      mark();
+    };
+    new ResizeObserver(wire).observe(grid);
+    return [h('h2',{},school.name,' ',school.pt&&h('span',{class:'pt',lang:'pt-BR'},school.pt)),grid];
+  });
+  const note=h('span',{role:'status'});
+  const picks=h('div',{class:'group',role:'group','aria-label':'Show the talents of a calling'},[{id:'',name:'None'},...C].map(c=>
+    h('button',{class:'btn',type:'button','data-pick':c.id,onclick(){calling=c.id;mark()}},c.name)));
+  function mark(){
+    const c=C.find(x=>x.id===calling),mine=list(c?.talents);
+    document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===calling));
+    document.querySelectorAll('[data-talent]').forEach(n=>n.classList.toggle('on',mine.includes(n.dataset.talent)));
+    document.querySelectorAll('[data-link]').forEach(n=>{const on=mine.includes(n.dataset.link);n.classList.toggle('on',on);if(on)n.parentNode.append(n)});
+    note.textContent=c?`${plural(mine.length,'talent')}, ${plural(c.pointsLeft,'point')} left to spend`:'';
+  }
+  requestAnimationFrame(mark);
+  const pts=D.talents?.points;
+  return [h('p',{class:'lead'},'Each talent needs the one before it. The vault loads a fixed kit with the weapon, so a player\u2019s own talent choices count only in training.'),
+    pts&&h('div',{class:'leaf short'},facts('Talents','Talent points',[pts],'talents',false)),
+    h('div',{class:'row'},h('span',{},'Calling'),picks,note),trees];
+}
+
+function callings(){
+  const rows=stats.filter(([k])=>C.some(c=>c.stats?.[k]!==undefined));
+  return [h('p',{class:'lead'},'A calling sets all gear, three spells and its talents at once. These numbers are worked out from that kit before any fight begins.'),
+    scroll('Starting numbers by calling',h('table',{},
+      h('thead',{},h('tr',{},h('th',{scope:'col'},'Starting number'),C.map(c=>h('th',{class:'r',scope:'col'},ref('callings',c.id))))),
+      h('tbody',{},rows.map(([k,label,format])=>{
+        const max=Math.max(...C.map(c=>+c.stats?.[k]||0));
+        return h('tr',{},h('th',{scope:'row'},label),C.map(c=>h('td',{class:'r'},(format||round)(c.stats?.[k]),
+          c.stats?.[k]>0&&h('span',{class:'fill',style:`width:${Math.round(100*(+c.stats?.[k]||0)/max)}%`}))));
+      })))),
+    h('h2',{},'Kits'),
+    h('div',{class:'cols'},C.map(c=>h('article',{class:'leaf',id:`callings/${c.id}`},title(c),h('p',{},c.text),
+      h('dl',{class:'plain',style:'margin-top:.5rem'},
+        h('dt',{},'Gear'),h('dd',{},refs('gear',Object.values(c.gear||{}).filter(Boolean))),
+        h('dt',{},'Spells'),h('dd',{},refs('spells',c.spells)),
+        h('dt',{},'Talents'),h('dd',{},refs('talents',c.talents),`, ${plural(c.pointsLeft??0,'point')} left`),
+        h('dt',{},'Vault weapons'),h('dd',{},list(c.vaultWeapons).length?refs('gear',c.vaultWeapons):'None')),
+      src(c.at))))];
+}
+
+function gear(){
+  const cell=(r,label,key,format)=>num('Gear and seals',r.name,label,r[key],(format||round)(r[key]),r.at,`gear/${r.id}`);
+  const col=(label,key,format,fill)=>({label,get:r=>r[key],show:r=>cell(r,label,key,format),fill});
+  const name={label:'Name',left:true,get:r=>r.name,show:r=>[r.name,h('div',{class:'pt',lang:'pt-BR'},r.pt)]};
+  const from={label:'Source',left:true,show:r=>src(r.at)};
+  const slots=[...new Set(A.map(a=>a.slot))];
+  return [h('p',{class:'lead'},'Training uses every number here. The vault reads the same weapon numbers, then adds the technique in the vault table.'),
+    h('h2',{},'Weapons'),
+    table('Weapons',[name,{label:'Type',left:true,tight:true,get:r=>r.type,show:r=>[r.type&&cap(r.type),r.hands===2?'two hands':r.hands===1?'one hand':null].filter(Boolean).join(', ')},
+      ...numbers.weapon.filter(([,k])=>k!=='magic').map(([label,k,format])=>col(label,k,format,k!=='reach')),
+      {label:'Enchantment',left:true,get:r=>r.magic||0,show:r=>r.magic?[cell(r,'Enchantment damage','magic'),` ${r.element}, ${round(r.manaOnHit)} mana`]:''},from],W,r=>`gear/${r.id}`),
+    W.some(w=>w.vaultUse||w.vaultText)&&[h('h2',{},'Weapon techniques in the vault'),
+      table('Weapon techniques in the vault',[{label:'Weapon',left:true,get:r=>r.name,show:r=>ref('gear',r.id)},
+        {label:'Technique',left:true,show:r=>[r.vaultUse&&h('b',{},r.vaultUse),r.vaultUse&&r.vaultText?h('br'):null,r.vaultText]}],W)],
+    slots.map(slot=>[h('h2',{},({shield:'Shields',head:'Head',torso:'Chest',hands:'Hands',legs:'Legs',feet:'Feet'})[slot]||cap(slot)),
+      table(cap(slot),[name,{label:'Material',left:true,get:r=>r.material},col('Armour','armor',null,true),
+        ...(A.some(a=>a.slot===slot&&a.block)?[col('Block','block',percent,true)]:[]),col('Weight, kg','weight',null,true),
+        {label:'Price',get:r=>r.price,show:r=>r.price>0?cell(r,'Price','price'):'On loan'},
+        {label:'Effect',left:true,show:r=>[r.text,facts('Gear and seals',r.name,r.facts,`gear/${r.id}`,false)]},from],A.filter(a=>a.slot===slot),r=>`gear/${r.id}`)]),
+    h('h2',{},'Seals'),
+    h('div',{class:'cols'},S.map(s=>h('article',{class:'leaf',id:`gear/${s.id}`},title(s),h('p',{},s.text),s.earned&&h('p',{class:'pt'},s.earned),facts('Gear and seals',s.name,s.facts,`gear/${s.id}`,false),src(s.at)))),
+    list(D.gear?.facts).length&&[h('h2',{},'Gear rules'),h('div',{class:'leaf two'},facts('Gear and seals','Gear rules',D.gear.facts,'gear/rules'))]];
+}
+
+function spells(){
+  const show=(p,label,key)=>p[key]?num('Spells',p.name,label,p[key],round(p[key]),p.at,`spells/${p.id}`):'';
+  const col=(label,key,fill)=>({label,get:p=>p[key]||0,show:p=>show(p,label,key),fill});
+  return [h('p',{class:'lead'},'Both modes share the base numbers in the first table. Casting, flight and chaining differ below it.'),
+    table('Spells',[{label:'Name',left:true,get:p=>p.name,show:p=>ref('spells',p.id)},{label:'Type',left:true,get:p=>p.type},
+      ...numbers.spell.map(([label,k])=>col(label,k,k!=='heal'&&k!=='ward')),
+      {label:'Source',left:true,show:p=>src(p.at)}],P),
+    h('h2',{},'Behaviour by mode'),
+    h('div',{class:'pairs'},P.map(p=>h('article',{class:'pair',id:`spells/${p.id}`},h('div',{},title(p),h('p',{},p.text)),
+      side('training','spells',p,'No extra rule in training'),side('vault','spells',p,'No extra rule in the vault'))))];
+}
+
+function effects(){
+  const who={player:'Affects the player',enemy:'Affects enemies',both:'Affects both sides'};
+  const half=mode=>{
+    const rows=E.filter(e=>e.mode===mode||e.mode==='both');
+    return h('section',{},h('h2',{class:'mode '+(mode==='training'?'t':'v')},mode==='training'?'Training':'Vault'),
+      rows.length?rows.map(e=>h('article',{class:'leaf',style:'margin-bottom:.7rem',id:`effects/${e.mode}-${e.id}`},
+        h('div',{class:'top',style:'display:flex;justify-content:space-between;gap:1rem;align-items:baseline'},h('h3',{},e.name),h('b',{},e.kind==='buff'?'\u25b2 Buff':'\u25bc Debuff')),
+        h('p',{class:'pt'},[who[e.on],e.source].filter(Boolean).join('. ')),facts('Buffs and debuffs',`${e.name}, ${e.mode}`,e.facts,`effects/${e.mode}-${e.id}`,false))):h('p',{class:'none'},'None recorded'));
+  };
+  return [h('p',{class:'lead'},'Timed effects that help or hurt a fighter. The same name can follow different rules in each mode.'),
+    h('div',{class:'cols'},half('training'),half('vault'))];
+}
+
+function creatures(){
+  const col=(label,key,format,fill)=>({label,get:q=>q.stats?.[key],show:q=>num('Creatures',q.name,label,q.stats?.[key],(format||round)(q.stats?.[key]),q.at,`creatures/${q.id}`),fill});
+  const type=id=>({fire:'Fire',frost:'Frost',shock:'Shock',cut:'Cutting',pierce:'Piercing',crush:'Crushing'})[id]||cap(id);
+  return [h('p',{class:'lead'},'Opponents share one table of base numbers. Training adjusts it by level. The vault sets its own health and scales by floor.'),
+    table('Base numbers',[{label:'Creature',left:true,get:q=>q.name,show:q=>[ref('creatures',q.id),h('div',{},src(q.at))]},
+      ...numbers.creature.map(([label,k,format])=>col(label,k,format,['life','damage','rate','armor','poise'].includes(k))),
+      {label:'Weak to',left:true,get:q=>q.weakness,show:q=>type(q.weakness)},{label:'Resists',left:true,get:q=>q.affinity,show:q=>type(q.affinity)}],Q),
+    list(D.creatures?.facts).length&&[h('h2',{},'Rules for every creature'),h('div',{class:'leaf two'},facts('Creatures','Every creature',D.creatures.facts,'creatures/rules'))],
+    h('h2',{},'One by one'),
+    h('div',{class:'pairs'},Q.map(q=>h('article',{class:'pair',id:`creatures/${q.id}`},
+      h('div',{},title(q),h('p',{class:'pt'},q.role==='guardian'?'Guardian':'Story hunt',q.trait?`. ${q.trait}`:''),h('p',{},q.hint),
+        h('dl',{class:'plain'},h('dt',{},'Weak to'),h('dd',{},type(q.weakness)),h('dt',{},'Resists'),h('dd',{},type(q.affinity)),
+          q.spell&&[h('dt',{},'Spell'),h('dd',{},ref('spells',q.spell))])),
+      h('div',{class:'t'},h('span',{class:'mode'},'Training'),
+        q.health&&h('dl',{class:'plain'},Object.entries(q.health).map(([k,v])=>[h('dt',{},`Health, ${levelName(k)}`),h('dd',{},h('b',{},round(v,1)))])),
+        list(q.contact).length?[h('b',{style:'display:block;margin-top:.5rem'},'On a clean heavy hit'),facts('Creatures',`${q.name}, training`,q.contact,`creatures/${q.id}`,false)]:null,
+        list(q.awaken).length?[h('b',{style:'display:block;margin-top:.5rem'},'Second phase'),facts('Creatures',`${q.name}, second phase`,q.awaken,`creatures/${q.id}`,false)]:null),
+      h('div',{class:'v'},h('span',{class:'mode'},'Vault'),
+        q.vault?.spawns?[h('dl',{class:'plain'},[['Health','hp'],['Damage','damage'],['Poise','poise'],['Armour','armor']].filter(([,k])=>typeof q.vault[k]==='number'&&!list(q.vault.facts).some(f=>f.raw===q.vault[k]))
+          .map(([label,k])=>[h('dt',{},label),h('dd',{},h('b',{},round(q.vault[k],1)))])),facts('Creatures',`${q.name}, vault`,q.vault.facts,`creatures/${q.id}`,false)]:h('span',{class:'none'},'Never appears in the vault')))))];
+}
+
+function expedition(){
+  const F=list(X.floors),floors=F.map(f=>f.floor),both=get=>[
+    {name:'Bell',color:'var(--bell)',values:F.map(f=>get(f,'bell'))},{name:'Coffer',color:'var(--coffer)',values:F.map(f=>get(f,'coffer'))}];
+  const usable=s=>s.every(q=>q.values.length&&q.values.every(v=>typeof v==='number'));
+  const plots=[['Foes in a chamber',(f,d)=>f[d]?.foes],['Foe health multiplier',(f,d)=>f[d]?.hp],['Foe damage multiplier',(f,d)=>f[d]?.damage],
+    ...Object.keys(F[0]?.bosses||{}).map(b=>[`${foeName(b)} health`,(f,d)=>f.bosses?.[b]?.[d]?.hp])].map(([n,get])=>[n,both(get)]).filter(([,s])=>usable(s));
+  const span=v=>Array.isArray(v)?(v[0]===v[1]?round(v[0]):`${round(v[0])} to ${round(v[1])}`):round(v);
+  const finds=x=>x?goods.filter(k=>x[k]!==undefined&&!(Array.isArray(x[k])?x[k][1]===0:x[k]===0)).map(k=>`${span(x[k])} ${k}`).join(', '):'';
+  const first=(n,door)=>F.find(f=>f[door]?.foes>=n)?.floor;
+  const kinds={safe:'Safe',rest:'Rest',risk:'Risk'};
+  const pack=list(X.patrols),size=Math.max(0,...pack.map(p=>list(p.order).length));
+  return [h('p',{class:'lead'},'After each cleared chamber the player picks one of three doors. That choice is the only boon or burden offered between fights.'),
+    h('h2',{},'Doors'),
+    h('div',{class:'doors'},list(X.doors).map(d=>h('article',{class:`door ${d.id}`,id:`expedition/${d.id}`},h('h3',{},d.name),h('p',{class:'kind'},kinds[d.kind]||cap(d.kind)),h('p',{},d.text),facts('Expedition',`${d.name} door`,d.facts,`expedition/${d.id}`,false)))),
+    h('h2',{},'Difficulty by floor'),
+    h('div',{class:'key'},h('span',{style:'--c:var(--bell)'},h('i'),'Bell'),h('span',{style:'--c:var(--coffer)'},h('i'),'Coffer')),
+    h('div',{class:'charts'},plots.map(([n,s])=>chart(n,floors,s))),
+    h('h2',{},'Foe health and damage by floor'),
+    X.foes&&scroll('Foe health and damage by floor',h('table',{},h('caption',{},'Health / damage per hit before armour. Bell first, coffer below.'),
+      h('thead',{},h('tr',{},h('th',{scope:'col'},'Foe'),floors.map(f=>h('th',{class:'r',scope:'col'},f)))),
+      h('tbody',{},Object.entries(X.foes).map(([id,rows])=>h('tr',{},h('th',{scope:'row'},ref('creatures',id)),list(rows).map(r=>h('td',{class:'r',style:'white-space:nowrap'},
+        `${round(r.bell?.hp,0)} / ${round(r.bell?.damage,1)}`,h('div',{class:'pt'},`${round(r.coffer?.hp,0)} / ${round(r.coffer?.damage,1)}`))))),
+        Object.keys(F[0]?.bosses||{}).map(b=>h('tr',{},h('th',{scope:'row'},foeName('boss:'+b)),F.map(f=>{const g=f.bosses[b];
+          return h('td',{class:'r',style:'white-space:nowrap'},`${round(g.bell?.hp,0)} / ${round(g.bell?.damage,1)}`,h('div',{class:'pt'},`${round(g.coffer?.hp,0)} / ${round(g.coffer?.damage,1)}`))})))))),
+    h('h2',{},'Finds by floor'),
+    scroll('Finds by floor',h('table',{},h('thead',{},h('tr',{},['Floor','Chamber, bell','Chamber, coffer','Guardian, bell','Guardian, coffer'].map(t=>h('th',{scope:'col'},t)))),
+      h('tbody',{},F.map(f=>h('tr',{},h('th',{scope:'row'},f.floor),h('td',{},finds(f.loot?.room?.bell)),h('td',{},finds(f.loot?.room?.coffer)),h('td',{},finds(f.loot?.boss?.bell)),h('td',{},finds(f.loot?.boss?.coffer))))))),
+    pack.length&&[h('h2',{},'Patrols'),h('p',{class:'lead'},'A chamber fills from the left. Deeper floors and coffers use more of the row.'),
+      scroll('Patrols',h('table',{},h('thead',{},h('tr',{},h('th',{scope:'col'},'Patrol'),Array.from({length:size},(_,i)=>{
+          const a=first(i+1,'bell'),z=first(i+1,'coffer');
+          return h('th',{scope:'col'},`Foe ${i+1}`,h('div',{class:'pt'},a!==undefined?`from floor ${a}`:'coffer only',z!==undefined&&z!==a?`, coffer from ${z}`:''));
+        }),h('th',{scope:'col'},'Source'))),
+        h('tbody',{},pack.map(p=>h('tr',{id:`expedition/${slug(p.name)}`},h('th',{scope:'row'},p.name,h('div',{class:'pt',lang:'pt-BR'},p.pt)),list(p.order).map(id=>h('td',{},ref('creatures',id))),h('td',{},src(p.at)))))))],
+    list(X.guardians).length&&[h('h2',{},'Guardians'),h('div',{class:'flow'},X.guardians.map(g=>h('article',{class:'leaf',id:`expedition/guardian-${g.id}`},h('h3',{},ref('creatures',g.id,g.name)),h('p',{},g.text),facts('Expedition',`${g.name}, guardian`,g.facts,`expedition/guardian-${g.id}`,false))))],
+    list(X.varies).length&&[h('h2',{},'What changes between runs'),h('div',{class:'leaf two'},facts('Expedition','Between runs',X.varies,'expedition/runs'))],
+    list(X.facts).length&&[h('h2',{},'Expedition rules'),h('div',{class:'leaf two'},facts('Expedition','Expedition rules',X.facts,'expedition/rules'))]];
+}
+
+function progression(){
+  const cost=(w,label,c)=>{
+    if(!c)return '';
+    const parts=goods.filter(k=>c[k]).map(k=>h('span',{class:'k'},num('Progression',w.name,`${label}, ${k}`,c[k],c[k],w.at,`progression/${w.id}`),` ${k}`));
+    if(c.bell)parts.push('a bell in the chest');
+    return parts.length?parts.flatMap((p,i)=>[i?', ':null,p]):'Free';
+  };
+  const wares=list(G.weapons),ranks=[...new Set(wares.flatMap(w=>list(w.steps).map(s=>s.rank)))].sort((a,b)=>a-b);
+  const sum=x=>x?goods.filter(k=>x[k]).map(k=>`${round(x[k],1)} ${k}`).join(', '):'';
+  return [h('p',{class:'lead'},'Expedition finds buy weapon ranks in the vault. Coins buy armour in training. Neither carries over to the other.'),
+    h('h2',{},'Weapon ranks'),
+    h('div',{class:'cols'},scroll('Weapon ranks',h('table',{},h('thead',{},h('tr',{},['Rank','Damage','Sword guard cost','Longsword miss recovery'].map((t,i)=>h('th',{class:i?'r':null,scope:'col'},t)))),
+      h('tbody',{},list(G.ranks).map(r=>h('tr',{},h('th',{scope:'row'},r.rank),[r.power,r.guard,r.recovery].map(v=>h('td',{class:'r'},percent(v)))))))),
+      list(G.rankFacts).length&&h('div',{class:'leaf'},facts('Progression','Weapon ranks',G.rankFacts,'progression/ranks'))),
+    h('h2',{},'Costs'),
+    table('Weapon costs',[{label:'Weapon',left:true,get:w=>w.name,show:w=>[w.name,h('div',{class:'pt',lang:'pt-BR'},w.pt)]},
+      {label:'Group',left:true,get:w=>w.group,show:w=>({starter:'Starter',melee:'Melee',ranged:'Ranged',magic:'Enchanted'})[w.group]||cap(w.group)},
+      {label:'Unlock',left:true,show:w=>w.starter?'Owned':cost(w,'Unlock',w.unlock)},
+      ...ranks.map(n=>({label:`Rank ${n}`,left:true,show:w=>cost(w,`Rank ${n}`,list(w.steps).find(s=>s.rank===n))})),
+      {label:'Total',left:true,get:w=>goods.reduce((n,k)=>n+(w.total?.[k]||0),0),show:w=>sum(w.total)},{label:'Source',left:true,show:w=>src(w.at)}],wares,w=>`progression/${w.id}`),
+    G.rackTotal&&h('p',{style:'margin-top:.6rem'},'Every weapon at full rank costs ',h('b',{},sum(G.rackTotal)),'.'),
+    list(G.yield).length&&[h('h2',{},'Average finds by depth'),h('p',{class:'lead'},'Total banked after clearing every floor down to this one, with an average number of chambers.'),
+      scroll('Average finds by depth',h('table',{},h('thead',{},h('tr',{},h('th',{scope:'col'},'Floors cleared'),h('th',{scope:'col'},'Always bell'),h('th',{scope:'col'},'Always coffer'))),
+        h('tbody',{},G.yield.map(y=>h('tr',{},h('th',{scope:'row'},y.floor),h('td',{},sum(y.bell)),h('td',{},sum(y.coffer)))))))],
+    h('div',{class:'cols',style:'margin-top:2rem'},
+      list(G.dropFacts).length&&h('div',{class:'leaf'},h('h3',{},'Weapon drops'),facts('Progression','Weapon drops',G.dropFacts,'progression/drops')),
+      list(G.coins).length&&h('div',{class:'leaf'},h('h3',{},'Coins and training rewards'),facts('Progression','Coins',G.coins,'progression/coins')))];
+}
+
+function chapter(){
+  return [h('p',{class:'lead'},'Three fights in the Upper Lykos Valley. They use the training rules with their own foes.'),
+    K.map(e=>{
+      const ids=Object.keys(e.hp||{}),n=Math.max(0,...ids.map(i=>list(e.hp[i]).length));
+      return h('section',{id:`chapter/${e.step}`},h('h2',{},e.name),h('p',{class:'lead'},[e.where,typeof e.foes==='number'?plural(e.foes,'foe'):null].filter(Boolean).join(', ')),
+        h('div',{class:'cols'},n>0&&scroll(`${e.name}, by level`,h('table',{},h('thead',{},h('tr',{},h('th',{scope:'col'},'Level'),Array.from({length:n},(_,i)=>h('th',{class:'r',scope:'col'},n>1?`Foe ${i+1} health`:'Health')),h('th',{class:'r',scope:'col'},'Damage'))),
+          h('tbody',{},ids.map(id=>h('tr',{},h('th',{scope:'row'},levelName(id)),list(e.hp[id]).map(v=>h('td',{class:'r'},round(v,1))),h('td',{class:'r'},round(e.damage?.[id],1))))))),
+        list(e.facts).length&&h('div',{class:'leaf'},facts('Chapter I',e.name,e.facts,`chapter/${e.step}`))));
+    }),
+    list(D.chapter?.facts).length&&[h('h2',{},'Rules for the chapter'),h('div',{class:'leaf two'},facts('Chapter I','Chapter rules',D.chapter.facts,'chapter/rules'))]];
+}
+
+const pick={mode:'vault',build:null,level:null,weapon:null,rank:0,floor:0,metric:'lightHits'};
+function matchups(rest){
+  if(rest?.[0]==='training'||rest?.[0]==='vault')pick.mode=rest[0];
+  const t=M.training,v=M.vault,box=h('div');
+  pick.build??=t?.builds?.[0];pick.level??=t?.levels?.[1]??t?.levels?.[0];pick.weapon??=v?.weapons?.[0];
+  const choose=(label,options,now,set)=>h('label',{},label,h('select',{onchange(e){set(e.target.value);draw(e.target.closest('label')?.dataset.k)},},options.map(([id,name])=>h('option',{value:id,selected:String(id)===String(now)},name))));
+  const metrics={lightHits:'Light hits to kill',heavyHits:'Heavy hits to kill',takeLight:'Light hits to fall',takeHeavy:'Heavy hits to fall'};
+  const unpack=a=>Array.isArray(a)?{light:a[0],heavy:a[1],lightHits:a[2],heavyHits:a[3]}:a||{};
+  const train=()=>({who:t.builds,name:id=>named['callings/'+id]||cap(id),foes:t.creatures,now:pick.build,set:id=>pick.build=id,
+    deal:(w,f)=>unpack(t.deal?.[w]?.[f]?.[pick.level]),take:(w,f)=>unpack(t.take?.[w]?.[f]?.[pick.level])});
+  const deep=()=>({who:v.weapons,name:id=>named['gear/'+id]||cap(id),foes:v.foes,now:pick.weapon,set:id=>pick.weapon=id,
+    deal:(w,f)=>unpack(v.deal?.[w]?.[f]?.[pick.rank]?.[pick.floor]),take:(w,f)=>unpack(v.take?.[w]?.[f]?.[pick.floor])});
+  const read=(m,w,f)=>pick.metric.startsWith('take')?m.take(w,f)[pick.metric==='takeLight'?'lightHits':'heavyHits']:m.deal(w,f)[pick.metric];
+  function draw(){
+    const training=pick.mode==='training',m=training?train():deep();
+    const focus=document.activeElement?.closest?.('[data-c]')?.dataset.c;
+    const all=m.who.flatMap(w=>m.foes.map(f=>read(m,w,f))).filter(x=>typeof x==='number'),lo=Math.min(...all),hi=Math.max(...all);
+    const pace=!training&&v.pace?.[pick.weapon];
+    const hasDps=training&&m.foes.some(f=>m.deal(m.now,f).dps!==undefined);
+    const tag=(key,node)=>{node.dataset.c=key;return node};
+    box.replaceChildren(...[
+      h('div',{class:'row'},h('div',{class:'group',role:'group','aria-label':'Mode'},['training','vault'].filter(k=>M[k]).map(k=>
+          tag('mode-'+k,h('button',{class:'btn',type:'button','aria-pressed':pick.mode===k,onclick(){pick.mode=k;draw()}},cap(k))))),
+        tag('who',choose(training?'Calling':'Weapon',m.who.map(id=>[id,m.name(id)]),m.now,m.set)),
+        training?tag('level',choose('Level',t.levels.map(l=>[l,levelName(l)]),pick.level,x=>pick.level=x)):[
+          tag('rank',choose('Rank',v.ranks.map((r,i)=>[i,r]),pick.rank,x=>pick.rank=+x)),tag('floor',choose('Floor',v.floors.map((f,i)=>[i,f]),pick.floor,x=>pick.floor=+x))]),
+      h('h2',{},`${m.name(m.now)} against each foe`),
+      scroll('Selected matchup',h('table',{},h('thead',{},h('tr',{},['Foe','Light damage dealt','Light hits to kill','Heavy damage dealt','Heavy hits to kill',hasDps&&'Damage per second','Light damage taken','Light hits to fall','Heavy damage taken','Heavy hits to fall'].filter(Boolean).map((x,i)=>h('th',{class:i?'r':null,scope:'col'},x)))),
+        h('tbody',{},m.foes.map(f=>{const a=m.deal(m.now,f),b=m.take(m.now,f);
+          return h('tr',{},h('th',{scope:'row'},foeName(f)),[round(a.light,1),h('b',{},a.lightHits??''),round(a.heavy,1),h('b',{},a.heavyHits??''),...(hasDps?[round(a.dps,1)]:[]),round(b.light,1),h('b',{},b.lightHits??''),round(b.heavy,1),h('b',{},b.heavyHits??'')].map(x=>h('td',{class:'r'},x)))})))),
+      pace&&h('p',{style:'margin-top:.6rem'},`Light attack ${round(pace.lightTime)} s, heavy ${round(pace.heavyTime)} s. Before armour that is ${round(pace.dps,1)} damage per second with light attacks and ${round(pace.heavyDps,1)} with heavy.`),
+      h('h2',{},training?'All callings side by side':'All weapons side by side'),
+      h('div',{class:'row'},tag('metric',choose('Show',Object.entries(metrics),pick.metric,x=>pick.metric=x)),h('span',{class:'pt'},'Stronger colour means more hits.')),
+      scroll(metrics[pick.metric],h('table',{class:'heat'},h('thead',{},h('tr',{},h('th',{scope:'col'},training?'Calling':'Weapon'),m.foes.map(f=>h('th',{class:'r',scope:'col'},foeName(f))))),
+        h('tbody',{},m.who.map(w=>h('tr',{class:w===m.now?'now':null},h('th',{scope:'row'},tag('row-'+w,h('button',{type:'button',onclick(){m.set(w);draw()}},m.name(w)))),
+          m.foes.map(f=>{const x=read(m,w,f);return h('td',{style:typeof x==='number'&&hi>lo?`--h:${Math.round(46*(x-lo)/(hi-lo))}%`:null},x??'')}))))))].filter(Boolean));
+    if(focus){const el=box.querySelector(`[data-c="${focus}"]`);(el?.querySelector('select')||el)?.focus()}
+  }
+  if(!t||!v&&pick.mode==='vault')pick.mode=t?'training':'vault';
+  if(t||v)draw();
+  return [h('p',{class:'lead'},'Plain arithmetic from the rules. It shows how far apart two choices sit, and says nothing about how a fight feels.'),box,
+    list(M.assumes).length&&[h('h2',{},'What this leaves out'),h('ul',{},M.assumes.map(s=>h('li',{},s)))]];
+}
+
+// Every constant on the page, in groups. Search and the All rules view both read this list.
+const everything=[];
+const gather=(system,mode,name,rows,where,item=name,ids=false)=>list(rows).length&&everything.push({system,mode,name,facts:rows,where,item,ids});
+function collect(){
+  const both=(system,view,r)=>['training','vault'].forEach(m=>gather(system,m,r.name,r[m],`${view}/${r.id}`,itemOf(r,m)));
+  R.forEach(g=>gather('Fight rules',g.mode,g.name,g.facts,`rules/${slug(g.mode+' '+g.name)}`,g.mode==='both'?g.name:`${g.name}, ${g.mode}`,true));
+  L.forEach(l=>gather('Fight rules','training',`${l.name} level`,l.facts,`rules/level-${l.id}`,`${l.name} level`,true));
+  if(D.talents?.points)gather('Talents','training','Talent points',[D.talents.points],'talents');
+  T.forEach(t=>both('Talents','talents',t));
+  W.forEach(w=>gather('Gear and seals','both',w.name,asFacts(w,'weapon'),`gear/${w.id}`));
+  A.forEach(a=>gather('Gear and seals','both',a.name,[...asFacts(a,'armour'),...list(a.facts)],`gear/${a.id}`));
+  S.forEach(x=>gather('Gear and seals','both',x.name,x.facts,`gear/${x.id}`));
+  gather('Gear and seals','training','Gear rules',D.gear?.facts,'gear/rules','Gear rules',true);
+  P.forEach(p=>{gather('Spells','both',p.name,asFacts(p,'spell'),`spells/${p.id}`);both('Spells','spells',p)});
+  E.forEach(e=>gather('Buffs and debuffs',e.mode,e.name,e.facts,`effects/${e.mode}-${e.id}`,`${e.name}, ${e.mode}`));
+  Q.forEach(q=>{const at=`creatures/${q.id}`;gather('Creatures','both',q.name,asFacts(q,'creature',q.stats),at);
+    gather('Creatures','training',`${q.name}, training`,q.contact,at);gather('Creatures','training',`${q.name}, second phase`,q.awaken,at);gather('Creatures','vault',`${q.name}, vault`,q.vault?.facts,at)});
+  gather('Creatures','both','Every creature',D.creatures?.facts,'creatures/rules','Every creature',true);
+  list(X.doors).forEach(d=>gather('Expedition','vault',`${d.name} door`,d.facts,`expedition/${d.id}`));
+  list(X.guardians).forEach(g=>gather('Expedition','vault',`${g.name}, guardian`,g.facts,`expedition/guardian-${g.id}`));
+  gather('Expedition','vault','Between runs',X.varies,'expedition/runs','Between runs',true);
+  gather('Expedition','vault','Expedition rules',X.facts,'expedition/rules','Expedition rules',true);
+  gather('Progression','vault','Weapon ranks',G.rankFacts,'progression/ranks','Weapon ranks',true);
+  gather('Progression','vault','Weapon drops',G.dropFacts,'progression/drops','Weapon drops',true);
+  list(G.weapons).forEach(w=>gather('Progression','vault',w.name,[['Unlock',w.unlock],...list(w.steps).map(c=>[`Rank ${c.rank}`,c])]
+    .flatMap(([label,c])=>c&&!(label==='Unlock'&&w.starter)?goods.filter(k=>c[k]).map(k=>({label:`${label}, ${k}`,value:c[k],raw:c[k],at:w.at})):[]),`progression/${w.id}`));
+  gather('Progression','training','Coins',G.coins,'progression/coins','Coins',true);
+  K.forEach(k=>gather('Chapter I','training',k.name,k.facts,`chapter/${k.step}`,k.name,true));
+  gather('Chapter I','training','Chapter rules',D.chapter?.facts,'chapter/rules','Chapter rules',true);
+  // Drafts can then show the current value before their page has been opened.
+  for(const g of everything)for(const f of g.facts)if(f.at&&f.raw!==undefined&&f.raw!==null){
+    const v={system:g.system,item:typeof g.item==='function'?g.item(f):g.item,label:f.label,raw:f.raw,shown:f.value,at:f.at,where:g.ids?`${g.where}/${slug(f.label)}`:g.where};
+    live[keyOf(v)]=v;
+  }
+}
+const modeName={training:'Training',vault:'Vault',both:'Both modes'};
+const sift={text:'',mode:'',system:''};
+function rules(){
+  const out=h('div'),count=h('span',{role:'status'});
+  const draw=()=>{
+    const words=fold(sift.text).split(/\s+/).filter(Boolean);
+    const shown=everything.filter(g=>(!sift.mode||g.mode===sift.mode||g.mode==='both')&&(!sift.system||g.system===sift.system)).map(g=>({...g,facts:g.facts.filter(f=>{
+      const hay=fold([g.system,g.name,f.label,f.value,f.at,f.note].join(' '));return words.every(w=>hay.includes(w))})})).filter(g=>g.facts.length);
+    count.textContent=plural(shown.reduce((s,g)=>s+g.facts.length,0),'entry','entries');
+    out.replaceChildren(shown.length?h('div',{class:'flow'},shown.map(g=>{
+      const mine=g.where.startsWith('rules/');
+      return h('article',{class:'leaf',id:mine?g.where:null},h('h3',{},mine?g.name:h('a',{href:'#'+(g.ids?g.where.split('/')[0]:g.where)},g.name)),
+        h('div',{class:'meta'},h('span',{class:'mode '+({training:'t',vault:'v'}[g.mode]||'')},modeName[g.mode]),h('span',{class:'pt'},g.system)),
+        facts(g.system,g.item,g.facts,g.where,g.ids));
+    })):h('p',{},'No constant matches. Try a shorter word, or clear the filters.'));
+  };
+  const choose=(label,key,options)=>h('label',{},label,h('select',{onchange(e){sift[key]=e.target.value;draw()}},options.map(([v,t])=>h('option',{value:v,selected:v===sift[key]},t))));
+  draw();
+  return [h('p',{class:'lead'},'Every constant in the data, grouped where it applies. A value used by both modes is listed under each. Filter by a word, a file name or a line.'),
+    h('div',{class:'row'},h('label',{},'Filter',h('input',{class:'field',type:'search',value:sift.text,oninput(e){sift.text=e.target.value;draw()}})),
+      choose('Mode','mode',[['','Both'],['training','Training'],['vault','Vault']]),
+      choose('System','system',[['','All'],...[...new Set(everything.map(g=>g.system))].map(x=>[x,x])]),count),out];
+}
+
+function overview(){
+  const inVault=T.filter(t=>list(t.vault).length).length,inTraining=T.filter(t=>list(t.training).length).length;
+  const spawn=Q.filter(q=>q.vault?.spawns).length,count=m=>E.filter(e=>e.mode===m||e.mode==='both').length,
+    constants=m=>everything.filter(g=>!m||g.mode===m||g.mode==='both').reduce((n,g)=>n+g.facts.length,0);
+  const systems=[
+    ['talents',plural(T.length,'talent'),`${inTraining} have a rule`,`${inVault} have a rule. The weapon\u2019s kit decides which are active`],
+    ['callings',plural(C.length,'calling'),'Pick any, then change it freely','Fixed by the weapon'],
+    ['gear',plural(W.length+A.length+S.length,'item'),'Bought or on loan, worn by choice','Fixed by the weapon'],
+    ['spells',plural(P.length,'spell'),'Any three','The three in the kit'],
+    ['effects',plural(E.length,'effect'),plural(count('training'),'effect'),plural(count('vault'),'effect')],
+    ['creatures',plural(Q.length,'creature'),plural(Q.length,'hunt'),`${spawn} appear`],
+    ['expedition',plural(list(X.floors).length,'floor')+' charted','Not used','Doors, patrols, guardians and finds'],
+    ['progression',plural(list(G.weapons).length,'weapon'),'Coins buy armour','Finds buy weapon ranks'],
+    ['chapter',plural(K.length,'fight'),'Uses these rules','Not used'],
+    ['rules',plural(constants(),'entry','entries'),plural(constants('training'),'entry','entries'),plural(constants('vault'),'entry','entries')]];
+  return [h('p',{class:'lead'},'Every number here is read from the game\u2019s C++ code, with the file and line beside it. Select a number with a dotted underline to propose a new value. Select a file name to copy it.'),
+    h('div',{class:'modes'},
+      h('div',{class:'t'},h('h3',{},'Training'),h('p',{},'One against one in the Bronze Yard: duels with Leon, the hunts, and the three fights of Chapter I. The player chooses gear, spells and talents.')),
+      h('div',{class:'v'},h('h3',{},'Vault'),h('p',{},'One against a group in the Bell Vault: the practice hall and the expeditions below it. The weapon brings a fixed kit, and its rank grows with what the player carries home.'))),
+    h('p',{style:'margin-top:.7rem'},'The two modes share the tables for kits, items, spells and creatures. Each has its own fight rules for damage, guarding and status effects. When both show the same source line, one change reaches both.'),
+    h('h2',{},'Systems'),
+    scroll('Systems',h('table',{},h('thead',{},h('tr',{},['System','What it holds','In training','In the vault'].map(x=>h('th',{scope:'col'},x)))),
+      h('tbody',{},systems.map(([id,n,a,b])=>h('tr',{},h('th',{scope:'row'},h('a',{href:'#'+id},views[id].name)),h('td',{class:'k'},n),h('td',{},a),h('td',{},b)))))),
+    O.length&&[h('h2',{},'Worth a look'),h('p',{class:'lead'},'Found by comparing the tables with each other. Each one may be deliberate.'),
+      h('ul',{class:'watch'},O.map(o=>h('li',{id:`overview/${o.id}`},h('b',{},o.title),h('p',{},o.text),h('div',{class:'meta'},views[o.system]&&h('a',{href:'#'+o.system},views[o.system].name),src(o.at)))))]];
+}
+
+const views={
+  overview:{name:'Overview',draw:overview},talents:{name:'Talents',draw:talents,n:T.length},callings:{name:'Callings',draw:callings,n:C.length},
+  gear:{name:'Gear and seals',draw:gear,n:W.length+A.length+S.length},spells:{name:'Spells',draw:spells,n:P.length},
+  effects:{name:'Buffs and debuffs',draw:effects,n:E.length},creatures:{name:'Creatures',draw:creatures,n:Q.length},
+  expedition:{name:'Expedition',draw:expedition},progression:{name:'Progression',draw:progression},chapter:{name:'Chapter I',draw:chapter,n:K.length},
+  matchups:{name:'Matchups',draw:matchups},rules:{name:'All rules',draw:rules}
+};
+
+// ---- Search ------------------------------------------------------------
+const index=[];let names=Infinity; // entries before this are things, the rest are their constants
+const add=(hash,name,kind,...more)=>name&&index.push({hash,name,kind,rank:index.length<names?0:1,pt:more[0],hay:fold([name,kind,...more].join(' ')),key:fold(name)});
+T.forEach(t=>add(`talents/${t.id}`,t.name,'Talent',t.pt,t.id,t.text,t.textPt));
+C.forEach(c=>add(`callings/${c.id}`,c.name,'Calling',c.pt,c.id));
+W.forEach(w=>add(`gear/${w.id}`,w.name,'Weapon',w.pt,w.id));
+A.forEach(a=>add(`gear/${a.id}`,a.name,a.slot==='shield'?'Shield':'Armour',a.pt,a.id));
+S.forEach(s=>add(`gear/${s.id}`,s.name,'Seal',s.pt,s.id,s.text));
+P.forEach(p=>add(`spells/${p.id}`,p.name,'Spell',p.pt,p.id,p.type));
+E.forEach(e=>add(`effects/${e.mode}-${e.id}`,e.name,`${e.kind==='buff'?'Buff':'Debuff'}, ${e.mode}`,'',e.id,e.source));
+Q.forEach(q=>add(`creatures/${q.id}`,q.name,q.role==='guardian'?'Guardian':'Creature',q.pt,q.id));
+list(X.doors).forEach(d=>add(`expedition/${d.id}`,d.name,'Door','',d.id,d.text));
+list(X.patrols).forEach(p=>add(`expedition/${slug(p.name)}`,p.name,'Patrol',p.pt));
+list(G.weapons).forEach(w=>add(`progression/${w.id}`,w.name,'Weapon cost',w.pt,w.id));
+K.forEach(k=>add(`chapter/${k.step}`,k.name,'Chapter I fight','',k.where));
+O.forEach(o=>add(`overview/${o.id}`,o.title,'Worth a look','',o.text));
+L.forEach(l=>add(`rules/level-${l.id}`,l.name,'Level',l.pt,l.id));
+collect();names=index.length;
+everything.forEach(g=>g.facts.forEach(f=>add(g.ids?`${g.where}/${slug(f.label)}`:g.where,f.label,`${g.name}, ${modeName[g.mode].toLowerCase()}`,'',g.system,f.value,f.at,f.note)));
+
+const q=$('q'),hits=$('hits');let found=[],chosen=0;
+function search(){
+  const words=fold(q.value).split(/\s+/).filter(Boolean);
+  if(!words.length)return closeHits();
+  const score=x=>(x.key===words.join(' ')?0:x.key.startsWith(words[0])?2:x.key.includes(words[0])?4:6)+x.rank;
+  const all=index.filter(x=>words.every(w=>x.hay.includes(w))),same={},typed=q.value.trim();
+  found=all.map(x=>[score(x),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>!x.rank||(same[x.key]=(same[x.key]||0)+1)<=3).slice(0,12);
+  if(all.some(x=>x.rank))found.push({hash:'rules',name:`Every constant with \u201c${typed}\u201d`,kind:'All rules',filter:typed});
+  chosen=0;hits.hidden=false;q.setAttribute('aria-expanded','true');
+  hits.replaceChildren(...(found.length?found.map((x,i)=>h('li',{role:'option',id:'hit'+i,'aria-selected':i===0,onpointerdown(e){e.preventDefault();go(i)}},
+    h('span',{},x.name,x.pt?h('small',{lang:'pt-BR'},'  '+x.pt):null),h('small',{},x.kind))):[h('li',{class:'none'},'Nothing matches. Try part of a name or a file name.')]));
+  found.length?q.setAttribute('aria-activedescendant','hit0'):q.removeAttribute('aria-activedescendant');
+}
+function closeHits(){hits.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')}
+function go(i){
+  const x=found[i];if(!x)return;
+  closeHits();q.value='';q.blur();
+  if(x.filter){Object.assign(sift,{text:x.filter,mode:'',system:''});view=''}
+  if(location.hash==='#'+x.hash)route();else location.hash=x.hash;
+}
+q.addEventListener('input',search);
+q.addEventListener('focus',()=>q.value&&search());
+q.addEventListener('blur',closeHits);
+q.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeHits();return}
+  if(e.key==='Enter'){e.preventDefault();go(chosen);return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'||!found.length||hits.hidden)return;
+  e.preventDefault();
+  hits.children[chosen].setAttribute('aria-selected','false');
+  chosen=(chosen+(e.key==='ArrowDown'?1:-1)+found.length)%found.length;
+  hits.children[chosen].setAttribute('aria-selected','true');hits.children[chosen].scrollIntoView({block:'nearest'});
+  q.setAttribute('aria-activedescendant','hit'+chosen);
+});
+addEventListener('keydown',e=>{
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!$('edit').open){e.preventDefault();q.focus()}
+  if(e.key==='Escape'&&$('side').classList.contains('open')){menu(false);$('menu').focus()}
+  else if(e.key==='Escape'&&!$('drafts').hidden&&!$('edit').open&&document.activeElement!==q)showDrafts(false);
+});
+
+// ---- Frame -------------------------------------------------------------
+const menu=on=>{$('side').classList.toggle('open',on);$('menu').setAttribute('aria-expanded',on)};
+let view='';
+function route(){
+  let path=location.hash.slice(1);
+  if(path==='main'){$('main').focus();return}
+  try{path=decodeURIComponent(path)}catch{}
+  const [id,...rest]=path.split('/'),next=Object.hasOwn(views,id)?id:'overview';
+  if(next!==view||next==='matchups'&&rest.length){
+    view=next;
+    // A filter left on would hide the rule a link points to.
+    if(next==='rules'&&rest.length)sift.text=sift.mode=sift.system='';
+    $('main').replaceChildren(h('h1',{},views[next].name),...[views[next].draw(rest)].flat(9).filter(x=>x instanceof Node));
+    document.title=`${views[next].name} | Balance | Constantinople 1150`;
+    document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+next?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+    if(!rest.length)scrollTo({top:0,behavior:'instant'});
+  }
+  else if(next==='rules'&&rest.length&&!$(path)){sift.text=sift.mode=sift.system='';view='';route();return}
+  document.querySelectorAll('.target').forEach(e=>e.classList.remove('target'));
+  const spot=rest.length?$(path):null;
+  if(spot)requestAnimationFrame(()=>{
+    if(!spot.hasAttribute('tabindex'))spot.tabIndex=-1;
+    spot.classList.add('target');spot.focus({preventScroll:true});spot.scrollIntoView({block:'center',behavior:'instant'});
+  });
+  menu(false);
+}
+$('nav').append(...Object.entries(views).map(([id,v])=>h('a',{href:'#'+id},v.name,v.n?h('span',{},v.n):null)));
+$('revision').textContent=D.revision?`Game code at ${[D.revision.game,/^\d{4}-/.test(D.revision.date)&&D.revision.date].filter(Boolean).join(', ')}`:'';
+$('menu').addEventListener('click',()=>{
+  const on=!$('side').classList.contains('open');
+  $('side').style.setProperty('--bar',$('menu').closest('.bar').getBoundingClientRect().bottom+'px');
+  menu(on);if(on)$('nav').firstChild.focus();
+});
+$('open').addEventListener('click',()=>showDrafts($('drafts').hidden));
+
+const night=matchMedia('(prefers-color-scheme: dark)');
+let theme=store.get('regia-balance-theme',null);
+function dress(){
+  const dark=theme?theme==='dark':night.matches;
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('theme').textContent=dark?'Light theme':'Dark theme';
+}
+$('theme').addEventListener('click',()=>{theme=document.documentElement.dataset.theme==='dark'?'light':'dark';store.set('regia-balance-theme',theme);dress()});
+night.addEventListener('change',dress);
+dress();panel();
+addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>

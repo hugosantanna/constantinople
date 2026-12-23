@@ -1,0 +1,6996 @@
+{
+ "training": {
+  "builds": ["warden", "breaker", "scout", "lancer", "sage", "duelist"],
+  "creatures": ["ferryman", "sentinel", "gryphon", "basilisk", "archer", "hound", "keeper", "lion"],
+  "levels": ["easy", "regular", "expert"],
+  "deal": {
+   "warden": {
+    "ferryman": {
+     "easy": {
+      "light": 23.363,
+      "heavy": 35.511,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 33.084
+     },
+     "regular": {
+      "light": 23.363,
+      "heavy": 35.511,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 33.084
+     },
+     "expert": {
+      "light": 23.363,
+      "heavy": 35.511,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 33.084
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 10.532,
+      "heavy": 16.009,
+      "lightHits": 12,
+      "heavyHits": 8,
+      "dps": 14.915
+     },
+     "regular": {
+      "light": 10.532,
+      "heavy": 16.009,
+      "lightHits": 15,
+      "heavyHits": 10,
+      "dps": 14.915
+     },
+     "expert": {
+      "light": 10.532,
+      "heavy": 16.009,
+      "lightHits": 16,
+      "heavyHits": 11,
+      "dps": 14.915
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 21.554,
+      "heavy": 32.762,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 30.522
+     },
+     "regular": {
+      "light": 21.554,
+      "heavy": 32.762,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 30.522
+     },
+     "expert": {
+      "light": 21.554,
+      "heavy": 32.762,
+      "lightHits": 11,
+      "heavyHits": 8,
+      "dps": 30.522
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 22.34,
+      "heavy": 33.957,
+      "lightHits": 7,
+      "heavyHits": 4,
+      "dps": 31.636
+     },
+     "regular": {
+      "light": 22.34,
+      "heavy": 33.957,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 31.636
+     },
+     "expert": {
+      "light": 22.34,
+      "heavy": 33.957,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 31.636
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 23.725,
+      "heavy": 36.062,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 33.597
+     },
+     "regular": {
+      "light": 23.725,
+      "heavy": 36.062,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 33.597
+     },
+     "expert": {
+      "light": 23.725,
+      "heavy": 36.062,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 33.597
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 29.94,
+      "heavy": 45.509,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 42.399
+     },
+     "regular": {
+      "light": 29.94,
+      "heavy": 45.509,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 42.399
+     },
+     "expert": {
+      "light": 29.94,
+      "heavy": 45.509,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 42.399
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 20.405,
+      "heavy": 31.015,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 28.895
+     },
+     "regular": {
+      "light": 20.405,
+      "heavy": 31.015,
+      "lightHits": 12,
+      "heavyHits": 8,
+      "dps": 28.895
+     },
+     "expert": {
+      "light": 20.405,
+      "heavy": 31.015,
+      "lightHits": 14,
+      "heavyHits": 9,
+      "dps": 28.895
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 18.778,
+      "heavy": 28.542,
+      "lightHits": 11,
+      "heavyHits": 7,
+      "dps": 26.592
+     },
+     "regular": {
+      "light": 18.778,
+      "heavy": 28.542,
+      "lightHits": 13,
+      "heavyHits": 9,
+      "dps": 26.592
+     },
+     "expert": {
+      "light": 18.778,
+      "heavy": 28.542,
+      "lightHits": 16,
+      "heavyHits": 10,
+      "dps": 26.592
+     }
+    }
+   },
+   "breaker": {
+    "ferryman": {
+     "easy": {
+      "light": 43.13,
+      "heavy": 65.558,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 38.923
+     },
+     "regular": {
+      "light": 43.13,
+      "heavy": 65.558,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 38.923
+     },
+     "expert": {
+      "light": 43.13,
+      "heavy": 65.558,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 38.923
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 21.317,
+      "heavy": 32.401,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 19.238
+     },
+     "regular": {
+      "light": 21.317,
+      "heavy": 32.401,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 19.238
+     },
+     "expert": {
+      "light": 21.317,
+      "heavy": 32.401,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 19.238
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 40.728,
+      "heavy": 61.906,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 36.756
+     },
+     "regular": {
+      "light": 40.728,
+      "heavy": 61.906,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 36.756
+     },
+     "expert": {
+      "light": 40.728,
+      "heavy": 61.906,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 36.756
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 41.786,
+      "heavy": 63.514,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 37.71
+     },
+     "regular": {
+      "light": 41.786,
+      "heavy": 63.514,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 37.71
+     },
+     "expert": {
+      "light": 41.786,
+      "heavy": 63.514,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 37.71
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 43.598,
+      "heavy": 66.268,
+      "lightHits": 3,
+      "heavyHits": 2,
+      "dps": 39.345
+     },
+     "regular": {
+      "light": 43.598,
+      "heavy": 66.268,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 39.345
+     },
+     "expert": {
+      "light": 43.598,
+      "heavy": 66.268,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 39.345
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 56.119,
+      "heavy": 85.301,
+      "lightHits": 3,
+      "heavyHits": 2,
+      "dps": 50.646
+     },
+     "regular": {
+      "light": 56.119,
+      "heavy": 85.301,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 50.646
+     },
+     "expert": {
+      "light": 56.119,
+      "heavy": 85.301,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 50.646
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 39.142,
+      "heavy": 59.496,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 35.325
+     },
+     "regular": {
+      "light": 39.142,
+      "heavy": 59.496,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 35.325
+     },
+     "expert": {
+      "light": 39.142,
+      "heavy": 59.496,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 35.325
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 36.814,
+      "heavy": 55.957,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 33.223
+     },
+     "regular": {
+      "light": 36.814,
+      "heavy": 55.957,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 33.223
+     },
+     "expert": {
+      "light": 36.814,
+      "heavy": 55.957,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 33.223
+     }
+    }
+   },
+   "scout": {
+    "ferryman": {
+     "easy": {
+      "light": 25.069,
+      "heavy": 38.105,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 34.718
+     },
+     "regular": {
+      "light": 25.069,
+      "heavy": 38.105,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 34.718
+     },
+     "expert": {
+      "light": 25.069,
+      "heavy": 38.105,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 34.718
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 18.077,
+      "heavy": 27.476,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 25.034
+     },
+     "regular": {
+      "light": 18.077,
+      "heavy": 27.476,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 25.034
+     },
+     "expert": {
+      "light": 18.077,
+      "heavy": 27.476,
+      "lightHits": 10,
+      "heavyHits": 6,
+      "dps": 25.034
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 31.413,
+      "heavy": 47.748,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 43.503
+     },
+     "regular": {
+      "light": 31.413,
+      "heavy": 47.748,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 43.503
+     },
+     "expert": {
+      "light": 31.413,
+      "heavy": 47.748,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 43.503
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 24.054,
+      "heavy": 36.562,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 33.312
+     },
+     "regular": {
+      "light": 24.054,
+      "heavy": 36.562,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 33.312
+     },
+     "expert": {
+      "light": 24.054,
+      "heavy": 36.562,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 33.312
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 25.427,
+      "heavy": 38.649,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 35.213
+     },
+     "regular": {
+      "light": 25.427,
+      "heavy": 38.649,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 35.213
+     },
+     "expert": {
+      "light": 25.427,
+      "heavy": 38.649,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 35.213
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 23.893,
+      "heavy": 36.317,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 33.089
+     },
+     "regular": {
+      "light": 23.893,
+      "heavy": 36.317,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 33.089
+     },
+     "expert": {
+      "light": 23.893,
+      "heavy": 36.317,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 33.089
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 22.114,
+      "heavy": 33.613,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 30.625
+     },
+     "regular": {
+      "light": 22.114,
+      "heavy": 33.613,
+      "lightHits": 11,
+      "heavyHits": 7,
+      "dps": 30.625
+     },
+     "expert": {
+      "light": 22.114,
+      "heavy": 33.613,
+      "lightHits": 13,
+      "heavyHits": 9,
+      "dps": 30.625
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 20.463,
+      "heavy": 31.104,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 28.34
+     },
+     "regular": {
+      "light": 20.463,
+      "heavy": 31.104,
+      "lightHits": 12,
+      "heavyHits": 8,
+      "dps": 28.34
+     },
+     "expert": {
+      "light": 20.463,
+      "heavy": 31.104,
+      "lightHits": 14,
+      "heavyHits": 10,
+      "dps": 28.34
+     }
+    }
+   },
+   "lancer": {
+    "ferryman": {
+     "easy": {
+      "light": 29.288,
+      "heavy": 44.518,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 30.669
+     },
+     "regular": {
+      "light": 29.288,
+      "heavy": 44.518,
+      "lightHits": 7,
+      "heavyHits": 4,
+      "dps": 30.669
+     },
+     "expert": {
+      "light": 29.288,
+      "heavy": 44.518,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 30.669
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 22.229,
+      "heavy": 33.787,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 23.277
+     },
+     "regular": {
+      "light": 22.229,
+      "heavy": 33.787,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 23.277
+     },
+     "expert": {
+      "light": 22.229,
+      "heavy": 33.787,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 23.277
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 37.178,
+      "heavy": 56.51,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 38.93
+     },
+     "regular": {
+      "light": 37.178,
+      "heavy": 56.51,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 38.93
+     },
+     "expert": {
+      "light": 37.178,
+      "heavy": 56.51,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 38.93
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 28.307,
+      "heavy": 43.027,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 29.642
+     },
+     "regular": {
+      "light": 28.307,
+      "heavy": 43.027,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 29.642
+     },
+     "expert": {
+      "light": 28.307,
+      "heavy": 43.027,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 29.642
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 29.63,
+      "heavy": 45.038,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 31.027
+     },
+     "regular": {
+      "light": 29.63,
+      "heavy": 45.038,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 31.027
+     },
+     "expert": {
+      "light": 29.63,
+      "heavy": 45.038,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 31.027
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 28.15,
+      "heavy": 42.788,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 29.477
+     },
+     "regular": {
+      "light": 28.15,
+      "heavy": 42.788,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 29.477
+     },
+     "expert": {
+      "light": 28.15,
+      "heavy": 42.788,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 29.477
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 26.393,
+      "heavy": 40.117,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 27.637
+     },
+     "regular": {
+      "light": 26.393,
+      "heavy": 40.117,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 27.637
+     },
+     "expert": {
+      "light": 26.393,
+      "heavy": 40.117,
+      "lightHits": 11,
+      "heavyHits": 7,
+      "dps": 27.637
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 24.72,
+      "heavy": 37.575,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 25.886
+     },
+     "regular": {
+      "light": 24.72,
+      "heavy": 37.575,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 25.886
+     },
+     "expert": {
+      "light": 24.72,
+      "heavy": 37.575,
+      "lightHits": 12,
+      "heavyHits": 8,
+      "dps": 25.886
+     }
+    }
+   },
+   "sage": {
+    "ferryman": {
+     "easy": {
+      "light": 27.025,
+      "heavy": 41.079,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 31.719
+     },
+     "regular": {
+      "light": 27.025,
+      "heavy": 41.079,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 31.719
+     },
+     "expert": {
+      "light": 27.025,
+      "heavy": 41.079,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 31.719
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 26.106,
+      "heavy": 39.681,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 30.639
+     },
+     "regular": {
+      "light": 26.106,
+      "heavy": 39.681,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 30.639
+     },
+     "expert": {
+      "light": 26.106,
+      "heavy": 39.681,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 30.639
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 29.027,
+      "heavy": 44.121,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 34.068
+     },
+     "regular": {
+      "light": 29.027,
+      "heavy": 44.121,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 34.068
+     },
+     "expert": {
+      "light": 29.027,
+      "heavy": 44.121,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 34.068
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 34.511,
+      "heavy": 52.456,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 40.504
+     },
+     "regular": {
+      "light": 34.511,
+      "heavy": 52.456,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 40.504
+     },
+     "expert": {
+      "light": 34.511,
+      "heavy": 52.456,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 40.504
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 38.087,
+      "heavy": 57.892,
+      "lightHits": 4,
+      "heavyHits": 3,
+      "dps": 44.701
+     },
+     "regular": {
+      "light": 38.087,
+      "heavy": 57.892,
+      "lightHits": 5,
+      "heavyHits": 3,
+      "dps": 44.701
+     },
+     "expert": {
+      "light": 38.087,
+      "heavy": 57.892,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 44.701
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 30.556,
+      "heavy": 46.445,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 35.862
+     },
+     "regular": {
+      "light": 30.556,
+      "heavy": 46.445,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 35.862
+     },
+     "expert": {
+      "light": 30.556,
+      "heavy": 46.445,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 35.862
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 28.77,
+      "heavy": 43.731,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 33.766
+     },
+     "regular": {
+      "light": 28.77,
+      "heavy": 43.731,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 33.766
+     },
+     "expert": {
+      "light": 28.77,
+      "heavy": 43.731,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 33.766
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 29.573,
+      "heavy": 44.951,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 34.709
+     },
+     "regular": {
+      "light": 29.573,
+      "heavy": 44.951,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 34.709
+     },
+     "expert": {
+      "light": 29.573,
+      "heavy": 44.951,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 34.709
+     }
+    }
+   },
+   "duelist": {
+    "ferryman": {
+     "easy": {
+      "light": 29.703,
+      "heavy": 45.148,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 40.033
+     },
+     "regular": {
+      "light": 29.703,
+      "heavy": 45.148,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 40.033
+     },
+     "expert": {
+      "light": 29.703,
+      "heavy": 45.148,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 40.033
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 17.601,
+      "heavy": 26.754,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 23.723
+     },
+     "regular": {
+      "light": 17.601,
+      "heavy": 26.754,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 23.723
+     },
+     "expert": {
+      "light": 17.601,
+      "heavy": 26.754,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 23.723
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 24.718,
+      "heavy": 37.572,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 33.315
+     },
+     "regular": {
+      "light": 24.718,
+      "heavy": 37.572,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 33.315
+     },
+     "expert": {
+      "light": 24.718,
+      "heavy": 37.572,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 33.315
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 22.613,
+      "heavy": 34.372,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 30.478
+     },
+     "regular": {
+      "light": 22.613,
+      "heavy": 34.372,
+      "lightHits": 8,
+      "heavyHits": 6,
+      "dps": 30.478
+     },
+     "expert": {
+      "light": 22.613,
+      "heavy": 34.372,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 30.478
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 26.51,
+      "heavy": 40.296,
+      "lightHits": 5,
+      "heavyHits": 4,
+      "dps": 35.73
+     },
+     "regular": {
+      "light": 26.51,
+      "heavy": 40.296,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 35.73
+     },
+     "expert": {
+      "light": 26.51,
+      "heavy": 40.296,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 35.73
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 28.296,
+      "heavy": 43.01,
+      "lightHits": 6,
+      "heavyHits": 4,
+      "dps": 38.137
+     },
+     "regular": {
+      "light": 28.296,
+      "heavy": 43.01,
+      "lightHits": 8,
+      "heavyHits": 5,
+      "dps": 38.137
+     },
+     "expert": {
+      "light": 28.296,
+      "heavy": 43.01,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 38.137
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 27.707,
+      "heavy": 42.114,
+      "lightHits": 7,
+      "heavyHits": 5,
+      "dps": 37.342
+     },
+     "regular": {
+      "light": 27.707,
+      "heavy": 42.114,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 37.342
+     },
+     "expert": {
+      "light": 27.707,
+      "heavy": 42.114,
+      "lightHits": 10,
+      "heavyHits": 7,
+      "dps": 37.342
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 23.69,
+      "heavy": 36.009,
+      "lightHits": 9,
+      "heavyHits": 6,
+      "dps": 31.929
+     },
+     "regular": {
+      "light": 23.69,
+      "heavy": 36.009,
+      "lightHits": 11,
+      "heavyHits": 7,
+      "dps": 31.929
+     },
+     "expert": {
+      "light": 23.69,
+      "heavy": 36.009,
+      "lightHits": 12,
+      "heavyHits": 8,
+      "dps": 31.929
+     }
+    }
+   }
+  },
+  "take": {
+   "warden": {
+    "ferryman": {
+     "easy": {
+      "light": 15.429,
+      "heavy": 23.452,
+      "lightHits": 11,
+      "heavyHits": 7
+     },
+     "regular": {
+      "light": 21.429,
+      "heavy": 32.572,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 21.429,
+      "heavy": 32.572,
+      "lightHits": 8,
+      "heavyHits": 5
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 17.001,
+      "heavy": 25.841,
+      "lightHits": 10,
+      "heavyHits": 7
+     },
+     "regular": {
+      "light": 23.612,
+      "heavy": 35.891,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 23.612,
+      "heavy": 35.891,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 14.801,
+      "heavy": 22.497,
+      "lightHits": 11,
+      "heavyHits": 8
+     },
+     "regular": {
+      "light": 20.557,
+      "heavy": 31.246,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "expert": {
+      "light": 20.557,
+      "heavy": 31.246,
+      "lightHits": 8,
+      "heavyHits": 6
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 13.703,
+      "heavy": 20.829,
+      "lightHits": 12,
+      "heavyHits": 8
+     },
+     "regular": {
+      "light": 19.032,
+      "heavy": 28.929,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "expert": {
+      "light": 19.032,
+      "heavy": 28.929,
+      "lightHits": 9,
+      "heavyHits": 6
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 14.936,
+      "heavy": 21.862,
+      "lightHits": 11,
+      "heavyHits": 8
+     },
+     "regular": {
+      "light": 20.744,
+      "heavy": 30.363,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "expert": {
+      "light": 20.744,
+      "heavy": 30.363,
+      "lightHits": 8,
+      "heavyHits": 6
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 13.914,
+      "heavy": 21.149,
+      "lightHits": 12,
+      "heavyHits": 8
+     },
+     "regular": {
+      "light": 19.325,
+      "heavy": 29.374,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "expert": {
+      "light": 19.325,
+      "heavy": 29.374,
+      "lightHits": 9,
+      "heavyHits": 6
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 16.808,
+      "heavy": 25.548,
+      "lightHits": 10,
+      "heavyHits": 7
+     },
+     "regular": {
+      "light": 23.344,
+      "heavy": 35.483,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 23.344,
+      "heavy": 35.483,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 16.15,
+      "heavy": 24.548,
+      "lightHits": 10,
+      "heavyHits": 7
+     },
+     "regular": {
+      "light": 22.431,
+      "heavy": 34.094,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 22.431,
+      "heavy": 34.094,
+      "lightHits": 8,
+      "heavyHits": 5
+     }
+    }
+   },
+   "breaker": {
+    "ferryman": {
+     "easy": {
+      "light": 16.573,
+      "heavy": 25.191,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 23.018,
+      "heavy": 34.987,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 23.018,
+      "heavy": 34.987,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 18.075,
+      "heavy": 27.474,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 25.104,
+      "heavy": 38.159,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 25.104,
+      "heavy": 38.159,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 15.922,
+      "heavy": 24.201,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 22.113,
+      "heavy": 33.612,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 22.113,
+      "heavy": 33.612,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 14.686,
+      "heavy": 22.323,
+      "lightHits": 10,
+      "heavyHits": 7
+     },
+     "regular": {
+      "light": 20.397,
+      "heavy": 31.004,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 20.397,
+      "heavy": 31.004,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 16.019,
+      "heavy": 23.447,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 22.249,
+      "heavy": 32.566,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 22.249,
+      "heavy": 32.566,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 14.957,
+      "heavy": 22.734,
+      "lightHits": 10,
+      "heavyHits": 7
+     },
+     "regular": {
+      "light": 20.773,
+      "heavy": 31.575,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 20.773,
+      "heavy": 31.575,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 17.985,
+      "heavy": 27.338,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.98,
+      "heavy": 37.969,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 24.98,
+      "heavy": 37.969,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 17.308,
+      "heavy": 26.309,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.039,
+      "heavy": 36.54,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 24.039,
+      "heavy": 36.54,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    }
+   },
+   "scout": {
+    "ferryman": {
+     "easy": {
+      "light": 18.427,
+      "heavy": 28.009,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 25.593,
+      "heavy": 38.902,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 25.593,
+      "heavy": 38.902,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 19.771,
+      "heavy": 30.052,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 27.46,
+      "heavy": 41.739,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 27.46,
+      "heavy": 41.739,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 17.745,
+      "heavy": 26.973,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.646,
+      "heavy": 37.462,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 24.646,
+      "heavy": 37.462,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 16.27,
+      "heavy": 24.73,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 22.597,
+      "heavy": 34.347,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 22.597,
+      "heavy": 34.347,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 17.768,
+      "heavy": 26.008,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.678,
+      "heavy": 36.122,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 24.678,
+      "heavy": 36.122,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 16.65,
+      "heavy": 25.308,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 23.125,
+      "heavy": 35.15,
+      "lightHits": 7,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 23.125,
+      "heavy": 35.15,
+      "lightHits": 7,
+      "heavyHits": 4
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 19.876,
+      "heavy": 30.211,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 27.605,
+      "heavy": 41.96,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 27.605,
+      "heavy": 41.96,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 19.175,
+      "heavy": 29.146,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 26.632,
+      "heavy": 40.48,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 26.632,
+      "heavy": 40.48,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    }
+   },
+   "lancer": {
+    "ferryman": {
+     "easy": {
+      "light": 17.402,
+      "heavy": 26.452,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.17,
+      "heavy": 36.738,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 24.17,
+      "heavy": 36.738,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 18.841,
+      "heavy": 28.638,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 26.168,
+      "heavy": 39.775,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 26.168,
+      "heavy": 39.775,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 16.736,
+      "heavy": 25.439,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 23.245,
+      "heavy": 35.332,
+      "lightHits": 7,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 23.245,
+      "heavy": 35.332,
+      "lightHits": 7,
+      "heavyHits": 4
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 15.396,
+      "heavy": 23.402,
+      "lightHits": 10,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 21.383,
+      "heavy": 32.502,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 21.383,
+      "heavy": 32.502,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 16.803,
+      "heavy": 24.594,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 23.337,
+      "heavy": 34.159,
+      "lightHits": 6,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 23.337,
+      "heavy": 34.159,
+      "lightHits": 6,
+      "heavyHits": 5
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 15.714,
+      "heavy": 23.885,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 21.824,
+      "heavy": 33.173,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 21.824,
+      "heavy": 33.173,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 18.834,
+      "heavy": 28.628,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 26.158,
+      "heavy": 39.761,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 26.158,
+      "heavy": 39.761,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 18.145,
+      "heavy": 27.58,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 25.201,
+      "heavy": 38.306,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 25.201,
+      "heavy": 38.306,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    }
+   },
+   "sage": {
+    "ferryman": {
+     "easy": {
+      "light": 20.477,
+      "heavy": 31.125,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 28.44,
+      "heavy": 43.229,
+      "lightHits": 5,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 28.44,
+      "heavy": 43.229,
+      "lightHits": 5,
+      "heavyHits": 4
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 21.583,
+      "heavy": 32.806,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 29.976,
+      "heavy": 45.564,
+      "lightHits": 5,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 29.976,
+      "heavy": 45.564,
+      "lightHits": 5,
+      "heavyHits": 4
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 19.771,
+      "heavy": 30.053,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 27.46,
+      "heavy": 41.74,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 27.46,
+      "heavy": 41.74,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 18.007,
+      "heavy": 27.371,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 25.01,
+      "heavy": 38.015,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 25.01,
+      "heavy": 38.015,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 19.692,
+      "heavy": 28.824,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 27.35,
+      "heavy": 40.033,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 27.35,
+      "heavy": 40.033,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 18.527,
+      "heavy": 28.16,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 25.731,
+      "heavy": 39.112,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 25.731,
+      "heavy": 39.112,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 21.939,
+      "heavy": 33.347,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 30.471,
+      "heavy": 46.316,
+      "lightHits": 5,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 30.471,
+      "heavy": 46.316,
+      "lightHits": 5,
+      "heavyHits": 4
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 21.223,
+      "heavy": 32.258,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 29.476,
+      "heavy": 44.803,
+      "lightHits": 5,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 29.476,
+      "heavy": 44.803,
+      "lightHits": 5,
+      "heavyHits": 4
+     }
+    }
+   },
+   "duelist": {
+    "ferryman": {
+     "easy": {
+      "light": 19.703,
+      "heavy": 29.949,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 27.366,
+      "heavy": 41.596,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 27.366,
+      "heavy": 41.596,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "sentinel": {
+     "easy": {
+      "light": 20.907,
+      "heavy": 31.778,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 29.037,
+      "heavy": 44.136,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 29.037,
+      "heavy": 44.136,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "gryphon": {
+     "easy": {
+      "light": 19.006,
+      "heavy": 28.888,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 26.397,
+      "heavy": 40.123,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 26.397,
+      "heavy": 40.123,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "basilisk": {
+     "easy": {
+      "light": 17.353,
+      "heavy": 26.377,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.101,
+      "heavy": 36.634,
+      "lightHits": 7,
+      "heavyHits": 5
+     },
+     "expert": {
+      "light": 24.101,
+      "heavy": 36.634,
+      "lightHits": 7,
+      "heavyHits": 5
+     }
+    },
+    "archer": {
+     "easy": {
+      "light": 18.967,
+      "heavy": 27.763,
+      "lightHits": 8,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 26.344,
+      "heavy": 38.559,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 26.344,
+      "heavy": 38.559,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "hound": {
+     "easy": {
+      "light": 17.818,
+      "heavy": 27.083,
+      "lightHits": 9,
+      "heavyHits": 6
+     },
+     "regular": {
+      "light": 24.747,
+      "heavy": 37.615,
+      "lightHits": 7,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 24.747,
+      "heavy": 37.615,
+      "lightHits": 7,
+      "heavyHits": 4
+     }
+    },
+    "keeper": {
+     "easy": {
+      "light": 21.164,
+      "heavy": 32.169,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 29.394,
+      "heavy": 44.679,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 29.394,
+      "heavy": 44.679,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    },
+    "lion": {
+     "easy": {
+      "light": 20.452,
+      "heavy": 31.087,
+      "lightHits": 8,
+      "heavyHits": 5
+     },
+     "regular": {
+      "light": 28.405,
+      "heavy": 43.176,
+      "lightHits": 6,
+      "heavyHits": 4
+     },
+     "expert": {
+      "light": 28.405,
+      "heavy": 43.176,
+      "lightHits": 6,
+      "heavyHits": 4
+     }
+    }
+   }
+  }
+ },
+ "vault": {
+  "weapons": ["sword", "axe", "longsword", "mace", "staff", "spear", "bow", "longbow", "crossbow", "emberblade", "froststaff"],
+  "foes": ["hound", "archer", "sentinel", "ferryman", "boss:keeper", "boss:ferryman", "boss:sentinel"],
+  "ranks": [1, 2, 3, 4],
+  "floors": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "deal": {
+   "sword": {
+    "hound": [
+     [
+      [31, 53, 2, 1],
+      [31, 53, 2, 1],
+      [31, 53, 2, 2],
+      [31, 53, 2, 2],
+      [31, 53, 2, 2],
+      [31, 53, 3, 2],
+      [31, 53, 3, 2],
+      [31, 53, 3, 2],
+      [31, 53, 3, 2],
+      [31, 53, 3, 2]
+     ],
+     [
+      [33, 58, 2, 1],
+      [33, 58, 2, 1],
+      [33, 58, 2, 1],
+      [33, 58, 2, 1],
+      [33, 58, 2, 2],
+      [33, 58, 2, 2],
+      [33, 58, 2, 2],
+      [33, 58, 3, 2],
+      [33, 58, 3, 2],
+      [33, 58, 3, 2]
+     ],
+     [
+      [36, 62, 2, 1],
+      [36, 62, 2, 1],
+      [36, 62, 2, 1],
+      [36, 62, 2, 1],
+      [36, 62, 2, 1],
+      [36, 62, 2, 2],
+      [36, 62, 2, 2],
+      [36, 62, 2, 2],
+      [36, 62, 2, 2],
+      [36, 62, 2, 2]
+     ],
+     [
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 2],
+      [38, 66, 2, 2],
+      [38, 66, 2, 2]
+     ]
+    ],
+    "archer": [
+     [
+      [24, 42, 3, 2],
+      [24, 42, 3, 2],
+      [24, 42, 3, 2],
+      [24, 42, 3, 2],
+      [24, 42, 4, 2],
+      [24, 42, 4, 2],
+      [24, 42, 4, 2],
+      [24, 42, 4, 2],
+      [24, 42, 4, 2],
+      [24, 42, 4, 3]
+     ],
+     [
+      [26, 45, 3, 2],
+      [26, 45, 3, 2],
+      [26, 45, 3, 2],
+      [26, 45, 3, 2],
+      [26, 45, 3, 2],
+      [26, 45, 4, 2],
+      [26, 45, 4, 2],
+      [26, 45, 4, 2],
+      [26, 45, 4, 2],
+      [26, 45, 4, 2]
+     ],
+     [
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 3, 2],
+      [28, 49, 4, 2]
+     ],
+     [
+      [30, 52, 2, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [11, 19, 10, 6],
+      [11, 19, 10, 6],
+      [11, 19, 11, 6],
+      [11, 19, 11, 7],
+      [11, 19, 12, 7],
+      [11, 19, 12, 7],
+      [11, 19, 13, 8],
+      [11, 19, 13, 8],
+      [11, 19, 13, 8],
+      [11, 19, 14, 8]
+     ],
+     [
+      [12, 21, 9, 5],
+      [12, 21, 9, 6],
+      [12, 21, 10, 6],
+      [12, 21, 10, 6],
+      [12, 21, 11, 6],
+      [12, 21, 11, 7],
+      [12, 21, 12, 7],
+      [12, 21, 12, 7],
+      [12, 21, 12, 7],
+      [12, 21, 12, 7]
+     ],
+     [
+      [13, 22, 8, 5],
+      [13, 22, 9, 5],
+      [13, 22, 9, 6],
+      [13, 22, 10, 6],
+      [13, 22, 10, 6],
+      [13, 22, 11, 6],
+      [13, 22, 11, 7],
+      [13, 22, 11, 7],
+      [13, 22, 11, 7],
+      [13, 22, 12, 7]
+     ],
+     [
+      [14, 24, 8, 5],
+      [14, 24, 8, 5],
+      [14, 24, 8, 5],
+      [14, 24, 9, 5],
+      [14, 24, 9, 6],
+      [14, 24, 10, 6],
+      [14, 24, 10, 6],
+      [14, 24, 10, 6],
+      [14, 24, 10, 6],
+      [14, 24, 11, 6]
+     ]
+    ],
+    "ferryman": [
+     [
+      [24, 41, 4, 2],
+      [24, 41, 4, 3],
+      [24, 41, 4, 3],
+      [24, 41, 5, 3],
+      [24, 41, 5, 3],
+      [24, 41, 5, 3],
+      [24, 41, 5, 3],
+      [24, 41, 5, 3],
+      [24, 41, 5, 3],
+      [24, 41, 5, 3]
+     ],
+     [
+      [26, 45, 4, 2],
+      [26, 45, 4, 2],
+      [26, 45, 4, 3],
+      [26, 45, 4, 3],
+      [26, 45, 4, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3]
+     ],
+     [
+      [28, 48, 3, 2],
+      [28, 48, 4, 2],
+      [28, 48, 4, 2],
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3]
+     ],
+     [
+      [30, 51, 3, 2],
+      [30, 51, 3, 2],
+      [30, 51, 4, 2],
+      [30, 51, 4, 2],
+      [30, 51, 4, 2],
+      [30, 51, 4, 3],
+      [30, 51, 4, 3],
+      [30, 51, 4, 3],
+      [30, 51, 4, 3],
+      [30, 51, 4, 3]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [21, 37, 22, 13],
+      [21, 37, 25, 14],
+      [21, 37, 27, 16],
+      [21, 37, 30, 17],
+      [21, 37, 32, 18],
+      [21, 37, 35, 20],
+      [21, 37, 36, 21],
+      [21, 37, 37, 21],
+      [21, 37, 39, 22],
+      [21, 37, 40, 23]
+     ],
+     [
+      [23, 40, 20, 12],
+      [23, 40, 23, 13],
+      [23, 40, 25, 14],
+      [23, 40, 27, 16],
+      [23, 40, 29, 17],
+      [23, 40, 32, 18],
+      [23, 40, 33, 19],
+      [23, 40, 34, 20],
+      [23, 40, 35, 20],
+      [23, 40, 36, 21]
+     ],
+     [
+      [25, 42, 19, 11],
+      [25, 42, 21, 13],
+      [25, 42, 23, 14],
+      [25, 42, 25, 15],
+      [25, 42, 27, 16],
+      [25, 42, 29, 18],
+      [25, 42, 30, 18],
+      [25, 42, 31, 19],
+      [25, 42, 32, 20],
+      [25, 42, 33, 20]
+     ],
+     [
+      [26, 45, 18, 11],
+      [26, 45, 20, 12],
+      [26, 45, 22, 13],
+      [26, 45, 24, 14],
+      [26, 45, 26, 15],
+      [26, 45, 28, 16],
+      [26, 45, 29, 17],
+      [26, 45, 30, 18],
+      [26, 45, 31, 18],
+      [26, 45, 32, 19]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [24, 41, 21, 12],
+      [24, 41, 23, 14],
+      [24, 41, 26, 15],
+      [24, 41, 28, 17],
+      [24, 41, 30, 18],
+      [24, 41, 33, 19],
+      [24, 41, 34, 20],
+      [24, 41, 35, 21],
+      [24, 41, 36, 22],
+      [24, 41, 38, 22]
+     ],
+     [
+      [26, 45, 19, 11],
+      [26, 45, 22, 13],
+      [26, 45, 24, 14],
+      [26, 45, 26, 15],
+      [26, 45, 28, 16],
+      [26, 45, 30, 18],
+      [26, 45, 31, 18],
+      [26, 45, 33, 19],
+      [26, 45, 34, 20],
+      [26, 45, 35, 20]
+     ],
+     [
+      [28, 48, 18, 11],
+      [28, 48, 20, 12],
+      [28, 48, 22, 13],
+      [28, 48, 24, 14],
+      [28, 48, 26, 15],
+      [28, 48, 28, 17],
+      [28, 48, 29, 17],
+      [28, 48, 30, 18],
+      [28, 48, 31, 18],
+      [28, 48, 32, 19]
+     ],
+     [
+      [30, 51, 17, 10],
+      [30, 51, 19, 11],
+      [30, 51, 21, 12],
+      [30, 51, 23, 13],
+      [30, 51, 24, 15],
+      [30, 51, 26, 16],
+      [30, 51, 27, 16],
+      [30, 51, 28, 17],
+      [30, 51, 29, 17],
+      [30, 51, 30, 18]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [13, 23, 30, 17],
+      [13, 23, 33, 19],
+      [13, 23, 37, 21],
+      [13, 23, 40, 23],
+      [13, 23, 43, 25],
+      [13, 23, 47, 27],
+      [13, 23, 49, 28],
+      [13, 23, 50, 29],
+      [13, 23, 52, 30],
+      [13, 23, 54, 31]
+     ],
+     [
+      [14, 25, 28, 16],
+      [14, 25, 31, 18],
+      [14, 25, 34, 19],
+      [14, 25, 37, 21],
+      [14, 25, 40, 23],
+      [14, 25, 44, 25],
+      [14, 25, 45, 26],
+      [14, 25, 47, 26],
+      [14, 25, 48, 27],
+      [14, 25, 50, 28]
+     ],
+     [
+      [15, 26, 26, 15],
+      [15, 26, 29, 17],
+      [15, 26, 32, 19],
+      [15, 26, 35, 20],
+      [15, 26, 38, 22],
+      [15, 26, 41, 24],
+      [15, 26, 42, 25],
+      [15, 26, 44, 25],
+      [15, 26, 45, 26],
+      [15, 26, 47, 27]
+     ],
+     [
+      [16, 28, 24, 14],
+      [16, 28, 27, 16],
+      [16, 28, 30, 17],
+      [16, 28, 33, 19],
+      [16, 28, 35, 20],
+      [16, 28, 38, 22],
+      [16, 28, 40, 23],
+      [16, 28, 41, 24],
+      [16, 28, 42, 24],
+      [16, 28, 44, 25]
+     ]
+    ]
+   },
+   "axe": {
+    "hound": [
+     [
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1],
+      [43, 75, 2, 1]
+     ],
+     [
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1],
+      [47, 81, 2, 1]
+     ],
+     [
+      [50, 87, 1, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1],
+      [50, 87, 2, 1]
+     ],
+     [
+      [54, 93, 1, 1],
+      [54, 93, 1, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1],
+      [54, 93, 2, 1]
+     ]
+    ],
+    "archer": [
+     [
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2]
+     ],
+     [
+      [37, 64, 2, 1],
+      [37, 64, 2, 1],
+      [37, 64, 2, 2],
+      [37, 64, 2, 2],
+      [37, 64, 3, 2],
+      [37, 64, 3, 2],
+      [37, 64, 3, 2],
+      [37, 64, 3, 2],
+      [37, 64, 3, 2],
+      [37, 64, 3, 2]
+     ],
+     [
+      [40, 68, 2, 1],
+      [40, 68, 2, 1],
+      [40, 68, 2, 1],
+      [40, 68, 2, 2],
+      [40, 68, 2, 2],
+      [40, 68, 2, 2],
+      [40, 68, 3, 2],
+      [40, 68, 3, 2],
+      [40, 68, 3, 2],
+      [40, 68, 3, 2]
+     ],
+     [
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 3, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [16, 28, 7, 4],
+      [16, 28, 7, 4],
+      [16, 28, 7, 4],
+      [16, 28, 8, 5],
+      [16, 28, 8, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 6]
+     ],
+     [
+      [17, 30, 6, 4],
+      [17, 30, 7, 4],
+      [17, 30, 7, 4],
+      [17, 30, 7, 4],
+      [17, 30, 8, 5],
+      [17, 30, 8, 5],
+      [17, 30, 8, 5],
+      [17, 30, 9, 5],
+      [17, 30, 9, 5],
+      [17, 30, 9, 5]
+     ],
+     [
+      [19, 32, 6, 4],
+      [19, 32, 6, 4],
+      [19, 32, 6, 4],
+      [19, 32, 7, 4],
+      [19, 32, 7, 4],
+      [19, 32, 7, 5],
+      [19, 32, 8, 5],
+      [19, 32, 8, 5],
+      [19, 32, 8, 5],
+      [19, 32, 8, 5]
+     ],
+     [
+      [20, 34, 5, 3],
+      [20, 34, 6, 4],
+      [20, 34, 6, 4],
+      [20, 34, 6, 4],
+      [20, 34, 7, 4],
+      [20, 34, 7, 4],
+      [20, 34, 7, 4],
+      [20, 34, 7, 5],
+      [20, 34, 7, 5],
+      [20, 34, 8, 5]
+     ]
+    ],
+    "ferryman": [
+     [
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 3]
+     ],
+     [
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 4, 2],
+      [36, 63, 4, 2],
+      [36, 63, 4, 2],
+      [36, 63, 4, 2]
+     ],
+     [
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2]
+     ],
+     [
+      [42, 72, 2, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2],
+      [42, 72, 3, 2]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [30, 52, 16, 9],
+      [30, 52, 17, 10],
+      [30, 52, 19, 11],
+      [30, 52, 21, 12],
+      [30, 52, 23, 13],
+      [30, 52, 24, 14],
+      [30, 52, 25, 15],
+      [30, 52, 26, 15],
+      [30, 52, 27, 16],
+      [30, 52, 28, 16]
+     ],
+     [
+      [32, 56, 15, 9],
+      [32, 56, 16, 10],
+      [32, 56, 18, 10],
+      [32, 56, 20, 11],
+      [32, 56, 21, 12],
+      [32, 56, 23, 13],
+      [32, 56, 24, 14],
+      [32, 56, 25, 14],
+      [32, 56, 25, 15],
+      [32, 56, 26, 15]
+     ],
+     [
+      [35, 60, 13, 8],
+      [35, 60, 15, 9],
+      [35, 60, 16, 10],
+      [35, 60, 18, 11],
+      [35, 60, 20, 12],
+      [35, 60, 21, 12],
+      [35, 60, 22, 13],
+      [35, 60, 23, 13],
+      [35, 60, 23, 14],
+      [35, 60, 24, 14]
+     ],
+     [
+      [37, 64, 13, 8],
+      [37, 64, 14, 8],
+      [37, 64, 16, 9],
+      [37, 64, 17, 10],
+      [37, 64, 18, 11],
+      [37, 64, 20, 12],
+      [37, 64, 21, 12],
+      [37, 64, 21, 13],
+      [37, 64, 22, 13],
+      [37, 64, 23, 13]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [34, 58, 15, 9],
+      [34, 58, 17, 10],
+      [34, 58, 18, 11],
+      [34, 58, 20, 12],
+      [34, 58, 22, 13],
+      [34, 58, 23, 14],
+      [34, 58, 24, 14],
+      [34, 58, 25, 15],
+      [34, 58, 26, 15],
+      [34, 58, 27, 16]
+     ],
+     [
+      [36, 63, 14, 8],
+      [36, 63, 16, 9],
+      [36, 63, 17, 10],
+      [36, 63, 19, 11],
+      [36, 63, 20, 12],
+      [36, 63, 22, 13],
+      [36, 63, 23, 13],
+      [36, 63, 24, 14],
+      [36, 63, 24, 14],
+      [36, 63, 25, 15]
+     ],
+     [
+      [39, 67, 13, 8],
+      [39, 67, 15, 9],
+      [39, 67, 16, 10],
+      [39, 67, 17, 10],
+      [39, 67, 19, 11],
+      [39, 67, 20, 12],
+      [39, 67, 21, 13],
+      [39, 67, 22, 13],
+      [39, 67, 23, 13],
+      [39, 67, 23, 14]
+     ],
+     [
+      [42, 72, 12, 7],
+      [42, 72, 14, 8],
+      [42, 72, 15, 9],
+      [42, 72, 16, 10],
+      [42, 72, 18, 10],
+      [42, 72, 19, 11],
+      [42, 72, 20, 12],
+      [42, 72, 20, 12],
+      [42, 72, 21, 12],
+      [42, 72, 22, 13]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [19, 32, 21, 12],
+      [19, 32, 23, 14],
+      [19, 32, 25, 15],
+      [19, 32, 28, 17],
+      [19, 32, 30, 18],
+      [19, 32, 32, 19],
+      [19, 32, 33, 20],
+      [19, 32, 35, 21],
+      [19, 32, 36, 21],
+      [19, 32, 37, 22]
+     ],
+     [
+      [20, 35, 20, 11],
+      [20, 35, 22, 13],
+      [20, 35, 24, 14],
+      [20, 35, 26, 15],
+      [20, 35, 28, 16],
+      [20, 35, 31, 18],
+      [20, 35, 32, 18],
+      [20, 35, 33, 19],
+      [20, 35, 34, 20],
+      [20, 35, 35, 20]
+     ],
+     [
+      [22, 38, 18, 11],
+      [22, 38, 20, 12],
+      [22, 38, 22, 13],
+      [22, 38, 24, 14],
+      [22, 38, 26, 15],
+      [22, 38, 28, 16],
+      [22, 38, 29, 17],
+      [22, 38, 30, 18],
+      [22, 38, 31, 18],
+      [22, 38, 32, 19]
+     ],
+     [
+      [23, 40, 17, 10],
+      [23, 40, 19, 11],
+      [23, 40, 21, 12],
+      [23, 40, 23, 13],
+      [23, 40, 25, 14],
+      [23, 40, 27, 16],
+      [23, 40, 28, 16],
+      [23, 40, 29, 17],
+      [23, 40, 30, 17],
+      [23, 40, 31, 18]
+     ]
+    ]
+   },
+   "longsword": {
+    "hound": [
+     [
+      [57, 99, 1, 1],
+      [57, 99, 1, 1],
+      [57, 99, 1, 1],
+      [57, 99, 2, 1],
+      [57, 99, 2, 1],
+      [57, 99, 2, 1],
+      [57, 99, 2, 1],
+      [57, 99, 2, 1],
+      [57, 99, 2, 1],
+      [57, 99, 2, 1]
+     ],
+     [
+      [62, 107, 1, 1],
+      [62, 107, 1, 1],
+      [62, 107, 1, 1],
+      [62, 107, 1, 1],
+      [62, 107, 1, 1],
+      [62, 107, 2, 1],
+      [62, 107, 2, 1],
+      [62, 107, 2, 1],
+      [62, 107, 2, 1],
+      [62, 107, 2, 1]
+     ],
+     [
+      [66, 115, 1, 1],
+      [66, 115, 1, 1],
+      [66, 115, 1, 1],
+      [66, 115, 1, 1],
+      [66, 115, 1, 1],
+      [66, 115, 1, 1],
+      [66, 115, 1, 1],
+      [66, 115, 2, 1],
+      [66, 115, 2, 1],
+      [66, 115, 2, 1]
+     ],
+     [
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1],
+      [71, 123, 1, 1]
+     ]
+    ],
+    "archer": [
+     [
+      [44, 77, 2, 1],
+      [44, 77, 2, 1],
+      [44, 77, 2, 1],
+      [44, 77, 2, 1],
+      [44, 77, 2, 1],
+      [44, 77, 2, 2],
+      [44, 77, 2, 2],
+      [44, 77, 2, 2],
+      [44, 77, 2, 2],
+      [44, 77, 2, 2]
+     ],
+     [
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 1],
+      [48, 83, 2, 2],
+      [48, 83, 2, 2]
+     ],
+     [
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1],
+      [51, 89, 2, 1]
+     ],
+     [
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1],
+      [55, 95, 2, 1]
+     ]
+    ],
+    "sentinel": [
+     [
+      [22, 38, 5, 3],
+      [22, 38, 5, 3],
+      [22, 38, 6, 3],
+      [22, 38, 6, 4],
+      [22, 38, 6, 4],
+      [22, 38, 6, 4],
+      [22, 38, 7, 4],
+      [22, 38, 7, 4],
+      [22, 38, 7, 4],
+      [22, 38, 7, 4]
+     ],
+     [
+      [24, 42, 5, 3],
+      [24, 42, 5, 3],
+      [24, 42, 5, 3],
+      [24, 42, 5, 3],
+      [24, 42, 6, 3],
+      [24, 42, 6, 4],
+      [24, 42, 6, 4],
+      [24, 42, 6, 4],
+      [24, 42, 6, 4],
+      [24, 42, 6, 4]
+     ],
+     [
+      [26, 45, 4, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 6, 3],
+      [26, 45, 6, 3],
+      [26, 45, 6, 4],
+      [26, 45, 6, 4],
+      [26, 45, 6, 4]
+     ],
+     [
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 6, 3]
+     ]
+    ],
+    "ferryman": [
+     [
+      [44, 76, 2, 2],
+      [44, 76, 2, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2],
+      [44, 76, 3, 2]
+     ],
+     [
+      [47, 82, 2, 1],
+      [47, 82, 2, 2],
+      [47, 82, 2, 2],
+      [47, 82, 3, 2],
+      [47, 82, 3, 2],
+      [47, 82, 3, 2],
+      [47, 82, 3, 2],
+      [47, 82, 3, 2],
+      [47, 82, 3, 2],
+      [47, 82, 3, 2]
+     ],
+     [
+      [51, 88, 2, 1],
+      [51, 88, 2, 1],
+      [51, 88, 2, 2],
+      [51, 88, 2, 2],
+      [51, 88, 2, 2],
+      [51, 88, 3, 2],
+      [51, 88, 3, 2],
+      [51, 88, 3, 2],
+      [51, 88, 3, 2],
+      [51, 88, 3, 2]
+     ],
+     [
+      [54, 94, 2, 1],
+      [54, 94, 2, 1],
+      [54, 94, 2, 1],
+      [54, 94, 2, 2],
+      [54, 94, 2, 2],
+      [54, 94, 2, 2],
+      [54, 94, 3, 2],
+      [54, 94, 3, 2],
+      [54, 94, 3, 2],
+      [54, 94, 3, 2]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [40, 70, 12, 7],
+      [40, 70, 13, 8],
+      [40, 70, 14, 8],
+      [40, 70, 16, 9],
+      [40, 70, 17, 10],
+      [40, 70, 18, 11],
+      [40, 70, 19, 11],
+      [40, 70, 20, 12],
+      [40, 70, 20, 12],
+      [40, 70, 21, 12]
+     ],
+     [
+      [43, 75, 11, 7],
+      [43, 75, 12, 7],
+      [43, 75, 14, 8],
+      [43, 75, 15, 9],
+      [43, 75, 16, 9],
+      [43, 75, 17, 10],
+      [43, 75, 18, 10],
+      [43, 75, 18, 11],
+      [43, 75, 19, 11],
+      [43, 75, 20, 11]
+     ],
+     [
+      [47, 81, 10, 6],
+      [47, 81, 11, 7],
+      [47, 81, 12, 7],
+      [47, 81, 14, 8],
+      [47, 81, 15, 9],
+      [47, 81, 16, 9],
+      [47, 81, 16, 10],
+      [47, 81, 17, 10],
+      [47, 81, 17, 10],
+      [47, 81, 18, 11]
+     ],
+     [
+      [50, 86, 10, 6],
+      [50, 86, 11, 6],
+      [50, 86, 12, 7],
+      [50, 86, 13, 8],
+      [50, 86, 14, 8],
+      [50, 86, 15, 9],
+      [50, 86, 15, 9],
+      [50, 86, 16, 9],
+      [50, 86, 16, 10],
+      [50, 86, 17, 10]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [44, 76, 12, 7],
+      [44, 76, 13, 8],
+      [44, 76, 14, 8],
+      [44, 76, 16, 9],
+      [44, 76, 17, 10],
+      [44, 76, 18, 11],
+      [44, 76, 19, 11],
+      [44, 76, 19, 11],
+      [44, 76, 20, 12],
+      [44, 76, 21, 12]
+     ],
+     [
+      [47, 82, 11, 6],
+      [47, 82, 12, 7],
+      [47, 82, 13, 8],
+      [47, 82, 15, 9],
+      [47, 82, 16, 9],
+      [47, 82, 17, 10],
+      [47, 82, 18, 10],
+      [47, 82, 18, 11],
+      [47, 82, 19, 11],
+      [47, 82, 19, 11]
+     ],
+     [
+      [51, 88, 10, 6],
+      [51, 88, 11, 7],
+      [51, 88, 12, 7],
+      [51, 88, 13, 8],
+      [51, 88, 15, 9],
+      [51, 88, 16, 9],
+      [51, 88, 16, 10],
+      [51, 88, 17, 10],
+      [51, 88, 17, 10],
+      [51, 88, 18, 11]
+     ],
+     [
+      [54, 94, 10, 6],
+      [54, 94, 11, 6],
+      [54, 94, 12, 7],
+      [54, 94, 13, 8],
+      [54, 94, 14, 8],
+      [54, 94, 15, 9],
+      [54, 94, 15, 9],
+      [54, 94, 16, 9],
+      [54, 94, 16, 10],
+      [54, 94, 17, 10]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [25, 44, 16, 9],
+      [25, 44, 18, 10],
+      [25, 44, 19, 11],
+      [25, 44, 21, 12],
+      [25, 44, 23, 13],
+      [25, 44, 25, 14],
+      [25, 44, 26, 15],
+      [25, 44, 26, 15],
+      [25, 44, 27, 16],
+      [25, 44, 28, 16]
+     ],
+     [
+      [27, 47, 15, 9],
+      [27, 47, 16, 10],
+      [27, 47, 18, 10],
+      [27, 47, 20, 11],
+      [27, 47, 21, 12],
+      [27, 47, 23, 13],
+      [27, 47, 24, 14],
+      [27, 47, 24, 14],
+      [27, 47, 25, 15],
+      [27, 47, 26, 15]
+     ],
+     [
+      [29, 51, 14, 8],
+      [29, 51, 15, 9],
+      [29, 51, 17, 10],
+      [29, 51, 18, 11],
+      [29, 51, 20, 11],
+      [29, 51, 21, 12],
+      [29, 51, 22, 13],
+      [29, 51, 23, 13],
+      [29, 51, 24, 14],
+      [29, 51, 24, 14]
+     ],
+     [
+      [31, 54, 13, 8],
+      [31, 54, 14, 8],
+      [31, 54, 16, 9],
+      [31, 54, 17, 10],
+      [31, 54, 19, 11],
+      [31, 54, 20, 12],
+      [31, 54, 21, 12],
+      [31, 54, 21, 12],
+      [31, 54, 22, 13],
+      [31, 54, 23, 13]
+     ]
+    ]
+   },
+   "mace": {
+    "hound": [
+     [
+      [30, 52, 2, 1],
+      [30, 52, 2, 1],
+      [30, 52, 2, 2],
+      [30, 52, 2, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2],
+      [30, 52, 3, 2]
+     ],
+     [
+      [33, 57, 2, 1],
+      [33, 57, 2, 1],
+      [33, 57, 2, 1],
+      [33, 57, 2, 2],
+      [33, 57, 2, 2],
+      [33, 57, 2, 2],
+      [33, 57, 2, 2],
+      [33, 57, 3, 2],
+      [33, 57, 3, 2],
+      [33, 57, 3, 2]
+     ],
+     [
+      [35, 61, 2, 1],
+      [35, 61, 2, 1],
+      [35, 61, 2, 1],
+      [35, 61, 2, 1],
+      [35, 61, 2, 1],
+      [35, 61, 2, 2],
+      [35, 61, 2, 2],
+      [35, 61, 2, 2],
+      [35, 61, 2, 2],
+      [35, 61, 2, 2]
+     ],
+     [
+      [38, 65, 2, 1],
+      [38, 65, 2, 1],
+      [38, 65, 2, 1],
+      [38, 65, 2, 1],
+      [38, 65, 2, 1],
+      [38, 65, 2, 1],
+      [38, 65, 2, 1],
+      [38, 65, 2, 2],
+      [38, 65, 2, 2],
+      [38, 65, 2, 2]
+     ]
+    ],
+    "archer": [
+     [
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 2, 2],
+      [42, 73, 3, 2]
+     ],
+     [
+      [46, 79, 2, 1],
+      [46, 79, 2, 1],
+      [46, 79, 2, 1],
+      [46, 79, 2, 1],
+      [46, 79, 2, 1],
+      [46, 79, 2, 1],
+      [46, 79, 2, 2],
+      [46, 79, 2, 2],
+      [46, 79, 2, 2],
+      [46, 79, 2, 2]
+     ],
+     [
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 1],
+      [49, 85, 2, 2]
+     ],
+     [
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1],
+      [52, 91, 2, 1]
+     ]
+    ],
+    "sentinel": [
+     [
+      [26, 45, 4, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 5, 3],
+      [26, 45, 6, 3],
+      [26, 45, 6, 3],
+      [26, 45, 6, 4],
+      [26, 45, 6, 4],
+      [26, 45, 6, 4]
+     ],
+     [
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 4, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 5, 3],
+      [28, 48, 6, 3]
+     ],
+     [
+      [30, 52, 4, 2],
+      [30, 52, 4, 3],
+      [30, 52, 4, 3],
+      [30, 52, 4, 3],
+      [30, 52, 5, 3],
+      [30, 52, 5, 3],
+      [30, 52, 5, 3],
+      [30, 52, 5, 3],
+      [30, 52, 5, 3],
+      [30, 52, 5, 3]
+     ],
+     [
+      [32, 55, 4, 2],
+      [32, 55, 4, 2],
+      [32, 55, 4, 3],
+      [32, 55, 4, 3],
+      [32, 55, 4, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3]
+     ]
+    ],
+    "ferryman": [
+     [
+      [31, 54, 3, 2],
+      [31, 54, 3, 2],
+      [31, 54, 3, 2],
+      [31, 54, 4, 2],
+      [31, 54, 4, 2],
+      [31, 54, 4, 2],
+      [31, 54, 4, 3],
+      [31, 54, 4, 3],
+      [31, 54, 4, 3],
+      [31, 54, 4, 3]
+     ],
+     [
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 3, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 2],
+      [34, 58, 4, 3]
+     ],
+     [
+      [36, 62, 3, 2],
+      [36, 62, 3, 2],
+      [36, 62, 3, 2],
+      [36, 62, 3, 2],
+      [36, 62, 3, 2],
+      [36, 62, 3, 2],
+      [36, 62, 4, 2],
+      [36, 62, 4, 2],
+      [36, 62, 4, 2],
+      [36, 62, 4, 2]
+     ],
+     [
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2],
+      [39, 67, 3, 2]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [29, 50, 16, 10],
+      [29, 50, 18, 11],
+      [29, 50, 20, 12],
+      [29, 50, 22, 13],
+      [29, 50, 23, 14],
+      [29, 50, 25, 15],
+      [29, 50, 26, 15],
+      [29, 50, 27, 16],
+      [29, 50, 28, 16],
+      [29, 50, 29, 17]
+     ],
+     [
+      [31, 54, 15, 9],
+      [31, 54, 17, 10],
+      [31, 54, 19, 11],
+      [31, 54, 20, 12],
+      [31, 54, 22, 13],
+      [31, 54, 24, 14],
+      [31, 54, 25, 14],
+      [31, 54, 25, 15],
+      [31, 54, 26, 15],
+      [31, 54, 27, 16]
+     ],
+     [
+      [34, 58, 14, 8],
+      [34, 58, 15, 9],
+      [34, 58, 17, 10],
+      [34, 58, 19, 11],
+      [34, 58, 20, 12],
+      [34, 58, 22, 13],
+      [34, 58, 22, 13],
+      [34, 58, 23, 14],
+      [34, 58, 24, 14],
+      [34, 58, 25, 15]
+     ],
+     [
+      [36, 62, 13, 8],
+      [36, 62, 15, 9],
+      [36, 62, 16, 10],
+      [36, 62, 18, 10],
+      [36, 62, 19, 11],
+      [36, 62, 20, 12],
+      [36, 62, 21, 13],
+      [36, 62, 22, 13],
+      [36, 62, 23, 13],
+      [36, 62, 23, 14]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [31, 54, 16, 10],
+      [31, 54, 18, 11],
+      [31, 54, 20, 12],
+      [31, 54, 22, 13],
+      [31, 54, 24, 14],
+      [31, 54, 26, 15],
+      [31, 54, 26, 15],
+      [31, 54, 27, 16],
+      [31, 54, 28, 16],
+      [31, 54, 29, 17]
+     ],
+     [
+      [34, 58, 15, 9],
+      [34, 58, 17, 10],
+      [34, 58, 18, 11],
+      [34, 58, 20, 12],
+      [34, 58, 22, 13],
+      [34, 58, 23, 14],
+      [34, 58, 24, 14],
+      [34, 58, 25, 15],
+      [34, 58, 26, 15],
+      [34, 58, 27, 16]
+     ],
+     [
+      [36, 62, 14, 8],
+      [36, 62, 16, 9],
+      [36, 62, 17, 10],
+      [36, 62, 19, 11],
+      [36, 62, 20, 12],
+      [36, 62, 22, 13],
+      [36, 62, 23, 13],
+      [36, 62, 24, 14],
+      [36, 62, 24, 14],
+      [36, 62, 25, 15]
+     ],
+     [
+      [39, 67, 13, 8],
+      [39, 67, 15, 9],
+      [39, 67, 16, 10],
+      [39, 67, 17, 10],
+      [39, 67, 19, 11],
+      [39, 67, 20, 12],
+      [39, 67, 21, 13],
+      [39, 67, 22, 13],
+      [39, 67, 23, 13],
+      [39, 67, 23, 14]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [29, 49, 14, 8],
+      [29, 49, 15, 9],
+      [29, 49, 17, 10],
+      [29, 49, 18, 11],
+      [29, 49, 20, 12],
+      [29, 49, 21, 13],
+      [29, 49, 22, 13],
+      [29, 49, 23, 14],
+      [29, 49, 24, 14],
+      [29, 49, 24, 15]
+     ],
+     [
+      [31, 53, 13, 8],
+      [31, 53, 14, 9],
+      [31, 53, 16, 9],
+      [31, 53, 17, 10],
+      [31, 53, 19, 11],
+      [31, 53, 20, 12],
+      [31, 53, 21, 12],
+      [31, 53, 21, 13],
+      [31, 53, 22, 13],
+      [31, 53, 23, 14]
+     ],
+     [
+      [33, 57, 12, 7],
+      [33, 57, 13, 8],
+      [33, 57, 15, 9],
+      [33, 57, 16, 10],
+      [33, 57, 17, 10],
+      [33, 57, 19, 11],
+      [33, 57, 19, 11],
+      [33, 57, 20, 12],
+      [33, 57, 21, 12],
+      [33, 57, 21, 13]
+     ],
+     [
+      [35, 61, 11, 7],
+      [35, 61, 13, 7],
+      [35, 61, 14, 8],
+      [35, 61, 15, 9],
+      [35, 61, 16, 10],
+      [35, 61, 18, 10],
+      [35, 61, 18, 11],
+      [35, 61, 19, 11],
+      [35, 61, 20, 11],
+      [35, 61, 20, 12]
+     ]
+    ]
+   },
+   "staff": {
+    "hound": [
+     [
+      [20, 35, 3, 2],
+      [20, 35, 3, 2],
+      [20, 35, 3, 2],
+      [20, 35, 3, 2],
+      [20, 35, 4, 2],
+      [20, 35, 4, 2],
+      [20, 35, 4, 2],
+      [20, 35, 4, 2],
+      [20, 35, 4, 2],
+      [20, 35, 4, 2]
+     ],
+     [
+      [22, 38, 3, 2],
+      [22, 38, 3, 2],
+      [22, 38, 3, 2],
+      [22, 38, 3, 2],
+      [22, 38, 3, 2],
+      [22, 38, 3, 2],
+      [22, 38, 3, 2],
+      [22, 38, 4, 2],
+      [22, 38, 4, 2],
+      [22, 38, 4, 2]
+     ],
+     [
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2],
+      [24, 41, 3, 2]
+     ],
+     [
+      [25, 44, 2, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2],
+      [25, 44, 3, 2]
+     ]
+    ],
+    "archer": [
+     [
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2],
+      [29, 50, 3, 2]
+     ],
+     [
+      [32, 55, 2, 2],
+      [32, 55, 2, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2],
+      [32, 55, 3, 2]
+     ],
+     [
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2],
+      [34, 59, 3, 2]
+     ],
+     [
+      [36, 63, 2, 1],
+      [36, 63, 2, 2],
+      [36, 63, 2, 2],
+      [36, 63, 2, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2],
+      [36, 63, 3, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [16, 28, 7, 4],
+      [16, 28, 7, 4],
+      [16, 28, 7, 4],
+      [16, 28, 8, 5],
+      [16, 28, 8, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 5],
+      [16, 28, 9, 6]
+     ],
+     [
+      [17, 30, 6, 4],
+      [17, 30, 7, 4],
+      [17, 30, 7, 4],
+      [17, 30, 7, 4],
+      [17, 30, 8, 5],
+      [17, 30, 8, 5],
+      [17, 30, 8, 5],
+      [17, 30, 9, 5],
+      [17, 30, 9, 5],
+      [17, 30, 9, 5]
+     ],
+     [
+      [19, 32, 6, 4],
+      [19, 32, 6, 4],
+      [19, 32, 6, 4],
+      [19, 32, 7, 4],
+      [19, 32, 7, 4],
+      [19, 32, 7, 5],
+      [19, 32, 8, 5],
+      [19, 32, 8, 5],
+      [19, 32, 8, 5],
+      [19, 32, 8, 5]
+     ],
+     [
+      [20, 34, 5, 3],
+      [20, 34, 6, 4],
+      [20, 34, 6, 4],
+      [20, 34, 6, 4],
+      [20, 34, 7, 4],
+      [20, 34, 7, 4],
+      [20, 34, 7, 4],
+      [20, 34, 7, 5],
+      [20, 34, 7, 5],
+      [20, 34, 8, 5]
+     ]
+    ],
+    "ferryman": [
+     [
+      [21, 37, 4, 3],
+      [21, 37, 5, 3],
+      [21, 37, 5, 3],
+      [21, 37, 5, 3],
+      [21, 37, 5, 3],
+      [21, 37, 6, 3],
+      [21, 37, 6, 3],
+      [21, 37, 6, 4],
+      [21, 37, 6, 4],
+      [21, 37, 6, 4]
+     ],
+     [
+      [23, 40, 4, 3],
+      [23, 40, 4, 3],
+      [23, 40, 4, 3],
+      [23, 40, 5, 3],
+      [23, 40, 5, 3],
+      [23, 40, 5, 3],
+      [23, 40, 5, 3],
+      [23, 40, 5, 3],
+      [23, 40, 5, 3],
+      [23, 40, 6, 3]
+     ],
+     [
+      [25, 43, 4, 2],
+      [25, 43, 4, 3],
+      [25, 43, 4, 3],
+      [25, 43, 4, 3],
+      [25, 43, 5, 3],
+      [25, 43, 5, 3],
+      [25, 43, 5, 3],
+      [25, 43, 5, 3],
+      [25, 43, 5, 3],
+      [25, 43, 5, 3]
+     ],
+     [
+      [26, 46, 4, 2],
+      [26, 46, 4, 2],
+      [26, 46, 4, 2],
+      [26, 46, 4, 3],
+      [26, 46, 4, 3],
+      [26, 46, 5, 3],
+      [26, 46, 5, 3],
+      [26, 46, 5, 3],
+      [26, 46, 5, 3],
+      [26, 46, 5, 3]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [19, 33, 24, 14],
+      [19, 33, 27, 16],
+      [19, 33, 30, 17],
+      [19, 33, 33, 19],
+      [19, 33, 36, 21],
+      [19, 33, 38, 22],
+      [19, 33, 40, 23],
+      [19, 33, 41, 24],
+      [19, 33, 43, 25],
+      [19, 33, 44, 25]
+     ],
+     [
+      [21, 36, 22, 13],
+      [21, 36, 25, 15],
+      [21, 36, 27, 16],
+      [21, 36, 30, 18],
+      [21, 36, 32, 19],
+      [21, 36, 35, 20],
+      [21, 36, 36, 21],
+      [21, 36, 37, 22],
+      [21, 36, 39, 23],
+      [21, 36, 40, 23]
+     ],
+     [
+      [22, 38, 21, 12],
+      [22, 38, 24, 14],
+      [22, 38, 26, 15],
+      [22, 38, 28, 17],
+      [22, 38, 31, 18],
+      [22, 38, 33, 19],
+      [22, 38, 34, 20],
+      [22, 38, 36, 21],
+      [22, 38, 37, 22],
+      [22, 38, 38, 22]
+     ],
+     [
+      [24, 41, 19, 12],
+      [24, 41, 22, 13],
+      [24, 41, 24, 14],
+      [24, 41, 26, 15],
+      [24, 41, 28, 17],
+      [24, 41, 30, 18],
+      [24, 41, 32, 19],
+      [24, 41, 33, 19],
+      [24, 41, 34, 20],
+      [24, 41, 35, 21]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [21, 37, 24, 14],
+      [21, 37, 27, 15],
+      [21, 37, 29, 17],
+      [21, 37, 32, 18],
+      [21, 37, 35, 20],
+      [21, 37, 37, 21],
+      [21, 37, 39, 22],
+      [21, 37, 40, 23],
+      [21, 37, 42, 24],
+      [21, 37, 43, 25]
+     ],
+     [
+      [23, 40, 22, 13],
+      [23, 40, 24, 14],
+      [23, 40, 27, 16],
+      [23, 40, 29, 17],
+      [23, 40, 32, 18],
+      [23, 40, 34, 20],
+      [23, 40, 35, 21],
+      [23, 40, 37, 21],
+      [23, 40, 38, 22],
+      [23, 40, 39, 23]
+     ],
+     [
+      [25, 43, 20, 12],
+      [25, 43, 22, 13],
+      [25, 43, 25, 15],
+      [25, 43, 27, 16],
+      [25, 43, 29, 17],
+      [25, 43, 32, 19],
+      [25, 43, 33, 19],
+      [25, 43, 34, 20],
+      [25, 43, 35, 21],
+      [25, 43, 36, 21]
+     ],
+     [
+      [26, 46, 19, 11],
+      [26, 46, 22, 12],
+      [26, 46, 24, 14],
+      [26, 46, 26, 15],
+      [26, 46, 28, 16],
+      [26, 46, 30, 17],
+      [26, 46, 31, 18],
+      [26, 46, 33, 19],
+      [26, 46, 34, 19],
+      [26, 46, 35, 20]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [19, 32, 21, 12],
+      [19, 32, 23, 14],
+      [19, 32, 25, 15],
+      [19, 32, 28, 17],
+      [19, 32, 30, 18],
+      [19, 32, 32, 19],
+      [19, 32, 33, 20],
+      [19, 32, 35, 21],
+      [19, 32, 36, 21],
+      [19, 32, 37, 22]
+     ],
+     [
+      [20, 35, 20, 11],
+      [20, 35, 22, 13],
+      [20, 35, 24, 14],
+      [20, 35, 26, 15],
+      [20, 35, 28, 16],
+      [20, 35, 31, 18],
+      [20, 35, 32, 18],
+      [20, 35, 33, 19],
+      [20, 35, 34, 20],
+      [20, 35, 35, 20]
+     ],
+     [
+      [22, 37, 18, 11],
+      [22, 37, 20, 12],
+      [22, 37, 22, 13],
+      [22, 37, 24, 14],
+      [22, 37, 26, 16],
+      [22, 37, 28, 17],
+      [22, 37, 29, 17],
+      [22, 37, 30, 18],
+      [22, 37, 31, 19],
+      [22, 37, 32, 19]
+     ],
+     [
+      [23, 40, 17, 10],
+      [23, 40, 19, 11],
+      [23, 40, 21, 12],
+      [23, 40, 23, 13],
+      [23, 40, 25, 14],
+      [23, 40, 27, 16],
+      [23, 40, 28, 16],
+      [23, 40, 29, 17],
+      [23, 40, 30, 17],
+      [23, 40, 31, 18]
+     ]
+    ]
+   },
+   "spear": {
+    "hound": [
+     [
+      [34, 59, 2, 1],
+      [34, 59, 2, 1],
+      [34, 59, 2, 1],
+      [34, 59, 2, 1],
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 2, 2],
+      [34, 59, 3, 2]
+     ],
+     [
+      [37, 63, 2, 1],
+      [37, 63, 2, 1],
+      [37, 63, 2, 1],
+      [37, 63, 2, 1],
+      [37, 63, 2, 1],
+      [37, 63, 2, 2],
+      [37, 63, 2, 2],
+      [37, 63, 2, 2],
+      [37, 63, 2, 2],
+      [37, 63, 2, 2]
+     ],
+     [
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 1],
+      [39, 68, 2, 2]
+     ],
+     [
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1],
+      [42, 73, 2, 1]
+     ]
+    ],
+    "archer": [
+     [
+      [36, 61, 2, 1],
+      [36, 61, 2, 2],
+      [36, 61, 2, 2],
+      [36, 61, 2, 2],
+      [36, 61, 3, 2],
+      [36, 61, 3, 2],
+      [36, 61, 3, 2],
+      [36, 61, 3, 2],
+      [36, 61, 3, 2],
+      [36, 61, 3, 2]
+     ],
+     [
+      [38, 66, 2, 1],
+      [38, 66, 2, 1],
+      [38, 66, 2, 2],
+      [38, 66, 2, 2],
+      [38, 66, 2, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2]
+     ],
+     [
+      [41, 71, 2, 1],
+      [41, 71, 2, 1],
+      [41, 71, 2, 1],
+      [41, 71, 2, 1],
+      [41, 71, 2, 2],
+      [41, 71, 2, 2],
+      [41, 71, 2, 2],
+      [41, 71, 2, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2]
+     ],
+     [
+      [44, 76, 2, 1],
+      [44, 76, 2, 1],
+      [44, 76, 2, 1],
+      [44, 76, 2, 1],
+      [44, 76, 2, 1],
+      [44, 76, 2, 2],
+      [44, 76, 2, 2],
+      [44, 76, 2, 2],
+      [44, 76, 2, 2],
+      [44, 76, 2, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [27, 47, 4, 3],
+      [27, 47, 4, 3],
+      [27, 47, 5, 3],
+      [27, 47, 5, 3],
+      [27, 47, 5, 3],
+      [27, 47, 5, 3],
+      [27, 47, 5, 3],
+      [27, 47, 6, 3],
+      [27, 47, 6, 3],
+      [27, 47, 6, 4]
+     ],
+     [
+      [30, 51, 4, 2],
+      [30, 51, 4, 3],
+      [30, 51, 4, 3],
+      [30, 51, 4, 3],
+      [30, 51, 5, 3],
+      [30, 51, 5, 3],
+      [30, 51, 5, 3],
+      [30, 51, 5, 3],
+      [30, 51, 5, 3],
+      [30, 51, 5, 3]
+     ],
+     [
+      [32, 55, 4, 2],
+      [32, 55, 4, 2],
+      [32, 55, 4, 3],
+      [32, 55, 4, 3],
+      [32, 55, 4, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3],
+      [32, 55, 5, 3]
+     ],
+     [
+      [34, 59, 3, 2],
+      [34, 59, 4, 2],
+      [34, 59, 4, 2],
+      [34, 59, 4, 3],
+      [34, 59, 4, 3],
+      [34, 59, 4, 3],
+      [34, 59, 4, 3],
+      [34, 59, 5, 3],
+      [34, 59, 5, 3],
+      [34, 59, 5, 3]
+     ]
+    ],
+    "ferryman": [
+     [
+      [35, 61, 3, 2],
+      [35, 61, 3, 2],
+      [35, 61, 3, 2],
+      [35, 61, 3, 2],
+      [35, 61, 3, 2],
+      [35, 61, 4, 2],
+      [35, 61, 4, 2],
+      [35, 61, 4, 2],
+      [35, 61, 4, 2],
+      [35, 61, 4, 2]
+     ],
+     [
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 3, 2],
+      [38, 66, 4, 2],
+      [38, 66, 4, 2]
+     ],
+     [
+      [41, 71, 2, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2],
+      [41, 71, 3, 2]
+     ],
+     [
+      [44, 75, 2, 2],
+      [44, 75, 2, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2],
+      [44, 75, 3, 2]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [32, 55, 15, 9],
+      [32, 55, 16, 10],
+      [32, 55, 18, 11],
+      [32, 55, 20, 12],
+      [32, 55, 21, 13],
+      [32, 55, 23, 14],
+      [32, 55, 24, 14],
+      [32, 55, 25, 15],
+      [32, 55, 25, 15],
+      [32, 55, 26, 15]
+     ],
+     [
+      [35, 60, 13, 8],
+      [35, 60, 15, 9],
+      [35, 60, 16, 10],
+      [35, 60, 18, 11],
+      [35, 60, 20, 12],
+      [35, 60, 21, 12],
+      [35, 60, 22, 13],
+      [35, 60, 23, 13],
+      [35, 60, 23, 14],
+      [35, 60, 24, 14]
+     ],
+     [
+      [37, 64, 13, 8],
+      [37, 64, 14, 8],
+      [37, 64, 16, 9],
+      [37, 64, 17, 10],
+      [37, 64, 18, 11],
+      [37, 64, 20, 12],
+      [37, 64, 21, 12],
+      [37, 64, 21, 13],
+      [37, 64, 22, 13],
+      [37, 64, 23, 13]
+     ],
+     [
+      [40, 69, 12, 7],
+      [40, 69, 13, 8],
+      [40, 69, 14, 9],
+      [40, 69, 16, 9],
+      [40, 69, 17, 10],
+      [40, 69, 18, 11],
+      [40, 69, 19, 11],
+      [40, 69, 20, 12],
+      [40, 69, 20, 12],
+      [40, 69, 21, 12]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [35, 61, 14, 9],
+      [35, 61, 16, 9],
+      [35, 61, 18, 10],
+      [35, 61, 19, 11],
+      [35, 61, 21, 12],
+      [35, 61, 23, 13],
+      [35, 61, 23, 14],
+      [35, 61, 24, 14],
+      [35, 61, 25, 15],
+      [35, 61, 26, 15]
+     ],
+     [
+      [38, 66, 13, 8],
+      [38, 66, 15, 9],
+      [38, 66, 16, 10],
+      [38, 66, 18, 11],
+      [38, 66, 19, 11],
+      [38, 66, 21, 12],
+      [38, 66, 22, 13],
+      [38, 66, 22, 13],
+      [38, 66, 23, 14],
+      [38, 66, 24, 14]
+     ],
+     [
+      [41, 71, 12, 7],
+      [41, 71, 14, 8],
+      [41, 71, 15, 9],
+      [41, 71, 17, 10],
+      [41, 71, 18, 11],
+      [41, 71, 19, 11],
+      [41, 71, 20, 12],
+      [41, 71, 21, 12],
+      [41, 71, 22, 13],
+      [41, 71, 22, 13]
+     ],
+     [
+      [44, 75, 12, 7],
+      [44, 75, 13, 8],
+      [44, 75, 14, 9],
+      [44, 75, 16, 9],
+      [44, 75, 17, 10],
+      [44, 75, 18, 11],
+      [44, 75, 19, 11],
+      [44, 75, 19, 12],
+      [44, 75, 20, 12],
+      [44, 75, 21, 12]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [31, 54, 13, 8],
+      [31, 54, 14, 8],
+      [31, 54, 16, 9],
+      [31, 54, 17, 10],
+      [31, 54, 19, 11],
+      [31, 54, 20, 12],
+      [31, 54, 21, 12],
+      [31, 54, 21, 12],
+      [31, 54, 22, 13],
+      [31, 54, 23, 13]
+     ],
+     [
+      [34, 58, 12, 7],
+      [34, 58, 13, 8],
+      [34, 58, 14, 9],
+      [34, 58, 16, 9],
+      [34, 58, 17, 10],
+      [34, 58, 18, 11],
+      [34, 58, 19, 11],
+      [34, 58, 20, 12],
+      [34, 58, 20, 12],
+      [34, 58, 21, 12]
+     ],
+     [
+      [36, 63, 11, 7],
+      [36, 63, 12, 7],
+      [36, 63, 14, 8],
+      [36, 63, 15, 9],
+      [36, 63, 16, 9],
+      [36, 63, 17, 10],
+      [36, 63, 18, 10],
+      [36, 63, 18, 11],
+      [36, 63, 19, 11],
+      [36, 63, 20, 11]
+     ],
+     [
+      [39, 67, 10, 6],
+      [39, 67, 11, 7],
+      [39, 67, 13, 8],
+      [39, 67, 14, 8],
+      [39, 67, 15, 9],
+      [39, 67, 16, 10],
+      [39, 67, 17, 10],
+      [39, 67, 17, 10],
+      [39, 67, 18, 11],
+      [39, 67, 18, 11]
+     ]
+    ]
+   },
+   "bow": {
+    "hound": [
+     [
+      [26, 15, 2, 4],
+      [26, 15, 2, 4],
+      [26, 15, 3, 4],
+      [26, 15, 3, 4],
+      [26, 15, 3, 5],
+      [26, 15, 3, 5],
+      [26, 15, 3, 5],
+      [26, 15, 3, 5],
+      [26, 15, 3, 5],
+      [26, 15, 3, 5]
+     ],
+     [
+      [29, 16, 2, 4],
+      [29, 16, 2, 4],
+      [29, 16, 2, 4],
+      [29, 16, 2, 4],
+      [29, 16, 3, 4],
+      [29, 16, 3, 4],
+      [29, 16, 3, 5],
+      [29, 16, 3, 5],
+      [29, 16, 3, 5],
+      [29, 16, 3, 5]
+     ],
+     [
+      [31, 17, 2, 3],
+      [31, 17, 2, 4],
+      [31, 17, 2, 4],
+      [31, 17, 2, 4],
+      [31, 17, 2, 4],
+      [31, 17, 3, 4],
+      [31, 17, 3, 4],
+      [31, 17, 3, 4],
+      [31, 17, 3, 4],
+      [31, 17, 3, 5]
+     ],
+     [
+      [33, 18, 2, 3],
+      [33, 18, 2, 3],
+      [33, 18, 2, 4],
+      [33, 18, 2, 4],
+      [33, 18, 2, 4],
+      [33, 18, 2, 4],
+      [33, 18, 2, 4],
+      [33, 18, 3, 4],
+      [33, 18, 3, 4],
+      [33, 18, 3, 4]
+     ]
+    ],
+    "archer": [
+     [
+      [28, 15, 3, 4],
+      [28, 15, 3, 5],
+      [28, 15, 3, 5],
+      [28, 15, 3, 5],
+      [28, 15, 3, 5],
+      [28, 15, 3, 6],
+      [28, 15, 3, 6],
+      [28, 15, 3, 6],
+      [28, 15, 3, 6],
+      [28, 15, 4, 6]
+     ],
+     [
+      [30, 17, 2, 4],
+      [30, 17, 3, 4],
+      [30, 17, 3, 4],
+      [30, 17, 3, 5],
+      [30, 17, 3, 5],
+      [30, 17, 3, 5],
+      [30, 17, 3, 5],
+      [30, 17, 3, 5],
+      [30, 17, 3, 5],
+      [30, 17, 3, 6]
+     ],
+     [
+      [32, 18, 2, 4],
+      [32, 18, 2, 4],
+      [32, 18, 3, 4],
+      [32, 18, 3, 4],
+      [32, 18, 3, 5],
+      [32, 18, 3, 5],
+      [32, 18, 3, 5],
+      [32, 18, 3, 5],
+      [32, 18, 3, 5],
+      [32, 18, 3, 5]
+     ],
+     [
+      [35, 19, 2, 4],
+      [35, 19, 2, 4],
+      [35, 19, 2, 4],
+      [35, 19, 3, 4],
+      [35, 19, 3, 4],
+      [35, 19, 3, 5],
+      [35, 19, 3, 5],
+      [35, 19, 3, 5],
+      [35, 19, 3, 5],
+      [35, 19, 3, 5]
+     ]
+    ],
+    "sentinel": [
+     [
+      [21, 11, 5, 10],
+      [21, 11, 6, 10],
+      [21, 11, 6, 11],
+      [21, 11, 6, 11],
+      [21, 11, 6, 12],
+      [21, 11, 7, 12],
+      [21, 11, 7, 13],
+      [21, 11, 7, 13],
+      [21, 11, 7, 13],
+      [21, 11, 7, 14]
+     ],
+     [
+      [22, 12, 5, 9],
+      [22, 12, 5, 9],
+      [22, 12, 6, 10],
+      [22, 12, 6, 10],
+      [22, 12, 6, 11],
+      [22, 12, 6, 11],
+      [22, 12, 7, 12],
+      [22, 12, 7, 12],
+      [22, 12, 7, 12],
+      [22, 12, 7, 12]
+     ],
+     [
+      [24, 13, 5, 8],
+      [24, 13, 5, 9],
+      [24, 13, 5, 9],
+      [24, 13, 5, 10],
+      [24, 13, 6, 10],
+      [24, 13, 6, 11],
+      [24, 13, 6, 11],
+      [24, 13, 6, 11],
+      [24, 13, 6, 11],
+      [24, 13, 6, 12]
+     ],
+     [
+      [25, 14, 4, 8],
+      [25, 14, 5, 8],
+      [25, 14, 5, 8],
+      [25, 14, 5, 9],
+      [25, 14, 5, 9],
+      [25, 14, 6, 10],
+      [25, 14, 6, 10],
+      [25, 14, 6, 10],
+      [25, 14, 6, 10],
+      [25, 14, 6, 11]
+     ]
+    ],
+    "ferryman": [
+     [
+      [28, 15, 3, 6],
+      [28, 15, 4, 6],
+      [28, 15, 4, 7],
+      [28, 15, 4, 7],
+      [28, 15, 4, 7],
+      [28, 15, 4, 8],
+      [28, 15, 4, 8],
+      [28, 15, 4, 8],
+      [28, 15, 5, 8],
+      [28, 15, 5, 8]
+     ],
+     [
+      [30, 17, 3, 5],
+      [30, 17, 3, 6],
+      [30, 17, 4, 6],
+      [30, 17, 4, 6],
+      [30, 17, 4, 6],
+      [30, 17, 4, 7],
+      [30, 17, 4, 7],
+      [30, 17, 4, 7],
+      [30, 17, 4, 7],
+      [30, 17, 4, 7]
+     ],
+     [
+      [32, 18, 3, 5],
+      [32, 18, 3, 5],
+      [32, 18, 3, 6],
+      [32, 18, 4, 6],
+      [32, 18, 4, 6],
+      [32, 18, 4, 6],
+      [32, 18, 4, 7],
+      [32, 18, 4, 7],
+      [32, 18, 4, 7],
+      [32, 18, 4, 7]
+     ],
+     [
+      [34, 19, 3, 5],
+      [34, 19, 3, 5],
+      [34, 19, 3, 5],
+      [34, 19, 3, 6],
+      [34, 19, 3, 6],
+      [34, 19, 4, 6],
+      [34, 19, 4, 6],
+      [34, 19, 4, 6],
+      [34, 19, 4, 7],
+      [34, 19, 4, 7]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [25, 14, 19, 33],
+      [25, 14, 21, 37],
+      [25, 14, 23, 40],
+      [25, 14, 25, 44],
+      [25, 14, 27, 48],
+      [25, 14, 29, 52],
+      [25, 14, 30, 54],
+      [25, 14, 31, 56],
+      [25, 14, 32, 58],
+      [25, 14, 33, 59]
+     ],
+     [
+      [27, 15, 17, 31],
+      [27, 15, 19, 34],
+      [27, 15, 21, 38],
+      [27, 15, 23, 41],
+      [27, 15, 25, 45],
+      [27, 15, 27, 48],
+      [27, 15, 28, 50],
+      [27, 15, 29, 52],
+      [27, 15, 30, 54],
+      [27, 15, 31, 55]
+     ],
+     [
+      [29, 16, 16, 29],
+      [29, 16, 18, 32],
+      [29, 16, 20, 35],
+      [29, 16, 22, 39],
+      [29, 16, 23, 42],
+      [29, 16, 25, 45],
+      [29, 16, 26, 47],
+      [29, 16, 27, 49],
+      [29, 16, 28, 50],
+      [29, 16, 29, 52]
+     ],
+     [
+      [31, 17, 15, 27],
+      [31, 17, 17, 30],
+      [31, 17, 19, 33],
+      [31, 17, 20, 37],
+      [31, 17, 22, 40],
+      [31, 17, 24, 43],
+      [31, 17, 25, 44],
+      [31, 17, 25, 46],
+      [31, 17, 26, 47],
+      [31, 17, 27, 49]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [28, 15, 18, 33],
+      [28, 15, 20, 37],
+      [28, 15, 22, 41],
+      [28, 15, 24, 45],
+      [28, 15, 26, 48],
+      [28, 15, 28, 52],
+      [28, 15, 29, 54],
+      [28, 15, 30, 56],
+      [28, 15, 31, 58],
+      [28, 15, 32, 60]
+     ],
+     [
+      [30, 17, 17, 29],
+      [30, 17, 19, 33],
+      [30, 17, 21, 36],
+      [30, 17, 23, 39],
+      [30, 17, 24, 43],
+      [30, 17, 26, 46],
+      [30, 17, 27, 48],
+      [30, 17, 28, 50],
+      [30, 17, 29, 51],
+      [30, 17, 30, 53]
+     ],
+     [
+      [32, 18, 16, 28],
+      [32, 18, 18, 31],
+      [32, 18, 19, 34],
+      [32, 18, 21, 37],
+      [32, 18, 23, 40],
+      [32, 18, 25, 44],
+      [32, 18, 26, 45],
+      [32, 18, 27, 47],
+      [32, 18, 27, 48],
+      [32, 18, 28, 50]
+     ],
+     [
+      [34, 19, 15, 26],
+      [34, 19, 17, 29],
+      [34, 19, 18, 32],
+      [34, 19, 20, 35],
+      [34, 19, 22, 38],
+      [34, 19, 23, 41],
+      [34, 19, 24, 43],
+      [34, 19, 25, 44],
+      [34, 19, 26, 46],
+      [34, 19, 27, 47]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [24, 13, 16, 30],
+      [24, 13, 18, 33],
+      [24, 13, 20, 37],
+      [24, 13, 22, 40],
+      [24, 13, 24, 43],
+      [24, 13, 26, 47],
+      [24, 13, 27, 49],
+      [24, 13, 27, 50],
+      [24, 13, 28, 52],
+      [24, 13, 29, 54]
+     ],
+     [
+      [26, 14, 15, 28],
+      [26, 14, 17, 31],
+      [26, 14, 19, 34],
+      [26, 14, 20, 37],
+      [26, 14, 22, 40],
+      [26, 14, 24, 44],
+      [26, 14, 25, 45],
+      [26, 14, 25, 47],
+      [26, 14, 26, 48],
+      [26, 14, 27, 50]
+     ],
+     [
+      [28, 15, 14, 26],
+      [28, 15, 16, 29],
+      [28, 15, 17, 32],
+      [28, 15, 19, 35],
+      [28, 15, 20, 38],
+      [28, 15, 22, 41],
+      [28, 15, 23, 42],
+      [28, 15, 24, 44],
+      [28, 15, 24, 45],
+      [28, 15, 25, 47]
+     ],
+     [
+      [30, 16, 13, 24],
+      [30, 16, 15, 27],
+      [30, 16, 16, 30],
+      [30, 16, 18, 33],
+      [30, 16, 19, 35],
+      [30, 16, 21, 38],
+      [30, 16, 21, 40],
+      [30, 16, 22, 41],
+      [30, 16, 23, 42],
+      [30, 16, 24, 44]
+     ]
+    ]
+   },
+   "longbow": {
+    "hound": [
+     [
+      [39, 64, 2, 1],
+      [39, 64, 2, 1],
+      [39, 64, 2, 1],
+      [39, 64, 2, 1],
+      [39, 64, 2, 1],
+      [39, 64, 2, 1],
+      [39, 64, 2, 2],
+      [39, 64, 2, 2],
+      [39, 64, 2, 2],
+      [39, 64, 2, 2]
+     ],
+     [
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 1],
+      [42, 69, 2, 2]
+     ],
+     [
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1],
+      [45, 74, 2, 1]
+     ],
+     [
+      [49, 79, 1, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1],
+      [49, 79, 2, 1]
+     ]
+    ],
+    "archer": [
+     [
+      [41, 67, 2, 1],
+      [41, 67, 2, 1],
+      [41, 67, 2, 1],
+      [41, 67, 2, 2],
+      [41, 67, 2, 2],
+      [41, 67, 2, 2],
+      [41, 67, 2, 2],
+      [41, 67, 2, 2],
+      [41, 67, 3, 2],
+      [41, 67, 3, 2]
+     ],
+     [
+      [44, 72, 2, 1],
+      [44, 72, 2, 1],
+      [44, 72, 2, 1],
+      [44, 72, 2, 1],
+      [44, 72, 2, 2],
+      [44, 72, 2, 2],
+      [44, 72, 2, 2],
+      [44, 72, 2, 2],
+      [44, 72, 2, 2],
+      [44, 72, 2, 2]
+     ],
+     [
+      [48, 78, 2, 1],
+      [48, 78, 2, 1],
+      [48, 78, 2, 1],
+      [48, 78, 2, 1],
+      [48, 78, 2, 1],
+      [48, 78, 2, 2],
+      [48, 78, 2, 2],
+      [48, 78, 2, 2],
+      [48, 78, 2, 2],
+      [48, 78, 2, 2]
+     ],
+     [
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 1],
+      [51, 83, 2, 2],
+      [51, 83, 2, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [32, 51, 4, 2],
+      [32, 51, 4, 3],
+      [32, 51, 4, 3],
+      [32, 51, 4, 3],
+      [32, 51, 4, 3],
+      [32, 51, 5, 3],
+      [32, 51, 5, 3],
+      [32, 51, 5, 3],
+      [32, 51, 5, 3],
+      [32, 51, 5, 3]
+     ],
+     [
+      [34, 56, 3, 2],
+      [34, 56, 4, 2],
+      [34, 56, 4, 2],
+      [34, 56, 4, 3],
+      [34, 56, 4, 3],
+      [34, 56, 4, 3],
+      [34, 56, 4, 3],
+      [34, 56, 5, 3],
+      [34, 56, 5, 3],
+      [34, 56, 5, 3]
+     ],
+     [
+      [37, 60, 3, 2],
+      [37, 60, 3, 2],
+      [37, 60, 4, 2],
+      [37, 60, 4, 2],
+      [37, 60, 4, 3],
+      [37, 60, 4, 3],
+      [37, 60, 4, 3],
+      [37, 60, 4, 3],
+      [37, 60, 4, 3],
+      [37, 60, 4, 3]
+     ],
+     [
+      [39, 64, 3, 2],
+      [39, 64, 3, 2],
+      [39, 64, 3, 2],
+      [39, 64, 4, 2],
+      [39, 64, 4, 2],
+      [39, 64, 4, 3],
+      [39, 64, 4, 3],
+      [39, 64, 4, 3],
+      [39, 64, 4, 3],
+      [39, 64, 4, 3]
+     ]
+    ],
+    "ferryman": [
+     [
+      [41, 66, 2, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2],
+      [41, 66, 3, 2]
+     ],
+     [
+      [44, 72, 2, 2],
+      [44, 72, 2, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2],
+      [44, 72, 3, 2]
+     ],
+     [
+      [47, 77, 2, 2],
+      [47, 77, 2, 2],
+      [47, 77, 2, 2],
+      [47, 77, 3, 2],
+      [47, 77, 3, 2],
+      [47, 77, 3, 2],
+      [47, 77, 3, 2],
+      [47, 77, 3, 2],
+      [47, 77, 3, 2],
+      [47, 77, 3, 2]
+     ],
+     [
+      [50, 82, 2, 1],
+      [50, 82, 2, 2],
+      [50, 82, 2, 2],
+      [50, 82, 2, 2],
+      [50, 82, 3, 2],
+      [50, 82, 3, 2],
+      [50, 82, 3, 2],
+      [50, 82, 3, 2],
+      [50, 82, 3, 2],
+      [50, 82, 3, 2]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [37, 60, 13, 8],
+      [37, 60, 14, 9],
+      [37, 60, 16, 10],
+      [37, 60, 17, 11],
+      [37, 60, 18, 12],
+      [37, 60, 20, 12],
+      [37, 60, 21, 13],
+      [37, 60, 21, 13],
+      [37, 60, 22, 14],
+      [37, 60, 23, 14]
+     ],
+     [
+      [40, 65, 12, 7],
+      [40, 65, 13, 8],
+      [40, 65, 14, 9],
+      [40, 65, 16, 10],
+      [40, 65, 17, 11],
+      [40, 65, 18, 12],
+      [40, 65, 19, 12],
+      [40, 65, 20, 12],
+      [40, 65, 20, 13],
+      [40, 65, 21, 13]
+     ],
+     [
+      [43, 70, 11, 7],
+      [43, 70, 12, 8],
+      [43, 70, 14, 8],
+      [43, 70, 15, 9],
+      [43, 70, 16, 10],
+      [43, 70, 17, 11],
+      [43, 70, 18, 11],
+      [43, 70, 18, 12],
+      [43, 70, 19, 12],
+      [43, 70, 20, 12]
+     ],
+     [
+      [46, 75, 10, 7],
+      [46, 75, 12, 7],
+      [46, 75, 13, 8],
+      [46, 75, 14, 9],
+      [46, 75, 15, 9],
+      [46, 75, 16, 10],
+      [46, 75, 17, 10],
+      [46, 75, 17, 11],
+      [46, 75, 18, 11],
+      [46, 75, 18, 11]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [41, 66, 12, 8],
+      [41, 66, 14, 9],
+      [41, 66, 15, 10],
+      [41, 66, 17, 11],
+      [41, 66, 18, 11],
+      [41, 66, 19, 12],
+      [41, 66, 20, 13],
+      [41, 66, 21, 13],
+      [41, 66, 22, 14],
+      [41, 66, 22, 14]
+     ],
+     [
+      [44, 72, 12, 7],
+      [44, 72, 13, 8],
+      [44, 72, 14, 9],
+      [44, 72, 16, 10],
+      [44, 72, 17, 10],
+      [44, 72, 18, 11],
+      [44, 72, 19, 12],
+      [44, 72, 19, 12],
+      [44, 72, 20, 12],
+      [44, 72, 21, 13]
+     ],
+     [
+      [47, 77, 11, 7],
+      [47, 77, 12, 8],
+      [47, 77, 13, 8],
+      [47, 77, 15, 9],
+      [47, 77, 16, 10],
+      [47, 77, 17, 11],
+      [47, 77, 18, 11],
+      [47, 77, 18, 11],
+      [47, 77, 19, 12],
+      [47, 77, 19, 12]
+     ],
+     [
+      [50, 82, 10, 6],
+      [50, 82, 11, 7],
+      [50, 82, 13, 8],
+      [50, 82, 14, 9],
+      [50, 82, 15, 9],
+      [50, 82, 16, 10],
+      [50, 82, 17, 10],
+      [50, 82, 17, 11],
+      [50, 82, 18, 11],
+      [50, 82, 18, 11]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [36, 59, 11, 7],
+      [36, 59, 12, 8],
+      [36, 59, 14, 8],
+      [36, 59, 15, 9],
+      [36, 59, 16, 10],
+      [36, 59, 17, 11],
+      [36, 59, 18, 11],
+      [36, 59, 18, 11],
+      [36, 59, 19, 12],
+      [36, 59, 20, 12]
+     ],
+     [
+      [39, 64, 10, 6],
+      [39, 64, 11, 7],
+      [39, 64, 13, 8],
+      [39, 64, 14, 9],
+      [39, 64, 15, 9],
+      [39, 64, 16, 10],
+      [39, 64, 17, 10],
+      [39, 64, 17, 11],
+      [39, 64, 18, 11],
+      [39, 64, 18, 11]
+     ],
+     [
+      [42, 68, 10, 6],
+      [42, 68, 11, 7],
+      [42, 68, 12, 7],
+      [42, 68, 13, 8],
+      [42, 68, 14, 9],
+      [42, 68, 15, 9],
+      [42, 68, 15, 10],
+      [42, 68, 16, 10],
+      [42, 68, 16, 10],
+      [42, 68, 17, 11]
+     ],
+     [
+      [45, 73, 9, 6],
+      [45, 73, 10, 6],
+      [45, 73, 11, 7],
+      [45, 73, 12, 8],
+      [45, 73, 13, 8],
+      [45, 73, 14, 9],
+      [45, 73, 14, 9],
+      [45, 73, 15, 9],
+      [45, 73, 15, 10],
+      [45, 73, 16, 10]
+     ]
+    ]
+   },
+   "crossbow": {
+    "hound": [
+     [
+      [62, 111, 1, 1],
+      [62, 111, 1, 1],
+      [62, 111, 1, 1],
+      [62, 111, 1, 1],
+      [62, 111, 1, 1],
+      [62, 111, 2, 1],
+      [62, 111, 2, 1],
+      [62, 111, 2, 1],
+      [62, 111, 2, 1],
+      [62, 111, 2, 1]
+     ],
+     [
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 1, 1],
+      [67, 120, 2, 1],
+      [67, 120, 2, 1]
+     ],
+     [
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1],
+      [71, 128, 1, 1]
+     ],
+     [
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1],
+      [76, 137, 1, 1]
+     ]
+    ],
+    "archer": [
+     [
+      [63, 113, 1, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1]
+     ],
+     [
+      [68, 122, 1, 1],
+      [68, 122, 1, 1],
+      [68, 122, 1, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1]
+     ],
+     [
+      [73, 131, 1, 1],
+      [73, 131, 1, 1],
+      [73, 131, 1, 1],
+      [73, 131, 1, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1]
+     ],
+     [
+      [78, 141, 1, 1],
+      [78, 141, 1, 1],
+      [78, 141, 1, 1],
+      [78, 141, 1, 1],
+      [78, 141, 1, 1],
+      [78, 141, 2, 1],
+      [78, 141, 2, 1],
+      [78, 141, 2, 1],
+      [78, 141, 2, 1],
+      [78, 141, 2, 1]
+     ]
+    ],
+    "sentinel": [
+     [
+      [54, 99, 2, 2],
+      [54, 99, 2, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2],
+      [54, 99, 3, 2]
+     ],
+     [
+      [58, 106, 2, 1],
+      [58, 106, 2, 1],
+      [58, 106, 2, 2],
+      [58, 106, 3, 2],
+      [58, 106, 3, 2],
+      [58, 106, 3, 2],
+      [58, 106, 3, 2],
+      [58, 106, 3, 2],
+      [58, 106, 3, 2],
+      [58, 106, 3, 2]
+     ],
+     [
+      [63, 114, 2, 1],
+      [63, 114, 2, 1],
+      [63, 114, 2, 1],
+      [63, 114, 2, 2],
+      [63, 114, 2, 2],
+      [63, 114, 3, 2],
+      [63, 114, 3, 2],
+      [63, 114, 3, 2],
+      [63, 114, 3, 2],
+      [63, 114, 3, 2]
+     ],
+     [
+      [67, 122, 2, 1],
+      [67, 122, 2, 1],
+      [67, 122, 2, 1],
+      [67, 122, 2, 1],
+      [67, 122, 2, 2],
+      [67, 122, 2, 2],
+      [67, 122, 2, 2],
+      [67, 122, 3, 2],
+      [67, 122, 3, 2],
+      [67, 122, 3, 2]
+     ]
+    ],
+    "ferryman": [
+     [
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 1],
+      [63, 113, 2, 2],
+      [63, 113, 2, 2]
+     ],
+     [
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1],
+      [68, 122, 2, 1]
+     ],
+     [
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1],
+      [73, 131, 2, 1]
+     ],
+     [
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1],
+      [78, 140, 2, 1]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [60, 107, 8, 5],
+      [60, 107, 9, 5],
+      [60, 107, 10, 6],
+      [60, 107, 11, 6],
+      [60, 107, 12, 7],
+      [60, 107, 12, 7],
+      [60, 107, 13, 7],
+      [60, 107, 13, 8],
+      [60, 107, 14, 8],
+      [60, 107, 14, 8]
+     ],
+     [
+      [64, 116, 8, 4],
+      [64, 116, 8, 5],
+      [64, 116, 9, 5],
+      [64, 116, 10, 6],
+      [64, 116, 11, 6],
+      [64, 116, 12, 7],
+      [64, 116, 12, 7],
+      [64, 116, 13, 7],
+      [64, 116, 13, 7],
+      [64, 116, 13, 8]
+     ],
+     [
+      [69, 125, 7, 4],
+      [69, 125, 8, 5],
+      [69, 125, 9, 5],
+      [69, 125, 9, 5],
+      [69, 125, 10, 6],
+      [69, 125, 11, 6],
+      [69, 125, 11, 6],
+      [69, 125, 12, 7],
+      [69, 125, 12, 7],
+      [69, 125, 12, 7]
+     ],
+     [
+      [74, 133, 7, 4],
+      [74, 133, 7, 4],
+      [74, 133, 8, 5],
+      [74, 133, 9, 5],
+      [74, 133, 9, 6],
+      [74, 133, 10, 6],
+      [74, 133, 11, 6],
+      [74, 133, 11, 6],
+      [74, 133, 11, 7],
+      [74, 133, 12, 7]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [63, 113, 8, 5],
+      [63, 113, 9, 5],
+      [63, 113, 10, 6],
+      [63, 113, 11, 6],
+      [63, 113, 12, 7],
+      [63, 113, 13, 7],
+      [63, 113, 13, 8],
+      [63, 113, 14, 8],
+      [63, 113, 14, 8],
+      [63, 113, 15, 8]
+     ],
+     [
+      [68, 122, 8, 5],
+      [68, 122, 9, 5],
+      [68, 122, 9, 5],
+      [68, 122, 10, 6],
+      [68, 122, 11, 6],
+      [68, 122, 12, 7],
+      [68, 122, 12, 7],
+      [68, 122, 13, 7],
+      [68, 122, 13, 8],
+      [68, 122, 14, 8]
+     ],
+     [
+      [73, 131, 7, 4],
+      [73, 131, 8, 5],
+      [73, 131, 9, 5],
+      [73, 131, 10, 6],
+      [73, 131, 10, 6],
+      [73, 131, 11, 6],
+      [73, 131, 12, 7],
+      [73, 131, 12, 7],
+      [73, 131, 12, 7],
+      [73, 131, 13, 7]
+     ],
+     [
+      [78, 140, 7, 4],
+      [78, 140, 8, 4],
+      [78, 140, 8, 5],
+      [78, 140, 9, 5],
+      [78, 140, 10, 6],
+      [78, 140, 10, 6],
+      [78, 140, 11, 6],
+      [78, 140, 11, 6],
+      [78, 140, 12, 7],
+      [78, 140, 12, 7]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [59, 106, 7, 4],
+      [59, 106, 8, 5],
+      [59, 106, 8, 5],
+      [59, 106, 9, 5],
+      [59, 106, 10, 6],
+      [59, 106, 11, 6],
+      [59, 106, 11, 6],
+      [59, 106, 11, 7],
+      [59, 106, 12, 7],
+      [59, 106, 12, 7]
+     ],
+     [
+      [63, 115, 7, 4],
+      [63, 115, 7, 4],
+      [63, 115, 8, 5],
+      [63, 115, 9, 5],
+      [63, 115, 9, 5],
+      [63, 115, 10, 6],
+      [63, 115, 10, 6],
+      [63, 115, 11, 6],
+      [63, 115, 11, 6],
+      [63, 115, 11, 7]
+     ],
+     [
+      [68, 123, 6, 4],
+      [68, 123, 7, 4],
+      [68, 123, 7, 4],
+      [68, 123, 8, 5],
+      [68, 123, 9, 5],
+      [68, 123, 9, 5],
+      [68, 123, 10, 6],
+      [68, 123, 10, 6],
+      [68, 123, 10, 6],
+      [68, 123, 11, 6]
+     ],
+     [
+      [73, 132, 6, 3],
+      [73, 132, 6, 4],
+      [73, 132, 7, 4],
+      [73, 132, 8, 4],
+      [73, 132, 8, 5],
+      [73, 132, 9, 5],
+      [73, 132, 9, 5],
+      [73, 132, 9, 5],
+      [73, 132, 10, 6],
+      [73, 132, 10, 6]
+     ]
+    ]
+   },
+   "emberblade": {
+    "hound": [
+     [
+      [18, 27, 3, 2],
+      [18, 27, 3, 2],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3],
+      [18, 27, 4, 3]
+     ],
+     [
+      [19, 29, 3, 2],
+      [19, 29, 3, 2],
+      [19, 29, 3, 2],
+      [19, 29, 4, 2],
+      [19, 29, 4, 3],
+      [19, 29, 4, 3],
+      [19, 29, 4, 3],
+      [19, 29, 4, 3],
+      [19, 29, 4, 3],
+      [19, 29, 4, 3]
+     ],
+     [
+      [21, 31, 3, 2],
+      [21, 31, 3, 2],
+      [21, 31, 3, 2],
+      [21, 31, 3, 2],
+      [21, 31, 3, 2],
+      [21, 31, 4, 3],
+      [21, 31, 4, 3],
+      [21, 31, 4, 3],
+      [21, 31, 4, 3],
+      [21, 31, 4, 3]
+     ],
+     [
+      [22, 33, 3, 2],
+      [22, 33, 3, 2],
+      [22, 33, 3, 2],
+      [22, 33, 3, 2],
+      [22, 33, 3, 2],
+      [22, 33, 3, 2],
+      [22, 33, 3, 2],
+      [22, 33, 4, 3],
+      [22, 33, 4, 3],
+      [22, 33, 4, 3]
+     ]
+    ],
+    "archer": [
+     [
+      [26, 39, 3, 2],
+      [26, 39, 3, 2],
+      [26, 39, 3, 2],
+      [26, 39, 3, 2],
+      [26, 39, 3, 2],
+      [26, 39, 4, 3],
+      [26, 39, 4, 3],
+      [26, 39, 4, 3],
+      [26, 39, 4, 3],
+      [26, 39, 4, 3]
+     ],
+     [
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 3, 2],
+      [28, 42, 4, 3]
+     ],
+     [
+      [30, 45, 2, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2]
+     ],
+     [
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [28, 42, 4, 3],
+      [28, 42, 4, 3],
+      [28, 42, 4, 3],
+      [28, 42, 5, 3],
+      [28, 42, 5, 3],
+      [28, 42, 5, 4],
+      [28, 42, 5, 4],
+      [28, 42, 5, 4],
+      [28, 42, 5, 4],
+      [28, 42, 6, 4]
+     ],
+     [
+      [31, 45, 4, 3],
+      [31, 45, 4, 3],
+      [31, 45, 4, 3],
+      [31, 45, 4, 3],
+      [31, 45, 5, 3],
+      [31, 45, 5, 3],
+      [31, 45, 5, 3],
+      [31, 45, 5, 4],
+      [31, 45, 5, 4],
+      [31, 45, 5, 4]
+     ],
+     [
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 5, 3],
+      [33, 49, 5, 3],
+      [33, 49, 5, 3],
+      [33, 49, 5, 3]
+     ],
+     [
+      [35, 52, 3, 2],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 4, 3],
+      [35, 52, 5, 3]
+     ]
+    ],
+    "ferryman": [
+     [
+      [36, 54, 3, 2],
+      [36, 54, 3, 2],
+      [36, 54, 3, 2],
+      [36, 54, 3, 2],
+      [36, 54, 3, 2],
+      [36, 54, 3, 2],
+      [36, 54, 4, 3],
+      [36, 54, 4, 3],
+      [36, 54, 4, 3],
+      [36, 54, 4, 3]
+     ],
+     [
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 2],
+      [39, 58, 3, 3]
+     ],
+     [
+      [42, 62, 2, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2],
+      [42, 62, 3, 2]
+     ],
+     [
+      [45, 67, 2, 2],
+      [45, 67, 2, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2],
+      [45, 67, 3, 2]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [37, 54, 13, 9],
+      [37, 54, 14, 10],
+      [37, 54, 16, 11],
+      [37, 54, 17, 12],
+      [37, 54, 18, 13],
+      [37, 54, 20, 14],
+      [37, 54, 21, 14],
+      [37, 54, 21, 15],
+      [37, 54, 22, 15],
+      [37, 54, 23, 16]
+     ],
+     [
+      [40, 59, 12, 8],
+      [40, 59, 13, 9],
+      [40, 59, 14, 10],
+      [40, 59, 16, 11],
+      [40, 59, 17, 12],
+      [40, 59, 18, 13],
+      [40, 59, 19, 13],
+      [40, 59, 20, 14],
+      [40, 59, 20, 14],
+      [40, 59, 21, 14]
+     ],
+     [
+      [43, 63, 11, 8],
+      [43, 63, 12, 9],
+      [43, 63, 14, 9],
+      [43, 63, 15, 10],
+      [43, 63, 16, 11],
+      [43, 63, 17, 12],
+      [43, 63, 18, 12],
+      [43, 63, 18, 13],
+      [43, 63, 19, 13],
+      [43, 63, 20, 14]
+     ],
+     [
+      [46, 67, 10, 7],
+      [46, 67, 12, 8],
+      [46, 67, 13, 9],
+      [46, 67, 14, 10],
+      [46, 67, 15, 10],
+      [46, 67, 16, 11],
+      [46, 67, 17, 12],
+      [46, 67, 17, 12],
+      [46, 67, 18, 12],
+      [46, 67, 18, 13]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [36, 54, 14, 10],
+      [36, 54, 16, 11],
+      [36, 54, 17, 12],
+      [36, 54, 19, 13],
+      [36, 54, 20, 14],
+      [36, 54, 22, 15],
+      [36, 54, 23, 15],
+      [36, 54, 24, 16],
+      [36, 54, 24, 16],
+      [36, 54, 25, 17]
+     ],
+     [
+      [39, 58, 13, 9],
+      [39, 58, 15, 10],
+      [39, 58, 16, 11],
+      [39, 58, 17, 12],
+      [39, 58, 19, 13],
+      [39, 58, 20, 14],
+      [39, 58, 21, 14],
+      [39, 58, 22, 15],
+      [39, 58, 23, 15],
+      [39, 58, 23, 16]
+     ],
+     [
+      [42, 62, 12, 8],
+      [42, 62, 14, 9],
+      [42, 62, 15, 10],
+      [42, 62, 16, 11],
+      [42, 62, 18, 12],
+      [42, 62, 19, 13],
+      [42, 62, 20, 13],
+      [42, 62, 20, 14],
+      [42, 62, 21, 14],
+      [42, 62, 22, 15]
+     ],
+     [
+      [45, 67, 11, 8],
+      [45, 67, 13, 9],
+      [45, 67, 14, 10],
+      [45, 67, 15, 10],
+      [45, 67, 16, 11],
+      [45, 67, 18, 12],
+      [45, 67, 18, 13],
+      [45, 67, 19, 13],
+      [45, 67, 20, 13],
+      [45, 67, 20, 14]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [28, 42, 14, 10],
+      [28, 42, 16, 11],
+      [28, 42, 17, 12],
+      [28, 42, 19, 13],
+      [28, 42, 20, 14],
+      [28, 42, 22, 15],
+      [28, 42, 23, 15],
+      [28, 42, 24, 16],
+      [28, 42, 24, 16],
+      [28, 42, 25, 17]
+     ],
+     [
+      [31, 45, 13, 9],
+      [31, 45, 14, 10],
+      [31, 45, 16, 11],
+      [31, 45, 17, 12],
+      [31, 45, 19, 13],
+      [31, 45, 20, 14],
+      [31, 45, 21, 14],
+      [31, 45, 21, 15],
+      [31, 45, 22, 15],
+      [31, 45, 23, 16]
+     ],
+     [
+      [33, 49, 12, 8],
+      [33, 49, 13, 9],
+      [33, 49, 15, 10],
+      [33, 49, 16, 11],
+      [33, 49, 17, 12],
+      [33, 49, 19, 13],
+      [33, 49, 19, 13],
+      [33, 49, 20, 14],
+      [33, 49, 21, 14],
+      [33, 49, 21, 15]
+     ],
+     [
+      [35, 52, 11, 8],
+      [35, 52, 13, 9],
+      [35, 52, 14, 10],
+      [35, 52, 15, 10],
+      [35, 52, 16, 11],
+      [35, 52, 18, 12],
+      [35, 52, 18, 13],
+      [35, 52, 19, 13],
+      [35, 52, 20, 13],
+      [35, 52, 20, 14]
+     ]
+    ]
+   },
+   "froststaff": {
+    "hound": [
+     [
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2]
+     ],
+     [
+      [35, 52, 2, 1],
+      [35, 52, 2, 1],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2]
+     ],
+     [
+      [38, 56, 2, 1],
+      [38, 56, 2, 1],
+      [38, 56, 2, 1],
+      [38, 56, 2, 2],
+      [38, 56, 2, 2],
+      [38, 56, 2, 2],
+      [38, 56, 2, 2],
+      [38, 56, 2, 2],
+      [38, 56, 2, 2],
+      [38, 56, 2, 2]
+     ],
+     [
+      [40, 59, 2, 1],
+      [40, 59, 2, 1],
+      [40, 59, 2, 1],
+      [40, 59, 2, 1],
+      [40, 59, 2, 2],
+      [40, 59, 2, 2],
+      [40, 59, 2, 2],
+      [40, 59, 2, 2],
+      [40, 59, 2, 2],
+      [40, 59, 2, 2]
+     ]
+    ],
+    "archer": [
+     [
+      [30, 45, 2, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2],
+      [30, 45, 3, 2]
+     ],
+     [
+      [33, 48, 2, 2],
+      [33, 48, 2, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2],
+      [33, 48, 3, 2]
+     ],
+     [
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 2, 2],
+      [35, 52, 3, 2],
+      [35, 52, 3, 2],
+      [35, 52, 3, 2],
+      [35, 52, 3, 2],
+      [35, 52, 3, 2],
+      [35, 52, 3, 2],
+      [35, 52, 3, 2]
+     ],
+     [
+      [38, 55, 2, 2],
+      [38, 55, 2, 2],
+      [38, 55, 2, 2],
+      [38, 55, 2, 2],
+      [38, 55, 2, 2],
+      [38, 55, 3, 2],
+      [38, 55, 3, 2],
+      [38, 55, 3, 2],
+      [38, 55, 3, 2],
+      [38, 55, 3, 2]
+     ]
+    ],
+    "sentinel": [
+     [
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 4, 3],
+      [33, 49, 5, 3],
+      [33, 49, 5, 3],
+      [33, 49, 5, 3],
+      [33, 49, 5, 3]
+     ],
+     [
+      [36, 52, 3, 2],
+      [36, 52, 3, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3],
+      [36, 52, 4, 3]
+     ],
+     [
+      [38, 56, 3, 2],
+      [38, 56, 3, 2],
+      [38, 56, 3, 2],
+      [38, 56, 4, 3],
+      [38, 56, 4, 3],
+      [38, 56, 4, 3],
+      [38, 56, 4, 3],
+      [38, 56, 4, 3],
+      [38, 56, 4, 3],
+      [38, 56, 4, 3]
+     ],
+     [
+      [41, 60, 3, 2],
+      [41, 60, 3, 2],
+      [41, 60, 3, 2],
+      [41, 60, 3, 2],
+      [41, 60, 4, 3],
+      [41, 60, 4, 3],
+      [41, 60, 4, 3],
+      [41, 60, 4, 3],
+      [41, 60, 4, 3],
+      [41, 60, 4, 3]
+     ]
+    ],
+    "ferryman": [
+     [
+      [20, 29, 5, 3],
+      [20, 29, 5, 3],
+      [20, 29, 5, 4],
+      [20, 29, 5, 4],
+      [20, 29, 6, 4],
+      [20, 29, 6, 4],
+      [20, 29, 6, 4],
+      [20, 29, 6, 4],
+      [20, 29, 6, 4],
+      [20, 29, 6, 5]
+     ],
+     [
+      [21, 32, 4, 3],
+      [21, 32, 5, 3],
+      [21, 32, 5, 3],
+      [21, 32, 5, 4],
+      [21, 32, 5, 4],
+      [21, 32, 6, 4],
+      [21, 32, 6, 4],
+      [21, 32, 6, 4],
+      [21, 32, 6, 4],
+      [21, 32, 6, 4]
+     ],
+     [
+      [23, 34, 4, 3],
+      [23, 34, 4, 3],
+      [23, 34, 4, 3],
+      [23, 34, 5, 3],
+      [23, 34, 5, 3],
+      [23, 34, 5, 4],
+      [23, 34, 5, 4],
+      [23, 34, 5, 4],
+      [23, 34, 5, 4],
+      [23, 34, 6, 4]
+     ],
+     [
+      [25, 36, 4, 3],
+      [25, 36, 4, 3],
+      [25, 36, 4, 3],
+      [25, 36, 4, 3],
+      [25, 36, 5, 3],
+      [25, 36, 5, 3],
+      [25, 36, 5, 4],
+      [25, 36, 5, 4],
+      [25, 36, 5, 4],
+      [25, 36, 5, 4]
+     ]
+    ],
+    "boss:keeper": [
+     [
+      [31, 46, 15, 10],
+      [31, 46, 17, 12],
+      [31, 46, 19, 13],
+      [31, 46, 20, 14],
+      [31, 46, 22, 15],
+      [31, 46, 24, 16],
+      [31, 46, 25, 17],
+      [31, 46, 25, 17],
+      [31, 46, 26, 18],
+      [31, 46, 27, 18]
+     ],
+     [
+      [34, 50, 14, 10],
+      [34, 50, 15, 11],
+      [34, 50, 17, 12],
+      [34, 50, 19, 13],
+      [34, 50, 20, 14],
+      [34, 50, 22, 15],
+      [34, 50, 22, 15],
+      [34, 50, 23, 16],
+      [34, 50, 24, 16],
+      [34, 50, 25, 17]
+     ],
+     [
+      [36, 54, 13, 9],
+      [36, 54, 15, 10],
+      [36, 54, 16, 11],
+      [36, 54, 18, 12],
+      [36, 54, 19, 13],
+      [36, 54, 20, 14],
+      [36, 54, 21, 14],
+      [36, 54, 22, 15],
+      [36, 54, 23, 15],
+      [36, 54, 23, 16]
+     ],
+     [
+      [39, 57, 12, 8],
+      [39, 57, 13, 9],
+      [39, 57, 15, 10],
+      [39, 57, 16, 11],
+      [39, 57, 18, 12],
+      [39, 57, 19, 13],
+      [39, 57, 20, 14],
+      [39, 57, 20, 14],
+      [39, 57, 21, 15],
+      [39, 57, 22, 15]
+     ]
+    ],
+    "boss:ferryman": [
+     [
+      [20, 29, 25, 17],
+      [20, 29, 28, 19],
+      [20, 29, 31, 21],
+      [20, 29, 34, 23],
+      [20, 29, 36, 25],
+      [20, 29, 39, 27],
+      [20, 29, 41, 28],
+      [20, 29, 42, 29],
+      [20, 29, 44, 30],
+      [20, 29, 45, 31]
+     ],
+     [
+      [21, 32, 24, 16],
+      [21, 32, 27, 18],
+      [21, 32, 29, 19],
+      [21, 32, 32, 21],
+      [21, 32, 35, 23],
+      [21, 32, 37, 25],
+      [21, 32, 39, 26],
+      [21, 32, 40, 27],
+      [21, 32, 42, 27],
+      [21, 32, 43, 28]
+     ],
+     [
+      [23, 34, 22, 15],
+      [23, 34, 24, 17],
+      [23, 34, 27, 18],
+      [23, 34, 29, 20],
+      [23, 34, 32, 22],
+      [23, 34, 34, 23],
+      [23, 34, 35, 24],
+      [23, 34, 37, 25],
+      [23, 34, 38, 26],
+      [23, 34, 39, 27]
+     ],
+     [
+      [25, 36, 20, 14],
+      [25, 36, 22, 16],
+      [25, 36, 25, 17],
+      [25, 36, 27, 19],
+      [25, 36, 29, 20],
+      [25, 36, 32, 22],
+      [25, 36, 33, 23],
+      [25, 36, 34, 24],
+      [25, 36, 35, 24],
+      [25, 36, 36, 25]
+     ]
+    ],
+    "boss:sentinel": [
+     [
+      [33, 49, 12, 8],
+      [33, 49, 13, 9],
+      [33, 49, 15, 10],
+      [33, 49, 16, 11],
+      [33, 49, 17, 12],
+      [33, 49, 19, 13],
+      [33, 49, 19, 13],
+      [33, 49, 20, 14],
+      [33, 49, 21, 14],
+      [33, 49, 21, 15]
+     ],
+     [
+      [36, 52, 11, 8],
+      [36, 52, 12, 9],
+      [36, 52, 14, 10],
+      [36, 52, 15, 10],
+      [36, 52, 16, 11],
+      [36, 52, 17, 12],
+      [36, 52, 18, 13],
+      [36, 52, 18, 13],
+      [36, 52, 19, 13],
+      [36, 52, 20, 14]
+     ],
+     [
+      [38, 56, 11, 7],
+      [38, 56, 12, 8],
+      [38, 56, 13, 9],
+      [38, 56, 14, 10],
+      [38, 56, 15, 10],
+      [38, 56, 16, 11],
+      [38, 56, 17, 12],
+      [38, 56, 18, 12],
+      [38, 56, 18, 12],
+      [38, 56, 19, 13]
+     ],
+     [
+      [41, 60, 10, 7],
+      [41, 60, 11, 8],
+      [41, 60, 12, 8],
+      [41, 60, 13, 9],
+      [41, 60, 14, 10],
+      [41, 60, 15, 11],
+      [41, 60, 16, 11],
+      [41, 60, 16, 11],
+      [41, 60, 17, 12],
+      [41, 60, 17, 12]
+     ]
+    ]
+   }
+  },
+  "take": {
+   "sword": {
+    "hound": [
+     [6, 7, 27, 23],
+     [7, 8, 23, 20],
+     [7, 9, 23, 18],
+     [8, 9, 20, 18],
+     [8, 10, 20, 16],
+     [9, 11, 18, 15],
+     [9, 11, 18, 15],
+     [9, 11, 18, 15],
+     [10, 12, 16, 14],
+     [10, 12, 16, 14]
+    ],
+    "archer": [
+     [7, 7, 23, 23],
+     [8, 8, 20, 20],
+     [9, 9, 18, 18],
+     [9, 9, 18, 18],
+     [10, 10, 16, 16],
+     [11, 11, 15, 15],
+     [11, 11, 15, 15],
+     [11, 11, 15, 15],
+     [12, 12, 14, 14],
+     [12, 12, 14, 14]
+    ],
+    "sentinel": [
+     [11, 16, 15, 10],
+     [12, 18, 14, 9],
+     [13, 19, 13, 9],
+     [14, 21, 12, 8],
+     [16, 23, 10, 7],
+     [17, 24, 10, 7],
+     [17, 25, 10, 7],
+     [18, 26, 9, 7],
+     [18, 26, 9, 7],
+     [19, 27, 9, 6]
+    ],
+    "ferryman": [
+     [10, 15, 16, 11],
+     [11, 16, 15, 10],
+     [12, 18, 14, 9],
+     [13, 19, 13, 9],
+     [14, 21, 12, 8],
+     [15, 22, 11, 8],
+     [16, 23, 10, 7],
+     [16, 23, 10, 7],
+     [17, 24, 10, 7],
+     [17, 25, 10, 7]
+    ],
+    "boss:keeper": [
+     [17, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 28, 9, 6],
+     [20, 30, 8, 6],
+     [22, 31, 8, 6],
+     [23, 33, 7, 5],
+     [24, 34, 7, 5],
+     [24, 35, 7, 5],
+     [25, 36, 7, 5],
+     [25, 37, 7, 5]
+    ],
+    "boss:ferryman": [
+     [15, 22, 11, 8],
+     [16, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 27, 9, 6],
+     [20, 29, 8, 6],
+     [21, 31, 8, 6],
+     [22, 31, 8, 6],
+     [22, 32, 8, 5],
+     [23, 33, 7, 5],
+     [23, 34, 7, 5]
+    ],
+    "boss:sentinel": [
+     [17, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 28, 9, 6],
+     [21, 30, 8, 6],
+     [22, 32, 8, 5],
+     [23, 34, 7, 5],
+     [24, 34, 7, 5],
+     [24, 35, 7, 5],
+     [25, 36, 7, 5],
+     [26, 37, 7, 5]
+    ]
+   },
+   "axe": {
+    "hound": [
+     [6, 7, 27, 23],
+     [7, 8, 23, 20],
+     [7, 9, 23, 18],
+     [8, 9, 20, 18],
+     [8, 10, 20, 16],
+     [9, 11, 18, 15],
+     [9, 11, 18, 15],
+     [9, 11, 18, 15],
+     [10, 12, 16, 14],
+     [10, 12, 16, 14]
+    ],
+    "archer": [
+     [7, 7, 23, 23],
+     [8, 8, 20, 20],
+     [9, 9, 18, 18],
+     [9, 9, 18, 18],
+     [10, 10, 16, 16],
+     [11, 11, 15, 15],
+     [11, 11, 15, 15],
+     [11, 11, 15, 15],
+     [12, 12, 14, 14],
+     [12, 12, 14, 14]
+    ],
+    "sentinel": [
+     [11, 16, 15, 10],
+     [12, 18, 14, 9],
+     [13, 19, 13, 9],
+     [14, 21, 12, 8],
+     [16, 23, 10, 7],
+     [17, 24, 10, 7],
+     [17, 25, 10, 7],
+     [18, 26, 9, 7],
+     [18, 26, 9, 7],
+     [19, 27, 9, 6]
+    ],
+    "ferryman": [
+     [10, 15, 16, 11],
+     [11, 16, 15, 10],
+     [12, 18, 14, 9],
+     [13, 19, 13, 9],
+     [14, 21, 12, 8],
+     [15, 22, 11, 8],
+     [16, 23, 10, 7],
+     [16, 23, 10, 7],
+     [17, 24, 10, 7],
+     [17, 25, 10, 7]
+    ],
+    "boss:keeper": [
+     [17, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 28, 9, 6],
+     [20, 30, 8, 6],
+     [22, 31, 8, 6],
+     [23, 33, 7, 5],
+     [24, 34, 7, 5],
+     [24, 35, 7, 5],
+     [25, 36, 7, 5],
+     [25, 37, 7, 5]
+    ],
+    "boss:ferryman": [
+     [15, 22, 11, 8],
+     [16, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 27, 9, 6],
+     [20, 29, 8, 6],
+     [21, 31, 8, 6],
+     [22, 31, 8, 6],
+     [22, 32, 8, 5],
+     [23, 33, 7, 5],
+     [23, 34, 7, 5]
+    ],
+    "boss:sentinel": [
+     [17, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 28, 9, 6],
+     [21, 30, 8, 6],
+     [22, 32, 8, 5],
+     [23, 34, 7, 5],
+     [24, 34, 7, 5],
+     [24, 35, 7, 5],
+     [25, 36, 7, 5],
+     [26, 37, 7, 5]
+    ]
+   },
+   "longsword": {
+    "hound": [
+     [6, 8, 24, 18],
+     [7, 8, 20, 18],
+     [8, 9, 18, 16],
+     [8, 10, 18, 14],
+     [9, 11, 16, 13],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [10, 12, 14, 12],
+     [10, 12, 14, 12],
+     [10, 13, 14, 11]
+    ],
+    "archer": [
+     [8, 8, 18, 18],
+     [9, 9, 16, 16],
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [12, 12, 12, 12],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11]
+    ],
+    "sentinel": [
+     [12, 17, 12, 9],
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [15, 22, 10, 7],
+     [16, 24, 9, 6],
+     [18, 25, 8, 6],
+     [18, 26, 8, 6],
+     [19, 27, 8, 6],
+     [19, 28, 8, 5],
+     [20, 29, 7, 5]
+    ],
+    "ferryman": [
+     [11, 16, 13, 9],
+     [12, 18, 12, 8],
+     [13, 19, 11, 8],
+     [14, 20, 10, 7],
+     [15, 22, 10, 7],
+     [16, 23, 9, 7],
+     [17, 24, 9, 6],
+     [17, 25, 9, 6],
+     [18, 26, 8, 6],
+     [18, 26, 8, 6]
+    ],
+    "boss:keeper": [
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [20, 30, 7, 5],
+     [22, 32, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4]
+    ],
+    "boss:ferryman": [
+     [16, 24, 9, 6],
+     [18, 26, 8, 6],
+     [19, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [23, 34, 7, 5],
+     [24, 34, 6, 5],
+     [24, 35, 6, 4],
+     [25, 36, 6, 4]
+    ],
+    "boss:sentinel": [
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [20, 30, 7, 5],
+     [22, 32, 7, 5],
+     [23, 34, 7, 5],
+     [24, 36, 6, 4],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [27, 38, 6, 4],
+     [27, 39, 6, 4]
+    ]
+   },
+   "mace": {
+    "hound": [
+     [6, 7, 27, 23],
+     [7, 8, 23, 20],
+     [7, 9, 23, 18],
+     [8, 9, 20, 18],
+     [8, 10, 20, 16],
+     [9, 11, 18, 15],
+     [9, 11, 18, 15],
+     [9, 11, 18, 15],
+     [10, 12, 16, 14],
+     [10, 12, 16, 14]
+    ],
+    "archer": [
+     [7, 7, 23, 23],
+     [8, 8, 20, 20],
+     [9, 9, 18, 18],
+     [9, 9, 18, 18],
+     [10, 10, 16, 16],
+     [11, 11, 15, 15],
+     [11, 11, 15, 15],
+     [11, 11, 15, 15],
+     [12, 12, 14, 14],
+     [12, 12, 14, 14]
+    ],
+    "sentinel": [
+     [11, 16, 15, 10],
+     [12, 18, 14, 9],
+     [13, 19, 13, 9],
+     [14, 21, 12, 8],
+     [16, 23, 10, 7],
+     [17, 24, 10, 7],
+     [17, 25, 10, 7],
+     [18, 26, 9, 7],
+     [18, 26, 9, 7],
+     [19, 27, 9, 6]
+    ],
+    "ferryman": [
+     [10, 15, 16, 11],
+     [11, 16, 15, 10],
+     [12, 18, 14, 9],
+     [13, 19, 13, 9],
+     [14, 21, 12, 8],
+     [15, 22, 11, 8],
+     [16, 23, 10, 7],
+     [16, 23, 10, 7],
+     [17, 24, 10, 7],
+     [17, 25, 10, 7]
+    ],
+    "boss:keeper": [
+     [17, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 28, 9, 6],
+     [20, 30, 8, 6],
+     [22, 31, 8, 6],
+     [23, 33, 7, 5],
+     [24, 34, 7, 5],
+     [24, 35, 7, 5],
+     [25, 36, 7, 5],
+     [25, 37, 7, 5]
+    ],
+    "boss:ferryman": [
+     [15, 22, 11, 8],
+     [16, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 27, 9, 6],
+     [20, 29, 8, 6],
+     [21, 31, 8, 6],
+     [22, 31, 8, 6],
+     [22, 32, 8, 5],
+     [23, 33, 7, 5],
+     [23, 34, 7, 5]
+    ],
+    "boss:sentinel": [
+     [17, 24, 10, 7],
+     [18, 26, 9, 7],
+     [19, 28, 9, 6],
+     [21, 30, 8, 6],
+     [22, 32, 8, 5],
+     [23, 34, 7, 5],
+     [24, 34, 7, 5],
+     [24, 35, 7, 5],
+     [25, 36, 7, 5],
+     [26, 37, 7, 5]
+    ]
+   },
+   "staff": {
+    "hound": [
+     [7, 8, 20, 18],
+     [7, 9, 20, 16],
+     [8, 10, 18, 14],
+     [9, 10, 16, 14],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [10, 12, 14, 12],
+     [10, 13, 14, 11],
+     [11, 13, 13, 11],
+     [11, 13, 13, 11]
+    ],
+    "archer": [
+     [8, 8, 18, 18],
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11]
+    ],
+    "sentinel": [
+     [12, 18, 12, 8],
+     [14, 20, 10, 7],
+     [15, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 25, 9, 6],
+     [18, 26, 8, 6],
+     [19, 27, 8, 6],
+     [19, 28, 8, 5],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5]
+    ],
+    "ferryman": [
+     [12, 17, 12, 9],
+     [13, 18, 11, 8],
+     [14, 20, 10, 7],
+     [15, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 25, 9, 6],
+     [17, 25, 9, 6],
+     [18, 26, 8, 6],
+     [19, 27, 8, 6],
+     [19, 28, 8, 5]
+    ],
+    "boss:keeper": [
+     [19, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4]
+    ],
+    "boss:ferryman": [
+     [17, 25, 9, 6],
+     [18, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [24, 35, 6, 4],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4]
+    ],
+    "boss:sentinel": [
+     [19, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [25, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4]
+    ]
+   },
+   "spear": {
+    "hound": [
+     [7, 8, 20, 18],
+     [7, 9, 20, 16],
+     [8, 10, 18, 14],
+     [9, 10, 16, 14],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [10, 12, 14, 12],
+     [10, 13, 14, 11],
+     [11, 13, 13, 11],
+     [11, 13, 13, 11]
+    ],
+    "archer": [
+     [8, 8, 18, 18],
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11]
+    ],
+    "sentinel": [
+     [12, 18, 12, 8],
+     [14, 20, 10, 7],
+     [15, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 25, 9, 6],
+     [18, 26, 8, 6],
+     [19, 27, 8, 6],
+     [19, 28, 8, 5],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5]
+    ],
+    "ferryman": [
+     [12, 17, 12, 9],
+     [13, 18, 11, 8],
+     [14, 20, 10, 7],
+     [15, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 25, 9, 6],
+     [17, 25, 9, 6],
+     [18, 26, 8, 6],
+     [19, 27, 8, 6],
+     [19, 28, 8, 5]
+    ],
+    "boss:keeper": [
+     [19, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4]
+    ],
+    "boss:ferryman": [
+     [17, 25, 9, 6],
+     [18, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [24, 35, 6, 4],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4]
+    ],
+    "boss:sentinel": [
+     [19, 27, 8, 6],
+     [20, 29, 7, 5],
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [25, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4]
+    ]
+   },
+   "bow": {
+    "hound": [
+     [7, 9, 20, 16],
+     [8, 9, 18, 16],
+     [8, 10, 18, 14],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [10, 13, 14, 11],
+     [11, 13, 13, 11],
+     [11, 13, 13, 11],
+     [11, 14, 13, 10],
+     [12, 14, 12, 10]
+    ],
+    "archer": [
+     [9, 9, 16, 16],
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [14, 14, 10, 10],
+     [14, 14, 10, 10]
+    ],
+    "sentinel": [
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [15, 22, 10, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [20, 29, 7, 5],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5],
+     [21, 31, 7, 5]
+    ],
+    "ferryman": [
+     [12, 18, 12, 8],
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [18, 27, 8, 6],
+     [19, 27, 8, 6],
+     [20, 28, 7, 5],
+     [20, 29, 7, 5]
+    ],
+    "boss:keeper": [
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 33, 7, 5],
+     [24, 35, 6, 4],
+     [25, 37, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4]
+    ],
+    "boss:ferryman": [
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4]
+    ],
+    "boss:sentinel": [
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [25, 36, 6, 4],
+     [27, 39, 6, 4],
+     [27, 40, 6, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4]
+    ]
+   },
+   "longbow": {
+    "hound": [
+     [7, 9, 20, 16],
+     [8, 9, 18, 16],
+     [8, 10, 18, 14],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [10, 13, 14, 11],
+     [11, 13, 13, 11],
+     [11, 13, 13, 11],
+     [11, 14, 13, 10],
+     [12, 14, 12, 10]
+    ],
+    "archer": [
+     [9, 9, 16, 16],
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [14, 14, 10, 10],
+     [14, 14, 10, 10]
+    ],
+    "sentinel": [
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [15, 22, 10, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [20, 29, 7, 5],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5],
+     [21, 31, 7, 5]
+    ],
+    "ferryman": [
+     [12, 18, 12, 8],
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [18, 27, 8, 6],
+     [19, 27, 8, 6],
+     [20, 28, 7, 5],
+     [20, 29, 7, 5]
+    ],
+    "boss:keeper": [
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 33, 7, 5],
+     [24, 35, 6, 4],
+     [25, 37, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4]
+    ],
+    "boss:ferryman": [
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4]
+    ],
+    "boss:sentinel": [
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [25, 36, 6, 4],
+     [27, 39, 6, 4],
+     [27, 40, 6, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4]
+    ]
+   },
+   "crossbow": {
+    "hound": [
+     [7, 9, 20, 16],
+     [8, 9, 18, 16],
+     [8, 10, 18, 14],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [10, 13, 14, 11],
+     [11, 13, 13, 11],
+     [11, 13, 13, 11],
+     [11, 14, 13, 10],
+     [12, 14, 12, 10]
+    ],
+    "archer": [
+     [9, 9, 16, 16],
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [13, 13, 11, 11],
+     [14, 14, 10, 10],
+     [14, 14, 10, 10]
+    ],
+    "sentinel": [
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [15, 22, 10, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [20, 29, 7, 5],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5],
+     [21, 31, 7, 5]
+    ],
+    "ferryman": [
+     [12, 18, 12, 8],
+     [13, 19, 11, 8],
+     [14, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [18, 27, 8, 6],
+     [19, 27, 8, 6],
+     [20, 28, 7, 5],
+     [20, 29, 7, 5]
+    ],
+    "boss:keeper": [
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 33, 7, 5],
+     [24, 35, 6, 4],
+     [25, 37, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4]
+    ],
+    "boss:ferryman": [
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [25, 36, 6, 4],
+     [26, 37, 6, 4],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 5, 4]
+    ],
+    "boss:sentinel": [
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [22, 32, 7, 5],
+     [24, 34, 6, 5],
+     [25, 36, 6, 4],
+     [27, 39, 6, 4],
+     [27, 40, 6, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4]
+    ]
+   },
+   "emberblade": {
+    "hound": [
+     [7, 9, 22, 17],
+     [8, 10, 19, 15],
+     [9, 11, 17, 14],
+     [10, 12, 15, 13],
+     [10, 13, 15, 12],
+     [11, 13, 14, 12],
+     [11, 14, 14, 11],
+     [12, 14, 13, 11],
+     [12, 15, 13, 10],
+     [12, 15, 13, 10]
+    ],
+    "archer": [
+     [9, 9, 17, 17],
+     [10, 10, 15, 15],
+     [11, 11, 14, 14],
+     [12, 12, 13, 13],
+     [12, 12, 13, 13],
+     [13, 13, 12, 12],
+     [14, 14, 11, 11],
+     [14, 14, 11, 11],
+     [15, 15, 10, 10],
+     [15, 15, 10, 10]
+    ],
+    "sentinel": [
+     [14, 20, 11, 8],
+     [15, 22, 10, 7],
+     [16, 24, 10, 7],
+     [18, 25, 9, 6],
+     [19, 27, 8, 6],
+     [20, 29, 8, 6],
+     [21, 30, 8, 5],
+     [21, 31, 8, 5],
+     [22, 32, 7, 5],
+     [23, 33, 7, 5]
+    ],
+    "ferryman": [
+     [13, 19, 12, 8],
+     [14, 21, 11, 8],
+     [15, 22, 10, 7],
+     [17, 24, 9, 7],
+     [18, 26, 9, 6],
+     [19, 27, 8, 6],
+     [20, 28, 8, 6],
+     [20, 29, 8, 6],
+     [21, 30, 8, 5],
+     [21, 31, 8, 5]
+    ],
+    "boss:keeper": [
+     [21, 30, 8, 5],
+     [22, 32, 7, 5],
+     [24, 34, 7, 5],
+     [25, 37, 6, 5],
+     [27, 39, 6, 4],
+     [28, 41, 6, 4],
+     [29, 42, 6, 4],
+     [30, 43, 5, 4],
+     [31, 45, 5, 4],
+     [32, 46, 5, 4]
+    ],
+    "boss:ferryman": [
+     [19, 28, 8, 6],
+     [21, 30, 8, 5],
+     [22, 32, 7, 5],
+     [24, 34, 7, 5],
+     [25, 36, 6, 5],
+     [26, 38, 6, 4],
+     [27, 39, 6, 4],
+     [28, 40, 6, 4],
+     [29, 42, 6, 4],
+     [29, 43, 6, 4]
+    ],
+    "boss:sentinel": [
+     [20, 30, 8, 5],
+     [22, 32, 7, 5],
+     [23, 34, 7, 5],
+     [25, 36, 6, 5],
+     [26, 38, 6, 4],
+     [28, 41, 6, 4],
+     [29, 42, 6, 4],
+     [30, 43, 5, 4],
+     [30, 44, 5, 4],
+     [31, 45, 5, 4]
+    ]
+   },
+   "froststaff": {
+    "hound": [
+     [8, 9, 18, 16],
+     [8, 10, 18, 14],
+     [9, 11, 16, 13],
+     [10, 12, 14, 12],
+     [11, 13, 13, 11],
+     [11, 14, 13, 10],
+     [12, 14, 12, 10],
+     [12, 15, 12, 10],
+     [12, 15, 12, 10],
+     [13, 16, 11, 9]
+    ],
+    "archer": [
+     [9, 9, 16, 16],
+     [10, 10, 14, 14],
+     [11, 11, 13, 13],
+     [12, 12, 12, 12],
+     [13, 13, 11, 11],
+     [14, 14, 10, 10],
+     [14, 14, 10, 10],
+     [15, 15, 10, 10],
+     [15, 15, 10, 10],
+     [16, 16, 9, 9]
+    ],
+    "sentinel": [
+     [14, 21, 10, 7],
+     [15, 22, 10, 7],
+     [17, 24, 9, 6],
+     [18, 26, 8, 6],
+     [19, 28, 8, 5],
+     [21, 30, 7, 5],
+     [21, 31, 7, 5],
+     [22, 32, 7, 5],
+     [23, 33, 7, 5],
+     [23, 34, 7, 5]
+    ],
+    "ferryman": [
+     [13, 19, 11, 8],
+     [15, 21, 10, 7],
+     [16, 23, 9, 7],
+     [17, 25, 9, 6],
+     [18, 27, 8, 6],
+     [20, 28, 7, 5],
+     [20, 29, 7, 5],
+     [21, 30, 7, 5],
+     [22, 31, 7, 5],
+     [22, 32, 7, 5]
+    ],
+    "boss:keeper": [
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [25, 36, 6, 4],
+     [26, 38, 6, 4],
+     [28, 40, 5, 4],
+     [29, 43, 5, 4],
+     [30, 44, 5, 4],
+     [31, 45, 5, 4],
+     [32, 46, 5, 4],
+     [33, 47, 5, 3]
+    ],
+    "boss:ferryman": [
+     [20, 29, 7, 5],
+     [21, 31, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [26, 38, 6, 4],
+     [27, 40, 6, 4],
+     [28, 41, 5, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4],
+     [30, 44, 5, 4]
+    ],
+    "boss:sentinel": [
+     [21, 30, 7, 5],
+     [23, 33, 7, 5],
+     [24, 35, 6, 4],
+     [26, 37, 6, 4],
+     [27, 40, 6, 4],
+     [29, 42, 5, 4],
+     [30, 43, 5, 4],
+     [30, 44, 5, 4],
+     [31, 45, 5, 4],
+     [32, 46, 5, 4]
+    ]
+   }
+  },
+  "pace": {
+   "sword": {
+    "lightTime": 0.423,
+    "heavyTime": 0.668,
+    "dps": 67.592,
+    "heavyDps": 74.116
+   },
+   "axe": {
+    "lightTime": 0.604,
+    "heavyTime": 0.928,
+    "dps": 65.54,
+    "heavyDps": 73.792
+   },
+   "longsword": {
+    "lightTime": 0.682,
+    "heavyTime": 1.048,
+    "dps": 72.608,
+    "heavyDps": 81.75
+   },
+   "mace": {
+    "lightTime": 0.577,
+    "heavyTime": 0.887,
+    "dps": 59.078,
+    "heavyDps": 66.517
+   },
+   "staff": {
+    "lightTime": 0.447,
+    "heavyTime": 0.706,
+    "dps": 55.883,
+    "heavyDps": 61.278
+   },
+   "spear": {
+    "lightTime": 0.572,
+    "heavyTime": 0.903,
+    "dps": 70.113,
+    "heavyDps": 76.881
+   },
+   "bow": {
+    "lightTime": 0.37,
+    "heavyTime": 0.559,
+    "dps": 87.972,
+    "heavyDps": 32.191
+   },
+   "longbow": {
+    "lightTime": 0.54,
+    "heavyTime": 0.815,
+    "dps": 85.862,
+    "heavyDps": 92.889
+   },
+   "crossbow": {
+    "lightTime": 0.94,
+    "heavyTime": 1.135,
+    "dps": 71.969,
+    "heavyDps": 105.98
+   },
+   "emberblade": {
+    "lightTime": 0.445,
+    "heavyTime": 0.701,
+    "dps": 71.978,
+    "heavyDps": 67.478
+   },
+   "froststaff": {
+    "lightTime": 0.511,
+    "heavyTime": 0.805,
+    "dps": 72.472,
+    "heavyDps": 67.686
+   }
+  }
+ },
+ "assumes": ["Every blow is a clean hit on one target. No guard, ward, parry counter, dodge, status effect or healing.", "Light combo finishers are left out. The third cut deals ×1.25 in training and ×1.51 in the vault.", "The ember blade and the staff of rime always pay for their enchantment. Without mana they hit for less.", "Burn ticks, frozen targets, flares and cut armour are left out.", "Training bows use the quick shot. A full draw reaches ×1.5 and takes longer.", "Creature blows in training are the plain hit and the heavy hit. For the archer they are a 31% draw up close and a 93% draw at range.", "A vault bow volley counts one arrow of 5. Up close several can hit the same body.", "The vault spear is measured at full reach, worth ×1.18.", "Vault foes use the bell route. The heavy blow is a slam (×1.45), a pounce for the hound (×1.22) and the same arrow for the archer.", "Guardians are measured before half health. Then they hit harder and lose armour.", "Vault pace is damage before armour at rank 1, one arrow or target, with the crossbow reload included. Heavy blows also spend stamina."]
+}

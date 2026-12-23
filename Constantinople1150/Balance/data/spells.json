@@ -1,0 +1,428 @@
+{
+ "spells": [
+  {
+   "id": "spark",
+   "name": "Spark",
+   "pt": "Faísca",
+   "text": "Quick bolt. Saps stamina and slows its return.",
+   "textPt": "Raio rápido. Consome vigor e atrasa a recuperação.",
+   "at": "YardKit.cpp:120",
+   "type": "shock",
+   "mana": 18,
+   "damage": 20,
+   "cooldown": 1.6,
+   "heal": 0,
+   "ward": 0,
+   "training": [
+    {
+     "label": "Cast time",
+     "value": "0.54 s",
+     "at": "YardBattle.cpp:253",
+     "raw": 0.54
+    },
+    {
+     "label": "Takes effect after",
+     "value": "0.319 s",
+     "at": "YardBattle.cpp:254",
+     "raw": 0.319
+    },
+    {
+     "label": "Projectile speed",
+     "value": "16.5 m/s",
+     "at": "YardStrike.cpp:59",
+     "raw": 1650
+    },
+    {
+     "label": "Shocks for",
+     "value": "2.2 s",
+     "at": "YardStrike.cpp:217",
+     "raw": 2.2
+    },
+    {
+     "label": "Stamina removed",
+     "value": "14",
+     "at": "YardStrike.cpp:218",
+     "raw": 14
+    }
+   ],
+   "vault": [
+    {
+     "label": "Cast time",
+     "value": "0.31 s",
+     "at": "DelvePlayer.cpp:162",
+     "raw": 0.31,
+     "note": "Released at 0.138 s."
+    },
+    {
+     "label": "Projectile speed",
+     "value": "1650 cm/s",
+     "at": "DelveStrike.cpp:219",
+     "raw": 1650
+    },
+    {
+     "label": "Range",
+     "value": "1350 cm",
+     "at": "DelveStrike.cpp:304",
+     "raw": 1350.0
+    },
+    {
+     "label": "Chains to",
+     "value": "2 more foes",
+     "at": "DelveStrike.cpp:340",
+     "raw": 2,
+     "note": "Within 282 cm."
+    },
+    {
+     "label": "Chain damage",
+     "value": "×0.8",
+     "at": "DelveStrike.cpp:346",
+     "raw": 0.8
+    },
+    {
+     "label": "Current in water",
+     "value": "×0.56",
+     "at": "DelveStrike.cpp:353",
+     "raw": 0.56,
+     "note": "Only if the first foe stands in a channel."
+    },
+    {
+     "label": "Delays the next attack",
+     "value": "+0.155 s",
+     "at": "DelveStrike.cpp:464",
+     "raw": 0.155,
+     "note": "Replaces the stamina loss of training. Foes here do not spend stamina."
+    }
+   ]
+  },
+  {
+   "id": "frost",
+   "name": "Hoarfrost",
+   "pt": "Geada",
+   "text": "A shard slows the target for three seconds.",
+   "textPt": "Um estilhaço desacelera o alvo por três segundos.",
+   "at": "YardKit.cpp:122",
+   "type": "frost",
+   "mana": 24,
+   "damage": 24,
+   "cooldown": 3.2,
+   "heal": 0,
+   "ward": 0,
+   "training": [
+    {
+     "label": "Cast time",
+     "value": "0.8 s",
+     "at": "YardBattle.cpp:253",
+     "raw": 0.8
+    },
+    {
+     "label": "Takes effect after",
+     "value": "0.472 s",
+     "at": "YardBattle.cpp:254",
+     "raw": 0.472
+    },
+    {
+     "label": "Projectile speed",
+     "value": "12.6 m/s",
+     "at": "YardStrike.cpp:59",
+     "raw": 1260
+    },
+    {
+     "label": "Chills for",
+     "value": "3 s",
+     "at": "YardStrike.cpp:214",
+     "raw": 3
+    }
+   ],
+   "vault": [
+    {
+     "label": "Cast time",
+     "value": "0.435 s",
+     "at": "DelvePlayer.cpp:162",
+     "raw": 0.435,
+     "note": "Released at 0.228 s."
+    },
+    {
+     "label": "Projectile speed",
+     "value": "1200 cm/s",
+     "at": "DelveStrike.cpp:219",
+     "raw": 1200
+    },
+    {
+     "label": "Range",
+     "value": "1350 cm",
+     "at": "DelveStrike.cpp:304",
+     "raw": 1350.0
+    },
+    {
+     "label": "Freezes on a direct hit",
+     "value": "0.9 s",
+     "at": "DelveStrike.cpp:483",
+     "raw": 0.9,
+     "note": "Guardians are slowed and never frozen."
+    },
+    {
+     "label": "Bursts to",
+     "value": "5 more foes",
+     "at": "DelveStrike.cpp:340",
+     "raw": 5,
+     "note": "Within 175 cm. Slows only."
+    },
+    {
+     "label": "Burst damage",
+     "value": "×0.52",
+     "at": "DelveStrike.cpp:346",
+     "raw": 0.52
+    },
+    {
+     "label": "Slows for",
+     "value": "3 s",
+     "at": "DelveStrike.cpp:463",
+     "raw": 3.0
+    }
+   ]
+  },
+  {
+   "id": "mend",
+   "name": "Mend",
+   "pt": "Cura",
+   "text": "Stand your ground through the cast to recover health.",
+   "textPt": "Mantenha a postura até o fim para recuperar vida.",
+   "at": "YardKit.cpp:124",
+   "type": "heal",
+   "mana": 36,
+   "damage": 0,
+   "cooldown": 9,
+   "heal": 36,
+   "ward": 0,
+   "training": [
+    {
+     "label": "Cast time",
+     "value": "1.11 s",
+     "at": "YardBattle.cpp:253",
+     "raw": 1.11
+    },
+    {
+     "label": "Takes effect after",
+     "value": "0.655 s",
+     "at": "YardBattle.cpp:254",
+     "raw": 0.655
+    }
+   ],
+   "vault": [
+    {
+     "label": "Cast time",
+     "value": "0.62 s",
+     "at": "DelvePlayer.cpp:162",
+     "raw": 0.62,
+     "note": "Released at 0.365 s."
+    }
+   ]
+  },
+  {
+   "id": "ward",
+   "name": "Glass ward",
+   "pt": "Égide de vidro",
+   "text": "Four seconds of cover against steel and sorcery.",
+   "textPt": "Quatro segundos de proteção contra aço e magia.",
+   "at": "YardKit.cpp:126",
+   "type": "ward",
+   "mana": 27,
+   "damage": 0,
+   "cooldown": 7,
+   "heal": 0,
+   "ward": 4,
+   "training": [
+    {
+     "label": "Cast time",
+     "value": "0.5 s",
+     "at": "YardBattle.cpp:253",
+     "raw": 0.5
+    },
+    {
+     "label": "Takes effect after",
+     "value": "0.295 s",
+     "at": "YardBattle.cpp:254",
+     "raw": 0.295
+    },
+    {
+     "label": "Damage from weapons",
+     "value": "-41%",
+     "at": "YardStrike.cpp:188",
+     "raw": 0.59
+    },
+    {
+     "label": "Damage from spells",
+     "value": "-76%",
+     "at": "YardStrike.cpp:188",
+     "raw": 0.24
+    }
+   ],
+   "vault": [
+    {
+     "label": "Cast time",
+     "value": "0.31 s",
+     "at": "DelvePlayer.cpp:162",
+     "raw": 0.31,
+     "note": "Released at 0.138 s."
+    },
+    {
+     "label": "Damage taken",
+     "value": "×0.42",
+     "at": "DelveEnemies.cpp:452",
+     "raw": 0.42,
+     "note": "One value for steel and magic."
+    }
+   ]
+  },
+  {
+   "id": "storm",
+   "name": "Thunderhead",
+   "pt": "Trovoada",
+   "text": "A delayed sky strike. Roll as the light gathers.",
+   "textPt": "Raio com atraso. Esquive quando a luz se concentrar.",
+   "at": "YardKit.cpp:128",
+   "type": "shock",
+   "mana": 48,
+   "damage": 45,
+   "cooldown": 6.8,
+   "heal": 0,
+   "ward": 0,
+   "training": [
+    {
+     "label": "Cast time",
+     "value": "1.47 s",
+     "at": "YardBattle.cpp:253",
+     "raw": 1.47
+    },
+    {
+     "label": "Takes effect after",
+     "value": "1.117 s",
+     "at": "YardBattle.cpp:254",
+     "raw": 1.117
+    },
+    {
+     "label": "Strike radius",
+     "value": "1.64 m",
+     "at": "YardStrike.cpp:45",
+     "raw": 164,
+     "note": "Centred on where the target stood when the cast began."
+    },
+    {
+     "label": "Shocks for",
+     "value": "2.2 s",
+     "at": "YardStrike.cpp:217",
+     "raw": 2.2
+    },
+    {
+     "label": "Stamina removed",
+     "value": "14",
+     "at": "YardStrike.cpp:218",
+     "raw": 14
+    }
+   ],
+   "vault": [
+    {
+     "label": "Cast time",
+     "value": "0.62 s",
+     "at": "DelvePlayer.cpp:162",
+     "raw": 0.62,
+     "note": "Aimed at the cursor. It strikes at release instead of after the long training delay."
+    },
+    {
+     "label": "Blast radius",
+     "value": "268 cm",
+     "at": "DelveStrike.cpp:209",
+     "raw": 268,
+     "note": "Hits every foe inside at full damage."
+    },
+    {
+     "label": "Reach",
+     "value": "930 cm",
+     "at": "DelvePlayer.cpp:164",
+     "raw": 930
+    },
+    {
+     "label": "Current in water",
+     "value": "×0.37",
+     "at": "DelveStrike.cpp:215",
+     "raw": 0.37,
+     "note": "If the blast touches a channel."
+    }
+   ]
+  },
+  {
+   "id": "flame",
+   "name": "Firebrand",
+   "pt": "Labareda",
+   "text": "A heavy ember burns the target for four seconds.",
+   "textPt": "Uma brasa queima o alvo por quatro segundos.",
+   "at": "YardKit.cpp:130",
+   "type": "fire",
+   "mana": 30,
+   "damage": 29,
+   "cooldown": 3.6,
+   "heal": 0,
+   "ward": 0,
+   "training": [
+    {
+     "label": "Cast time",
+     "value": "0.8 s",
+     "at": "YardBattle.cpp:253",
+     "raw": 0.8
+    },
+    {
+     "label": "Takes effect after",
+     "value": "0.472 s",
+     "at": "YardBattle.cpp:254",
+     "raw": 0.472
+    },
+    {
+     "label": "Projectile speed",
+     "value": "10.8 m/s",
+     "at": "YardStrike.cpp:59",
+     "raw": 1080
+    },
+    {
+     "label": "Burns for",
+     "value": "4 s",
+     "at": "YardStrike.cpp:213",
+     "raw": 4
+    }
+   ],
+   "vault": [
+    {
+     "label": "Cast time",
+     "value": "0.435 s",
+     "at": "DelvePlayer.cpp:162",
+     "raw": 0.435,
+     "note": "Released at 0.228 s."
+    },
+    {
+     "label": "Projectile speed",
+     "value": "1200 cm/s",
+     "at": "DelveStrike.cpp:219",
+     "raw": 1200
+    },
+    {
+     "label": "Range",
+     "value": "1350 cm",
+     "at": "DelveStrike.cpp:304",
+     "raw": 1350.0
+    },
+    {
+     "label": "Burns for",
+     "value": "4.01 s",
+     "at": "DelveStrike.cpp:461",
+     "raw": 4.01
+    },
+    {
+     "label": "Burn tick",
+     "value": "4 damage",
+     "at": "Delve.h:57",
+     "raw": 4.0,
+     "note": "First after 0.68 s, then every 0.79 s. Ignores armour."
+    }
+   ]
+  }
+ ]
+}

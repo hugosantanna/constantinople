@@ -1,0 +1,222 @@
+{
+ "encounters": [
+  {
+   "step": 2,
+   "name": "Under the floor",
+   "where": "Nave",
+   "foes": 2,
+   "hp": {
+    "easy": [31.2, 34.32],
+    "regular": [40, 44],
+    "expert": [47.2, 51.92]
+   },
+   "damage": {
+    "easy": 8.424,
+    "regular": 10.8,
+    "expert": 12.744
+   },
+   "facts": [
+    {
+     "label": "Fought one at a time",
+     "value": "2",
+     "at": "ChapterRun.cpp:599",
+     "raw": 2
+    },
+    {
+     "label": "Health of the first",
+     "value": "40",
+     "at": "ChapterRun.cpp:634",
+     "raw": 40,
+     "note": "Each one after has 4 more."
+    },
+    {
+     "label": "Damage",
+     "value": "10.8",
+     "at": "ChapterRun.cpp:636",
+     "raw": 10.8,
+     "note": "Before armour."
+    },
+    {
+     "label": "Armour",
+     "value": "5",
+     "at": "ChapterRun.cpp:635",
+     "raw": 5
+    },
+    {
+     "label": "Attack rate",
+     "value": "0.82 per second",
+     "at": "ChapterRun.cpp:640",
+     "raw": 0.82
+    },
+    {
+     "label": "Walks at",
+     "value": "1.58 m/s",
+     "at": "ChapterRun.cpp:639",
+     "raw": 158
+    },
+    {
+     "label": "Attacks",
+     "value": "Light only",
+     "at": "ChapterRun.cpp:676"
+    }
+   ]
+  },
+  {
+   "step": 4,
+   "name": "Three cut cords",
+   "where": "Crypt aisle",
+   "foes": 5,
+   "hp": {
+    "easy": [40.56, 44.46, 48.36, 52.26, 56.16],
+    "regular": [52, 57, 62, 67, 72],
+    "expert": [61.36, 67.26, 73.16, 79.06, 84.96]
+   },
+   "damage": {
+    "easy": 10.53,
+    "regular": 13.5,
+    "expert": 15.93
+   },
+   "facts": [
+    {
+     "label": "Fought one at a time",
+     "value": "5",
+     "at": "ChapterRun.cpp:599",
+     "raw": 5
+    },
+    {
+     "label": "Health of the first",
+     "value": "52",
+     "at": "ChapterRun.cpp:634",
+     "raw": 52,
+     "note": "Each one after has 5 more."
+    },
+    {
+     "label": "Damage",
+     "value": "13.5",
+     "at": "ChapterRun.cpp:636",
+     "raw": 13.5,
+     "note": "Before armour."
+    },
+    {
+     "label": "Armour",
+     "value": "13",
+     "at": "ChapterRun.cpp:635",
+     "raw": 13
+    },
+    {
+     "label": "Attack rate",
+     "value": "0.94 per second",
+     "at": "ChapterRun.cpp:640",
+     "raw": 0.94
+    },
+    {
+     "label": "First one walks at",
+     "value": "1.82 m/s",
+     "at": "ChapterRun.cpp:639",
+     "raw": 182,
+     "note": "Each one after is 0.1 m per second faster."
+    },
+    {
+     "label": "Heavy blow",
+     "value": "one attack in 3",
+     "at": "ChapterRun.cpp:676",
+     "raw": 3
+    }
+   ]
+  },
+  {
+   "step": 6,
+   "name": "The bell keeper",
+   "where": "Below the bell",
+   "foes": 1,
+   "hp": {
+    "easy": [150.197],
+    "regular": [192.56],
+    "expert": [223.37]
+   },
+   "damage": {
+    "easy": 28.56,
+    "regular": 28.56,
+    "expert": 28.56
+   },
+   "facts": [
+    {
+     "label": "Health against the hunt version",
+     "value": "-17%",
+     "at": "ChapterRun.cpp:648",
+     "raw": 0.83
+    },
+    {
+     "label": "Damage against the hunt version",
+     "value": "-16%",
+     "at": "ChapterRun.cpp:648",
+     "raw": 0.84
+    },
+    {
+     "label": "Second phase and spell lock",
+     "value": "Same as the hunt",
+     "at": "YardHunt.cpp:45"
+    }
+   ]
+  }
+ ],
+ "facts": [
+  {
+   "label": "Health back between enemies",
+   "value": "8% of maximum",
+   "at": "ChapterRun.cpp:611",
+   "raw": 0.08,
+   "note": "Stamina refills. Mana, flasks and cooldowns carry over."
+  },
+  {
+   "label": "Damage you take on Apprentice",
+   "value": "-28%",
+   "at": "YardStrike.cpp:151",
+   "raw": 0.72,
+   "note": "On top of the damage in this table."
+  },
+  {
+   "label": "Time between light attacks",
+   "value": "1.46 s",
+   "at": "ChapterRun.cpp:679",
+   "raw": 1.46,
+   "note": "The risen only."
+  },
+  {
+   "label": "Time after a heavy attack",
+   "value": "1.95 s",
+   "at": "ChapterRun.cpp:679",
+   "raw": 1.95,
+   "note": "The risen only."
+  },
+  {
+   "label": "Reach of the risen",
+   "value": "1.21 m",
+   "at": "ChapterRun.cpp:637",
+   "raw": 121
+  },
+  {
+   "label": "Poise of the risen",
+   "value": "28",
+   "at": "ChapterRun.cpp:641",
+   "raw": 28
+  },
+  {
+   "label": "Armour penetration of the risen",
+   "value": "8%",
+   "at": "ChapterRun.cpp:642",
+   "raw": 0.08
+  },
+  {
+   "label": "After a defeat",
+   "value": "The encounter restarts in full",
+   "at": "ChapterRun.cpp:596"
+  },
+  {
+   "label": "Coins",
+   "value": "None",
+   "at": "YardBattle.cpp:378",
+   "note": "Chapter fights never pay the training purse."
+  }
+ ]
+}

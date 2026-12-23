@@ -1,0 +1,902 @@
+{
+ "weapons": [
+  {
+   "id": "sword",
+   "name": "Double-edged sword",
+   "pt": "Espada de dois gumes",
+   "text": "Quick ripostes. Chain three cuts for a stronger finish.",
+   "textPt": "Respostas rápidas. O terceiro corte em sequência é mais forte.",
+   "at": "YardKit.cpp:36",
+   "family": "blade",
+   "type": "cut",
+   "hands": 1,
+   "damage": 26,
+   "pierce": 0.15,
+   "reach": 158,
+   "rate": 1.5,
+   "stamina": 13,
+   "weight": 1.2,
+   "block": 0.39,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Parry with the kite shield and counter.",
+   "vaultText": "Light sweeps 114° and hits 2. Heavy sweeps 206° and hits 8.",
+   "facts": []
+  },
+  {
+   "id": "axe",
+   "name": "Bearded axe",
+   "pt": "Machado barbado",
+   "text": "The hooked edge drains an extra share of guard stamina.",
+   "textPt": "O gancho consome mais vigor da guarda inimiga.",
+   "at": "YardKit.cpp:38",
+   "family": "haft",
+   "type": "cut",
+   "hands": 1,
+   "damage": 36,
+   "pierce": 0.23,
+   "reach": 143,
+   "rate": 1.08,
+   "stamina": 20,
+   "weight": 1.75,
+   "block": 0.39,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Strike a raised shield to break the guard.",
+   "vaultText": "Light sweeps 114° and hits 2. Heavy sweeps 206° and hits 8. Poise damage ×2.2 into a raised shield.",
+   "facts": [
+    {
+     "label": "Stamina drained through a guard",
+     "value": "111% of damage",
+     "at": "YardStrike.cpp:192",
+     "raw": 1.11,
+     "note": "Other weapons drain 73%."
+    }
+   ]
+  },
+  {
+   "id": "longsword",
+   "name": "Longsword",
+   "pt": "Espada longa",
+   "text": "Both hands on the hilt. Stagger armoured opponents with a heavy cut.",
+   "textPt": "Empunhe com as duas mãos. O corte forte abala oponentes de armadura.",
+   "at": "YardKit.cpp:40",
+   "family": "blade",
+   "type": "cut",
+   "hands": 2,
+   "damage": 45,
+   "pierce": 0.29,
+   "reach": 175,
+   "rate": 0.94,
+   "stamina": 25,
+   "weight": 2.35,
+   "block": 0.56,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "A light cut can catch four foes.",
+   "vaultText": "Light sweeps 150° and hits 4. Heavy sweeps 252° and hits 8. Poise damage 30 per light hit.",
+   "facts": []
+  },
+  {
+   "id": "mace",
+   "name": "Flanged mace",
+   "pt": "Maça de aletas",
+   "text": "Short reach. The flanges carry force through mail.",
+   "textPt": "Alcance curto. As aletas vencem a cota de malha.",
+   "at": "YardKit.cpp:42",
+   "family": "haft",
+   "type": "crush",
+   "hands": 1,
+   "damage": 31,
+   "pierce": 0.58,
+   "reach": 139,
+   "rate": 1.13,
+   "stamina": 18,
+   "weight": 1.55,
+   "block": 0.39,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Stagger one foe with light blows.",
+   "vaultText": "Light sweeps 76° and hits 1. Heavy sweeps 176° and hits 8. Highest poise damage at 35 per light hit.",
+   "facts": [
+    {
+     "label": "Poise damage",
+     "value": "×1.27",
+     "at": "YardStrike.cpp:224",
+     "raw": 1.27
+    }
+   ]
+  },
+  {
+   "id": "staff",
+   "name": "Ash staff",
+   "pt": "Bastão de freixo",
+   "text": "A light, long guard. Spend less stamina deflecting blows.",
+   "textPt": "Guarda leve e longa. Gaste menos vigor ao desviar golpes.",
+   "at": "YardKit.cpp:44",
+   "family": "pole",
+   "type": "crush",
+   "hands": 2,
+   "damage": 25,
+   "pierce": 0.26,
+   "reach": 184,
+   "rate": 1.38,
+   "stamina": 12,
+   "weight": 1.65,
+   "block": 0.56,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Sweep both flanks with a heavy blow.",
+   "vaultText": "Light sweeps 148° and hits 4. Heavy sweeps 294° and hits 8.",
+   "facts": [
+    {
+     "label": "Stamina cost of blocking",
+     "value": "-25%",
+     "at": "YardProfile.cpp:25",
+     "raw": 0.75
+    }
+   ]
+  },
+  {
+   "id": "spear",
+   "name": "Leaf spear",
+   "pt": "Lança de folha",
+   "text": "Thrust beyond a sword. A foe inside the point takes less damage.",
+   "textPt": "Supere o alcance da espada. Bem perto, a ponta perde força.",
+   "at": "YardKit.cpp:46",
+   "family": "pole",
+   "type": "pierce",
+   "hands": 2,
+   "damage": 34,
+   "pierce": 0.39,
+   "reach": 228,
+   "rate": 1.08,
+   "stamina": 18,
+   "weight": 2.1,
+   "block": 0.56,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Thrust at full reach for more damage.",
+   "vaultText": "Light sweeps 22° and hits 1. Heavy sweeps 44° and hits 8. ×1.18 from 158 cm outwards, ×0.89 inside 115 cm.",
+   "facts": [
+    {
+     "label": "Damage at close quarters",
+     "value": "×0.66",
+     "at": "YardStrike.cpp:98",
+     "raw": 0.66,
+     "note": "When the target stands closer than 1.13 m."
+    }
+   ]
+  },
+  {
+   "id": "bow",
+   "name": "Recurve bow",
+   "pt": "Arco recurvo",
+   "text": "Loose quickly or hold the draw for a stronger arrow.",
+   "textPt": "Dispare rápido ou segure para dar força à flecha.",
+   "at": "YardKit.cpp:48",
+   "family": "bow",
+   "type": "pierce",
+   "hands": 2,
+   "damage": 26,
+   "pierce": 0.23,
+   "reach": 1450,
+   "rate": 1.34,
+   "stamina": 10,
+   "weight": 1.1,
+   "block": 0.15,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Shoot five arrows in a fan.",
+   "vaultText": "Heavy fires 5 arrows at ×0.345 each.",
+   "facts": [
+    {
+     "label": "Full draw",
+     "value": "0.76 s",
+     "at": "YardBattle.cpp:193",
+     "raw": 0.76
+    },
+    {
+     "label": "Arrow speed",
+     "value": "23.3 m/s",
+     "at": "YardStrike.cpp:60",
+     "raw": 2330
+    }
+   ]
+  },
+  {
+   "id": "longbow",
+   "name": "Longbow",
+   "pt": "Arco longo",
+   "text": "Slower draw. A full pull sends a fast, heavy arrow.",
+   "textPt": "Puxada lenta. A corda tensa lança uma flecha veloz e pesada.",
+   "at": "YardKit.cpp:50",
+   "family": "bow",
+   "type": "pierce",
+   "hands": 2,
+   "damage": 37,
+   "pierce": 0.38,
+   "reach": 2100,
+   "rate": 0.92,
+   "stamina": 17,
+   "weight": 1.56,
+   "block": 0.15,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Pierce up to three foes in a line.",
+   "vaultText": "Heavy passes through 3 foes and keeps 72% per pass. A raised shield stops it.",
+   "facts": [
+    {
+     "label": "Full draw",
+     "value": "1.13 s",
+     "at": "YardBattle.cpp:193",
+     "raw": 1.13
+    },
+    {
+     "label": "Arrow speed",
+     "value": "29.6 m/s",
+     "at": "YardStrike.cpp:60",
+     "raw": 2960
+    }
+   ]
+  },
+  {
+   "id": "crossbow",
+   "name": "Crossbow",
+   "pt": "Besta",
+   "text": "A bolt is ready. Give yourself space to wind the next.",
+   "textPt": "Um virote a postos. Abra espaço para rearmar a besta.",
+   "at": "YardKit.cpp:52",
+   "family": "bow",
+   "type": "pierce",
+   "hands": 2,
+   "damage": 54,
+   "pierce": 0.67,
+   "reach": 1850,
+   "rate": 0.55,
+   "stamina": 11,
+   "weight": 3.95,
+   "block": 0.15,
+   "magic": 0,
+   "element": null,
+   "manaOnHit": 0,
+   "vaultUse": "Break a guard, then reload.",
+   "vaultText": "Heavy ignores at least 71% of armour. Every shot needs a reload.",
+   "facts": [
+    {
+     "label": "Bolt speed",
+     "value": "34.5 m/s",
+     "at": "YardStrike.cpp:60",
+     "raw": 3450
+    },
+    {
+     "label": "Reload takes at least",
+     "value": "1.05 s",
+     "at": "YardBattle.cpp:229",
+     "raw": 1.05
+    }
+   ]
+  },
+  {
+   "id": "emberblade",
+   "name": "Ember blade",
+   "pt": "Lâmina de brasa",
+   "text": "Spend 8 mana on contact for fire and a lingering burn.",
+   "textPt": "Gaste 8 de mana ao acertar e deixe o alvo em chamas.",
+   "at": "YardKit.cpp:54",
+   "family": "arcane",
+   "type": "cut",
+   "hands": 1,
+   "damage": 21,
+   "pierce": 0.17,
+   "reach": 158,
+   "rate": 1.37,
+   "stamina": 13,
+   "weight": 1.25,
+   "block": 0.39,
+   "magic": 11,
+   "element": "fire",
+   "manaOnHit": 8,
+   "vaultUse": "Ignite a foe, then strike hard to flare.",
+   "vaultText": "Light sweeps 114° and hits 2. Heavy sweeps 206° and hits 8. Heavy spends the remaining burn at 4 per tick and throws it onwards.",
+   "facts": []
+  },
+  {
+   "id": "froststaff",
+   "name": "Staff of rime",
+   "pt": "Bastão de geada",
+   "text": "Spend 9 mana on contact to chill a target. Amplifies spells.",
+   "textPt": "Gaste 9 de mana ao acertar para gelar o alvo. Amplifica feitiços.",
+   "at": "YardKit.cpp:57",
+   "family": "arcane",
+   "type": "crush",
+   "hands": 2,
+   "damage": 24,
+   "pierce": 0.25,
+   "reach": 184,
+   "rate": 1.19,
+   "stamina": 14,
+   "weight": 1.86,
+   "block": 0.56,
+   "magic": 13,
+   "element": "frost",
+   "manaOnHit": 9,
+   "vaultUse": "Freeze with two hits, then shatter.",
+   "vaultText": "Light sweeps 148° and hits 4. Heavy sweeps 294° and hits 8. Heavy on a frozen foe deals ×1.35.",
+   "facts": [
+    {
+     "label": "Spell damage and healing",
+     "value": "+12%",
+     "at": "YardProfile.cpp:34",
+     "raw": 0.12,
+     "note": "Adds to the Focus talent."
+    }
+   ]
+  }
+ ],
+ "armour": [
+  {
+   "id": "buckler",
+   "slot": "shield",
+   "name": "Buckler",
+   "pt": "Broquel",
+   "at": "YardKit.cpp:77",
+   "material": "plate",
+   "armor": 2,
+   "weight": 1.3,
+   "price": 0,
+   "block": 0.7,
+   "starter": true,
+   "text": "Widest parry window. Lightest to carry.",
+   "textPt": "Mais tempo para aparar. Muito leve.",
+   "facts": [
+    {
+     "label": "Parry window",
+     "value": "0.236 s",
+     "at": "Yard.h:85",
+     "raw": 0.236,
+     "note": "Training."
+    }
+   ]
+  },
+  {
+   "id": "roundshield",
+   "slot": "shield",
+   "name": "Round shield",
+   "pt": "Escudo redondo",
+   "at": "YardKit.cpp:78",
+   "material": "wood",
+   "armor": 4,
+   "weight": 3.1,
+   "price": 0,
+   "block": 0.82,
+   "starter": true,
+   "text": "Balanced protection and guard cost.",
+   "textPt": "Equilíbrio entre proteção e custo de defesa.",
+   "facts": [
+    {
+     "label": "Parry window",
+     "value": "0.18 s",
+     "at": "Yard.h:85",
+     "raw": 0.18,
+     "note": "Training."
+    }
+   ]
+  },
+  {
+   "id": "kite",
+   "slot": "shield",
+   "name": "Kite shield",
+   "pt": "Escudo em gota",
+   "at": "YardKit.cpp:79",
+   "material": "wood",
+   "armor": 7,
+   "weight": 5.1,
+   "price": 0,
+   "block": 0.91,
+   "starter": true,
+   "text": "Deep cover against missiles. Slows footwork.",
+   "textPt": "Protege de projéteis. Passos mais lentos.",
+   "facts": [
+    {
+     "label": "Parry window",
+     "value": "0.148 s",
+     "at": "Yard.h:85",
+     "raw": 0.148,
+     "note": "Training."
+    }
+   ]
+  },
+  {
+   "id": "hood",
+   "slot": "head",
+   "name": "Wool hood",
+   "pt": "Capuz de lã",
+   "at": "YardKit.cpp:80",
+   "material": "cloth",
+   "armor": 3,
+   "weight": 0.46,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "helm",
+   "slot": "head",
+   "name": "Iron cap",
+   "pt": "Elmo de ferro",
+   "at": "YardKit.cpp:81",
+   "material": "plate",
+   "armor": 10,
+   "weight": 1.86,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "ridge",
+   "slot": "head",
+   "name": "Ridge helm",
+   "pt": "Elmo de crista",
+   "at": "YardKit.cpp:82",
+   "material": "plate",
+   "armor": 15,
+   "weight": 2.85,
+   "price": 62,
+   "block": 0,
+   "starter": false,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "linen",
+   "slot": "torso",
+   "name": "Padded linen",
+   "pt": "Linho acolchoado",
+   "at": "YardKit.cpp:83",
+   "material": "cloth",
+   "armor": 7,
+   "weight": 1.4,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "leather",
+   "slot": "torso",
+   "name": "Leather coat",
+   "pt": "Casaco de couro",
+   "at": "YardKit.cpp:84",
+   "material": "leather",
+   "armor": 16,
+   "weight": 3.6,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "mail",
+   "slot": "torso",
+   "name": "Mail shirt",
+   "pt": "Cota de malha",
+   "at": "YardKit.cpp:85",
+   "material": "mail",
+   "armor": 32,
+   "weight": 10.8,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "lamellar",
+   "slot": "torso",
+   "name": "Lamellar coat",
+   "pt": "Armadura lamelar",
+   "at": "YardKit.cpp:86",
+   "material": "plate",
+   "armor": 43,
+   "weight": 14.9,
+   "price": 108,
+   "block": 0,
+   "starter": false,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "robe",
+   "slot": "torso",
+   "name": "Indigo robe",
+   "pt": "Manto índigo",
+   "at": "YardKit.cpp:87",
+   "material": "cloth",
+   "armor": 6,
+   "weight": 1.8,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "+18 mana and 14% elemental resistance.",
+   "textPt": "+18 de mana e 14% de resistência elemental.",
+   "facts": [
+    {
+     "label": "Maximum mana",
+     "value": "+18",
+     "at": "YardProfile.cpp:35",
+     "raw": 18
+    },
+    {
+     "label": "Elemental resistance",
+     "value": "+14 points",
+     "at": "YardProfile.cpp:35",
+     "raw": 0.14
+    }
+   ]
+  },
+  {
+   "id": "wraps",
+   "slot": "hands",
+   "name": "Linen wraps",
+   "pt": "Faixas de linho",
+   "at": "YardKit.cpp:88",
+   "material": "cloth",
+   "armor": 2,
+   "weight": 0.28,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "bracers",
+   "slot": "hands",
+   "name": "Bow bracers",
+   "pt": "Braçadeiras",
+   "at": "YardKit.cpp:89",
+   "material": "leather",
+   "armor": 6,
+   "weight": 1.1,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "10% faster attacks with a bow or crossbow.",
+   "textPt": "Ataques 10% mais rápidos com arco ou besta.",
+   "facts": [
+    {
+     "label": "Bow and crossbow attack rate",
+     "value": "+10%",
+     "at": "YardProfile.cpp:23",
+     "raw": 1.1
+    }
+   ]
+  },
+  {
+   "id": "gloves",
+   "slot": "hands",
+   "name": "Mail gloves",
+   "pt": "Luvas de malha",
+   "at": "YardKit.cpp:90",
+   "material": "mail",
+   "armor": 10,
+   "weight": 1.65,
+   "price": 44,
+   "block": 0,
+   "starter": false,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "hose",
+   "slot": "legs",
+   "name": "Wool hose",
+   "pt": "Calças de lã",
+   "at": "YardKit.cpp:91",
+   "material": "cloth",
+   "armor": 4,
+   "weight": 1.2,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "chausses",
+   "slot": "legs",
+   "name": "Mail leggings",
+   "pt": "Calças de malha",
+   "at": "YardKit.cpp:92",
+   "material": "mail",
+   "armor": 11,
+   "weight": 4.4,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "scales",
+   "slot": "legs",
+   "name": "Scale skirt",
+   "pt": "Saia de escamas",
+   "at": "YardKit.cpp:93",
+   "material": "plate",
+   "armor": 16,
+   "weight": 5.25,
+   "price": 76,
+   "block": 0,
+   "starter": false,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "sandals",
+   "slot": "feet",
+   "name": "Strapped sandals",
+   "pt": "Sandálias",
+   "at": "YardKit.cpp:94",
+   "material": "leather",
+   "armor": 2,
+   "weight": 0.48,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "boots",
+   "slot": "feet",
+   "name": "Road boots",
+   "pt": "Botas de viagem",
+   "at": "YardKit.cpp:95",
+   "material": "leather",
+   "armor": 5,
+   "weight": 1.3,
+   "price": 0,
+   "block": 0,
+   "starter": true,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  },
+  {
+   "id": "greaves",
+   "slot": "feet",
+   "name": "Bronze greaves",
+   "pt": "Grevas de bronze",
+   "at": "YardKit.cpp:96",
+   "material": "plate",
+   "armor": 9,
+   "weight": 2.4,
+   "price": 55,
+   "block": 0,
+   "starter": false,
+   "text": "",
+   "textPt": "",
+   "facts": []
+  }
+ ],
+ "seals": [
+  {
+   "id": "sun",
+   "name": "Sun seal",
+   "pt": "Selo do sol",
+   "text": "+20 health. Heals faster away from danger.",
+   "textPt": "+20 de vida. Recuperação rápida fora de perigo.",
+   "at": "YardKit.cpp:97",
+   "starter": true,
+   "earned": "On the rack from the start",
+   "facts": [
+    {
+     "label": "Maximum health",
+     "value": "+20",
+     "at": "YardProfile.cpp:36",
+     "raw": 20
+    },
+    {
+     "label": "Health recovery",
+     "value": "+0.9 per second",
+     "at": "YardProfile.cpp:36",
+     "raw": 0.9
+    }
+   ]
+  },
+  {
+   "id": "wave",
+   "name": "Tide seal",
+   "pt": "Selo da maré",
+   "text": "+18 stamina and +3 stamina per second.",
+   "textPt": "+18 de vigor e +3 de vigor por segundo.",
+   "at": "YardKit.cpp:98",
+   "starter": true,
+   "earned": "On the rack from the start",
+   "facts": [
+    {
+     "label": "Maximum stamina",
+     "value": "+18",
+     "at": "YardProfile.cpp:37",
+     "raw": 18
+    },
+    {
+     "label": "Stamina recovery",
+     "value": "+3 per second",
+     "at": "YardProfile.cpp:37",
+     "raw": 3
+    }
+   ]
+  },
+  {
+   "id": "owl",
+   "name": "Owl seal",
+   "pt": "Selo da coruja",
+   "text": "+25 mana and +3 mana per second.",
+   "textPt": "+25 de mana e +3 de mana por segundo.",
+   "at": "YardKit.cpp:99",
+   "starter": true,
+   "earned": "On the rack from the start",
+   "facts": [
+    {
+     "label": "Maximum mana",
+     "value": "+25",
+     "at": "YardProfile.cpp:38",
+     "raw": 25
+    },
+    {
+     "label": "Mana recovery",
+     "value": "+3 per second",
+     "at": "YardProfile.cpp:38",
+     "raw": 3
+    }
+   ]
+  },
+  {
+   "id": "balance",
+   "name": "Balance seal",
+   "pt": "Selo da balança",
+   "text": "Leon's mark. +12 poise and 15% less guard cost.",
+   "textPt": "Marca de Leão. +12 de firmeza e guarda 15% mais leve.",
+   "at": "YardKit.cpp:100",
+   "starter": false,
+   "earned": "Close the Blue Knot with the balance verdict",
+   "facts": [
+    {
+     "label": "Poise",
+     "value": "+12",
+     "at": "YardProfile.cpp:39",
+     "raw": 12
+    },
+    {
+     "label": "Stamina cost of blocking",
+     "value": "-15%",
+     "at": "YardProfile.cpp:39",
+     "raw": 0.85
+    }
+   ]
+  },
+  {
+   "id": "knot",
+   "name": "Knot seal",
+   "pt": "Selo do nó",
+   "text": "Anna's thread. +2 mana and +3 stamina per second.",
+   "textPt": "Fio de Anna. +2 de mana e +3 de vigor por segundo.",
+   "at": "YardKit.cpp:101",
+   "starter": false,
+   "earned": "Close the Blue Knot with the knot verdict",
+   "facts": [
+    {
+     "label": "Mana recovery",
+     "value": "+2 per second",
+     "at": "YardProfile.cpp:40",
+     "raw": 2
+    },
+    {
+     "label": "Stamina recovery",
+     "value": "+3 per second",
+     "at": "YardProfile.cpp:40",
+     "raw": 3
+    }
+   ]
+  },
+  {
+   "id": "fare",
+   "name": "Fare seal",
+   "pt": "Selo da passagem",
+   "text": "Six hunts. +8% elemental resistance. A parry restores 10 mana.",
+   "textPt": "Seis caçadas. +8% de resistência elemental. Aparar recupera 10 de mana.",
+   "at": "YardKit.cpp:102",
+   "starter": false,
+   "earned": "Defeat all six story creatures in hunts",
+   "facts": [
+    {
+     "label": "Elemental resistance",
+     "value": "+8 points",
+     "at": "YardProfile.cpp:41",
+     "raw": 0.08
+    },
+    {
+     "label": "Mana from a timed parry",
+     "value": "+10",
+     "at": "YardStrike.cpp:166",
+     "raw": 10,
+     "note": "Training only."
+    }
+   ]
+  }
+ ],
+ "facts": [
+  {
+   "label": "Carry limit",
+   "value": "38 kg",
+   "at": "Yard.h:70",
+   "raw": 38,
+   "note": "A heavier outfit cannot be equipped."
+  },
+  {
+   "label": "Resale",
+   "value": "60% of the price",
+   "at": "YardProfile.cpp:66",
+   "raw": 0.6,
+   "note": "Rounded down. Only unequipped purchases can be sold."
+  },
+  {
+   "label": "Attack rate from weight",
+   "value": "-8.5%",
+   "at": "YardProfile.cpp:23",
+   "raw": 0.085,
+   "note": "At the carry limit. Grows evenly with weight."
+  },
+  {
+   "label": "Attack cost from weight",
+   "value": "+15%",
+   "at": "YardProfile.cpp:24",
+   "raw": 0.15,
+   "note": "At the carry limit. Grows evenly with weight."
+  },
+  {
+   "label": "Movement from weight",
+   "value": "-26%",
+   "at": "YardProfile.cpp:26",
+   "raw": 0.26,
+   "note": "At the carry limit. Grows evenly with weight."
+  },
+  {
+   "label": "Stamina recovery from weight",
+   "value": "-23%",
+   "at": "YardProfile.cpp:28",
+   "raw": 0.23,
+   "note": "At the carry limit. Grows evenly with weight."
+  }
+ ]
+}

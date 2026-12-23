@@ -1,0 +1,641 @@
+{
+ "effects": [
+  {
+   "id": "training-burn",
+   "name": "Burn",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "both",
+   "source": "Firebrand, a charged Ember blade, or the Basilisk’s heavy bite",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "4 s",
+     "at": "YardStrike.cpp:213",
+     "raw": 4,
+     "note": "A ward or a guard that holds stops it."
+    },
+    {
+     "label": "Damage",
+     "value": "2.4 per second",
+     "at": "YardBattle.cpp:169",
+     "raw": 2.4,
+     "note": "Reduced by elemental resistance. Also holds back health recovery."
+    },
+    {
+     "label": "From the Basilisk",
+     "value": "3.5 s",
+     "at": "YardHunt.cpp:209",
+     "raw": 3.5
+    }
+   ]
+  },
+  {
+   "id": "training-chill",
+   "name": "Chill",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "both",
+   "source": "Hoarfrost, a charged Staff of rime, or the Ferryman’s heavy hook",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "3 s",
+     "at": "YardStrike.cpp:214",
+     "raw": 3,
+     "note": "A ward or a guard that holds stops it."
+    },
+    {
+     "label": "Movement speed",
+     "value": "-38%",
+     "at": "YardTrainer.cpp:19",
+     "raw": 0.62
+    },
+    {
+     "label": "From the Ferryman",
+     "value": "1.45 s",
+     "at": "YardHunt.cpp:181",
+     "raw": 1.45
+    }
+   ]
+  },
+  {
+   "id": "training-shock",
+   "name": "Shock",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "both",
+   "source": "Spark, Thunderhead, or the Archer’s full draw",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "2.2 s",
+     "at": "YardStrike.cpp:217",
+     "raw": 2.2,
+     "note": "A ward or a guard that holds stops it."
+    },
+    {
+     "label": "Stamina recovery",
+     "value": "×0.32",
+     "at": "YardBattle.cpp:177",
+     "raw": 0.32
+    },
+    {
+     "label": "Stamina removed at once",
+     "value": "14",
+     "at": "YardStrike.cpp:218",
+     "raw": 14,
+     "note": "Spells only."
+    },
+    {
+     "label": "From the Archer",
+     "value": "2.4 s",
+     "at": "YardHunt.cpp:200",
+     "raw": 2.4
+    }
+   ]
+  },
+  {
+   "id": "training-sunder",
+   "name": "Sundered armour",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "both",
+   "source": "Split rings talent, or the Sentinel’s heavy mace",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "5 s",
+     "at": "YardStrike.cpp:221",
+     "raw": 5
+    },
+    {
+     "label": "Target armour",
+     "value": "-33.3%",
+     "at": "YardStrike.cpp:154",
+     "raw": 0.667,
+     "note": "Heavy melee hits. Stopped by a guard that holds."
+    },
+    {
+     "label": "From the Sentinel",
+     "value": "3.5 s",
+     "at": "YardHunt.cpp:183",
+     "raw": 3.5
+    }
+   ]
+  },
+  {
+   "id": "training-hush",
+   "name": "Hush",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "player",
+   "source": "The Bell Keeper’s heavy strike",
+   "facts": [
+    {
+     "label": "All readied spells locked for",
+     "value": "2 s",
+     "at": "YardHunt.cpp:186",
+     "raw": 2,
+     "note": "A ward or a guard that holds stops it."
+    },
+    {
+     "label": "After she awakens",
+     "value": "3 s",
+     "at": "YardHunt.cpp:186",
+     "raw": 3
+    }
+   ]
+  },
+  {
+   "id": "training-rime",
+   "name": "Rime",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "player",
+   "source": "The Porphyry Lion’s heavy paw",
+   "facts": [
+    {
+     "label": "All flasks locked for",
+     "value": "3.5 s",
+     "at": "YardHunt.cpp:193",
+     "raw": 3.5,
+     "note": "A ward or a guard that holds stops it."
+    },
+    {
+     "label": "After it awakens",
+     "value": "5 s",
+     "at": "YardHunt.cpp:193",
+     "raw": 5
+    }
+   ]
+  },
+  {
+   "id": "training-stagger",
+   "name": "Stagger",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "both",
+   "source": "Poise reduced to zero, a parry, or a broken guard",
+   "facts": [
+    {
+     "label": "From lost poise",
+     "value": "0.47 s",
+     "at": "YardStrike.cpp:231",
+     "raw": 0.47,
+     "note": "No action is possible. Poise then refills."
+    },
+    {
+     "label": "From a parry",
+     "value": "0.71 s",
+     "at": "YardStrike.cpp:170",
+     "raw": 0.71,
+     "note": "Melee attackers only."
+    },
+    {
+     "label": "From a broken guard",
+     "value": "1.06 s",
+     "at": "YardStrike.cpp:199",
+     "raw": 1.06
+    }
+   ]
+  },
+  {
+   "id": "training-flinch",
+   "name": "Flinch",
+   "kind": "debuff",
+   "mode": "training",
+   "on": "both",
+   "source": "Any clean hit on a fighter who is standing or walking",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "0.197 s",
+     "at": "YardStrike.cpp:231",
+     "raw": 0.197
+    }
+   ]
+  },
+  {
+   "id": "training-ward",
+   "name": "Ward",
+   "kind": "buff",
+   "mode": "training",
+   "on": "both",
+   "source": "Glass ward spell",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "4 s",
+     "at": "YardKit.cpp:126",
+     "raw": 4
+    },
+    {
+     "label": "Damage from weapons",
+     "value": "-41%",
+     "at": "YardStrike.cpp:188",
+     "raw": 0.59
+    },
+    {
+     "label": "Damage from spells",
+     "value": "-76%",
+     "at": "YardStrike.cpp:188",
+     "raw": 0.24
+    },
+    {
+     "label": "Poise damage taken",
+     "value": "-50%",
+     "at": "YardStrike.cpp:225",
+     "raw": 0.5
+    }
+   ]
+  },
+  {
+   "id": "training-counter",
+   "name": "Riposte",
+   "kind": "buff",
+   "mode": "training",
+   "on": "both",
+   "source": "Riposte talent, after a timed parry",
+   "facts": [
+    {
+     "label": "Next hit after a parry",
+     "value": "+45%",
+     "at": "YardStrike.cpp:153",
+     "raw": 1.45
+    },
+    {
+     "label": "Time to use it",
+     "value": "2 s",
+     "at": "YardStrike.cpp:167",
+     "raw": 2
+    }
+   ]
+  },
+  {
+   "id": "training-chain",
+   "name": "Third cut",
+   "kind": "buff",
+   "mode": "training",
+   "on": "both",
+   "source": "Landing three melee hits in a row",
+   "facts": [
+    {
+     "label": "Damage of the third hit",
+     "value": "+25%",
+     "at": "YardStrike.cpp:102",
+     "raw": 1.25,
+     "note": "Applies to every melee weapon."
+    },
+    {
+     "label": "Time allowed between hits",
+     "value": "1.44 s",
+     "at": "YardStrike.cpp:103",
+     "raw": 1.44,
+     "note": "A miss starts the count again."
+    }
+   ]
+  },
+  {
+   "id": "vault-counter",
+   "name": "Counter",
+   "kind": "buff",
+   "mode": "vault",
+   "on": "player",
+   "source": "A timed parry",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "0.96 s",
+     "at": "DelveView.h:69",
+     "raw": 0.96,
+     "note": "One strike spends it."
+    },
+    {
+     "label": "Next strike",
+     "value": "×1.53",
+     "at": "DelvePlayer.cpp:188",
+     "raw": 1.53,
+     "note": "Light or heavy. Swings faster too."
+    },
+    {
+     "label": "Stamina back",
+     "value": "+14",
+     "at": "DelveEnemies.cpp:432",
+     "raw": 14
+    }
+   ]
+  },
+  {
+   "id": "vault-finisher",
+   "name": "Finisher",
+   "kind": "buff",
+   "mode": "vault",
+   "on": "player",
+   "source": "Every third light hit in a row",
+   "facts": [
+    {
+     "label": "Damage",
+     "value": "×1.51",
+     "at": "DelvePlayer.cpp:188",
+     "raw": 1.51
+    },
+    {
+     "label": "Stamina back",
+     "value": "+9",
+     "at": "DelveStrike.cpp:177",
+     "raw": 9.0,
+     "note": "Melee only."
+    },
+    {
+     "label": "Mana back",
+     "value": "+5",
+     "at": "DelveStrike.cpp:178",
+     "raw": 5.0,
+     "note": "Melee only."
+    }
+   ]
+  },
+  {
+   "id": "vault-ward",
+   "name": "Glass ward",
+   "kind": "buff",
+   "mode": "vault",
+   "on": "player",
+   "source": "Glass ward spell",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "4 s",
+     "at": "YardKit.cpp:126",
+     "raw": 4
+    },
+    {
+     "label": "Damage taken",
+     "value": "×0.42",
+     "at": "DelveEnemies.cpp:452",
+     "raw": 0.42,
+     "note": "×0.27 with Sanctuary."
+    }
+   ]
+  },
+  {
+   "id": "vault-roll",
+   "name": "Untouchable",
+   "kind": "buff",
+   "mode": "vault",
+   "on": "player",
+   "source": "Start of a roll",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "0.335 s",
+     "at": "DelveStride.h:79",
+     "raw": 0.335
+    }
+   ]
+  },
+  {
+   "id": "vault-rest",
+   "name": "Rest",
+   "kind": "buff",
+   "mode": "vault",
+   "on": "player",
+   "source": "Taking the bell door",
+   "facts": [
+    {
+     "label": "Heals",
+     "value": "15% of maximum health",
+     "at": "CryptChoice.h:47",
+     "raw": 0.15,
+     "note": "The coffer door heals nothing."
+    }
+   ]
+  },
+  {
+   "id": "vault-burn",
+   "name": "Burning",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "enemy",
+   "source": "Firebrand or the ember blade",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "4.01 s",
+     "at": "DelveStrike.cpp:461",
+     "raw": 4.01,
+     "note": "A new fire hit renews it."
+    },
+    {
+     "label": "Tick",
+     "value": "4 damage",
+     "at": "Delve.h:57",
+     "raw": 4.0,
+     "note": "5 ticks, the first after 0.68 s and then every 0.79 s. Weapon rank, resistance and weakness apply. Armour does not."
+    }
+   ]
+  },
+  {
+   "id": "vault-chill",
+   "name": "Chilled",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "enemy",
+   "source": "Hoarfrost, its burst or the staff of rime",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "3 s",
+     "at": "DelveStrike.cpp:463",
+     "raw": 3.0
+    },
+    {
+     "label": "Movement",
+     "value": "×0.51",
+     "at": "DelveEnemies.cpp:357",
+     "raw": 0.51
+    },
+    {
+     "label": "Attack warnings",
+     "value": "24% longer",
+     "at": "DelveEnemies.cpp:30",
+     "raw": 1.24
+    }
+   ]
+  },
+  {
+   "id": "vault-frozen",
+   "name": "Frozen",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "enemy",
+   "source": "A direct Hoarfrost shard, or the staff on a chilled foe",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "0.9 s",
+     "at": "DelveStrike.cpp:483",
+     "raw": 0.9,
+     "note": "Cancels the attack. Never a guardian."
+    },
+    {
+     "label": "Cannot repeat for",
+     "value": "3.2 s",
+     "at": "DelveStrike.cpp:484",
+     "raw": 3.2
+    },
+    {
+     "label": "Shatter with a heavy",
+     "value": "×1.35",
+     "at": "DelveStrike.cpp:436",
+     "raw": 1.35
+    },
+    {
+     "label": "Mana back on Shatter",
+     "value": "+6",
+     "at": "DelveStrike.cpp:469",
+     "raw": 6.0
+    }
+   ]
+  },
+  {
+   "id": "vault-shock",
+   "name": "Shocked",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "enemy",
+   "source": "Spark, Thunderhead or live water",
+   "facts": [
+    {
+     "label": "Delays the next attack",
+     "value": "+0.155 s",
+     "at": "DelveStrike.cpp:464",
+     "raw": 0.155,
+     "note": "Adds up per hit."
+    }
+   ]
+  },
+  {
+   "id": "vault-stagger",
+   "name": "Staggered",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "enemy",
+   "source": "Enough poise damage, or a parry",
+   "facts": [
+    {
+     "label": "After a parry",
+     "value": "0.67 s",
+     "at": "DelveEnemies.cpp:437",
+     "raw": 0.67
+    },
+    {
+     "label": "After a poise break",
+     "value": "0.56 s",
+     "at": "DelveStrike.cpp:496",
+     "raw": 0.56,
+     "note": "0.48 s for a guardian. 0.93 s when an axe heavy splits a raised shield."
+    },
+    {
+     "label": "Holds its next attack",
+     "value": "0.74 s",
+     "at": "DelveStrike.cpp:497",
+     "raw": 0.74,
+     "note": "1.1 s after an axe split."
+    },
+    {
+     "label": "Cannot repeat for",
+     "value": "1.14 s",
+     "at": "DelveStrike.cpp:492",
+     "raw": 1.14,
+     "note": "2.15 s for a guardian."
+    }
+   ]
+  },
+  {
+   "id": "vault-silence",
+   "name": "Silenced",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "player",
+   "source": "An unblocked heavy from the Bell Keeper",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "1.38 s",
+     "at": "DelveEnemies.cpp:485",
+     "raw": 1.38,
+     "note": "Spells only. Blocking or parrying prevents it."
+    }
+   ]
+  },
+  {
+   "id": "vault-reeled",
+   "name": "Reeled in",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "player",
+   "source": "An unblocked heavy from the Drowned Ferryman",
+   "facts": [
+    {
+     "label": "Pull",
+     "value": "1390 cm/s",
+     "at": "DelveEnemies.cpp:482",
+     "raw": 1390.0
+    }
+   ]
+  },
+  {
+   "id": "vault-mana-bite",
+   "name": "Mana bite",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "player",
+   "source": "Any unblocked Kiln Hound hit",
+   "facts": [
+    {
+     "label": "Mana lost",
+     "value": "6",
+     "at": "DelveEnemies.cpp:481",
+     "raw": 6.0,
+     "note": "The hound does not store it here."
+    }
+   ]
+  },
+  {
+   "id": "vault-off-balance",
+   "name": "Off balance",
+   "kind": "debuff",
+   "mode": "vault",
+   "on": "player",
+   "source": "Poise overflow or a broken guard",
+   "facts": [
+    {
+     "label": "Lasts",
+     "value": "0.325 s",
+     "at": "DelveEnemies.cpp:497",
+     "raw": 0.325
+    },
+    {
+     "label": "A roll can end it after",
+     "value": "0.15 s",
+     "at": "Delve.h:93",
+     "raw": 0.15
+    },
+    {
+     "label": "Cannot repeat for",
+     "value": "1.48 s",
+     "at": "DelveEnemies.cpp:497",
+     "raw": 1.48
+    },
+    {
+     "label": "Guard unavailable for",
+     "value": "0.38 s",
+     "at": "DelveEnemies.cpp:496",
+     "raw": 0.38
+    }
+   ]
+  }
+ ]
+}

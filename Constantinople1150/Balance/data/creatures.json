@@ -1,0 +1,743 @@
+{
+ "creatures": [
+  {
+   "id": "ferryman",
+   "name": "Drowned Ferryman",
+   "pt": "Barqueiro Afogado",
+   "trait": "Undead / Hook and frost",
+   "hint": "Sidestep the long hook. A heavy hit reels you in. Fire sears his bindings.",
+   "at": "YardHunt.cpp:9",
+   "role": "story",
+   "weapon": "spear",
+   "spell": "frost",
+   "weakness": "fire",
+   "affinity": "frost",
+   "stats": {
+    "life": 176,
+    "stamina": 104,
+    "mana": 62,
+    "armor": 24,
+    "resist": 0.16,
+    "poise": 82,
+    "damage": 32,
+    "speed": 252,
+    "reach": 205,
+    "rate": 1.06,
+    "pierce": 0.33,
+    "guard": 0.42
+   },
+   "health": {
+    "easy": 137.28,
+    "regular": 176,
+    "expert": 204.16
+   },
+   "contact": [
+    {
+     "label": "Heavy hit chills",
+     "value": "1.45 s",
+     "at": "YardHunt.cpp:181",
+     "raw": 1.45
+    },
+    {
+     "label": "Heavy hit pulls you in at",
+     "value": "6.4 m/s",
+     "at": "YardHunt.cpp:180",
+     "raw": 640
+    }
+   ],
+   "awaken": [],
+   "vault": {
+    "spawns": true,
+    "hp": 94,
+    "damage": 23.04,
+    "poise": 52,
+    "armor": 24,
+    "facts": [
+     {
+      "label": "Health on spawn",
+      "value": "94",
+      "at": "Delve.cpp:137",
+      "raw": 94.0,
+      "note": "Before the floor scales it."
+     },
+     {
+      "label": "Damage",
+      "value": "×0.72 of the duel value",
+      "at": "Delve.cpp:138",
+      "raw": 0.72
+     },
+     {
+      "label": "Movement",
+      "value": "×1.05 of the duel value",
+      "at": "Delve.cpp:140",
+      "raw": 1.05
+     },
+     {
+      "label": "Hook warning",
+      "value": "0.713 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 0.713
+     },
+     {
+      "label": "Pull on an unblocked heavy",
+      "value": "1390 cm/s",
+      "at": "DelveEnemies.cpp:482",
+      "raw": 1390.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "sentinel",
+   "name": "Hollow Sentinel",
+   "pt": "Sentinela Vazia",
+   "trait": "Undead / Iron bulwark",
+   "hint": "Bash the raised shield. Lightning travels through the empty shell.",
+   "at": "YardHunt.cpp:15",
+   "role": "story",
+   "weapon": "mace",
+   "spell": "ward",
+   "weakness": "shock",
+   "affinity": "cut",
+   "stats": {
+    "life": 154,
+    "stamina": 128,
+    "mana": 52,
+    "armor": 79,
+    "resist": 0.11,
+    "poise": 96,
+    "damage": 33,
+    "speed": 183,
+    "reach": 164,
+    "rate": 0.87,
+    "pierce": 0.46,
+    "guard": 0.79
+   },
+   "health": {
+    "easy": 120.12,
+    "regular": 154,
+    "expert": 163.24
+   },
+   "contact": [
+    {
+     "label": "Heavy hit sunders armour",
+     "value": "3.5 s",
+     "at": "YardHunt.cpp:183",
+     "raw": 3.5
+    }
+   ],
+   "awaken": [],
+   "vault": {
+    "spawns": true,
+    "hp": 115,
+    "damage": 23.76,
+    "poise": 85,
+    "armor": 79,
+    "facts": [
+     {
+      "label": "Health on spawn",
+      "value": "115",
+      "at": "Delve.cpp:137",
+      "raw": 115.0,
+      "note": "Before the floor scales it."
+     },
+     {
+      "label": "Damage",
+      "value": "×0.72 of the duel value",
+      "at": "Delve.cpp:138",
+      "raw": 0.72
+     },
+     {
+      "label": "Movement",
+      "value": "×1.05 of the duel value",
+      "at": "Delve.cpp:140",
+      "raw": 1.05
+     },
+     {
+      "label": "Slam warning",
+      "value": "0.896 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 0.896
+     },
+     {
+      "label": "Raises the shield inside",
+      "value": "268 cm",
+      "at": "DelveEnemies.cpp:302",
+      "raw": 268
+     },
+     {
+      "label": "Damage through a raised shield",
+      "value": "×0.36",
+      "at": "DelveStrike.cpp:444",
+      "raw": 0.36,
+      "note": "Steel only. Fire, frost and shock ignore it."
+     }
+    ]
+   }
+  },
+  {
+   "id": "gryphon",
+   "name": "Mosaic Gryphon",
+   "pt": "Grifo de Mosaico",
+   "trait": "Beast / Diving talons",
+   "hint": "Leave the storm circle. Pierce the seams as the wings fold.",
+   "at": "YardHunt.cpp:21",
+   "role": "story",
+   "weapon": "axe",
+   "spell": "storm",
+   "weakness": "pierce",
+   "affinity": "shock",
+   "stats": {
+    "life": 203,
+    "stamina": 120,
+    "mana": 67,
+    "armor": 35,
+    "resist": 0.2,
+    "poise": 87,
+    "damage": 31,
+    "speed": 332,
+    "reach": 192,
+    "rate": 1.13,
+    "pierce": 0.31,
+    "guard": 0.35
+   },
+   "health": {
+    "easy": 158.34,
+    "regular": 203,
+    "expert": 235.48
+   },
+   "contact": [
+    {
+     "label": "Heavy hit removes stamina",
+     "value": "13",
+     "at": "YardHunt.cpp:213",
+     "raw": 13
+    }
+   ],
+   "awaken": [],
+   "vault": {
+    "spawns": false,
+    "hp": null,
+    "damage": null,
+    "poise": null,
+    "armor": null,
+    "facts": []
+   }
+  },
+  {
+   "id": "basilisk",
+   "name": "Cistern Basilisk",
+   "pt": "Basilisco da Cisterna",
+   "trait": "Beast / Searing bite",
+   "hint": "Circle away from the fangs. Frost slows its approach. Guard against the burning bite.",
+   "at": "YardHunt.cpp:27",
+   "role": "story",
+   "weapon": "spear",
+   "spell": "flame",
+   "weakness": "frost",
+   "affinity": "fire",
+   "stats": {
+    "life": 173,
+    "stamina": 110,
+    "mana": 65,
+    "armor": 30,
+    "resist": 0.13,
+    "poise": 78,
+    "damage": 28,
+    "speed": 278,
+    "reach": 178,
+    "rate": 1.22,
+    "pierce": 0.36,
+    "guard": 0.35
+   },
+   "health": {
+    "easy": 134.94,
+    "regular": 173,
+    "expert": 200.68
+   },
+   "contact": [
+    {
+     "label": "Heavy hit burns",
+     "value": "3.5 s",
+     "at": "YardHunt.cpp:209",
+     "raw": 3.5
+    }
+   ],
+   "awaken": [],
+   "vault": {
+    "spawns": false,
+    "hp": null,
+    "damage": null,
+    "poise": null,
+    "armor": null,
+    "facts": []
+   }
+  },
+  {
+   "id": "archer",
+   "name": "Ash Archer",
+   "pt": "Arqueira das Cinzas",
+   "trait": "Undead / Charged arrow",
+   "hint": "Watch the bow. A full draw saps stamina recovery. Close in with a mace.",
+   "at": "YardHunt.cpp:33",
+   "role": "story",
+   "weapon": "bow",
+   "spell": "spark",
+   "weakness": "crush",
+   "affinity": "shock",
+   "stats": {
+    "life": 159,
+    "stamina": 100,
+    "mana": 54,
+    "armor": 22,
+    "resist": 0.18,
+    "poise": 69,
+    "damage": 31,
+    "speed": 258,
+    "reach": 1450,
+    "rate": 1.12,
+    "pierce": 0.35,
+    "guard": 0.24
+   },
+   "health": {
+    "easy": 124.02,
+    "regular": 159,
+    "expert": 184.44
+   },
+   "contact": [
+    {
+     "label": "Full draw shocks",
+     "value": "2.4 s",
+     "at": "YardHunt.cpp:200",
+     "raw": 2.4
+    }
+   ],
+   "awaken": [],
+   "vault": {
+    "spawns": true,
+    "hp": 69,
+    "damage": 16.12,
+    "poise": 52,
+    "armor": 22,
+    "facts": [
+     {
+      "label": "Health on spawn",
+      "value": "69",
+      "at": "Delve.cpp:137",
+      "raw": 69.0,
+      "note": "Before the floor scales it."
+     },
+     {
+      "label": "Damage",
+      "value": "×0.52 of the duel value",
+      "at": "Delve.cpp:138",
+      "raw": 0.52
+     },
+     {
+      "label": "Movement",
+      "value": "×1.05 of the duel value",
+      "at": "Delve.cpp:140",
+      "raw": 1.05
+     },
+     {
+      "label": "Draw warning",
+      "value": "0.886 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 0.886
+     },
+     {
+      "label": "Arrow speed",
+      "value": "885 cm/s",
+      "at": "DelveEnemies.cpp:18",
+      "raw": 885.0
+     },
+     {
+      "label": "Shoots inside",
+      "value": "1030 cm",
+      "at": "DelveEnemies.cpp:272",
+      "raw": 1030
+     },
+     {
+      "label": "Rest after an arrow",
+      "value": "2.32 s",
+      "at": "DelveEnemies.cpp:139",
+      "raw": 2.32
+     }
+    ]
+   }
+  },
+  {
+   "id": "hound",
+   "name": "Kiln Hound",
+   "pt": "Cão da Fornalha",
+   "trait": "Beast / Mana thief",
+   "hint": "Guard the leap. Its bite steals mana for fire. Cut the hide between the plates.",
+   "at": "YardHunt.cpp:39",
+   "role": "story",
+   "weapon": "axe",
+   "spell": "flame",
+   "weakness": "cut",
+   "affinity": "fire",
+   "stats": {
+    "life": 199,
+    "stamina": 122,
+    "mana": 45,
+    "armor": 31,
+    "resist": 0.12,
+    "poise": 79,
+    "damage": 29,
+    "speed": 361,
+    "reach": 168,
+    "rate": 1.18,
+    "pierce": 0.32,
+    "guard": 0.32
+   },
+   "health": {
+    "easy": 155.22,
+    "regular": 199,
+    "expert": 230.84
+   },
+   "contact": [
+    {
+     "label": "Heavy hit steals mana, up to",
+     "value": "14",
+     "at": "YardHunt.cpp:206",
+     "raw": 14,
+     "note": "Limited by what the Hound can still hold."
+    },
+    {
+     "label": "Starts with mana",
+     "value": "17",
+     "at": "YardBattle.cpp:127",
+     "raw": 17
+    }
+   ],
+   "awaken": [],
+   "vault": {
+    "spawns": true,
+    "hp": 56,
+    "damage": 13.34,
+    "poise": 32,
+    "armor": 31,
+    "facts": [
+     {
+      "label": "Health on spawn",
+      "value": "56",
+      "at": "Delve.cpp:137",
+      "raw": 56.0,
+      "note": "Before the floor scales it."
+     },
+     {
+      "label": "Damage",
+      "value": "×0.46 of the duel value",
+      "at": "Delve.cpp:138",
+      "raw": 0.46
+     },
+     {
+      "label": "Movement",
+      "value": "×1.08 of the duel value",
+      "at": "Delve.cpp:140",
+      "raw": 1.08
+     },
+     {
+      "label": "Pounce warning",
+      "value": "0.713 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 0.713
+     },
+     {
+      "label": "Bite warning",
+      "value": "0.464 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 0.464
+     },
+     {
+      "label": "Mana lost per unblocked hit",
+      "value": "6",
+      "at": "DelveEnemies.cpp:481",
+      "raw": 6.0
+     },
+     {
+      "label": "Rest after an attack",
+      "value": "1.17 s",
+      "at": "DelveEnemies.cpp:140",
+      "raw": 1.17
+     }
+    ]
+   }
+  },
+  {
+   "id": "keeper",
+   "name": "Bell Keeper",
+   "pt": "Guardiã do Sino",
+   "trait": "Undead / Silence",
+   "hint": "Leave the storm circle. Guard the swinging bell or lose spells for a moment. Use fire.",
+   "at": "YardHunt.cpp:45",
+   "role": "guardian",
+   "weapon": "mace",
+   "spell": "storm",
+   "weakness": "fire",
+   "affinity": "shock",
+   "stats": {
+    "life": 232,
+    "stamina": 126,
+    "mana": 78,
+    "armor": 43,
+    "resist": 0.15,
+    "poise": 102,
+    "damage": 34,
+    "speed": 222,
+    "reach": 198,
+    "rate": 0.92,
+    "pierce": 0.38,
+    "guard": 0.58
+   },
+   "health": {
+    "easy": 180.96,
+    "regular": 232,
+    "expert": 269.12
+   },
+   "contact": [
+    {
+     "label": "Heavy hit locks spells",
+     "value": "2 s",
+     "at": "YardHunt.cpp:186",
+     "raw": 2
+    }
+   ],
+   "awaken": [
+    {
+     "label": "Second phase at",
+     "value": "50% health",
+     "at": "YardHunt.cpp:123",
+     "raw": 0.5,
+     "note": "Once per fight, and only if the hit did not kill."
+    },
+    {
+     "label": "Regains mana",
+     "value": "+48",
+     "at": "YardKit.cpp:128",
+     "raw": 48,
+     "note": "Enough for one more Thunderhead, with its cooldown cleared."
+    },
+    {
+     "label": "Spell lock grows to",
+     "value": "3 s",
+     "at": "YardHunt.cpp:186",
+     "raw": 3
+    }
+   ],
+   "vault": {
+    "spawns": true,
+    "hp": 522,
+    "damage": 42.16,
+    "poise": 178,
+    "armor": 43,
+    "facts": [
+     {
+      "label": "Health on spawn",
+      "value": "522",
+      "at": "Delve.cpp:137",
+      "raw": 522.0,
+      "note": "Bell stake in Passage. 638 in Solo. Expeditions set their own."
+     },
+     {
+      "label": "Damage",
+      "value": "×1.24 of the duel value",
+      "at": "Delve.cpp:138",
+      "raw": 1.24
+     },
+     {
+      "label": "Movement",
+      "value": "×1.14 of the duel value",
+      "at": "Delve.cpp:140",
+      "raw": 1.14
+     },
+     {
+      "label": "Storm warning",
+      "value": "1.156 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 1.156
+     },
+     {
+      "label": "Slam warning",
+      "value": "0.896 s",
+      "at": "DelveEnemies.cpp:28",
+      "raw": 0.896
+     },
+     {
+      "label": "Silence on an unblocked heavy",
+      "value": "1.38 s",
+      "at": "DelveEnemies.cpp:485",
+      "raw": 1.38
+     },
+     {
+      "label": "Rest between attacks",
+      "value": "0.89 s",
+      "at": "DelveEnemies.cpp:139",
+      "raw": 0.89,
+      "note": "0.63 s after half health."
+     }
+    ]
+   }
+  },
+  {
+   "id": "lion",
+   "name": "Porphyry Lion",
+   "pt": "Leão de Pórfiro",
+   "trait": "Automaton / Rime",
+   "hint": "A heavy paw freezes your flasks. Guard or roll away. Crack the stone with a mace.",
+   "at": "YardHunt.cpp:51",
+   "role": "guardian",
+   "weapon": "mace",
+   "spell": "frost",
+   "weakness": "crush",
+   "affinity": "frost",
+   "stats": {
+    "life": 244,
+    "stamina": 140,
+    "mana": 62,
+    "armor": 56,
+    "resist": 0.11,
+    "poise": 104,
+    "damage": 33,
+    "speed": 325,
+    "reach": 212,
+    "rate": 1.04,
+    "pierce": 0.36,
+    "guard": 0.39
+   },
+   "health": {
+    "easy": 190.32,
+    "regular": 244,
+    "expert": 283.04
+   },
+   "contact": [
+    {
+     "label": "Heavy hit locks flasks",
+     "value": "3.5 s",
+     "at": "YardHunt.cpp:193",
+     "raw": 3.5
+    }
+   ],
+   "awaken": [
+    {
+     "label": "Second phase at",
+     "value": "50% health",
+     "at": "YardHunt.cpp:123",
+     "raw": 0.5,
+     "note": "Once per fight, and only if the hit did not kill."
+    },
+    {
+     "label": "Armour",
+     "value": "-45%",
+     "at": "YardHunt.cpp:134",
+     "raw": 0.55
+    },
+    {
+     "label": "Movement",
+     "value": "+16%",
+     "at": "YardHunt.cpp:134",
+     "raw": 1.16
+    },
+    {
+     "label": "Attack rate",
+     "value": "+12%",
+     "at": "YardHunt.cpp:134",
+     "raw": 1.12
+    },
+    {
+     "label": "Flask lock grows to",
+     "value": "5 s",
+     "at": "YardHunt.cpp:193",
+     "raw": 5
+    }
+   ],
+   "vault": {
+    "spawns": false,
+    "hp": null,
+    "damage": null,
+    "poise": null,
+    "armor": null,
+    "facts": []
+   }
+  }
+ ],
+ "facts": [
+  {
+   "label": "Damage against a weakness",
+   "value": "+35%",
+   "at": "YardHunt.cpp:142",
+   "raw": 1.35,
+   "note": "Both modes."
+  },
+  {
+   "label": "Damage against a resistance",
+   "value": "-36%",
+   "at": "YardHunt.cpp:142",
+   "raw": 0.64,
+   "note": "Both modes."
+  },
+  {
+   "label": "Health on Apprentice",
+   "value": "-22%",
+   "at": "YardHunt.h:26",
+   "raw": 0.78,
+   "note": "Hunts."
+  },
+  {
+   "label": "Health on Master",
+   "value": "+16%",
+   "at": "YardHunt.h:26",
+   "raw": 1.16,
+   "note": "Hunts. The Hollow Sentinel gets +6%."
+  },
+  {
+   "label": "Attack rate on Master",
+   "value": "+7%",
+   "at": "YardHunt.cpp:170",
+   "raw": 1.07,
+   "note": "All except the Hollow Sentinel."
+  },
+  {
+   "label": "Movement on Master",
+   "value": "+6%",
+   "at": "YardHunt.cpp:170",
+   "raw": 1.06,
+   "note": "All except the Hollow Sentinel."
+  },
+  {
+   "label": "Creature spell damage",
+   "value": "85%",
+   "at": "YardHunt.cpp:165",
+   "raw": 0.85,
+   "note": "Below Master."
+  },
+  {
+   "label": "Creature spell damage on Master",
+   "value": "100%",
+   "at": "YardHunt.cpp:169",
+   "raw": 1
+  },
+  {
+   "label": "Creature stamina recovery",
+   "value": "16 per second",
+   "at": "YardHunt.cpp:161",
+   "raw": 16
+  },
+  {
+   "label": "Creature mana recovery",
+   "value": "3.7 per second",
+   "at": "YardHunt.cpp:161",
+   "raw": 3.7,
+   "note": "The Kiln Hound recovers 0.75 and relies on stealing."
+  },
+  {
+   "label": "Creature attack cost",
+   "value": "17 stamina",
+   "at": "YardHunt.cpp:164",
+   "raw": 17,
+   "note": "The Hollow Sentinel pays 21."
+  }
+ ]
+}

@@ -1,0 +1,283 @@
+{
+ "levels": [
+  {
+   "id": "easy",
+   "name": "Apprentice",
+   "pt": "Aprendiz",
+   "text": "Longer openings. Leon pulls his blows.",
+   "textPt": "Mais aberturas. Leão reduz a força dos golpes.",
+   "at": "YardTrees.cpp:80",
+   "facts": [
+    {
+     "label": "Damage you take",
+     "value": "-28%",
+     "at": "YardStrike.cpp:151",
+     "raw": 0.72,
+     "note": "From Leon and every creature."
+    },
+    {
+     "label": "Creature health",
+     "value": "-22%",
+     "at": "YardHunt.h:26",
+     "raw": 0.78,
+     "note": "Hunts. Leon’s never changes."
+    },
+    {
+     "label": "Health and damage of the risen",
+     "value": "-22%",
+     "at": "ChapterRun.cpp:633",
+     "raw": 0.78,
+     "note": "Chapter I."
+    },
+    {
+     "label": "Leon decides every",
+     "value": "0.295 s",
+     "at": "YardTrainer.cpp:92",
+     "raw": 0.295,
+     "note": "On average, about a fifth either way."
+    },
+    {
+     "label": "Leon reads a swing after",
+     "value": "0.29 s",
+     "at": "YardTrainer.cpp:102",
+     "raw": 0.29
+    },
+    {
+     "label": "Leon defends when he reads one",
+     "value": "39%",
+     "at": "YardTrainer.cpp:108",
+     "raw": 0.39
+    },
+    {
+     "label": "Leon rests between attacks",
+     "value": "1.04 s",
+     "at": "YardTrainer.cpp:166",
+     "raw": 1.04
+    },
+    {
+     "label": "Leon starts a swing beyond his reach by",
+     "value": "5 cm",
+     "at": "YardTrainer.cpp:157",
+     "raw": 5
+    },
+    {
+     "label": "Creatures decide every",
+     "value": "0.26 s",
+     "at": "YardHunt.cpp:230",
+     "raw": 0.26
+    },
+    {
+     "label": "Creatures pause between attacks",
+     "value": "0.52 s",
+     "at": "YardHunt.cpp:336",
+     "raw": 0.52,
+     "note": "About half that once below half health, except the Sentinel."
+    },
+    {
+     "label": "Creatures read a swing after",
+     "value": "0.245 s",
+     "at": "YardHunt.cpp:241",
+     "raw": 0.245
+    },
+    {
+     "label": "Sentinel raises its shield to a swing",
+     "value": "25%",
+     "at": "YardHunt.cpp:325",
+     "raw": 0.25
+    },
+    {
+     "label": "Coins per win needed",
+     "value": "8",
+     "at": "YardBattle.cpp:384",
+     "raw": 8
+    }
+   ]
+  },
+  {
+   "id": "regular",
+   "name": "Veteran",
+   "pt": "Veterano",
+   "text": "Even damage. Watch the trainer’s shoulders.",
+   "textPt": "Danos iguais. Observe os ombros do instrutor.",
+   "at": "YardTrees.cpp:82",
+   "facts": [
+    {
+     "label": "Damage you take",
+     "value": "No change",
+     "at": "YardStrike.cpp:151",
+     "raw": 1,
+     "note": "From Leon and every creature."
+    },
+    {
+     "label": "Creature health",
+     "value": "No change",
+     "at": "YardHunt.h:26",
+     "raw": 1,
+     "note": "Hunts. Leon’s never changes."
+    },
+    {
+     "label": "Health and damage of the risen",
+     "value": "No change",
+     "at": "ChapterRun.cpp:633",
+     "raw": 1,
+     "note": "Chapter I."
+    },
+    {
+     "label": "Leon decides every",
+     "value": "0.172 s",
+     "at": "YardTrainer.cpp:92",
+     "raw": 0.172,
+     "note": "On average, about a fifth either way."
+    },
+    {
+     "label": "Leon reads a swing after",
+     "value": "0.225 s",
+     "at": "YardTrainer.cpp:102",
+     "raw": 0.225
+    },
+    {
+     "label": "Leon defends when he reads one",
+     "value": "69%",
+     "at": "YardTrainer.cpp:108",
+     "raw": 0.69
+    },
+    {
+     "label": "Leon rests between attacks",
+     "value": "0.46 s",
+     "at": "YardTrainer.cpp:166",
+     "raw": 0.46
+    },
+    {
+     "label": "Leon starts a swing beyond his reach by",
+     "value": "20 cm",
+     "at": "YardTrainer.cpp:157",
+     "raw": 20
+    },
+    {
+     "label": "Creatures decide every",
+     "value": "0.15 s",
+     "at": "YardHunt.cpp:230",
+     "raw": 0.15
+    },
+    {
+     "label": "Creatures pause between attacks",
+     "value": "0.19 s",
+     "at": "YardHunt.cpp:336",
+     "raw": 0.19,
+     "note": "About half that once below half health, except the Sentinel."
+    },
+    {
+     "label": "Creatures read a swing after",
+     "value": "0.245 s",
+     "at": "YardHunt.cpp:241",
+     "raw": 0.245
+    },
+    {
+     "label": "Sentinel raises its shield to a swing",
+     "value": "66%",
+     "at": "YardHunt.cpp:325",
+     "raw": 0.66
+    },
+    {
+     "label": "Coins per win needed",
+     "value": "15",
+     "at": "YardBattle.cpp:384",
+     "raw": 15
+    }
+   ]
+  },
+  {
+   "id": "expert",
+   "name": "Master",
+   "pt": "Mestre",
+   "text": "Short reactions and precise counters. No extra health.",
+   "textPt": "Reflexos rápidos e respostas precisas. Sem vida extra.",
+   "at": "YardTrees.cpp:84",
+   "facts": [
+    {
+     "label": "Damage you take",
+     "value": "No change",
+     "at": "YardStrike.cpp:151",
+     "raw": 1,
+     "note": "From Leon and every creature."
+    },
+    {
+     "label": "Creature health",
+     "value": "+16%",
+     "at": "YardHunt.h:26",
+     "raw": 1.16,
+     "note": "The Hollow Sentinel gets +6%."
+    },
+    {
+     "label": "Health and damage of the risen",
+     "value": "+18%",
+     "at": "ChapterRun.cpp:633",
+     "raw": 1.18,
+     "note": "Chapter I."
+    },
+    {
+     "label": "Leon decides every",
+     "value": "0.095 s",
+     "at": "YardTrainer.cpp:92",
+     "raw": 0.095,
+     "note": "On average, about a fifth either way."
+    },
+    {
+     "label": "Leon reads a swing after",
+     "value": "0.13 s",
+     "at": "YardTrainer.cpp:102",
+     "raw": 0.13
+    },
+    {
+     "label": "Leon defends when he reads one",
+     "value": "91%",
+     "at": "YardTrainer.cpp:108",
+     "raw": 0.91
+    },
+    {
+     "label": "Leon rests between attacks",
+     "value": "0.18 s",
+     "at": "YardTrainer.cpp:166",
+     "raw": 0.18
+    },
+    {
+     "label": "Leon starts a swing beyond his reach by",
+     "value": "35 cm",
+     "at": "YardTrainer.cpp:157",
+     "raw": 35
+    },
+    {
+     "label": "Creatures decide every",
+     "value": "0.094 s",
+     "at": "YardHunt.cpp:230",
+     "raw": 0.094
+    },
+    {
+     "label": "Creatures pause between attacks",
+     "value": "0.02 s",
+     "at": "YardHunt.cpp:336",
+     "raw": 0.02,
+     "note": "About half that once below half health, except the Sentinel."
+    },
+    {
+     "label": "Creatures read a swing after",
+     "value": "0.14 s",
+     "at": "YardHunt.cpp:241",
+     "raw": 0.14
+    },
+    {
+     "label": "Sentinel raises its shield to a swing",
+     "value": "66%",
+     "at": "YardHunt.cpp:325",
+     "raw": 0.66
+    },
+    {
+     "label": "Coins per win needed",
+     "value": "24",
+     "at": "YardBattle.cpp:384",
+     "raw": 24
+    }
+   ]
+  }
+ ]
+}
