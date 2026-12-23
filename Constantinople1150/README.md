@@ -126,6 +126,14 @@ From this folder with the environment above, choose a command.
 
 The full and packaged builds already include the geometry step. Add `-Engine 'D:\Epic\UE_5.9'` for a different installation path. Use a new label for each package. The script preserves previous builds. Start `DistrictBuild01/Windows/Regia.exe` and keep the Windows folder together. The editor project `District/Regia.uproject` needs the import step before its map exists.
 
+**Import a fresh build twice.** The first import gives every building an empty distance field, the coarse shape that Lumen uses for indirect light. Blue sky light then shines through walls and roofs, and the city looks cooler and flatter than intended. The second import fills the fields. An ordinary import skips pieces that have not changed, so add the switch. Allow at least half an hour, and do it before you make a package.
+
+```powershell
+./District/Tools/Run.ps1 Import -ForceMeshes
+```
+
+To check, review the route `MarketLight` and open `Money.png`. Pale blue plaster behind the money changer means that the fields are still empty.
+
 The terrain in [City](City/Source/) and the building and animation generators in [District/Tools](District/Tools/) are inputs. The binary scene, editor content, generated maps, local inspection output, shaders and cooked packages are derived files. Review `District/Checks` for the build logs and `District/Saved/DistrictReview` for route results. To render the shop after import, close other rendering sessions and run the following command.
 
 ```powershell

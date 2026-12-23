@@ -2,8 +2,8 @@
 dado without its rail.
 
 The red-ochre band of bakehouse.return_wall ended in a dark, dead straight
-strip with a shadow line above it, which read as a wooden chair rail; nothing
-speaks for one in a shop (audit 1, S2). The band keeps its place and its
+strip with a shadow line above it, which read as a wooden chair rail; we found
+no evidence for one in a shop (audit 1, S2). The band keeps its place and its
 thickness (4.5 cm before the wall), because the millstone, the rack and the
 boards lean on it. A skin over it closes the strip in: the thicker plaster of
 the wall's foot runs out in a soft shoulder, the red wash ends on it as the

@@ -2,11 +2,12 @@
 (final round): the crumb of the broken loaf, the dough scraper, the scoop in the
 open flour sacks, a slipped bowl and a crock tied with cloth on the wall shelf.
 
-No medieval dough scraper or flour scoop was found; both forms are simple ones
-that need no later technique (D): a flared iron blade on a tang in a wooden
-handle, in line with it, and a scoop hollowed from one piece of wood. The bowl
-has a grey-cream slip inside and over the rim and bare red clay outside, as the
-slipped wares of the time (Met 466278: C for a shop's shelf).
+We know of no medieval dough scraper or flour scoop; both forms are ours, simple
+ones that need no later technique (D): a short, broad iron blade on a tang in a
+wooden grip, in line with it, and a scoop hollowed from one piece of wood. The
+bowl takes its red clay and grey-cream slip from a bowl of the 11th to 13th
+century (Met 466278: B for such a bowl, C for a shop's shelf); its plain form and
+the bare clay outside are ours (D).
 
 Every mesh here is new, every finish and picture has a new name. Nothing draws
 from another part's random generator. No collision.

@@ -7,8 +7,10 @@ street arches.
   width, and hang (form after bakers' swabs in general, D). Before, they were rods
   spread like a paper fan.
 - The water in which it is dipped carries ash: grey, with a dull scum.
-- Ash was kept in whatever was at hand; here the lower half of a broken jar of the
-  shop's own brown clay (D). Before, a dish like the saucer of a flowerpot.
+- Before an oven at Pompeii an amphora, cut off below the shoulder and set into
+  the floor, took the ash (Monteix and others 2013, par. 8: C for the idea). Here
+  it is the lower half of a broken jar of the shop's own brown clay (D). Before,
+  a dish like the saucer of a flowerpot.
 
 No collision, no change of place. Everything draws from generators of its own
 (mese_shell.own); where an old piece made draws, they are still made.

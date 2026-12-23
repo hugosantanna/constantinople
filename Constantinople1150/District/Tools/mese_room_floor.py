@@ -5,10 +5,11 @@ before, with the same random draws, at the same heights. What is new is how
 they look: the whole floor is one painted plan, so that nothing repeats and
 everything can stand in its place.
 
-- The joints are pale lime mortar with crushed brick in it (audit 1, S7), of
-  uneven width, here flush and smeared over the edge, there worn out and full
-  of dirt. They were 12 mm deep dark grooves between bevelled edges, all alike,
-  which read as modern quarry tile.
+- The joints are pale lime mortar with crushed brick in it, as in brick walls
+  (audit 1, S7; no source for a floor: D). They are of uneven width, here flush
+  and smeared over the edge, there worn out and full of dirt. They were 12 mm
+  deep dark grooves between bevelled edges, all alike, which read as modern
+  quarry tile.
 - The edges are painted, not modelled: uneven outlines, chips, broken corners
   filled with mortar, cracks, bricks laid in two halves. The rows wander by
   about a centimetre.

@@ -25,8 +25,9 @@ draws; instances only change their mesh name; everything new draws from its own
 random.Random(seedfor(key)). Collision: one box, the trough's (TROUGH_BOX).
 
 Meal. The project's materials have no soft transparency, so meal is painted
-into opaque plates: the kneading board's top (_board_maps) and the floor
-stones on which it falls (MealFloor, called by mese_shell.floor).
+into opaque plates: the kneading board's top (_board_maps) and the
+floor. Since the final round the whole floor is one picture (mese_room_floor);
+it takes the strokes of the meal from MealFloor.cover.
 
 Textures are generated when their files are missing: whoever changes a
 generator below gives its texture a new name.

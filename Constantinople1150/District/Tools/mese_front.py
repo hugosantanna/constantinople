@@ -14,10 +14,11 @@ example was found (grade E). The size and shape of the block, its string
 courses and the hip roof are as before. The ground-floor windows get a wooden
 lattice in place of the round iron bars (grade D) and, since the final round,
 plank shutters (mese_shop_shutters; shutters and glass are better attested).
-At the front, bread on a trestle board and in baskets, a flour-dusted threshold and faggots stacked by the pier (grade D). The same law
-names brushwood among the stores of the city's residents, not of bakers; it is
-no evidence for faggots at a baker's front. No sign or emblem: none of the
-period was found.
+At the front, bread on a trestle board and in baskets, a flour-dusted threshold
+with a groove for boards that close the shop at night, five such boards, and
+faggots stacked by the pier (grade D). The same law names brushwood among the
+stores of the city's residents, not of bakers; it is no evidence for faggots at a
+baker's front. No sign or emblem: none of the period was found.
 
 Random numbers. bake_shell still runs house.wood_window for the twelve old
 windows, draws the window bars and the solid upper block, into mese_shell.sink

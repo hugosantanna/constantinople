@@ -1,10 +1,11 @@
 """Shutters of the Bakery on the Mese, Constantinople about 1150 (final round).
 
-The four ground-floor windows had a lattice and nothing to close them. Iron pins
-in window blocks at Kherson, "on which the shutters were held", and shutters in
-texts of the twelfth century and later are better evidence for shutters than any
-for the lattice (final audit, 5.2: B for the thing; planks, ledges, straps and
-the way they hang are D).
+The four ground-floor windows had a lattice and nothing to close them. At
+Kherson iron pins "on which the shutters were held" still sat in blocks of such
+openings, in the port district (Golofast and Ryzhov 2003, pp. 184-185, without a
+date), and Koukoules (1936, p. 111) gives Byzantine windows shutters and panes of
+glass. That is better evidence than any for the lattice (final audit, 5.2: B for
+the thing; planks, ledges, straps and the way they hang are D).
 
 Plain ledged planks on iron pins, no paint, a pair to a window, standing open.
 - Front left window: the bracket of a ceiling beam stands 10 cm beside it on the
@@ -18,10 +19,11 @@ Plain ledged planks on iron pins, no paint, a pair to a window, standing open.
 Nothing stands out into the lane or the yard further than a passer-by's shoulder
 (39 cm from the wall): these places can be walked, and shutters are not solid.
 
-The shop front itself was closed with boards set upright in the groove of the
-threshold (mese_shop_stone.groove), as in the thresholds of Roman shops; taverns
-had to close at night (Book of the Eparch, ch. 19), the form is D. Five of them
-lean by the left pier.
+The shop front is shown as one that boards close at night, set upright in a
+groove of the threshold (mese_shop_stone.groove). Shops at Pompeii were closed
+that way (Mau 1902, p. 278), and taverns had to close at the second hour of the
+night (Book of the Eparch 19.3); no source says it of a bakery, so this is D.
+Five of the boards lean by the left pier.
 
 Shop-local metres, +Y towards the Mese, floor top z = 0. Drawn on the Bakehouse
 piece from mese_shell.own frames: no draw of another part moves. No collision.

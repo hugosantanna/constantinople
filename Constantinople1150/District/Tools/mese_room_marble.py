@@ -3,9 +3,9 @@ that has stood in a shop door for generations (final round).
 
 It stays Proconnesian marble, white with grey layers. Under the portico it
 looked blue: a neutral white in the light of the sky. Now it has the ivory
-tone that such marble takes with age, soft grey layers instead of pen lines,
-grease where shoulders and hands brush past, a film of smoke at the top,
-dust and splashes at the foot.
+tone of old marble, soft grey layers instead of pen lines, grease where
+shoulders and hands brush past, a film of smoke at the top, dust and splashes
+at the foot (observation of old marble in general, no source for this shop: D).
 
 Each pillar has a painting of its own, unrolled round its four sides (UNROLL),
 so that a layer runs on round the corners and wear can stand in its place:

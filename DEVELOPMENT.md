@@ -150,7 +150,7 @@ These legacy commands open the Three.js experiments and their own tools. Regia r
 
 ## Rebuild sequence
 
-In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geometry → Import → Play**. For subsequent source changes, repeat the affected stages. If an art input or generator changed, regenerate the geometry before importing again. Close active render or editor sessions before rebuilding their content. Check [the project controls](Constantinople1150/Controls.txt) for movement and the inspection routes.
+In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geometry → Import → Play**. The light is right only after a second, forced import. See [Rebuild the district](Constantinople1150/README.md#rebuild-the-district). For subsequent source changes, repeat the affected stages. If an art input or generator changed, regenerate the geometry before importing again. Close active render or editor sessions before rebuilding their content. Check [the project controls](Constantinople1150/Controls.txt) for movement and the inspection routes.
 
 These Windows editor, review and cook commands disable Android File Server for the current launch. A fresh editor can otherwise append a device token to the shared `DefaultEngine.ini`. Keep generated credentials local. Inspect configuration diffs before staging. For a packaged development build, run `Windows\Regia.exe` inside the new labelled folder. Leave the release launcher pointing at the last approved walk.
 

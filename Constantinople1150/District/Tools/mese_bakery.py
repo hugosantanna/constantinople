@@ -33,7 +33,8 @@ local exposure flattens mid-tones, so they are drawn strong. Round 3: crisp
 sill stains. Since package 4 the oven's two lights (no shadows) stand in
 mese_rig.POINTS with the shop's other lamps. Since the owner's decision of
 22 December 2026 the smoke and age of the oven's front lie in a surface of
-its own, drawn by mese_soot.py.
+its own, drawn by mese_soot.py. Since the final round so do the stains of the
+sill and the age of the foot (mese_oven_foot.py).
 """
 from mason import *
 from finishes import clone,noise,norm,writeimage

@@ -28,9 +28,10 @@ Docs/HISTORICAL_SOURCES.md; research: third audit, December 2026):
   Corinth and Yumuktepe, 11th to 12th (Kurt 2025). B. The grain room of the
   Kherson bakery had a niche in its wall (B); a lamp in one is D.
 - Strength: copies of single oil lamps give .25 to 1.7 candela, about a candle
-  (Moullou, Doulos and Topalis 2015; C). The lamps on the wall and in the
-  niche stay within that; the two hanging ones (1.8 and 2.0) stand just above
-  it, for the sake of the faces.
+  (Moullou, Doulos and Topalis 2015; C). The lamp by the scales stays
+  within that (.3); the lamps beside the oven and in the niche give less (.08).
+  The two hanging ones (1.8 and 2.0) stand just above it, for the sake of the
+  faces.
 - The lamp beside the oven burns by day because we want light there. That is
   an interpretation, not known practice: light was one of the bakers' costs
   (Book of the Eparch 18.1).
