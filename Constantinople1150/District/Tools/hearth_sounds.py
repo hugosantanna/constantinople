@@ -1,8 +1,9 @@
 """Dry sounds for the animated bakery. The oven's fire is one CC0 recording,
 "FIRE - 2" by SamuelGremaud, with no other sound mixed in. Two quieter loops
 stand beside it: the street as it comes in through the portico, and loaves
-cooling on the rack. The four close-range, individually timed cues are
-original synthesis.
+cooling on the rack. The kneading is one CC0 recording as well, "Kneading
+Bread" by PrincessGrace, laid on the baker's hands. The other close-range,
+individually timed cues are original synthesis.
 """
 from acoustics import *
 from scipy.ndimage import convolve1d,maximum_filter1d
@@ -61,20 +62,64 @@ def exact(key,x):
     writebytes(SOUND/(key+'.wav'),mem.getvalue())
     db=20*np.log10(np.sqrt(np.mean(x*x)))
     print(key,np.round(len(x)/sr,3),np.round(db,1),'dB FS',round(np.max(abs(x)),3),flush=True)
+def dough(at,length,low):
+    # A stretch of the one recording, without what sways below `low`. The
+    # filter is steep, so that it takes nothing of the thump's own depth. A
+    # little more is read on either side for it.
+    x=load('Dough',at-.1,length+.2).astype(np.float64)
+    x=sosfiltfilt(butter(4,low,fs=sr,btype='highpass',output='sos'),x)
+    a=round(.1*sr)
+    return x[a:a+round(length*sr)]
+def stroke(beat,when,at,length,db,low=40.,rise=.002,fall=.04):
+    # Lay it on the beat, `when` ms after the game starts the file.
+    a=round(when/1000.*sr)
+    x=fade(dough(at,length,low),rise,fall)*10.**(db/20.)
+    beat[a:a+len(x)]+=x
+def kneading():
+    # Somebody kneading bread dough: "Kneading Bread" by PrincessGrace, chosen
+    # by ear, and nothing else. No echo, no random numbers. The chosen stretch
+    # is second 35.9 to 41.2: a landing with a push in it, and later a deep
+    # thump. Knead0, the baker's right hand, is built on the one, Knead1, his
+    # left, on the other. In his loop the heel of the hand lands as the file
+    # starts and drives the lump out until 0.41 s. From 0.5 s the lump is
+    # drawn back and turned, fastest at 0.76 s, and at 0.85 to 0.93 s the hand
+    # lies down flat on it. Strokes from other seconds of the recording fill
+    # in where the hands move and the chosen ones are silent. Each keeps its
+    # own speed and shape. Only the levels are set: in the recording the thump
+    # stands far above the soft strokes, and the fire would cover those.
+    for i in range(2):
+        x=np.zeros(round(1.25*sr))
+        if i==0:
+            # The landing with the push in it, exactly as it was chosen.
+            stroke(x,0,36.2135,.425,40.5,rise=.0008,fall=.03)
+            # Two soft rubs, for the draw back and for the turn.
+            stroke(x,480,34.765,.225,34.5,250.,.1,.1)
+            stroke(x,640,6.27,.215,34.,90.,.07,.07)
+            # Two soft touches that end the chosen beat, 0.12 s later than
+            # there: on the turn, and on the hand that lies down.
+            stroke(x,731,36.830,.095,40.5,rise=.02)
+            stroke(x,851,36.950,.12,37.5,rise=.03,fall=.06)
+        else:
+            # The deep thump, and with it a little of a brighter thud. Then
+            # the push: the short strong rub of the chosen stretch, led on by
+            # a longer one.
+            stroke(x,0,38.470,.25,26.5,rise=.0015,fall=.1)
+            stroke(x,4,27.2275,.12,39.5,rise=.0008,fall=.05)
+            stroke(x,0,40.598,.17,34.,rise=.01,fall=.05)
+            stroke(x,75,26.705,.35,33.,rise=.07,fall=.1)
+            # Two soft rubs again. The touch with a rub in it follows the
+            # thump after 0.9 s in the chosen stretch too.
+            stroke(x,480,27.68,.285,34.5,250.,.1,.12)
+            stroke(x,665,20.092,.19,36.,90.,.05,.07)
+            stroke(x,865,39.335,.185,36.,rise=.05,fall=.08)
+        exact('Knead'+str(i),x)
 def hearth():
     exact('LoopOven',oven())
-    # A synthesized fire used to draw from this generator first. Step over its
-    # 3109323 draws, so that every cue below keeps its own bytes.
+    # A synthesized fire and two synthesized kneading sounds used to draw from
+    # this generator first. Step over their 3109323 and 433864 draws, so that
+    # every cue below keeps its own bytes.
     rng=seed('breadfire')
-    rng.bit_generator.advance(3109323)
-    for i in range(2):
-        t=times(.663)
-        slap=(colored(t,rng,100,531)*.291+np.sin(2*pi*t*(106.+73.*np.exp(-32*t))))*np.exp(-31*t)
-        brushing=colored(t,rng,130,1041)*np.exp(-((t-.167)/.107)**2)
-        x=.17*dry_wood(t,rng,154.+i*23,.93)+slap+.064*brushing
-        for j in range(7):
-            x+=.027*colored(t,rng,421,2812)*np.exp(-((t-rng.uniform(.119,.302))/.019)**2)
-        save('Knead'+str(i),fade(roomed(fade(x,.001),'Room').mean(0),.0009,.069))
+    rng.bit_generator.advance(3109323+433864)
     for i in range(2):
         t=times(.661)
         envelope=np.maximum(.0,np.sin(t*pi/.556))**1.3
@@ -169,6 +214,7 @@ def portico():
     return around(x,lambda v:tamed(v,.95,1.,.01,.05))
 if __name__=='__main__':
     hearth()
+    kneading()
     crust()
     exact('LoopPortico',portico())
     exact('LoopLoaves',loaves())
