@@ -136,9 +136,15 @@ def nodes():
                 yield lump_name(i,j,k),V([i*.5-1,j*.5-1,k*.5])
 def dough(o):
     extra(o,[k for k,_ in nodes()])
+    for k,v in nodes():
+        # Every joint of the lump rests at its own node, so that it can turn over with
+        # the folded end. From the root it would swing on a lever of 0.95 m.
+        i=o.rig.b[k];o.rig.H[i]=v*V([.174,.133,.122])+V([0.,.437,BOARD])
+        o.rig.offsets[i]=o.rig.H[i]-o.rig.H[0]
     rows=26;n=48
     phases=np.arange(n)[None,:]*tau/n
-    levels=np.linspace(-pi*.5+.018,pi*.5-.018,rows)[:,None]
+    # The first and the last row close the skin at the poles.
+    levels=np.r_[-pi*.5,np.linspace(-pi*.5+.018,pi*.5-.018,rows),pi*.5][:,None];rows+=2
     shape=np.cos(levels)**.61
     H=np.sin(levels)+0.*phases
     z=.5+.518*H
@@ -152,36 +158,276 @@ def dough(o):
         w[:,:,o.rig.b[key]]=np.prod(np.maximum(0.,1.-np.abs(v-pos)*2.),axis=-1)
     v*=V([.174,.133,.122])
     v+=V([0.,.437,BOARD])
-    tint=(.852+.069*np.cos(phases*3+levels*12)+.041*np.sin(7*phases-10*levels))
+    # Both poles come into view: there the tint fades out, or it would draw a star.
+    tint=(.852+(.069*np.cos(phases*3+levels*12)+.041*np.sin(7*phases-10*levels))*np.minimum(1.,shape/.8)**2)
     o.sheet('HeldWheaten',v,w,color(0xfff6ee)*tint[:,:,None],scale=.377,tag='dough')
-def knead(p,t):
-    u=t*tau
-    a=u*4+.13*sin(u*2)
-    push=.5-.5*cos(a)
-    fold=max(0.,-sin(a))
-    press=ease(.5+.58*sin(a-.087))
-    lean=14.+10.*push+2.3*press
-    side=.017*sin(u*2.0-.24)
-    settle(p,t,lean,[side,.018+.043*push,-.028-.041*press-.009*push],
-           -3.5*sin(u*2.),1.9*cos(u*2.),(4.3*sin(u),-46.+4.*cos(a)),.143,.089)
-    dx=.029*sin(2*u-.48)
-    cy=.398+.102*push
-    turn=angle(27.*sin(2*u-.47))
-    thick=.124-.052*press+.024*fold
-    width=.164+.03*press-.011*fold
-    depth=.131+.037*press-.012*fold
-    for key,(x,y,z) in nodes():
-        v=turn@V([x*width,y*depth,0.])
-        shape=1.-.068*press*cos(x*pi*2.)*(1.-abs(y))
-        disp=V([dx+v[0],cy+v[1]+z*(.039*press-.054*fold),BOARD+z*thick*shape])
-        disp+=V([0.,-.013*fold*z*z,.014*fold*z*y])
-        p.bone(key,np.eye(3),disp-V([.174*x,.437+.133*y,BOARD+.122*z])-p.rig.H[0])
+# Kneading by turns: the heel of one hand drives the dough away while the
+# other hand keeps its near end; then the keeping hand folds the far edge
+# back, the lump goes round by a quarter, and that hand pushes in its turn.
+# Four beats of 1.32 s, right and left by turns. A heel lands on each of the
+# four sounds of Bakehouse.cpp. All lengths are metres, all times are beats.
+KNEAD_KNOCK=.027        # loop phase of the first sound
+KNEAD_SPOT=.435         # the gathered lump lies this far ahead of him
+# The dough through one beat. For its five rows of nodes, near end to far end:
+# distance ahead, height of the middle, backward lean (degrees), thickness.
+KNEAD_ROWS=[
+ (.00,[(.294,.0610,0,.122),(.3645,.0610,0,.122),(.435,.0610,0,.122),(.5055,.0610,0,.122),(.576,.0610,0,.122)]),
+ (.06,[(.282,.045,0,.090),(.366,.048,-5,.096),(.464,.048,-10,.096),(.558,.051,-7,.102),(.644,.047,0,.094)]),
+ (.17,[(.277,.031,0,.062),(.408,.033,-12,.066),(.562,.035,-27,.070),(.681,.044,-20,.088),(.776,.041,-6,.082)]),
+ (.34,[(.282,.031,0,.062),(.446,.033,-12,.066),(.628,.037,-30,.074),(.749,.046,-26,.092),(.842,.040,-9,.080)]),
+ (.39,[(.285,.029,0,.058),(.446,.032,-9,.064),(.622,.035,-22,.070),(.740,.043,-18,.086),(.830,.037,-5,.074)]),
+ (.44,[(.289,.031,0,.062),(.440,.035,-5,.070),(.596,.038,-13,.076),(.706,.043,-8,.085),(.790,.038,3,.073)]),
+ (.49,[(.292,.033,0,.066),(.432,.037,-2,.074),(.572,.040,-6,.079),(.680,.041,1,.080),(.761,.043,10,.070)]),
+ (.54,[(.293,.035,0,.070),(.422,.039,-1,.078),(.552,.041,-3,.081),(.658,.043,10,.077),(.742,.061,22,.068)]),
+ (.61,[(.294,.038,0,.076),(.404,.043,0,.086),(.516,.043,3,.086),(.611,.060,31,.083),(.672,.119,50,.066)]),
+ (.69,[(.291,.044,0,.088),(.388,.050,0,.100),(.486,.052,6,.104),(.570,.079,39,.100),(.585,.157,72,.070)]),
+ (.78,[(.288,.048,0,.096),(.376,.054,0,.108),(.464,.056,5,.112),(.546,.080,33,.108),(.534,.150,72,.076)]),
+ (.88,[(.279,.053,0,.106),(.360,.058,0,.116),(.442,.060,2,.119),(.527,.071,17,.115),(.556,.106,40,.093)]),
+ (.95,[(.272,.0585,0,.117),(.3535,.0600,0,.120),(.436,.0605,0,.121),(.518,.0625,5,.120),(.591,.071,12,.112)]),
+ (1.0,[(.269,.0610,0,.122),(.352,.0610,0,.122),(.435,.0610,0,.122),(.518,.0610,0,.122),(.601,.0610,0,.122)])]
+# Half its width, shift of the far end toward the pushing hand, share of the
+# quarter turn done, and how high the widest girth of the lump lies (shares of
+# its thickness): soft dough sags.
+KNEAD_PLAN=[(.00,.166,.000,.00,.34),(.17,.160,.024,.00,.24),(.33,.146,.046,.00,.20),(.43,.146,.040,.02,.21),(.56,.150,.024,.16,.26),
+            (.68,.155,.008,.43,.34),(.80,.153,.000,.74,.36),(.90,.145,.000,.94,.35),(1.0,.141,.000,1.0,.34)]
+# A hand through two beats, counted from its own landing: where the wrist goes
+# (its own side is +, height over the board), and what it holds: 1 it lies on
+# the dough, -1 its bent fingers have the far edge, 0 it is free or pushes.
+# grip: where the edge lies in the hand, metres from the wrist. rest: the
+# fingers lie on the dough.
+# shoulder: that collar bone forward, then down (degrees). raise: that elbow.
+#  beat    x     y     z  holds grip  yaw pitch bank knuckle curl rest thumb elbow raise shoulder
+KNEAD_HAND=[
+ (-1.00, .152, .336, .128, 1., .12,  20.,  0., 26.,  14., 18., 1.,  0., .10, .0,  0.,  0.),
+ ( -.88, .154, .331, .096, 1., .12,  22.,  0., 28.,  16., 20., 1.,  0., .10, .0, -2.,  0.),
+ ( -.80, .150, .338, .092, .9, .13,  19., -1., 22.,  12., 18., 1.,  0., .12, .1,  0., -1.),
+ ( -.71, .130, .420, .146, 0., .15,  10., -6., 11.,   5., 17., 0.,  0., .14, .4,  5., -3.),
+ ( -.64, .098, .534, .178, 0., .15,   5.,-11.,  6.,   2., 18., 0., -8., .13, .6,  9., -3.),
+ ( -.58, .094, .616, .182, 0., .146,  2.,-14.,  4.,   0., 15., 0.,-10., .12, .7, 12., -3.),
+ ( -.535,.090, .646, .168,-.4, .142,  2.,-23.,  4.,   2., 21., 0., -9., .12, .7, 13., -3.),
+ ( -.49, .092, .634, .157,-.95,.139,  2.,-30.,  4.,   6., 29., 0., -8., .12, .7, 11., -3.),
+ ( -.45, .108, .604, .167,-1., .136,  2.,-31.,  4.,   9., 33., 0., -5., .13, .7,  9., -3.),
+ ( -.41, .125, .565, .188,-1., .132,  3.,-31.,  4.,  10., 35., .1, -4., .13, .6,  6., -3.),
+ ( -.34, .154, .452, .216,-1., .121,  7.,-27.,  4.,  12., 31., .6, -4., .12, .4,  0., -3.),
+ ( -.28, .155, .378, .203,-.9, .112, 11.,-19.,  4.,  12., 25., 1., -3., .11, .2, -3., -3.),
+ ( -.22, .142, .337, .192,-.3, .10,  12., -9.,  4.,  10., 19., 1., -4., .10, .1, -5., -4.),
+ ( -.16, .114, .332, .197, 0., .10,  10., -4.,  4.,  14., 26., .3,-10., .10, .0, -5., -6.),
+ ( -.11, .084, .336, .204, 0., .10,   8.,  7.,  3.,  11., 24., 0.,-16., .09, .0, -4., -7.),
+ ( -.08, .068, .340, .191, 0., .10,   6., 15.,  3.,   4., 17., 0.,-20., .08, .0, -3., -5.),
+ (-.045, .058, .344, .144, 0., .10,   5., 20.,  3.,  -4., 10., 0.,-24., .08, .0, -2.,  0.),
+ (-.012, .055, .350, .108, 0., .10,   5., 22.,  3.,  -8.,  7., 0.,-25., .08, .0, -1.,  3.),
+ (  .04, .055, .379, .094, 0., .10,   5., 23.,  3., -10.,  5., 0.,-26., .10, .3,  1.,  4.),
+ (  .10, .057, .452, .085, 0., .10,   5., 24.,  3., -10.,  5., 0.,-26., .11, .6,  1.,  4.),
+ (  .17, .059, .528, .078, 0., .10,   4., 25.,  3., -10.,  5., 0.,-26., .12, .7,  2.,  4.),
+ (  .24, .064, .600, .073, 0., .10,   3., 24.,  3., -10.,  5., 0.,-25., .10, .7,  4.,  3.),
+ (  .31, .071, .652, .069, 0., .10,   3., 21.,  3.,  -8.,  8., 0.,-23., .08, .5,  7.,  2.),
+ (  .36, .077, .672, .073, 0., .10,   3., 13.,  3.,   2., 20., 0.,-28., .07, .4,  9.,  1.),
+ (  .41, .092, .656, .098, 0., .10,   4.,  1.,  4.,   5., 24., 0.,-27., .07, .3,  8.,  0.),
+ (  .46, .101, .606, .126, 0., .10,   5., -7.,  5.,   8., 26., 0.,-24., .08, .1,  4., -1.),
+ (  .52, .102, .515, .151, 0., .10,   8., -6.,  7.,   8., 21., 0.,-20., .10, .0,  0., -2.),
+ (  .59, .093, .402, .164, 0., .10,   9., -4.,  9.,   5., 17., .2,-16., .13, .0, -4., -2.),
+ (  .67, .090, .306, .137, .6, .10,  12., -1., 13.,   6., 16., .8,  0., .15, .0, -6., -1.),
+ (  .75, .108, .283, .111, 1., .11,  17., -2., 18.,  14., 18., 1.,  0., .15, .0, -6.,  0.),
+ (  .84, .130, .306, .120, 1., .11,  22., -1., 23.,  14., 18., 1.,  0., .13, .0, -4.,  0.),
+ (  .92, .145, .327, .127, 1., .12,  22.,  0., 25.,  14., 18., 1.,  0., .11, .0, -2.,  0.)]
+# The body through one beat: lean, hips ahead, hips up, pitch of the head. It
+# leads: the trunk leans most a fifth of a second before the hand is farthest,
+# and comes back while the arm still straightens. The back leg stretches in the
+# push: the hips come up as the trunk goes down, the shoulders run level.
+KNEAD_BODY=[(.00,33.2, .024,-.034,-45.),(.08,37.4, .036,-.026,-46.),(.18,38.9, .044,-.019,-46.5),(.28,36.8, .044,-.017,-46.5),
+            (.38,33.0, .037,-.021,-46.),(.48,30.2, .021,-.029,-45.),(.58,27.6,-.005,-.039,-44.),(.70,25.8,-.028,-.048,-43.),
+            (.80,26.2,-.028,-.049,-43.),(.90,29.0, .000,-.042,-43.5)]
+# What changes sides with the hands, + toward the pushing one: hips aside,
+# that shoulder ahead (degrees), trunk over it (degrees), turn of the head
+# (it stays with the dough while the shoulders swing).
+KNEAD_SIDE=[(.00, .008, 3., 2.,-1.5),(.14, .016,10., 4.5,-5.),(.31, .021,18., 6.,-10.),(.40, .014,10., 4.2,-6.),
+            (.50, .003,-6.,.7, 3.),(.62,-.006,-9.,-1.5, 6.),(.76,-.009,-6.,-2.5, 4.),(.90,-.004,-2.,-1.5, 1.)]
+KNEAD_PALM=V([[0.,.028,-.027],[-.030,.074,-.029],[.026,.060,-.025],[-.022,.100,-.026],[.022,.096,-.024]])
+@lru_cache(None)
+def knead_curves():
+    """Smooth curves through the key poses. The first four return to their start."""
+    from scipy.interpolate import CubicSpline
+    def loop(rows,span):
+        rows=rows+[(rows[0][0]+span,)+tuple(rows[0][1:])]
+        return CubicSpline([r[0] for r in rows],V([r[1:] for r in rows],dtype='f8'),bc_type='periodic')
+    return (loop(KNEAD_HAND,2.),loop(KNEAD_BODY,1.),
+            loop(KNEAD_SIDE+[(r[0]+1.,)+tuple(-v for v in r[1:]) for r in KNEAD_SIDE],2.),
+            CubicSpline([r[0] for r in KNEAD_ROWS],V([r[1] for r in KNEAD_ROWS],dtype='f8'),bc_type='clamped'),
+            CubicSpline([r[0] for r in KNEAD_PLAN],V([r[1:] for r in KNEAD_PLAN],dtype='f8'),bc_type='clamped'))
+@lru_cache(None)
+def knead_skin(under=False):
+    """The nodes of the lump, points of its upper skin (or its underside) as
+    shares of the nodes, their distance from each node at rest, and the piece
+    of skin each stands for."""
+    size=V([.174,.133,.122]);at=np.array([v for _,v in nodes()])
+    r=np.linspace(.03,1.,13)[:,None];a=np.arange(40)[None]*tau/40+0.*r
+    z=np.minimum(1.,.5+.518*np.sin(np.arccos(r**(1./.61))))
+    v=np.stack([r*np.cos(a),r*np.sin(a),(1.-z if under else z)+0.*a],-1).reshape(-1,3)
+    w=np.prod(np.maximum(0.,1.-np.abs(v[:,None]-at[None])*2.),axis=-1);w/=w.sum(1,keepdims=True)
+    return at,w,(w[:,:,None]*(v[:,None]-at[None])*size).reshape(len(v),-1),(r+0.*a).ravel()
+def knead_turns(P):
+    """The turn of the dough round each node, so that the light follows its shape."""
+    at,*_=knead_skin();Q=P.reshape(NX,NY,NZ,3)
+    x,y,z=(np.gradient(Q,axis=i).reshape(-1,3)/d for i,d in enumerate((.087,.0665,.061)))
+    # Where the planes of the lattice face now; the skin's own side counts most.
+    face=np.stack([unitrow(np.cross(y,z)),unitrow(np.cross(z,x)),unitrow(np.cross(x,y))],-1)
+    # What lies on the board stays flat on it.
+    face[:,:2,2]*=np.where(at[:,2]<.1,np.clip((P[:,2]-BOARD)/.03,0.,1.),1.)[:,None]
+    U,_,W=np.linalg.svd(face*(V([.06,.06,.12])+(at*V([1.,1.,2.])-V([0.,0.,1.]))**2)[:,None,:])
+    U[:,:,2]*=np.linalg.det(U@W)[:,None]
+    return U@W
+def knead_lump(q,more,lift,swing,drift):
+    """The nodes q beats after the first landing, and the point of the far edge
+    that the folding hand takes hold of. What makes the beats differ: more
+    length, more lift of the fold, a swing (degrees), a drift."""
+    *_,rows,plan=knead_curves()
+    at,*_=knead_skin()
+    f=q%1.;g=1. if int(q)%2 else -1.                 # +1 while the left hand pushes
+    before=angle(-90.*(g>0))                          # the quarter turn of the beat before
+    X,Y=before[:2,:2]@at[:,:2].T;Z=at[:,2]
+    grip=np.prod(np.maximum(0.,1.-2.*abs(np.stack([X+.5*g,Y-.86,Z-.5]))),axis=0)
+    # The pushed side runs ahead of the other, so does the side that is folded.
+    wave=lambda a,b:sin(pi*sat((f-a)/(b-a)))**2
+    T=rows(np.clip(f+X*g*(.030*wave(0.,.45)-.026*wave(.42,.96)),0.,1.))
+    j=np.rint((Y+1.)*2.).astype('i');n=np.arange(len(j))
+    y,z,lean,thick=T[n,j].T
+    wide,aside,turn,girth=plan(f)
+    c=np.where(Z==.5,girth-.5,Z-.5)*thick;a=np.radians(lean)
+    y=y-c*np.sin(a)-.035*wave(.46,1.)*X*X*np.maximum(0.,Y)
+    y=y+more*np.maximum(0.,y-.3)
+    z=z+c*np.cos(a)+lift*wave(.48,.96)*np.maximum(0.,Y)*(.4+.6*(Z>.2))
+    # The rolled lip of a fold stays, a ridge on the upper skin with a crease
+    # before it, until the next heel has flattened it: first on the far side,
+    # after the quarter turn on the side of the pushing hand.
+    lip=lambda v,much:(much*(Z>.9)*np.interp(v,[0.,.5,1.],[0.,.022,.012]),much*(Z>.9)*np.interp(v,[-.5,0.,.5,1.],[0.,-.015,.023,.002]))
+    back,high=lip(Y,ease((f-.76)/.2));y=y-back;z=z+high
+    back,high=lip(X*g,1.-ease(f/.2));z=z+high
+    turned=angle(90.*g*turn+swing)
+    P=np.stack([X*wide*(1.+.15*sat(-Y)*(ease(f/.15)-ease((f-.45)/.2)))-g*back+aside*g*(Y+1.)*.5,y-KNEAD_SPOT,z],-1)@turned.T+V([drift,KNEAD_SPOT,BOARD])
+    P[:,2]=np.maximum(P[:,2],BOARD)
+    return P,grip@P
+def knead_points(P,R,under=False):
+    """The upper skin of the lump, or its underside, with its nodes at P, turned by R."""
+    _,share,off,_=knead_skin(under)
+    return share@P+off@R.transpose(0,2,1).reshape(-1,3)
+def knead_top(S,x,y,s=.02):
+    """Height of the skin S over the board at the places x,y."""
+    w=knead_skin()[3]*np.exp(-((S[:,0]-np.asarray(x)[...,None])**2+(S[:,1]-np.asarray(y)[...,None])**2)/(2.*s*s))
+    return w@(S[:,2]-BOARD)/(w.sum(-1)+.05)
+def knead_dent(P,S,at,s=.05):
+    """Press the upper nodes P down until their skin S no longer stands above a point."""
+    over=knead_top(S,at[0],at[1])+BOARD-at[2]
+    if over<=0.:return
+    nodes_at,share,*_=knead_skin();Z=nodes_at[:,2];was=P[:,2].copy()
+    k=np.exp(-((P[:,0]-at[0])**2+(P[:,1]-at[1])**2)/(2.*s*s))*np.interp(Z,[0.,.5,1.],[0.,.55,1.])
+    give=knead_top(np.c_[S[:,:2],share@k+BOARD],at[0],at[1])
+    P[:,2]=np.maximum(was-over*k/max(.35,give),BOARD+.024*Z)
+    S[:,2]+=share@(P[:,2]-was)
+def knead_frame(p,s,g):
+    """Axes of the hand at rest: across, along the fingers, out of its back."""
+    J=lambda k:p.rig.a.joint(k+s)-p.rig.a.joint('hand'+s)
+    return axis(J('middle_01'),np.cross(g*(J('pinky_01')-J('index_01')),J('middle_01')))
+def knead_thumb(u):
+    """The three bends of the thumb: - lifts it at its root, + closes it. The
+    outer joints stay softly bent."""
+    return [angle(-(.8*u if u<0. else .5*u),'X'),angle(-(6.+.35*u if u<0. else 6.+.55*u),'X'),angle(-9.-.4*max(u,0.),'X')]
+def knead_lie(p,S,s,g):
+    """How far each finger and the thumb close until they touch the skin S."""
+    a=p.rig.a;J=lambda k:a.joint(k+s)-a.joint('hand'+s)
+    F=knead_frame(p,s,g);wrist=p.pos('hand'+s);B=p.R[p.rig.b['hand'+s]];out=[]
+    for name in ('index','middle','ring','pinky','thumb'):
+        A,b,c=(J(name+'_0'+str(i)) for i in (1,2,3))
+        lo,hi=dict(thumb=(-36.,25.),pinky=(-34.,28.)).get(name,(-34.,40.))
+        for _ in range(10):
+            u=.5*(lo+hi)
+            if name=='thumb':r=knead_thumb(u)
+            else:r=[angle(-v,'X') for v in (.75*u,6.+.8*u,4.+.5*u)]
+            r=[F@k@F.T for k in r]
+            q1=A+r[0]@(b-A);q2=q1+r[0]@r[1]@(c-b);q3=q2+r[0]@r[1]@r[2]@(c-b)*.95
+            q=np.stack([.5*(A+q1),q1,.5*(q1+q2),q2,.5*(q2+q3),q3])@B.T+wrist
+            if (q[:,2]-.007-BOARD-knead_top(S,q[:,0],q[:,1])).min()>0.:lo=u
+            else:hi=u
+        out.append(lo)
+    return V(out)
+def knead_roll(p,s):
+    """Roll the forearm by half of the twist between it and the hand, as the two
+    bones of a real one do, so that the wrist is not wrung."""
+    a=p.rig.a;b=p.rig.b;arm,hand=p.R[b['lowerarm'+s]].copy(),p.R[b['hand'+s]].copy()
+    along=unitrow(a.joint('hand'+s)-a.joint('lowerarm'+s));M=arm.T@hand
+    twist=2.*atan2(V([M[2,1]-M[1,2],M[0,2]-M[2,0],M[1,0]-M[0,1]])@along,1.+np.trace(M))
+    p.bone('lowerarm'+s,arm@Rotation.from_rotvec(.5*twist*along).as_matrix(),world=True)
+    p.bone('hand'+s,hand,world=True)
+def knead_work(p,t):
+    """Trunk, dough and the places of both hands at loop phase t."""
+    hand,body,side,*_=knead_curves()
+    u=t*tau;q=(t-KNEAD_KNOCK)*4.%4.
+    # No two of the four beats are alike: how far, how deep, how fast.
+    more=.036*sin(u+.6)+.026*sin(2.*u+.9);drift=.007*sin(u+2.)-.004*sin(2.*u)
+    q=(q+.020*sin(tau*q)*sin(.5*pi*q+.9))%4.
+    P,edge=knead_lump(q,more,.008*sin(u-1.1)+.005*sin(2.*u+2.),4.*sin(u+2.4)+3.*sin(2.*u-.6),drift)
+    lean,ahead,up,nod=body(q%1.)
+    aside,twist,roll,yaw=-side(q%2.)                  # the right hand begins
+    settle(p,t,lean+1.1*sin(u+.3)+12.*more,[aside+.6*drift,ahead,up],twist,roll,(yaw,nod),.143,.089)
+    k=p.rig.k;arms=[];S=knead_points(P,knead_turns(P))
+    a=p.rig.a;upper,fore=(np.linalg.norm(a.joint(m+'_l')-a.joint(n+'_l')) for m,n in (('lowerarm','upperarm'),('hand','lowerarm')))
     for s,g in LR:
-        fore=.021*g*sin(2*u-.317)*(1.-fold)
-        at=[dx+g*(.098+.004*fold),cy-.038+.044*press-.013*fold+fore,
-            BOARD+thick+.007+.004*fold]
-        reach(p,s,g,at,[-g*(.075+.031*fold),1.,.118-.245*fold],[g*(.164+.149*fold),0.,1.],
-              -3.+10.*fold+.6*g,elbow=.077,thumb=-20.+7.*fold)
+        x,y,z,holds,grip,yaw,pitch,bank,knuckle,curl,rest,thumb,elbow,raised,shoulder,down=hand((q-(g>0)+1.)%2.-1.)
+        a,b,c=radians(yaw),radians(pitch),radians(bank)
+        forward=V([-g*sin(a)*cos(b),cos(a)*cos(b),sin(b)]);back=V([g*sin(c),0.,cos(c)])
+        wrist=V([x*g+drift,y+more*max(0.,y-.27),z+BOARD])
+        # A hand that lies on the dough takes the slope of the dough.
+        on=ease(holds)
+        if on>0.:
+            c,d=wrist[:2]+.075*forward[:2],.03
+            h=knead_top(S,c[0]+V([d,-d,0.,0.]),c[1]+V([0.,0.,d,-d]),.028)
+            n=unitrow(V([*np.clip(V([h[1]-h[0],.45*(h[3]-h[2])])/(2.*d),-.7,.7),1.]))
+            flat=V([-g*sin(a),cos(a),0.]);forward=between(forward,unitrow(flat-flat@n*n)+V([0.,0.,sin(b)]),on);back=between(back,n,on)
+        B=axis(forward,back)*k
+        palm=KNEAD_PALM*V([g,1.,1.])@B.T
+        top=(knead_top(S,wrist[0]+palm[:,0],wrist[1]+palm[:,1])-palm[:,2]).max()+BOARD-.004
+        wrist[2]+=on*(top-wrist[2])
+        far=ease(-holds)
+        wrist=between(wrist,edge-B@V([0.,grip,-.011-.326*grip]),far)
+        # An arm never snaps straight: near its end the hand gives way a little.
+        p.bone('clavicle'+s,angle(g*(6.5+.187*lean+shoulder))@angle(g*(3.1+.097*lean+down),'Y'))
+        way=wrist-p.pos('upperarm'+s);d=np.linalg.norm(way);give=.988*(upper+fore)-.46
+        if d>.46:wrist=wrist+way*((.46+give*tanh((d-.46)/give))/d-1.)
+        arms.append((s,g,wrist,B,forward,back,knuckle,curl,ease(rest),thumb,elbow,-raised,ease(abs(holds))))
+        # The dough gives way under the palm, and under the rolled sleeve: a roll
+        # of 71 mm radius round the upper half of the forearm. The elbow as in reach.
+        press=[wrist+v+V([0.,0.,.004]) for v in palm]*2 if far<.05 else []
+        arm=twobone(p.pos('upperarm'+s),wrist,V([(.621+elbow)*g,-.83-.28*raised,-.651+raised]),upper,fore)-wrist
+        down=unitrow(arm*arm[2]-V([0.,0.,arm@arm]))
+        for v in press+[wrist+arm*e+down*.073 for e in (.42,.54,.66)]:knead_dent(P,S,v)
+    # Nothing of the underside goes into the board.
+    R=knead_turns(P);low=min(0.,knead_points(P,R,True)[:,2].min()-BOARD)
+    P[:,2]-=low*(1.-knead_skin()[0][:,2])
+    return P,R,arms
+@lru_cache(1024)
+def knead_rests(rig,i):
+    """How far the fingers of both hands close to lie on the dough, sample i."""
+    p=Pose(rig);P,R,arms=knead_work(p,i/158.);S=knead_points(P,R)
+    out=[]
+    for s,g,wrist,B,forward,back,knuckle,curl,rest,thumb,elbow,lower,held in arms:
+        reach(p,s,g,wrist+B@V([0.,.063,-.019]),forward,back,0.,elbow=elbow,lower=lower)
+        w=V([rest]*4+[held])**2+1.e-9
+        out.append(np.stack([knead_lie(p,S,s,g)*w,w]))
+    return np.stack(out)
+def knead(p,t):
+    P,R,arms=knead_work(p,t)
+    for (key,_),R1,to in zip(nodes(),R,P):p.bone(key,R1,to-p.rig.H[p.rig.b[key]])
+    # The bends that rest on the dough are evened out over a tenth of a second.
+    x=t*158.;near=[int(np.floor(x))+k for k in range(-5,7)]
+    lie=sum(np.exp(-(x-i)**2/8.)*knead_rests(p.rig,i%158) for i in near)
+    for (s,g,wrist,B,forward,back,knuckle,curl,rest,thumb,elbow,lower,held),u in zip(arms,lie):
+        reach(p,s,g,wrist+B@V([0.,.063,-.019]),forward,back,0.,elbow=elbow,lower=lower)
+        knead_roll(p,s)
+        u=u[0]/u[1];F=knead_frame(p,s,g)
+        for i,(name,more) in enumerate([('index',.95),('middle',.93),('ring',.97),('pinky',.9)]):
+            bends=between(V([knuckle,curl,.62*curl])*more,V([.75*u[i],6.+.8*u[i],4.+.5*u[i]]),rest)
+            for j,v in enumerate(bends):p.bone(name+'_0'+str(j+1)+s,F@angle(-v,'X')@F.T)
+        v=thumb+(u[4]-thumb)*held
+        for j,r in enumerate(knead_thumb(v)):p.bone('thumb_0'+str(j+1)+s,F@r@F.T)
     return p.solve()
 # One complete charge. The proofing board and the hearth have the same
 # working height. The two covers on the board have room for the peel.

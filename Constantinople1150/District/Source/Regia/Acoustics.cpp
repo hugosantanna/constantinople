@@ -102,7 +102,7 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     for(const auto* Name:{TEXT("Timber"),TEXT("Shuttle"),TEXT("Clink"),TEXT("Chisel"),
          TEXT("LoopCourt"),TEXT("LoopSpout"),TEXT("LoopBosphorus"),TEXT("LoopIslands"),
          TEXT("LoopVoices0"),TEXT("LoopVoices1"),TEXT("LoopBreeze"),TEXT("LoopStill"),TEXT("LoopEvening")})Read(Name);
-    for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange"),TEXT("Crust")})Read(Name);
+    for(const auto* Name:{TEXT("LoopOven"),TEXT("LoopPortico"),TEXT("LoopLoaves"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange"),TEXT("Crust")})Read(Name);
     for(const auto* Name:{TEXT("Tap_wood"),TEXT("Tap_clay"),TEXT("Tap_metal"),TEXT("Tap_wicker"),
          TEXT("Tap_cloth"),TEXT("Tap_food"),TEXT("ClayBreak"),TEXT("WaterEntry"),TEXT("Discovery")})Read(Name);
     for(int32 I=0;I<26;++I)
@@ -112,7 +112,7 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     }
     for(const auto* Name:{TEXT("GroveLatch"),TEXT("GroveTread"),TEXT("GroveStaves"),
          TEXT("LoopGroveVault"),TEXT("LoopGroveWind")})Read(Name);
-    int32 Expected=127;
+    int32 Expected=129;
     if(Owner->IsFirstHill())
     {
         for(const auto& Note:ApolloSounds)Read(Note.Key);
@@ -193,6 +193,11 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
         FVector(32.,79.,5.),FVector(-27.,162.,5.),FVector(-131.,89.,5.)})
         Place(TEXT("Call"),Tree,25.f,.113f,true,false,Dice.FRandRange(1.3f,10.4f));
     Place(TEXT("LoopOven"),InCity(-17.23,15.88,1.246),9.f,.32f,false,true);
+    // Two quiet companions of the fire: the Mese as it comes in through the
+    // open front, by day, and loaves cooling on the rack at the left wall.
+    // The last number in each line is the volume. Zero silences it.
+    Place(TEXT("LoopPortico"),InCity(-15.53,9.27,2.16),6.f,.045f,true,true);
+    Place(TEXT("LoopLoaves"),InCity(-11.91,15.68,1.06),6.f,.11f,false,true);
     Place(TEXT("Clink"),InCity(-28.,-11.,1.),13.f,.148f,true,false,4.9f);
     Place(TEXT("Shuttle"),InCity(-54.8,-44.1,4.1),11.f,.142f,true,false,2.3f,.951f);
     Place(TEXT("Shuttle"),FVector(-43.1,171.4,1.3),13.f,.121f,true,false,3.81f,1.05f);
@@ -272,14 +277,16 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
         const float D=FVector::Dist(Listener,Site.Location);
         const bool Voices=Site.Name==TEXT("LoopVoices0")||Site.Name==TEXT("LoopVoices1");
         const bool Daylight=Site.bBasin==Reservoir&&(!Site.bDay||Day>.036f)&&(!Site.bDaphne||Daphne>.002f);
-        const bool Fire=Site.Name==TEXT("LoopOven");
-        const float Enclosure=(Fire||Site.Name==TEXT("Shuttle")||Site.Name==TEXT("Clink"))?1.f:1.f-Interior*(Voices?.87f:.76f);
+        // The bakery's own loops carry only a few steps. No wall stands
+        // between them and a listener in the shop.
+        const bool Shop=Site.Name==TEXT("LoopOven")||Site.Name==TEXT("LoopPortico")||Site.Name==TEXT("LoopLoaves");
+        const float Enclosure=(Shop||Site.Name==TEXT("Shuttle")||Site.Name==TEXT("Clink"))?1.f:1.f-Interior*(Voices?.87f:.76f);
         const float Shelter=Site.bDaphne?Daphne:Site.Name==TEXT("LoopGroveVault")?Underground:
             Site.Name==TEXT("LoopGroveWind")?(.5f+.5f*(1.f-Day))*(1.f-Underground):Enclosure;
         const float Volume=Site.BaseGain*(Site.bBasin?1.f:Shelter)*(Site.bDay?Day:1.f);
         // Register a source only within earshot. The outer margin allows
         // distance attenuation to run out before a source is released.
-        auto* Curve=Fire?Near.Get():Site.Range>3000.f?Skyline.Get():Site.Range>1700.f?Court.Get():Lane.Get();
+        auto* Curve=Shop?Near.Get():Site.Range>3000.f?Skyline.Get():Site.Range>1700.f?Court.Get():Lane.Get();
         if(Site.bRepeat)
         {
             auto* A=Site.Voice.Get();
