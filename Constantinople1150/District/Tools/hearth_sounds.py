@@ -1,7 +1,12 @@
-"""Original dry sounds for the animated bakery. All signals synthesized.
-Use a continuous ember bed and four close-range, individually timed cues.
+"""Dry sounds for the animated bakery. The oven's fire is one CC0 recording,
+"FIRE - 2" by SamuelGremaud, with no other sound mixed in. Two quieter loops
+stand beside it: the street as it comes in through the portico, and loaves
+cooling on the rack. The four close-range, individually timed cues are
+original synthesis.
 """
 from acoustics import *
+from scipy.ndimage import convolve1d,maximum_filter1d
+from scipy.signal import sosfiltfilt
 def crust():
     # Short brittle pulses with a soft tear between them, close to the ear.
     rng=seed('breadcrust')
@@ -14,20 +19,54 @@ def crust():
             attack=np.maximum(0.,u)
             x+=colored(t,rng,1046,7381,2)*np.exp(-attack*rng.uniform(113.,516.))*(u>0.)*rng.uniform(.026,.264)
     save('Crust',fade(x,.018,.164))
+def oven():
+    # One recording and nothing else, approved by ear. The steps use no random
+    # numbers and have to end on the samples that SourceFiles.json records.
+    # load() changes the rate first and in single precision, which gives other
+    # last bits. Read the file here instead.
+    path=DIR/'Crackle.mp3'
+    entry=json.loads((DIR/'Crackle.json').read_text('utf8'))
+    if 'creativecommons.org/publicdomain/zero/' not in entry['license']:raise ValueError('Crackle')
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==entry['sha256']
+    x,rate=sf.read(path,always_2d=True,dtype='float32')
+    assert rate==48000 and x.shape[1]==2
+    # The game places the oven as a single point. Average the two channels and
+    # remove the offset below 30 Hz.
+    x=x.T.mean(0).astype(np.float64)
+    x=sosfiltfilt(butter(2,30.,fs=rate,btype='highpass',output='sos'),x)
+    # The recording fades in until 4 s and out from 29.5 s. Take the steady
+    # fire from 6.8 to 27.9 s and run its last two seconds into the first two.
+    x=resample_poly(x,2,3)[round(6.8*sr):round(27.9*sr)]
+    x=unit(repeat(x,19.1,2.))*.95
+    # Take out the rumble below 75 Hz, which would boom, then turn the fire up
+    # to the loudness of the synthesized one it replaces, -20.9 LUFS. A second
+    # from the other end on either side keeps the loop point continuous.
+    x=np.concatenate([x[-sr:],x,x[:sr]])
+    low=sosfiltfilt(butter(2,75.,fs=sr,btype='lowpass',output='sos'),x)
+    x=(x-low+low*10.**(-40./20.))*10.**(18.53/20.)
+    # Turn down only the pops that would pass the ceiling of .95, each one as a
+    # whole, from 10 ms before its peak to 45 ms after it.
+    a=round(.01*sr);b=round(.045*sr);b+=(a+b)%2
+    peak=maximum_filter1d(np.abs(x),a+b+1,origin=(b-a)//2)
+    gain=np.minimum(1.,.95/np.maximum(peak,1.e-9))
+    bell=np.hanning(2*a+3)[1:-1]
+    x=(x*convolve1d(gain,bell/bell.sum(),mode='nearest'))[sr:-sr]
+    assert np.max(np.abs(x))<=.95*1.0005
+    return np.clip(x,-.95,.95)
+def exact(key,x):
+    # save() would scale the loop again and round off its peaks. Write these
+    # samples as they are, in the same format and with the same seam check.
+    if abs(x[0]-x[-1])>np.percentile(abs(np.diff(x)),99.999)*1.4:raise ValueError('boundary pop '+key)
+    mem=BytesIO();sf.write(mem,np.round(x*32767.).astype('<i2'),sr,subtype='PCM_16',format='WAV')
+    writebytes(SOUND/(key+'.wav'),mem.getvalue())
+    db=20*np.log10(np.sqrt(np.mean(x*x)))
+    print(key,np.round(len(x)/sr,3),np.round(db,1),'dB FS',round(np.max(abs(x)),3),flush=True)
 def hearth():
+    exact('LoopOven',oven())
+    # A synthesized fire used to draw from this generator first. Step over its
+    # 3109323 draws, so that every cue below keeps its own bytes.
     rng=seed('breadfire')
-    t=times(18.)
-    hiss=colored(t,rng,193,1603)*.051+colored(t,rng,1900,6781)*.012
-    hiss+=colored(t,rng,55,308)*.114
-    hiss*=.75+.125*np.sin(2.118*t+.7*np.sin(3.04*t))+.173*np.cos(3.18*t)
-    for i in range(485):
-        u=times(rng.uniform(.026,.144))
-        d=rng.uniform(.0011,.019)
-        v=colored(u,rng,511,9701,2)*.493+np.sin(u*2*pi*rng.uniform(477,3671)*(1+.061*np.exp(-441*u)))
-        env=(1.-np.exp(-u*5230.))*np.exp(-u/d)
-        at=int(rng.uniform(0,len(hiss)-len(v)))
-        hiss[at:at+len(v)]+=v*env*rng.uniform(.09,.66)*(1.47 if i%17==0 else .619)
-    save('LoopOven',repeat(hiss,17.),-22.,True)
+    rng.bit_generator.advance(3109323)
     for i in range(2):
         t=times(.663)
         slap=(colored(t,rng,100,531)*.291+np.sin(2*pi*t*(106.+73.*np.exp(-32*t))))*np.exp(-31*t)
@@ -48,7 +87,89 @@ def hearth():
     x=sum(amp*np.sin(2*pi*f*t)*np.exp(-t*l) for f,amp,l in [(2074.,.74,27),(3841.,.52,36),(5276.,.26,44),(5944.,.48,48),(9014.,.22,67)])
     x+=colored(t,rng,2600.,9500.)*.81*np.exp(-t*361.)
     save('SmallChange',fade(roomed(fade(x,.0007),'Room').mean(0),.0003,.056))
+def around(x,work):
+    # Work on a loop with a second of its other end on either side, so that
+    # filters and gains run on through the loop point.
+    return work(np.concatenate([x[-sr:],x,x[:sr]]))[sr:-sr]
+def tamed(x,limit,share,before,after):
+    # Turn down what rises above the limit, each event as a whole, from just
+    # before its peak until it has died away. A share of 1 holds it there.
+    a=round(before*sr);b=round(after*sr);b+=(a+b)%2
+    peak=maximum_filter1d(np.abs(x),a+b+1,origin=(b-a)//2)
+    gain=np.minimum(1.,limit/np.maximum(peak,1.e-12))**share
+    bell=np.hanning(2*a+3)[1:-1]
+    return x*convolve1d(gain,bell/bell.sum(),mode='nearest')
+def passband(x,lo,hi):
+    x=sosfiltfilt(butter(2,lo,fs=sr,btype='highpass',output='sos'),x)
+    return sosfiltfilt(butter(2,hi,fs=sr,btype='lowpass',output='sos'),x)
+def loaves():
+    # Loaves crackle while they cool. One recording and nothing else, "Bread
+    # Crackling Cooling Fresh from Oven" by Erbsland-Music. The fan of the
+    # oven behind it hums below 1.2 kHz, the ticks lie above.
+    x=load('Loaves').astype(np.float64)
+    x=sosfiltfilt(butter(4,1200.,fs=sr,btype='highpass',output='sos'),x)
+    x=repeat(x[round(12.*sr):round(55.6*sr)],42.,1.5)
+    def quiet(x):
+        # Sink the recorder's hiss between the ticks by 12 dB. Keep the small
+        # ticks and bring the few loud ones nearer to them, so that none of
+        # them gives the loop away.
+        level=np.sqrt(uniform_filter1d(x*x,round(.004*sr)))
+        hiss=np.median(level)
+        door=maximum_filter1d(np.clip((level/(2.2*hiss))**1.5,.25,1.),round(.006*sr))
+        x=x*uniform_filter1d(door,round(.004*sr))
+        return tamed(x,hiss*10.**(38./20.),.6,.003,.012)
+    return unit(around(x,quiet))*.95
+def portico():
+    # The Mese as it sounds from inside the shop: many voices far off, soles
+    # on stone, a horse that goes by. The random numbers are its own.
+    rng=seed('portico')
+    length=62.
+    def lay(track,at,x):
+        # What runs over the loop's end goes on at its beginning.
+        np.add.at(track,(round(at*sr)+np.arange(len(x)))%len(track),x)
+    # Two calm stretches of "Souk ambience far away with slight wind and
+    # donkey" by felix.blume. A telephone, a horn and the braying lie outside
+    # them. Lay them over each other in two orders and at two speeds, so that
+    # no word of a modern language can be followed.
+    parts=[load('Souk',start,width).astype(np.float64) for start,width in ((209.5,52.5),(291.,34.))]
+    turn=np.linspace(0.,pi/2,round(2.5*sr));k=len(turn)
+    voices=0.
+    for first,second,speed,weight in ((0,1,105,1.),(1,0,94,.8)):
+        a,b=parts[first],parts[second]
+        x=np.concatenate([a[:-k],a[-k:]*np.cos(turn)+b[:k]*np.sin(turn),b[k:]])
+        voices=voices+weight*normalize(repeat(resample_poly(x,100,speed),length,2.5),0.)
+    voices=normalize(around(voices,lambda x:passband(x,240.,2200.)),0.)
+    # A few hard clicks near the microphone.
+    voices=around(voices,lambda x:tamed(x,4.4,1.,.004,.016))
+    # Soles from the paving that the visitor's own steps are cut from.
+    paving=load('Paving',0,19.7).astype(np.float64)
+    soles=[]
+    for at in (2.85,5.43,6.87,9.33,13.71,14.65,17.11,19.06):
+        soles.append(unit(fade(paving[round((at-.02)*sr):round((at+.33)*sr)].copy(),.008,.12)))
+    walkers=np.zeros(round(length*sr))
+    for j in range(12):
+        at=(j+rng.uniform(0.,.9))*length/12
+        beat,pitch,far=rng.uniform(.5,.62),rng.uniform(.84,1.1),rng.uniform(.35,1.)
+        count,first=int(rng.integers(11,18)),int(rng.integers(0,8))
+        near=rng.uniform(.35,.65)*count
+        for i in range(count):
+            at+=beat*rng.uniform(.95,1.05)
+            x=resample_poly(soles[(first+3*i)%8],100,round(100*pitch*rng.uniform(.96,1.04)))
+            lay(walkers,at,x*far*10.**(-1.1*((i-near)/count*2.)**2)*rng.uniform(.8,1.)*(1. if i%2 else .85))
+    # A horse goes by on cobblestone, "R14-26-Horse on Cobblestone" from the
+    # Red Library of film sounds. Spoken slates stand before and after it.
+    horse=np.zeros(round(length*sr))
+    lay(horse,35.,fade(load('Hooves',2.6,15.4).astype(np.float64),.4,.8))
+    x=voices
+    # The same short echo of the street that the visitor's steps have.
+    walkers=roomed(np.concatenate([walkers[-sr:],walkers]),'Street').mean(0)[sr:sr+len(walkers)]
+    for track,weight in ((walkers,22.),(horse,17.)):
+        x=x+weight*around(track,lambda v:passband(v,150.,2600.))
+    x=normalize(x,-21.)
+    return around(x,lambda v:tamed(v,.95,1.,.01,.05))
 if __name__=='__main__':
     hearth()
     crust()
+    exact('LoopPortico',portico())
+    exact('LoopLoaves',loaves())
     measure()

@@ -116,32 +116,20 @@ def canopies():
 def furnace():
     finish('Tongue',0x341706,.832,fire=2,both=True)
     finish('MealDust',0x7b7169,.997,dust=True)
-    # Clean centre for the peel. The burn lives in the split billets and
-    # bed of charcoal. Wrap a few flame envelopes around their edges.
+    # Clean centre for the peel. The embers are raked to the back and the
+    # right-hand side; small soft tongues rise from them (mese_bakery.tongue).
+    # Each flame still draws its five numbers here, so the motes below keep
+    # their places.
+    from mese_bakery import tongue
     origin=streetFrame(None).sub(*LOT)
     p=Frame(Piece('BurningBillets',cast=False,df=False,nanite=False))
     rng=p.rng
     for i in range(46):
         x,y= (rng.uniform(.762,1.108),rng.uniform(-1.292,-.591)) if i<24 else (rng.uniform(-1.068,1.),rng.uniform(-1.501,-1.257))
-        z=.126+max(0,x-.587)*.131 if i<24 else .006+.11*max(0,x-.523)
         tall=rng.uniform(.096,.298)*(1.13 if i%5==3 else .77)
         w=rng.uniform(.021,.076)
         turn=rng.random()*tau
-        last=None
-        for t,radius in [(0,.227),(.115,.783),(.271,1.),(.471,.748),(.67,.532),(.787,.35),(.898,.147),(1.,.012)]:
-            row=[]
-            for j in range(8):
-                a=j/8*tau
-                u=x+w*radius*cos(a)+t*.044*cos(4*t+turn)
-                v=y+.69*w*radius*sin(a)-.051*t+.029*t*sin(7*t+turn)
-                high=z+t*tall
-                colour=shade((1.-t*.94)**2.61,.0021,t)
-                row.append(((u,v,high),colour))
-            if last:
-                for j in range(8):
-                    pos,col=zip(last[j-1],last[j],row[j],row[j-1])
-                    p.face('Tongue',pos,c=col)
-            last=row
+        tongue(p,i,x,y,tall,w,turn)
     p.mesh.save(False)
     place(p.mesh.name,origin.pt(*OVEN),origin.a,limit=30.,style='LiveHearth')
     # Dust catching shafts of light at the entrance and dough board.
@@ -151,9 +139,14 @@ def furnace():
         else:x,y,z=(rng.uniform(2.863,3.713),rng.uniform(-4.52,-3.317),rng.uniform(.938,1.701))
         s=rng.uniform(.0015,.0041)
         val=rng.uniform(.146,.781)
-        p.round('MealDust',x,y,z,s,.72*s,n=5,c=shade(val,.024,rng.random()))
+        # Package 4: a third of the size and a quarter of the brightness, so
+        # that they read as dust in the light and not as white flakes in front
+        # of the camera. Same draws.
+        p.round('MealDust',x,y,z,.36*s,.26*s,n=5,c=shade(.25*val,.024,rng.random()))
     p.mesh.save(False)
     place(p.mesh.name,origin.pt(0,0,0),origin.a,limit=15.,style='Dust')
+    from mese_light import air
+    air(origin)
 
 def weather():
     canopies()
